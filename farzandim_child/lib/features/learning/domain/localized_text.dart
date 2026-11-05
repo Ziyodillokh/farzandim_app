@@ -16,11 +16,17 @@ class LocalizedText {
   factory LocalizedText.fromJson(Object? json) {
     if (json is String) return LocalizedText.same(json);
     if (json is! Map) throw const FormatException('LocalizedText: map kerak');
-    final values = <String, String>{
+    final all = <String, String>{
       for (final entry in json.entries)
         if (entry.key is String && entry.value is String)
           entry.key as String: entry.value as String,
     };
+    // Til kalitlari bo'lsa faqat ular (server ba'zan `id`, `key` ham qo'shadi).
+    final languages = {
+      for (final e in all.entries)
+        if (kLearningLanguages.contains(e.key)) e.key: e.value,
+    };
+    final values = languages.isEmpty ? all : languages;
     if (values.isEmpty) throw const FormatException('LocalizedText: bo\'sh');
     return LocalizedText(Map.unmodifiable(values));
   }

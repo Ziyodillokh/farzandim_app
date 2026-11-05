@@ -8,7 +8,10 @@ import 'package:farzandim_child/core/routing/route_pages.dart';
 import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
+import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
+import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
+import 'package:farzandim_child/growth/oqish/topics/topic_screen.dart';
 import 'package:farzandim_child/growth/shell/growth_shell.dart';
 import 'package:farzandim_child/growth/shell/tab_root_placeholder.dart';
 import 'package:flutter/foundation.dart';
@@ -27,9 +30,20 @@ abstract final class GrowthV5Routes {
   /// I01 · Men
   static const me = '/men';
 
-  /// U04–U08 · Fan bo'yicha mashq (`/mashq/math`).
-  static String practice(Subject subject) => '/mashq/${subject.name}';
+  /// U04–U08 · Fan bo'yicha mashq (`/mashq/math`, mavzu bilan `?mavzu=<id>`).
+  static String practice(Subject subject, {String? topicId}) => topicId == null
+      ? '/mashq/${subject.name}'
+      : '/mashq/${subject.name}?mavzu=${Uri.encodeQueryComponent(topicId)}';
   static const practicePattern = '/mashq/:subject';
+
+  /// U02 · Fanning bilim xaritasi.
+  static String subjectMap(Subject subject) => '/oqish/fan/${subject.name}';
+  static const subjectMapPattern = '/oqish/fan/:subject';
+
+  /// U03 · Mavzu (`/oqish/mavzu/<id>?fan=math`).
+  static String topic(Subject subject, String topicId) =>
+      '/oqish/mavzu/${Uri.encodeComponent(topicId)}?fan=${subject.name}';
+  static const topicPattern = '/oqish/mavzu/:topicId';
 
   /// Komponentlar galereyasi (faqat debug).
   static const kit = '/v5/kit';
@@ -46,12 +60,11 @@ List<RouteBase> buildGrowthV5Routes() => [
           routes: [
             GoRoute(
               path: path,
-              pageBuilder: (context, state) => tabPage(
-                state,
-                index == 0
-                    ? const TodayScreen()
-                    : TabRootPlaceholder(tabIndex: index),
-              ),
+              pageBuilder: (context, state) => tabPage(state, switch (index) {
+                0 => const TodayScreen(),
+                1 => const LearnScreen(),
+                _ => TabRootPlaceholder(tabIndex: index),
+              }),
             ),
           ],
         ),
@@ -68,6 +81,34 @@ List<RouteBase> buildGrowthV5Routes() => [
       state,
       PracticeScreen(
         subject: Subject.fromName(state.pathParameters['subject'])!,
+        topicId: state.uri.queryParameters['mavzu'],
+      ),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.subjectMapPattern,
+    redirect: (context, state) =>
+        Subject.fromName(state.pathParameters['subject']) == null
+        ? GrowthV5Routes.learn
+        : null,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      TopicMapScreen(
+        subject: Subject.fromName(state.pathParameters['subject'])!,
+      ),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.topicPattern,
+    redirect: (context, state) =>
+        Subject.fromName(state.uri.queryParameters['fan']) == null
+        ? GrowthV5Routes.learn
+        : null,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      TopicScreen(
+        subject: Subject.fromName(state.uri.queryParameters['fan'])!,
+        topicId: state.pathParameters['topicId']!,
       ),
     ),
   ),

@@ -168,8 +168,8 @@ class AnswerOption extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
       decoration: BoxDecoration(
         borderRadius: radius,
-        color: style.fill,
-        gradient: style.gradient,
+        color: style.gradient == null ? style.fill : null,
+        gradient: gradientOver(style.gradient, style.fill),
         border: Border.all(color: style.border),
       ),
       child: Row(

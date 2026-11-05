@@ -202,8 +202,8 @@ class GInsetBorder extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: fill,
-        gradient: gradient,
+        color: gradient == null ? fill : null,
+        gradient: gradientOver(gradient, fill),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: color,

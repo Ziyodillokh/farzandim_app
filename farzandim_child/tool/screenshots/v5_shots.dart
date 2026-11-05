@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/oqish/topics/topic_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
+import '../../test/growth/fake_topics_repository.dart';
 import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
 
@@ -43,6 +45,8 @@ String _location(String page) => switch (page) {
   'practice_wrong' ||
   'practice_result' => GrowthV5Routes.practice(Subject.math),
   'learn' => GrowthV5Routes.learn,
+  'map' => GrowthV5Routes.subjectMap(Subject.math),
+  'topic' => GrowthV5Routes.topic(Subject.math, 't4'),
   'school' => GrowthV5Routes.school,
   'me' => GrowthV5Routes.me,
   _ => GrowthV5Routes.kit,
@@ -80,7 +84,18 @@ void main() {
       fallbackLocale: const Locale('uz'),
       startLocale: Locale(_locale),
       child: ProviderScope(
-        overrides: g5Overrides(learning: _learning(), unread: 2),
+        overrides: () {
+          final learning = _learning();
+          return g5Overrides(
+            learning: learning,
+            unread: 2,
+            topics: FakeTopicsRepository(
+              topics: _sampleTopics,
+              currentTopicId: 't4',
+              learning: learning,
+            ),
+          );
+        }(),
         child: Builder(
           builder: (context) => MaterialApp.router(
             debugShowCheckedModeBanner: false,
@@ -168,3 +183,36 @@ Future<void> _act(WidgetTester tester) async {
       }
   }
 }
+
+final _sampleTopics = [
+  topic(
+    't1',
+    'Natural sonlar',
+    position: 1,
+    mastery: TopicMastery.mastered,
+    completedAttempts: 3,
+  ),
+  topic(
+    't2',
+    'Kasrlar',
+    position: 2,
+    mastery: TopicMastery.mastered,
+    completedAttempts: 24,
+    lastAssessedAt: DateTime(2026, 10, 28),
+  ),
+  topic('t3', 'Oʻnli kasrlar', position: 3, mastery: TopicMastery.practice),
+  topic(
+    't4',
+    'Foizlar',
+    position: 4,
+    mastery: TopicMastery.practice,
+    completedAttempts: 6,
+    goal: 'Sonning foizini topishni oʻrganasan',
+    lastResult: TopicResult(
+      correct: 6,
+      total: 10,
+      completedAt: DateTime(2026, 11, 1),
+    ),
+  ),
+  topic('t5', 'Nisbat va proporsiya', position: 5),
+];

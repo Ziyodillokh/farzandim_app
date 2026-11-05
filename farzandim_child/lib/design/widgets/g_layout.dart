@@ -585,12 +585,16 @@ class GSection extends StatelessWidget {
     required this.child,
     this.actionLabel,
     this.onAction,
+    this.trailing,
   });
 
   final String title;
   final Widget child;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Sarlavha o'ng tomonidagi bosilmaydigan izoh (masalan «1/3 bajarildi»).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -606,6 +610,7 @@ class GSection extends StatelessWidget {
                 child: Text(title.toUpperCase(), style: GText.label),
               ),
             ),
+            if (trailing != null) trailing!,
             if (actionLabel != null)
               GPressable(
                 onTap: onAction,

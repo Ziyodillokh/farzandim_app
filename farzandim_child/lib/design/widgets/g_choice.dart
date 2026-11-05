@@ -193,13 +193,15 @@ class GOption extends StatelessWidget {
                   ? const Color(0xB38CB4FF)
                   : const Color(0x17FFFFFF),
             ),
-            color: GColors.glassFill,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: selected
-                  ? const [Color(0x424F86FF), Color(0x1F2F5BEA)]
-                  : const [Color(0x0DFFFFFF), Color(0x04FFFFFF)],
+            gradient: gradientOver(
+              LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: selected
+                    ? const [Color(0x424F86FF), Color(0x1F2F5BEA)]
+                    : const [Color(0x0DFFFFFF), Color(0x04FFFFFF)],
+              ),
+              GColors.glassFill,
             ),
           ),
           child: Row(

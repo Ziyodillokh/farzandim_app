@@ -177,3 +177,32 @@ abstract final class GEffects {
     stops: [0, .45],
   );
 }
+
+/// Gradientni yarim shaffof asos ustiga aralashtiradi.
+///
+/// Flutter `BoxDecoration`da `gradient` berilsa `color` chizilmaydi (CSS'da esa
+/// fon qatlamlari ustma-ust tushadi) — shu sabab asos rang gradient ranglariga
+/// «over» qoidasi bilan qo'shiladi. Natija kanvasdagi qatlamlar bilan bir xil.
+Gradient? gradientOver(Gradient? gradient, Color? base) {
+  if (gradient == null || base == null) return gradient;
+  List<Color> blend(List<Color> colors) => [
+    for (final c in colors) Color.alphaBlend(c, base),
+  ];
+  return switch (gradient) {
+    LinearGradient(:final begin, :final end, :final colors, :final stops) =>
+      LinearGradient(
+        begin: begin,
+        end: end,
+        colors: blend(colors),
+        stops: stops,
+      ),
+    RadialGradient(:final center, :final radius, :final colors, :final stops) =>
+      RadialGradient(
+        center: center,
+        radius: radius,
+        colors: blend(colors),
+        stops: stops,
+      ),
+    _ => gradient,
+  };
+}

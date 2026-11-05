@@ -8,6 +8,7 @@ import 'package:farzandim_child/features/notifications/presentation/providers/no
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
+import 'package:farzandim_child/growth/oqish/topics/topics_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/learning/fake_learning_repository.dart';
@@ -30,7 +31,9 @@ List<Override> g5Overrides({
   ),
   FakeSchoolRepository? school,
   String? schoolAccount,
+  TopicsRepository? topics,
 }) => [
+  if (topics != null) topicsRepositoryProvider.overrideWithValue(topics),
   learningRepositoryProvider.overrideWithValue(learning),
   learningClockProvider.overrideWithValue(() => kG5Now),
   pairingStateProvider.overrideWith((ref) => FakeG5Pairing(childName)),

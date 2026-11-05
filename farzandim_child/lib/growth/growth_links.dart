@@ -40,6 +40,31 @@ abstract final class GrowthLinks {
     }
   }
 
+  /// U02 · Fanning bilim xaritasi.
+  static void subjectMap(BuildContext context, Subject subject) =>
+      _push(context, GrowthV5Routes.subjectMap(subject));
+
+  /// U03 · Mavzu va mashq rejasi.
+  static void topic(BuildContext context, Subject subject, String topicId) =>
+      _push(context, GrowthV5Routes.topic(subject, topicId));
+
+  /// U04 · Mavzu bo'yicha mashq.
+  static void topicPractice(
+    BuildContext context,
+    Subject subject,
+    String topicId,
+  ) => _push(context, GrowthV5Routes.practice(subject, topicId: topicId));
+
+  /// U09 · Urinishlar tarixi (shu bosqich oxirigacha: eski natijalar ro'yxati).
+  static void attempts(BuildContext context) =>
+      _push(context, '/progress/results');
+
+  /// U11 · Kutubxona (shu bosqich oxirigacha: eski kutubxona).
+  static void library(BuildContext context) => _push(context, '/content');
+
+  /// U17 · Olimpiadalar (7-bosqichgacha: eski testlar va olimpiadalar).
+  static void olympiads(BuildContext context) => _push(context, '/contests');
+
   /// U04 · Fan bo'yicha mashq.
   static void practice(BuildContext context, Subject subject) =>
       _push(context, GrowthV5Routes.practice(subject));

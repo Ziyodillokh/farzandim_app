@@ -20,15 +20,20 @@ import 'package:farzandim_child/growth/oqish/practice/practice_outcome.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_panels.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_parts.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_result_view.dart';
+import 'package:farzandim_child/growth/oqish/practice/unfinished_practice.dart';
+import 'package:farzandim_child/growth/oqish/topics/topics_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class PracticeScreen extends ConsumerStatefulWidget {
-  const PracticeScreen({super.key, required this.subject});
+  const PracticeScreen({super.key, required this.subject, this.topicId});
 
   final Subject subject;
+
+  /// Mavzu bo'yicha mashq (U03 dan); `null` — fan bo'yicha aralash kunlik mashq.
+  final String? topicId;
 
   @override
   ConsumerState<PracticeScreen> createState() => _PracticeScreenState();
@@ -45,6 +50,13 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   String? _checkError;
 
   LearningRepository get _repository => ref.read(learningRepositoryProvider);
+
+  AutoDisposeFutureProvider<QuizAttempt> get _attemptProvider {
+    final topicId = widget.topicId;
+    return topicId == null
+        ? quizAttemptProvider(widget.subject)
+        : topicAttemptProvider((subject: widget.subject, topicId: topicId));
+  }
 
   String get _language => context.locale.languageCode;
 
@@ -98,6 +110,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           ? HapticFeedback.lightImpact()
           : HapticFeedback.mediumImpact();
       _update(_session!.applyFeedback(feedback));
+      _rememberProgress();
     } on LearningException catch (e) {
       if (!mounted) return;
       _update(_session!.cancelCheck());
@@ -130,6 +143,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       final result = await _repository.completeAttempt(attemptId);
       _previous = previous;
       ref.read(storedResultsProvider.notifier).add(result);
+      await ref.read(unfinishedPracticeProvider.notifier).clear();
       ref.invalidate(schoolAssignmentsProvider);
       if (mounted) setState(() => _result = result);
     } on LearningException catch (e) {
@@ -141,6 +155,24 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   }
 
   String _topicOf(QuizQuestion q) => q.topic.of(_language);
+
+  /// U01 «Davom ettirish» kartasi uchun: nechta javob berilgani (shu kun).
+  void _rememberProgress() {
+    final s = _session;
+    if (s == null) return;
+    ref
+        .read(unfinishedPracticeProvider.notifier)
+        .save(
+          UnfinishedPractice(
+            subject: widget.subject,
+            answered: s.answers.length,
+            total: s.total,
+            outcomes: s.outcomes,
+            day: practiceDayKey(ref.read(learningClockProvider)()),
+            topic: _commonTopic(s),
+          ),
+        );
+  }
 
   String get _contextLine {
     final s = _session;
@@ -172,7 +204,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final attempt = ref.watch(quizAttemptProvider(widget.subject));
+    final attempt = ref.watch(_attemptProvider);
     attempt.whenData(_start);
     final result = _result;
     if (result != null) return _resultView(result);
@@ -347,7 +379,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
         icon: GIcons.wifiSlash,
         action: GLink(
           label: 'g5.common.retry'.tr(),
-          onPressed: () => ref.invalidate(quizAttemptProvider(widget.subject)),
+          onPressed: () => ref.invalidate(_attemptProvider),
         ),
       ),
     };
