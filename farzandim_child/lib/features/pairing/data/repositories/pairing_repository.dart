@@ -118,11 +118,9 @@ class PairingFailureNetwork extends PairingResult {
 }
 
 class PairingRepository {
-  PairingRepository({
-    required Dio dio,
-    required TokenStorage tokenStorage,
-  })  : _dio = dio,
-        _tokenStorage = tokenStorage;
+  PairingRepository({required Dio dio, required TokenStorage tokenStorage})
+    : _dio = dio,
+      _tokenStorage = tokenStorage;
 
   final Dio _dio;
   final TokenStorage _tokenStorage;
@@ -210,7 +208,7 @@ class PairingRepository {
               if (pairRequestId != null && pairRequestId.isNotEmpty) {
                 final expiresAt =
                     DateTime.tryParse(expiresAtIso ?? '')?.toLocal() ??
-                        DateTime.now().add(const Duration(minutes: 5));
+                    DateTime.now().add(const Duration(minutes: 5));
                 return PairingAwaitingParent(
                   pairRequestId: pairRequestId,
                   expiresAt: expiresAt,
@@ -252,9 +250,10 @@ class PairingRepository {
       switch (status) {
         case 'PENDING':
           final expiresAt =
-              DateTime.tryParse(data['expiresAt'] as String? ?? '')
-                      ?.toLocal() ??
-                  DateTime.now().add(const Duration(minutes: 5));
+              DateTime.tryParse(
+                data['expiresAt'] as String? ?? '',
+              )?.toLocal() ??
+              DateTime.now().add(const Duration(minutes: 5));
           return PairStatusPending(expiresAt: expiresAt);
         case 'APPROVED':
           // JWT keladi → saqlaymiz va child obyektidan parentId/childId

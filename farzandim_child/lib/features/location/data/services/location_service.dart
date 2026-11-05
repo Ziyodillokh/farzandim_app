@@ -133,7 +133,8 @@ class LocationService {
     final status = await Permission.locationWhenInUse.status;
     if (!status.isGranted) {
       debugPrint(
-          'LocationService: ruxsat yo\'q ($status) — 60s\'da qayta urinamiz');
+        'LocationService: ruxsat yo\'q ($status) — 60s\'da qayta urinamiz',
+      );
       _scheduleStartRetry();
       return;
     }
@@ -185,14 +186,15 @@ class LocationService {
     // Android'da vaqt-asosli interval (5s) ham beriladi — mashinada tez
     // yurganda nuqtalar siyraklashib qolmaydi.
     _positionSub?.cancel();
-    _positionSub = Geolocator.getPositionStream(
-      locationSettings: _streamSettings(),
-    ).listen(
-      _writeToFirestore,
-      onError: (Object e) {
-        debugPrint('LocationService stream xato: $e');
-      },
-    );
+    _positionSub =
+        Geolocator.getPositionStream(
+          locationSettings: _streamSettings(),
+        ).listen(
+          _writeToFirestore,
+          onError: (Object e) {
+            debugPrint('LocationService stream xato: $e');
+          },
+        );
 
     // 5. Birinchi yangi GPS fix'ni majburiy so'rash (statsionar qurilma
     // muammosi). `getLastKnownPosition()` null qaytarsa va distanceFilter:
@@ -372,7 +374,8 @@ class LocationService {
       try {
         batteryLevel = await Battery().batteryLevel;
         final batteryState = await Battery().batteryState;
-        isCharging = batteryState == BatteryState.charging ||
+        isCharging =
+            batteryState == BatteryState.charging ||
             batteryState == BatteryState.full;
       } catch (_) {
         // Battery permission yo'q yoki plugin xato — skip
@@ -432,7 +435,9 @@ class LocationService {
             'capturedAt': position.timestamp.toUtc().toIso8601String(),
           },
         );
-        debugPrint('LocationService: offline buffer\'ga qo\'shildi (status=$code)');
+        debugPrint(
+          'LocationService: offline buffer\'ga qo\'shildi (status=$code)',
+        );
       } else {
         debugPrint(
           'LocationService: backend 4xx xato '
@@ -474,8 +479,7 @@ class LocationService {
       // uyali-tarmoq fix (100–2000 m) yuborilib, tarixda "sakrash" (keraksiz
       // chiziq) paydo bo'lardi — chunki avval to'g'ridan `_postToBackend`
       // chaqirilib, barcha filtrlar chetlab o'tilardi.
-      if (position.accuracy <= 0 ||
-          position.accuracy > _maxGoodAccuracyM) {
+      if (position.accuracy <= 0 || position.accuracy > _maxGoodAccuracyM) {
         debugPrint(
           'LocationService: wake fix yomon aniqlik '
           '(${position.accuracy.round()}m) — yuborilmadi',

@@ -29,9 +29,7 @@ class VoiceMessagesQuickCard extends ConsumerWidget {
       );
     }
     if (diff.inHours < 24) {
-      return 'notifications.hoursAgo'.tr(
-        namedArgs: {'h': '${diff.inHours}'},
-      );
+      return 'notifications.hoursAgo'.tr(namedArgs: {'h': '${diff.inHours}'});
     }
     return 'notifications.daysAgo'.tr(namedArgs: {'d': '${diff.inDays}'});
   }

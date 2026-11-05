@@ -47,8 +47,8 @@ class StepCounterService {
     required BackendInstalledAppsRepository backendRepo,
     required String childId,
     this.onStepsUpdated,
-  })  : _backendRepo = backendRepo,
-        _childId = childId;
+  }) : _backendRepo = backendRepo,
+       _childId = childId;
 
   final BackendInstalledAppsRepository _backendRepo;
   final String _childId;
@@ -342,8 +342,8 @@ class StepCounterService {
         // HC YO'Q qurilma (HONOR/Huawei): TYPE_STEP_COUNTER "yoqilgandan beri
         // jami". Telefon O'CHIQ paytda qadam sanalmaydi → telefon BUGUN
         // yoqilgan bo'lsa cumulative = AYNAN bugungi qadam → baseline = 0.
-        final bootedToday = _bootTime != null &&
-            _tashkentDayKey(_bootTime) == today;
+        final bootedToday =
+            _bootTime != null && _tashkentDayKey(_bootTime) == today;
         // Ishonchlilik tekshiruvi: boot'dan beri o'tgan soatlarda jismonan
         // mumkin bo'lgan maksimal qadam. Sensor reboot'da nolga tushmagan
         // bo'lsa (ba'zi Samsung/Xiaomi) cumulative bu chegaradan oshadi va
@@ -373,8 +373,10 @@ class StepCounterService {
     }
 
     // ── Bugungi qadam DOIM qayta hisoblanadi (yig'ilmaydi → self-healing). ──
-    _todaySteps =
-        (_baseSteps + (cumulative - _dayBaseline)).clamp(0, _dayStepMax);
+    _todaySteps = (_baseSteps + (cumulative - _dayBaseline)).clamp(
+      0,
+      _dayStepMax,
+    );
     _lastCumulative = cumulative;
     await _persist();
 

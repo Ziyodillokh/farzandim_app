@@ -63,16 +63,16 @@ final authStateProvider = StreamProvider<User?>((ref) {
 
 final pairingStateProvider =
     StateNotifierProvider<PairingNotifier, AppPairingState>((ref) {
-  return PairingNotifier(
-    ref.read(pairingRepositoryProvider),
-    ref.read(authRepositoryProvider),
-    ref,
-  );
-});
+      return PairingNotifier(
+        ref.read(pairingRepositoryProvider),
+        ref.read(authRepositoryProvider),
+        ref,
+      );
+    });
 
 class PairingNotifier extends StateNotifier<AppPairingState> {
   PairingNotifier(this._repository, this._auth, this._ref)
-      : super(const AppPairingState()) {
+    : super(const AppPairingState()) {
     _revokedSub = SessionEvents.revoked.listen(
       (_) => unawaited(handleSessionRevoked()),
     );
@@ -126,7 +126,9 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
           currentUserId = me;
           await prefs.setString('currentUserId', me);
         }
-      } catch (_) {/* ignore — keyingi pair'da olinadi */}
+      } catch (_) {
+        /* ignore — keyingi pair'da olinadi */
+      }
     }
 
     if (parentUid != null && childId != null) {
@@ -147,10 +149,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
 
       // Saqlangan pairing'da qurilma ma'lumotini yangilashni boshlash.
       final deviceInfoService = _ref.read(deviceInfoServiceProvider);
-      await deviceInfoService.start(
-        parentUid: parentUid,
-        childId: childId,
-      );
+      await deviceInfoService.start(parentUid: parentUid, childId: childId);
 
       // Location stream'ni boshlash (ruxsat berilgan bo'lsa).
       // Foreground service ishlayotgan bo'lsa bg isolate o'zi yuritadi —
@@ -181,9 +180,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
       // Sprint 4.2: Firestore app_restrictions → SharedPreferences sync.
       // Kotlin RestrictionService SharedPreferences'dan o'qib bloklangan
       // ilovalar ustiga overlay ko'rsatadi.
-      _ref.read(restrictionsSyncServiceProvider).start(
-            childId: childId,
-          );
+      _ref.read(restrictionsSyncServiceProvider).start(childId: childId);
 
       // Foreground Service — app yopilsa ham kuzatuvni davom ettirish.
       await _ref.read(backgroundServiceProvider).start();
@@ -256,10 +253,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
     );
 
     final deviceInfoService = _ref.read(deviceInfoServiceProvider);
-    await deviceInfoService.start(
-      parentUid: parentUid,
-      childId: childId,
-    );
+    await deviceInfoService.start(parentUid: parentUid, childId: childId);
 
     // Bg isolate ishlayotgan bo'lsa location'ni o'zi yuritadi (dublikat yo'q).
     if (!await FlutterForegroundTask.isRunningService) {
@@ -273,7 +267,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
 
     // App usage sync (Sprint 4.1 bugfix — restart'da yo'qolardi).
     _ref.read(usageSyncServiceProvider)?.start();
-      _ref.read(stepCounterServiceProvider)?.start();
+    _ref.read(stepCounterServiceProvider)?.start();
 
     await _ref.read(backgroundServiceProvider).start();
     await _startRestrictionServiceIfReady();
@@ -306,9 +300,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
       final pParent = state.parentUid;
       final pChild = state.childId;
       if (pParent != null && pChild != null) {
-        _ref.read(restrictionsSyncServiceProvider).start(
-              childId: pChild,
-            );
+        _ref.read(restrictionsSyncServiceProvider).start(childId: pChild);
       }
     }
   }
@@ -359,7 +351,8 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
         case PairingFailureAlreadyUsed():
           state = state.copyWith(
             status: PairingStatus.error,
-            errorMessage: '${'pairing.errorCodeUsed'.tr()} '
+            errorMessage:
+                '${'pairing.errorCodeUsed'.tr()} '
                 '${'pairing.errorAskNewCode'.tr()}',
           );
           return false;
@@ -377,10 +370,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
             errorMessage: 'common.networkError'.tr(),
           );
           return false;
-        case PairingAwaitingParent(
-              :final pairRequestId,
-              :final expiresAt,
-            ):
+        case PairingAwaitingParent(:final pairRequestId, :final expiresAt):
           // Backend 0.6.0: parent tasdiqi kutilmoqda.
           state = state.copyWith(
             status: PairingStatus.awaitingParent,
@@ -413,8 +403,8 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
         status: PairingStatus.paired,
         parentUid: result.parentUid,
         childId: result.childId,
-        childName: childData?['name'] as String? ??
-            'common.fallbackChildName'.tr(),
+        childName:
+            childData?['name'] as String? ?? 'common.fallbackChildName'.tr(),
         currentUserId: result.currentUserId,
       );
 
@@ -433,10 +423,9 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
 
       // 6. Device Info service'ni boshlash
       await safe('DeviceInfoService', () async {
-        await _ref.read(deviceInfoServiceProvider).start(
-              parentUid: result.parentUid,
-              childId: result.childId,
-            );
+        await _ref
+            .read(deviceInfoServiceProvider)
+            .start(parentUid: result.parentUid, childId: result.childId);
       });
 
       // 7. Location stream'ni boshlash (Permission ekrani ruxsat olgach
@@ -444,10 +433,13 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
       // Bg isolate ishlayotgan bo'lsa o'zi yuritadi (dublikat yo'q).
       await safe('LocationService', () async {
         if (await FlutterForegroundTask.isRunningService) return;
-        await _ref.read(locationServiceProvider).start(
+        await _ref
+            .read(locationServiceProvider)
+            .start(
               parentUid: result.parentUid,
               childId: result.childId,
-              childName: childData?['name'] as String? ??
+              childName:
+                  childData?['name'] as String? ??
                   'common.fallbackChildName'.tr(),
             );
       });
@@ -455,7 +447,7 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
       // 7c. App usage sync (Sprint 4.1 bugfix).
       try {
         _ref.read(usageSyncServiceProvider)?.start();
-      _ref.read(stepCounterServiceProvider)?.start();
+        _ref.read(stepCounterServiceProvider)?.start();
       } catch (e) {
         debugPrint('[DEV] UsageSyncService skipped: $e');
       }
@@ -516,16 +508,13 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
         status: PairingStatus.paired,
         parentUid: parentUid,
         childId: childId,
-        childName: childData?['name'] as String? ??
-            'common.fallbackChildName'.tr(),
+        childName:
+            childData?['name'] as String? ?? 'common.fallbackChildName'.tr(),
         currentUserId: currentUserId,
       );
 
       final deviceInfoService = _ref.read(deviceInfoServiceProvider);
-      await deviceInfoService.start(
-        parentUid: parentUid,
-        childId: childId,
-      );
+      await deviceInfoService.start(parentUid: parentUid, childId: childId);
 
       // Bg isolate ishlayotgan bo'lsa location'ni o'zi yuritadi (dublikat yo'q).
       if (!await FlutterForegroundTask.isRunningService) {
@@ -533,8 +522,8 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
         await locationService.start(
           parentUid: parentUid,
           childId: childId,
-          childName: childData?['name'] as String? ??
-              'common.fallbackChildName'.tr(),
+          childName:
+              childData?['name'] as String? ?? 'common.fallbackChildName'.tr(),
         );
       }
 

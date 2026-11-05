@@ -178,10 +178,7 @@ class _LoadErrorScreen extends StatelessWidget {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: Text(
-                'common.back'.tr(),
-                style: tPop(14, c: tMuted),
-              ),
+              child: Text('common.back'.tr(), style: tPop(14, c: tMuted)),
             ),
           ],
         ),

@@ -33,7 +33,9 @@ class RecordButton extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               // ignore: deprecated_member_use
-              color: (isRecording ? Colors.red : AppColors.primary).withOpacity(0.4),
+              color: (isRecording ? Colors.red : AppColors.primary).withOpacity(
+                0.4,
+              ),
               blurRadius: 20,
               spreadRadius: isRecording ? 8 : 4,
             ),

@@ -34,23 +34,17 @@ final socketClientProvider = Provider<SocketClient>((ref) {
   return client;
 });
 
-enum SocketConnectionState {
-  disconnected,
-  connecting,
-  connected,
-  error,
-}
+enum SocketConnectionState { disconnected, connecting, connected, error }
 
 class SocketClient {
   SocketClient({required TokenStorage tokenStorage})
-      : _tokenStorage = tokenStorage;
+    : _tokenStorage = tokenStorage;
 
   final TokenStorage _tokenStorage;
   io.Socket? _socket;
   SocketConnectionState _state = SocketConnectionState.disconnected;
 
-  final _stateController =
-      StreamController<SocketConnectionState>.broadcast();
+  final _stateController = StreamController<SocketConnectionState>.broadcast();
 
   SocketConnectionState get state => _state;
   Stream<SocketConnectionState> get stateStream => _stateController.stream;
@@ -160,10 +154,14 @@ class SocketClient {
     if (_socket == null || !_socket!.connected) return false;
 
     final completer = Completer<bool>();
-    _socket!.emitWithAck('join:child', childId, ack: (dynamic data) {
-      final ok = data is List && data.isNotEmpty && data[0] == true;
-      if (!completer.isCompleted) completer.complete(ok);
-    });
+    _socket!.emitWithAck(
+      'join:child',
+      childId,
+      ack: (dynamic data) {
+        final ok = data is List && data.isNotEmpty && data[0] == true;
+        if (!completer.isCompleted) completer.complete(ok);
+      },
+    );
 
     return completer.future.timeout(
       const Duration(seconds: 5),

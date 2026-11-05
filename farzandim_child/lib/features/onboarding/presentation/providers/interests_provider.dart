@@ -29,8 +29,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// (eng so'nggi tanlov backend sync'dan oldin), aks holda synced.
 final childInterestsProvider =
     AsyncNotifierProvider<ChildInterestsNotifier, List<String>>(
-  ChildInterestsNotifier.new,
-);
+      ChildInterestsNotifier.new,
+    );
 
 class ChildInterestsNotifier extends AsyncNotifier<List<String>> {
   @override

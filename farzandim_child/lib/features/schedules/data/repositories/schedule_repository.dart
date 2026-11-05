@@ -11,9 +11,9 @@ class ScheduleRepository {
     required FirebaseFirestore firestore,
     required String parentUid,
     required String childId,
-  })  : _firestore = firestore,
-        _parentUid = parentUid,
-        _childId = childId;
+  }) : _firestore = firestore,
+       _parentUid = parentUid,
+       _childId = childId;
 
   final FirebaseFirestore _firestore;
   final String _parentUid;

@@ -39,13 +39,12 @@ class RankingUserTile extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [AppColors.parvozGlassTop, AppColors.parvozGlassBottom],
               ),
-              border: Border.all(
-                  color: AppColors.parvozGreen, width: 1.5),
+              border: Border.all(color: AppColors.parvozGreen, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   // ignore: deprecated_member_use
                   // ignore: deprecated_member_use
-              color: AppColors.parvozGreen.withOpacity(0.15),
+                  color: AppColors.parvozGreen.withOpacity(0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -58,8 +57,7 @@ class RankingUserTile extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [AppColors.parvozGlassTop, AppColors.parvozGlassBottom],
               ),
-              border: Border.all(
-                  color: AppColors.parvozGlassRim, width: 1),
+              border: Border.all(color: AppColors.parvozGlassRim, width: 1),
             ),
       child: Row(
         children: [
@@ -81,14 +79,14 @@ class RankingUserTile extends StatelessWidget {
               rankDiff > 0
                   ? Icons.arrow_upward
                   : rankDiff < 0
-                      ? Icons.arrow_downward
-                      : Icons.remove,
+                  ? Icons.arrow_downward
+                  : Icons.remove,
               size: 14,
               color: rankDiff > 0
                   ? AppColors.parvozGreen
                   : rankDiff < 0
-                      ? AppColors.error
-                      : AppColors.parvozTextDim,
+                  ? AppColors.error
+                  : AppColors.parvozTextDim,
             ),
           ),
           const SizedBox(width: 8),
@@ -98,8 +96,7 @@ class RankingUserTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: user.avatarColor,
               shape: BoxShape.circle,
-              border: Border.all(
-                  color: AppColors.parvozBorderStrong, width: 1),
+              border: Border.all(color: AppColors.parvozBorderStrong, width: 1),
             ),
             child: Center(
               child: Text(
@@ -136,7 +133,9 @@ class RankingUserTile extends StatelessWidget {
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.parvozGreen,
                           borderRadius: BorderRadius.circular(4),
@@ -165,19 +164,27 @@ class RankingUserTile extends StatelessWidget {
                     ),
                     if (user.streakDays > 0) ...[
                       const SizedBox(width: 8),
-                      const Icon(AppIcons.streak,
-                          color: Colors.orange, size: 12),
+                      const Icon(
+                        AppIcons.streak,
+                        color: Colors.orange,
+                        size: 12,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         '${user.streakDays}',
                         style: const TextStyle(
-                            fontSize: 11, color: Colors.orange),
+                          fontSize: 11,
+                          color: Colors.orange,
+                        ),
                       ),
                     ],
                     if (user.badgeCount > 0) ...[
                       const SizedBox(width: 8),
-                      const Icon(Icons.military_tech,
-                          color: AppColors.catGold, size: 12),
+                      const Icon(
+                        Icons.military_tech,
+                        color: AppColors.catGold,
+                        size: 12,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         '${user.badgeCount}',
@@ -208,10 +215,7 @@ class RankingUserTile extends StatelessWidget {
               ),
               const Text(
                 'ball',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.parvozTextDim,
-                ),
+                style: TextStyle(fontSize: 10, color: AppColors.parvozTextDim),
               ),
             ],
           ),

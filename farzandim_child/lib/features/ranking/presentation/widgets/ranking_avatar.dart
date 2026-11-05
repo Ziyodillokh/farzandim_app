@@ -92,11 +92,11 @@ class RankingAvatar extends StatelessWidget {
   }
 
   Widget _defaultAvatar() => Image.asset(
-        _defaultAvatarPath(gender, age),
-        fit: BoxFit.cover,
-        cacheWidth: 240,
-        errorBuilder: (_, __, ___) => _letter(),
-      );
+    _defaultAvatarPath(gender, age),
+    fit: BoxFit.cover,
+    cacheWidth: 240,
+    errorBuilder: (_, __, ___) => _letter(),
+  );
 
   /// Bosh harfli avatar ("Akmal T." → "AT") — boshqa bolalar uchun.
   Widget _initials() {
@@ -118,18 +118,18 @@ class RankingAvatar extends StatelessWidget {
   }
 
   Widget _letter() => ColoredBox(
-        color: color,
-        child: Center(
-          child: Text(
-            name.isNotEmpty ? name[0].toUpperCase() : '?',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: size * 0.38,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+    color: color,
+    child: Center(
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : '?',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.38,
+          fontWeight: FontWeight.w700,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Jins + yoshga mos default avatar asset yo'li (profil/reyting bilan bir xil).

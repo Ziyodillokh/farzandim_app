@@ -64,7 +64,9 @@ class _IosPermissionSetupScreenState
     try {
       return (await permission.status).isGranted;
     } catch (e) {
-      debugPrint('IosPermissionSetup: ${permission.toString()} status xato: $e');
+      debugPrint(
+        'IosPermissionSetup: ${permission.toString()} status xato: $e',
+      );
       return false;
     }
   }

@@ -23,8 +23,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final backendPhotoRequestRepositoryProvider =
     Provider<BackendPhotoRequestRepository>((ref) {
-  return BackendPhotoRequestRepository(dio: ref.watch(dioClientProvider));
-});
+      return BackendPhotoRequestRepository(dio: ref.watch(dioClientProvider));
+    });
 
 class BackendPhotoRequestRepository {
   BackendPhotoRequestRepository({required Dio dio}) : _dio = dio;
@@ -45,9 +45,7 @@ class BackendPhotoRequestRepository {
       final list = data['requests'] as List<dynamic>? ?? const [];
       return list.cast<Map<String, dynamic>>();
     } on DioException catch (e) {
-      debugPrint(
-        'BackendPhotoRequestRepository.getPendingRequests: $e',
-      );
+      debugPrint('BackendPhotoRequestRepository.getPendingRequests: $e');
       return const [];
     }
   }

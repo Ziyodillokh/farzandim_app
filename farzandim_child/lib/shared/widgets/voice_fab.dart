@@ -20,11 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class VoiceFAB extends StatefulWidget {
-  const VoiceFAB({
-    this.onPressed,
-    this.isRecording = false,
-    super.key,
-  });
+  const VoiceFAB({this.onPressed, this.isRecording = false, super.key});
 
   final VoidCallback? onPressed;
   final bool isRecording;

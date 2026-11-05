@@ -150,9 +150,7 @@ class SocialPostCard extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          isLiked
-                              ? Icons.favorite
-                              : Icons.favorite_outline,
+                          isLiked ? Icons.favorite : Icons.favorite_outline,
                           color: isLiked
                               ? AppColors.error
                               : AppColors.parvozTextDim,
@@ -176,9 +174,7 @@ class SocialPostCard extends ConsumerWidget {
                   child: Wrap(
                     spacing: 6,
                     runSpacing: 4,
-                    children: [
-                      for (final tag in post.tags) _TagChip(tag: tag),
-                    ],
+                    children: [for (final tag in post.tags) _TagChip(tag: tag)],
                   ),
                 ),
               ],
@@ -216,15 +212,14 @@ class SocialPostCard extends ConsumerWidget {
   String _timeAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 60) {
-      return 'notifications.minutesAgo'
-          .tr(namedArgs: {'min': '${diff.inMinutes}'});
+      return 'notifications.minutesAgo'.tr(
+        namedArgs: {'min': '${diff.inMinutes}'},
+      );
     }
     if (diff.inHours < 24) {
-      return 'notifications.hoursAgo'
-          .tr(namedArgs: {'h': '${diff.inHours}'});
+      return 'notifications.hoursAgo'.tr(namedArgs: {'h': '${diff.inHours}'});
     }
-    return 'notifications.daysAgo'
-        .tr(namedArgs: {'d': '${diff.inDays}'});
+    return 'notifications.daysAgo'.tr(namedArgs: {'d': '${diff.inDays}'});
   }
 }
 
@@ -256,10 +251,7 @@ class _Avatar extends StatelessWidget {
 }
 
 class _FollowButton extends StatelessWidget {
-  const _FollowButton({
-    required this.isFollowing,
-    required this.onPressed,
-  });
+  const _FollowButton({required this.isFollowing, required this.onPressed});
 
   final bool isFollowing;
   final VoidCallback onPressed;
@@ -287,16 +279,18 @@ class _FollowButton extends StatelessWidget {
           children: [
             Icon(
               isFollowing ? AppIcons.check : AppIcons.profile,
-              color: isFollowing ? AppColors.parvozTextDim : AppColors.parvozOnGreen,
+              color: isFollowing
+                  ? AppColors.parvozTextDim
+                  : AppColors.parvozOnGreen,
               size: 16,
             ),
             const SizedBox(width: 4),
             Text(
-              isFollowing
-                  ? 'social.following'.tr()
-                  : 'social.follow'.tr(),
+              isFollowing ? 'social.following'.tr() : 'social.follow'.tr(),
               style: TextStyle(
-                color: isFollowing ? AppColors.parvozTextDim : AppColors.parvozOnGreen,
+                color: isFollowing
+                    ? AppColors.parvozTextDim
+                    : AppColors.parvozOnGreen,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

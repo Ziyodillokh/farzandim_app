@@ -40,8 +40,9 @@ class RecommendedContent {
   bool get isEmpty => videos.isEmpty && audiobooks.isEmpty;
 }
 
-final recommendationsRepositoryProvider =
-    Provider<RecommendationsRepository>((ref) {
+final recommendationsRepositoryProvider = Provider<RecommendationsRepository>((
+  ref,
+) {
   return RecommendationsRepository(dio: ref.watch(dioClientProvider));
 });
 
@@ -51,7 +52,9 @@ class RecommendationsRepository {
 
   Future<RecommendedContent> fetch() async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>('/content/recommended');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/content/recommended',
+      );
       final data = response.data ?? const {};
       final interests = ((data['interests'] as List<dynamic>?) ?? const [])
           .whereType<String>()
@@ -70,7 +73,9 @@ class RecommendationsRepository {
         audiobooks: audiobooks,
       );
     } on DioException catch (e) {
-      debugPrint('Recommendations.fetch: ${e.response?.statusCode} ${e.message}');
+      debugPrint(
+        'Recommendations.fetch: ${e.response?.statusCode} ${e.message}',
+      );
       rethrow;
     }
   }
@@ -149,8 +154,9 @@ class RecommendationsRepository {
 
 /// 10 daqiqalik cache — tez-tez chaqirilmasligi uchun.
 /// Manual refresh: `ref.invalidate(recommendedContentProvider)`.
-final recommendedContentProvider =
-    FutureProvider<RecommendedContent>((ref) async {
+final recommendedContentProvider = FutureProvider<RecommendedContent>((
+  ref,
+) async {
   final link = ref.keepAlive();
   final timer = Timer(const Duration(minutes: 10), link.close);
   ref.onDispose(timer.cancel);

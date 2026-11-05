@@ -62,17 +62,17 @@ class _BufferedRequest {
   final int createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'endpoint': endpoint,
-        'method': method,
-        'body': body,
-        'createdAt': createdAt,
-      };
+    'id': id,
+    'endpoint': endpoint,
+    'method': method,
+    'body': body,
+    'createdAt': createdAt,
+  };
 }
 
 class OfflineBuffer {
   OfflineBuffer({Dio? dio, TokenStorage? tokenStorage})
-      : _tokenStorage = tokenStorage ?? TokenStorage() {
+    : _tokenStorage = tokenStorage ?? TokenStorage() {
     // MUHIM: refresh interceptor'li UMUMIY dio (createBackendDio) —
     // avval bu yerda yalang'och dio bor edi (faqat access token header).
     // Access token 15 daqiqada eskiradi: offline'da yig'ilgan butun buffer
@@ -89,9 +89,7 @@ class OfflineBuffer {
   void start() {
     _connSub?.cancel();
     _connSub = Connectivity().onConnectivityChanged.listen((results) {
-      final hasNet = results.any(
-        (r) => r != ConnectivityResult.none,
-      );
+      final hasNet = results.any((r) => r != ConnectivityResult.none);
       if (hasNet) {
         unawaited(flush());
       }
@@ -116,13 +114,15 @@ class OfflineBuffer {
       final prefs = await SharedPreferences.getInstance();
       final items = await _readItems(prefs);
       final id = _generateId();
-      items.add(_BufferedRequest(
-        id: id,
-        endpoint: endpoint,
-        method: method,
-        body: body,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-      ));
+      items.add(
+        _BufferedRequest(
+          id: id,
+          endpoint: endpoint,
+          method: method,
+          body: body,
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
       // TTL + max cap
       final pruned = _prune(items);
       await prefs.setString(
@@ -153,8 +153,7 @@ class OfflineBuffer {
 
       // Connectivity tezkor tekshiruvi
       final conn = await Connectivity().checkConnectivity();
-      final hasNet =
-          conn.any((r) => r != ConnectivityResult.none);
+      final hasNet = conn.any((r) => r != ConnectivityResult.none);
       if (!hasNet) {
         debugPrint('OfflineBuffer.flush: net yo\'q, skip');
         return;
@@ -187,9 +186,7 @@ class OfflineBuffer {
           }
           if (code >= 400 && code < 500) {
             // Haqiqiy validation reject — retry foydasiz → discard.
-            debugPrint(
-              'OfflineBuffer.flush: ${req.endpoint} $code — drop',
-            );
+            debugPrint('OfflineBuffer.flush: ${req.endpoint} $code — drop');
             continue;
           }
           // 5xx/network — keep in buffer for next attempt
@@ -239,9 +236,10 @@ class OfflineBuffer {
     try {
       final list = jsonDecode(raw) as List<dynamic>;
       return list
-          .map((m) => _BufferedRequest.fromJson(
-                (m as Map).cast<String, dynamic>(),
-              ))
+          .map(
+            (m) =>
+                _BufferedRequest.fromJson((m as Map).cast<String, dynamic>()),
+          )
           .toList();
     } catch (_) {
       return [];
@@ -251,9 +249,7 @@ class OfflineBuffer {
   List<_BufferedRequest> _prune(List<_BufferedRequest> items) {
     final now = DateTime.now().millisecondsSinceEpoch;
     final maxAgeMs = _maxAge.inMilliseconds;
-    final fresh = items
-        .where((r) => now - r.createdAt < maxAgeMs)
-        .toList();
+    final fresh = items.where((r) => now - r.createdAt < maxAgeMs).toList();
     if (fresh.length > _maxItems) {
       return fresh.sublist(fresh.length - _maxItems);
     }

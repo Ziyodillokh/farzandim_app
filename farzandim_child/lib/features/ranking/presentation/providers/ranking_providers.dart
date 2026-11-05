@@ -19,8 +19,9 @@ enum RankingTab { umumiy, hudud, yoshGuruhi }
 
 enum TimeRange { kunlik, haftalik, oylik, butunDavr }
 
-final rankingTabProvider =
-    StateProvider<RankingTab>((ref) => RankingTab.umumiy);
+final rankingTabProvider = StateProvider<RankingTab>(
+  (ref) => RankingTab.umumiy,
+);
 
 /// Default davr — BUTUN DAVR (ota-ona ilovasi bilan bir xil ro'yxat chiqsin).
 ///
@@ -28,12 +29,12 @@ final rankingTabProvider =
 /// so'rardi, bola esa `weekly` bilan → IKKALASIDA BOSHQA-BOSHQA odamlar va
 /// tartib ko'rinardi (foydalanuvchi shikoyati). DON jamg'ariladigan balans
 /// (kamaymaydi), shuning uchun yagona to'g'ri manba — butun davr.
-final timeRangeProvider =
-    StateProvider<TimeRange>((ref) => TimeRange.butunDavr);
+final timeRangeProvider = StateProvider<TimeRange>(
+  (ref) => TimeRange.butunDavr,
+);
 
 final selectedRegionProvider = StateProvider<String?>((ref) => null);
-final selectedYoshGuruhiProvider =
-    StateProvider<String?>((ref) => null);
+final selectedYoshGuruhiProvider = StateProvider<String?>((ref) => null);
 
 final backendRankingProvider = FutureProvider<RankingResult>((ref) async {
   final range = ref.watch(timeRangeProvider);
@@ -77,8 +78,9 @@ final allUsersProvider = Provider<List<RankingUser>>((ref) {
 
 /// Joriy bolaning REAL o'rni (backend `currentChild`) — bola top-N
 /// ro'yxatda bo'lmasa ham. Ma'lumot yo'q bo'lsa `null` (soxta qator yo'q).
-final currentChildRankingProvider =
-    Provider<({RankingUser user, int rank})?>((ref) {
+final currentChildRankingProvider = Provider<({RankingUser user, int rank})?>((
+  ref,
+) {
   final async = ref.watch(backendRankingProvider);
   return async.maybeWhen(
     data: (result) {
@@ -97,9 +99,10 @@ final filteredUsersProvider = Provider<List<RankingUser>>((ref) {
   final timeRange = ref.watch(timeRangeProvider);
   final yoshGuruhi = ref.watch(selectedYoshGuruhiProvider);
 
-  final currentUser = users
-      .cast<RankingUser?>()
-      .firstWhere((u) => u?.isCurrentUser ?? false, orElse: () => null);
+  final currentUser = users.cast<RankingUser?>().firstWhere(
+    (u) => u?.isCurrentUser ?? false,
+    orElse: () => null,
+  );
 
   var filtered = users;
 
@@ -114,8 +117,7 @@ final filteredUsersProvider = Provider<List<RankingUser>>((ref) {
   }
 
   filtered = [...filtered]
-    ..sort((a, b) =>
-        scoreFor(b, timeRange).compareTo(scoreFor(a, timeRange)));
+    ..sort((a, b) => scoreFor(b, timeRange).compareTo(scoreFor(a, timeRange)));
 
   return filtered;
 });

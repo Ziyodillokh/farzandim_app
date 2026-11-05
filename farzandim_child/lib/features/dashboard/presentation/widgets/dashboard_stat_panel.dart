@@ -47,9 +47,7 @@ class DashboardStatPanel extends ConsumerWidget {
     );
 
     final xp =
-        backend?.xp ??
-        meInRanking?.totalScore ??
-        (gamification?.xp ?? 0);
+        backend?.xp ?? meInRanking?.totalScore ?? (gamification?.xp ?? 0);
     final level = levelForXp(xp);
 
     // ─── Region — childData (Backend REST) ───────────────────────────

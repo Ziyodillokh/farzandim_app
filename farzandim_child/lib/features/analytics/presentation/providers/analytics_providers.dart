@@ -41,10 +41,7 @@ final dailyUsageProvider = FutureProvider<AppUsageDay>((ref) async {
   final pairing = ref.watch(pairingStateProvider);
   final childId = pairing.childId;
   if (childId == null) {
-    return AppUsageDay(
-      date: '',
-      apps: const [],
-    );
+    return AppUsageDay(date: '', apps: const []);
   }
   final date = ref.watch(selectedAnalyticsDateProvider);
 
@@ -58,7 +55,8 @@ final dailyUsageProvider = FutureProvider<AppUsageDay>((ref) async {
       if (await svc.hasPermission()) {
         final stats = await svc.getUsageStats(days: 1);
         if (stats.isNotEmpty) {
-          final dayKey = '${now.year}-'
+          final dayKey =
+              '${now.year}-'
               '${now.month.toString().padLeft(2, '0')}-'
               '${now.day.toString().padLeft(2, '0')}';
           final apps = stats
@@ -85,8 +83,7 @@ final dailyUsageProvider = FutureProvider<AppUsageDay>((ref) async {
 });
 
 /// 7 kunlik haftalik aggregate — selected date oxirgi kun.
-final weeklyUsageProvider =
-    FutureProvider<List<DailyUsageTotal>>((ref) async {
+final weeklyUsageProvider = FutureProvider<List<DailyUsageTotal>>((ref) async {
   final pairing = ref.watch(pairingStateProvider);
   final childId = pairing.childId;
   if (childId == null) return const [];
@@ -96,8 +93,7 @@ final weeklyUsageProvider =
 });
 
 /// Joriy bola uchun AppLimit'lar (Sprint 4.4.25 `BackendAppLimitRepository`).
-final childAppLimitsProvider =
-    FutureProvider<List<AppLimit>>((ref) async {
+final childAppLimitsProvider = FutureProvider<List<AppLimit>>((ref) async {
   final pairing = ref.watch(pairingStateProvider);
   final childId = pairing.childId;
   if (childId == null) return const [];
@@ -109,8 +105,9 @@ final childAppLimitsProvider =
 
 /// Installed apps map (packageName → meta). AppLimit'lar uchun
 /// nom + icon manbai.
-final installedAppsMapProvider =
-    FutureProvider<Map<String, InstalledAppMeta>>((ref) async {
+final installedAppsMapProvider = FutureProvider<Map<String, InstalledAppMeta>>((
+  ref,
+) async {
   final pairing = ref.watch(pairingStateProvider);
   final childId = pairing.childId;
   if (childId == null) return const {};

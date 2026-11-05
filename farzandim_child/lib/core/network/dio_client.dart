@@ -195,10 +195,7 @@ class _RefreshInterceptor extends Interceptor {
 
 class _LoggingInterceptor extends Interceptor {
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     debugPrint(
       '→ ${options.method} ${options.uri}'
       '${options.headers['Authorization'] != null ? ' [auth]' : ''}',

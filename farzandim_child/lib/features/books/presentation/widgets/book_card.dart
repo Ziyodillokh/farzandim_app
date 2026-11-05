@@ -58,7 +58,9 @@ class BookCard extends StatelessWidget {
                       right: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           // ignore: deprecated_member_use
                           color: Colors.black.withOpacity(0.7),

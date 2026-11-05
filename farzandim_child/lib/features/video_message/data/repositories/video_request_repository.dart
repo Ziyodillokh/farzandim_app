@@ -11,9 +11,9 @@ class VideoRequestRepository {
     required FirebaseFirestore firestore,
     required String parentUid,
     required String childId,
-  })  : _firestore = firestore,
-        _parentUid = parentUid,
-        _childId = childId;
+  }) : _firestore = firestore,
+       _parentUid = parentUid,
+       _childId = childId;
 
   final FirebaseFirestore _firestore;
   final String _parentUid;
@@ -32,10 +32,10 @@ class VideoRequestRepository {
         .limit(1)
         .snapshots()
         .map((snap) {
-      if (snap.docs.isEmpty) return null;
-      final request = VideoRequest.fromFirestore(snap.docs.first);
-      return request.isExpired ? null : request;
-    });
+          if (snap.docs.isEmpty) return null;
+          final request = VideoRequest.fromFirestore(snap.docs.first);
+          return request.isExpired ? null : request;
+        });
   }
 
   /// So'rovni 'recording' holatga (Bola yozish ekraniga o'tdi).

@@ -19,9 +19,9 @@ class BookModel {
   final String title;
   final String author;
   final String description;
-  final String pdfUrl;       // signed PDF URL (consumer endpoint re-signs)
-  final String coverUrl;     // signed cover URL (optional)
-  final Color coverColor;    // fallback rang
+  final String pdfUrl; // signed PDF URL (consumer endpoint re-signs)
+  final String coverUrl; // signed cover URL (optional)
+  final Color coverColor; // fallback rang
   final int pages;
   final String category;
   final String yoshGuruhi;

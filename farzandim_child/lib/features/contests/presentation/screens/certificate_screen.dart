@@ -94,9 +94,9 @@ class _CertificateScreenState extends State<CertificateScreen> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('contests.shareFailed'.tr())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('contests.shareFailed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -400,7 +400,10 @@ class _Certificate extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _Stat(label: 'contests.result'.tr(), value: '${data.percent}%'),
+                        _Stat(
+                          label: 'contests.result'.tr(),
+                          value: '${data.percent}%',
+                        ),
                         const _Divider(),
                         _Stat(
                           label: 'contests.score'.tr(),

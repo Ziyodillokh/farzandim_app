@@ -34,12 +34,10 @@ class TimeRangePills extends ConsumerWidget {
           final isActive = range == active;
 
           return GestureDetector(
-            onTap: () =>
-                ref.read(timeRangeProvider.notifier).state = range,
+            onTap: () => ref.read(timeRangeProvider.notifier).state = range,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: isActive
                     ? AppColors.parvozGreen
@@ -59,8 +57,7 @@ class TimeRangePills extends ConsumerWidget {
                       ? AppColors.parvozOnGreen
                       : AppColors.parvozTextDim,
                   fontSize: 13,
-                  fontWeight:
-                      isActive ? FontWeight.w600 : FontWeight.normal,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
             ),

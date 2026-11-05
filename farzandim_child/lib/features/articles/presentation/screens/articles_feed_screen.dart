@@ -57,10 +57,7 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (articles.isEmpty) {
-      return _Empty(
-        icon: Icons.menu_book_rounded,
-        text: 'articles.empty'.tr(),
-      );
+      return _Empty(icon: Icons.menu_book_rounded, text: 'articles.empty'.tr());
     }
     return RefreshIndicator(
       color: AppColors.parvozGreen,

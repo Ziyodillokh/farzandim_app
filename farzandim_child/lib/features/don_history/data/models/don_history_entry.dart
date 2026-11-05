@@ -153,15 +153,16 @@ List<DonSourceTotal> summarizeByType(List<DonHistoryEntry> entries) {
     final prev = byType[e.type] ?? (total: 0, count: 0);
     byType[e.type] = (total: prev.total + e.don, count: prev.count + 1);
   }
-  final list = byType.entries
-      .map(
-        (m) => DonSourceTotal(
-          source: DonSource.fromType(m.key),
-          total: m.value.total,
-          count: m.value.count,
-        ),
-      )
-      .toList()
-    ..sort((a, b) => b.total.compareTo(a.total));
+  final list =
+      byType.entries
+          .map(
+            (m) => DonSourceTotal(
+              source: DonSource.fromType(m.key),
+              total: m.value.total,
+              count: m.value.count,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.total.compareTo(a.total));
   return list;
 }

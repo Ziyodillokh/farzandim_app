@@ -230,8 +230,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
   // bildirishnoma status-barda chiqmaydi va talab amalda buziladi. Qamalib
   // qolish yo'q: _requestNotif isPermanentlyDenied'da openAppSettings ochadi.
   // "O'chirishni taqiqlash" (Device Admin) IXTIYORIY bo'lib qoladi.
-  bool get _allGranted =>
-      _location && _usage && _overlay && _battery && _notif;
+  bool get _allGranted => _location && _usage && _overlay && _battery && _notif;
 
   void _onNext() {
     if (!kIsWeb && !_allGranted) return;

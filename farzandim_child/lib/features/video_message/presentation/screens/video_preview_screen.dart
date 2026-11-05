@@ -40,12 +40,10 @@ class VideoPreviewScreen extends ConsumerStatefulWidget {
   final VideoPreviewArgs args;
 
   @override
-  ConsumerState<VideoPreviewScreen> createState() =>
-      _VideoPreviewScreenState();
+  ConsumerState<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
 }
 
-class _VideoPreviewScreenState
-    extends ConsumerState<VideoPreviewScreen> {
+class _VideoPreviewScreenState extends ConsumerState<VideoPreviewScreen> {
   late VideoPlayerController _controller;
   bool _isReady = false;
 
@@ -110,8 +108,7 @@ class _VideoPreviewScreenState
           content: Text(
             'videoRecording.errorPrefix'.tr(
               namedArgs: {
-                'error':
-                    err ?? 'videoRecording.sendErrorFallback'.tr(),
+                'error': err ?? 'videoRecording.sendErrorFallback'.tr(),
               },
             ),
           ),
@@ -144,8 +141,11 @@ class _VideoPreviewScreenState
               top: 16,
               left: 16,
               child: IconButton(
-                icon: const Icon(AppIcons.close,
-                    color: AppColors.parvozText, size: 28),
+                icon: const Icon(
+                  AppIcons.close,
+                  color: AppColors.parvozText,
+                  size: 28,
+                ),
                 onPressed: isUploading ? null : _onCancel,
               ),
             ),
@@ -168,10 +168,9 @@ class _VideoPreviewScreenState
                                     fit: BoxFit.cover,
                                     child: SizedBox(
                                       width: 280,
-                                      height: 280 /
-                                          _controller.value.aspectRatio,
-                                      child:
-                                          VideoPlayer(_controller),
+                                      height:
+                                          280 / _controller.value.aspectRatio,
+                                      child: VideoPlayer(_controller),
                                     ),
                                   )
                                 : const Center(
@@ -201,24 +200,22 @@ class _VideoPreviewScreenState
                     isSent
                         ? 'videoRecording.sentStatus'.tr()
                         : isUploading
-                            ? 'videoRecording.uploadingPercent'.tr(
-                                namedArgs: {
-                                  'percent':
-                                      '${(upload.progress * 100).toInt()}',
-                                },
-                              )
-                            : 'videoRecording.durationLabel'.tr(
-                                namedArgs: {
-                                  'seconds':
-                                      '${widget.args.durationSeconds}',
-                                },
-                              ),
+                        ? 'videoRecording.uploadingPercent'.tr(
+                            namedArgs: {
+                              'percent': '${(upload.progress * 100).toInt()}',
+                            },
+                          )
+                        : 'videoRecording.durationLabel'.tr(
+                            namedArgs: {
+                              'seconds': '${widget.args.durationSeconds}',
+                            },
+                          ),
                     style: TextStyle(
                       color: isSent
                           ? AppColors.success
                           : isUploading
-                              ? AppColors.parvozGreen
-                              : AppColors.parvozText,
+                          ? AppColors.parvozGreen
+                          : AppColors.parvozText,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -231,30 +228,33 @@ class _VideoPreviewScreenState
                         OutlinedButton.icon(
                           onPressed: _onCancel,
                           icon: const Icon(AppIcons.delete),
-                          label: Text(
-                              'videoRecording.cancelButton'.tr()),
+                          label: Text('videoRecording.cancelButton'.tr()),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.parvozText,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 14),
+                              horizontal: 24,
+                              vertical: 14,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
                             ),
                             side: const BorderSide(
-                                color: AppColors.parvozBorderStrong),
+                              color: AppColors.parvozBorderStrong,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 16),
                         ElevatedButton.icon(
                           onPressed: _onSend,
                           icon: const Icon(AppIcons.send, size: 18),
-                          label:
-                              Text('videoRecording.sendButton'.tr()),
+                          label: Text('videoRecording.sendButton'.tr()),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.parvozGreen,
                             foregroundColor: AppColors.parvozOnGreen,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 32, vertical: 14),
+                              horizontal: 32,
+                              vertical: 14,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
                             ),

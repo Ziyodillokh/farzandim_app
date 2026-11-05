@@ -106,7 +106,9 @@ class RankingBackendRepository {
         currentChildRank: isMeValid ? (meMap?['rank'] as num?)?.toInt() : null,
       );
     } on DioException catch (e) {
-      debugPrint('RankingBackend.fetch: ${e.response?.statusCode} ${e.message}');
+      debugPrint(
+        'RankingBackend.fetch: ${e.response?.statusCode} ${e.message}',
+      );
       rethrow;
     }
   }

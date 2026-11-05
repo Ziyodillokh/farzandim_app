@@ -9,8 +9,7 @@ import 'package:farzandim_child/features/pairing/presentation/providers/pairing_
 import 'package:farzandim_child/features/video_message/data/models/video_request.dart';
 import 'package:farzandim_child/features/video_message/data/repositories/video_request_repository.dart';
 
-final videoRequestRepositoryProvider =
-    Provider<VideoRequestRepository?>((ref) {
+final videoRequestRepositoryProvider = Provider<VideoRequestRepository?>((ref) {
   final pairing = ref.watch(pairingStateProvider);
   if (pairing.parentUid == null || pairing.childId == null) return null;
 

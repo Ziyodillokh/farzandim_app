@@ -29,9 +29,7 @@ class _ArticleViewScreenState extends ConsumerState<ArticleViewScreen> {
   void initState() {
     super.initState();
     // O'qildi — views++ (fire-and-forget).
-    ref
-        .read(articlesBackendRepositoryProvider)
-        .markRead(widget.article.id);
+    ref.read(articlesBackendRepositoryProvider).markRead(widget.article.id);
   }
 
   Future<void> _onLike() async {
@@ -40,8 +38,9 @@ class _ArticleViewScreenState extends ConsumerState<ArticleViewScreen> {
       _liked = true;
       _likes += 1; // optimistik
     });
-    final newLikes =
-        await ref.read(articlesBackendRepositoryProvider).like(widget.article.id);
+    final newLikes = await ref
+        .read(articlesBackendRepositoryProvider)
+        .like(widget.article.id);
     if (newLikes != null && mounted) {
       setState(() => _likes = newLikes);
     }
@@ -135,12 +134,14 @@ class _ArticleViewScreenState extends ConsumerState<ArticleViewScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color:
-                                AppColors.parvozGreen.withValues(alpha: 0.14),
+                            color: AppColors.parvozGreen.withValues(
+                              alpha: 0.14,
+                            ),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color:
-                                  AppColors.parvozGreen.withValues(alpha: 0.25),
+                              color: AppColors.parvozGreen.withValues(
+                                alpha: 0.25,
+                              ),
                             ),
                           ),
                           child: Text(
@@ -220,10 +221,7 @@ class _ArticleViewScreenState extends ConsumerState<ArticleViewScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    height: 1,
-                    color: AppColors.parvozBorderStrong,
-                  ),
+                  Container(height: 1, color: AppColors.parvozBorderStrong),
                   const SizedBox(height: 18),
                   MarkdownBody(
                     data: a.body,

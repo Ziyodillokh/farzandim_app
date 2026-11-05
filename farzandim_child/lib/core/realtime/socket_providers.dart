@@ -18,8 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// UI'da watch qilish uchun connection state (debug indicator).
-final socketConnectionProvider =
-    StreamProvider<SocketConnectionState>((ref) {
+final socketConnectionProvider = StreamProvider<SocketConnectionState>((ref) {
   final client = ref.watch(socketClientProvider);
   return client.stateStream;
 });
@@ -48,25 +47,37 @@ final socketLifecycleProvider = Provider<void>((ref) {
   void wireRestrictionListeners() {
     final sync = ref.read(restrictionsSyncServiceProvider);
     // AppLimit (per-package quota) — Sprint 4.4.25.
-    subs.add(client.eventStream('app_limit:created').listen(
-          (_) => unawaited(sync.sync()),
-        ));
-    subs.add(client.eventStream('app_limit:updated').listen(
-          (_) => unawaited(sync.sync()),
-        ));
-    subs.add(client.eventStream('app_limit:deleted').listen(
-          (_) => unawaited(sync.sync()),
-        ));
+    subs.add(
+      client
+          .eventStream('app_limit:created')
+          .listen((_) => unawaited(sync.sync())),
+    );
+    subs.add(
+      client
+          .eventStream('app_limit:updated')
+          .listen((_) => unawaited(sync.sync())),
+    );
+    subs.add(
+      client
+          .eventStream('app_limit:deleted')
+          .listen((_) => unawaited(sync.sync())),
+    );
     // Schedule (vaqt-window BLOCK/ALLOW) — eski.
-    subs.add(client.eventStream('schedule:created').listen(
-          (_) => unawaited(sync.sync()),
-        ));
-    subs.add(client.eventStream('schedule:updated').listen(
-          (_) => unawaited(sync.sync()),
-        ));
-    subs.add(client.eventStream('schedule:deleted').listen(
-          (_) => unawaited(sync.sync()),
-        ));
+    subs.add(
+      client
+          .eventStream('schedule:created')
+          .listen((_) => unawaited(sync.sync())),
+    );
+    subs.add(
+      client
+          .eventStream('schedule:updated')
+          .listen((_) => unawaited(sync.sync())),
+    );
+    subs.add(
+      client
+          .eventStream('schedule:deleted')
+          .listen((_) => unawaited(sync.sync())),
+    );
     // Rejim (Routine) — "Ilova cheklovlar" oynalari (Android per-app, iOS
     // virtual "tanlangan ilovalar" elementi).
     for (final event in const [
@@ -74,9 +85,7 @@ final socketLifecycleProvider = Provider<void>((ref) {
       'routine:updated',
       'routine:deleted',
     ]) {
-      subs.add(client.eventStream(event).listen(
-            (_) => unawaited(sync.sync()),
-          ));
+      subs.add(client.eventStream(event).listen((_) => unawaited(sync.sync())));
     }
 
     // "Bir bola = bir qurilma" qoidasi: backend bola yangi qurilmaga
@@ -84,10 +93,12 @@ final socketLifecycleProvider = Provider<void>((ref) {
     // shu signalni oladi. Lokal pairing'ni avtomatik tozalab, /pairing
     // ekraniga qaytarish — eski telefon foydalanuvchi profili bilan
     // ishlashda davom etmaydi.
-    subs.add(client.eventStream('child:unpaired').listen((_) {
-      debugPrint('SocketLifecycle (Child): child:unpaired — local unpair');
-      unawaited(ref.read(pairingStateProvider.notifier).unpair());
-    }));
+    subs.add(
+      client.eventStream('child:unpaired').listen((_) {
+        debugPrint('SocketLifecycle (Child): child:unpaired — local unpair');
+        unawaited(ref.read(pairingStateProvider.notifier).unpair());
+      }),
+    );
   }
 
   // O'ZINING room'iga qo'shilish — avval HECH QAERDA chaqirilmagan edi

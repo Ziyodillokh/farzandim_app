@@ -76,8 +76,7 @@ class AppPairingState {
       currentUserId: currentUserId ?? this.currentUserId,
       errorMessage: errorMessage ?? this.errorMessage,
       pairRequestId: pairRequestId ?? this.pairRequestId,
-      pairRequestExpiresAt:
-          pairRequestExpiresAt ?? this.pairRequestExpiresAt,
+      pairRequestExpiresAt: pairRequestExpiresAt ?? this.pairRequestExpiresAt,
       isSessionEnded: isSessionEnded ?? this.isSessionEnded,
     );
   }

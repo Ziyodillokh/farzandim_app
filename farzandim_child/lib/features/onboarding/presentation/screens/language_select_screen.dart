@@ -171,11 +171,7 @@ class _BrandLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset(
-          'assets/icons/growth_logo.png',
-          width: 50,
-          height: 50,
-        ),
+        Image.asset('assets/icons/growth_logo.png', width: 50, height: 50),
         const SizedBox(width: 13),
         Text(
           'Parvoz',

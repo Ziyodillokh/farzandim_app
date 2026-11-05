@@ -66,9 +66,7 @@ class _Tab extends StatelessWidget {
             style: TextStyle(
               fontSize: 17,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-              color: isActive
-                  ? AppColors.parvozText
-                  : AppColors.parvozTextDim,
+              color: isActive ? AppColors.parvozText : AppColors.parvozTextDim,
             ),
           ),
           const SizedBox(height: 6),

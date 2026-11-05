@@ -75,10 +75,7 @@ class DeviceInfoService {
     await _sendUpdate(); // darhol — "Noma'lum qurilma" ni tezda to'g'rilaydi
 
     _updateTimer?.cancel();
-    _updateTimer = Timer.periodic(
-      _interval,
-      (_) => unawaited(_sendUpdate()),
-    );
+    _updateTimer = Timer.periodic(_interval, (_) => unawaited(_sendUpdate()));
   }
 
   void stop() {
@@ -179,8 +176,7 @@ class DeviceInfoService {
     try {
       batteryLevel = await _battery.batteryLevel;
       final state = await _battery.batteryState;
-      isCharging =
-          state == BatteryState.charging || state == BatteryState.full;
+      isCharging = state == BatteryState.charging || state == BatteryState.full;
     } catch (_) {
       // skip
     }

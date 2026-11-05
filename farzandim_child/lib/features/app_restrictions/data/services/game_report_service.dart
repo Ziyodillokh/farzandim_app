@@ -22,8 +22,8 @@ import 'package:farzandim_child/core/network/dio_client.dart';
 
 class GameReportService {
   GameReportService({required String childId, Dio? dio})
-      : _childId = childId,
-        _dio = dio ?? createBackendDio(TokenStorage());
+    : _childId = childId,
+      _dio = dio ?? createBackendDio(TokenStorage());
 
   final String _childId;
   final Dio _dio;
@@ -109,10 +109,7 @@ class GameReportService {
     try {
       await _dio.post<void>(
         '/children/$_childId/game-open',
-        data: <String, dynamic>{
-          'packageName': packageName,
-          'appName': appName,
-        },
+        data: <String, dynamic>{'packageName': packageName, 'appName': appName},
       );
       return true;
     } catch (e) {

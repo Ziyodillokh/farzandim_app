@@ -266,9 +266,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _openPrivacyPolicy() async {
     final isOpened = await openLegalUrl(kPrivacyPolicyUrl);
     if (isOpened || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('common.somethingWentWrong'.tr())),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('common.somethingWentWrong'.tr())));
   }
 
   // ── Faol sessiyalar — joriy qurilma ──
@@ -276,7 +276,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     HapticFeedback.selectionClick();
     // "Web brauzer" faqat haqiqiy web preview'da; telefonda model nomi
     // olinmasa — "Shu qurilma" (iPhone "Web brauzer" bo'lib ko'rinardi).
-    var device = kIsWeb ? 'settings.webBrowser'.tr() : 'settings.thisDevice'.tr();
+    var device = kIsWeb
+        ? 'settings.webBrowser'.tr()
+        : 'settings.thisDevice'.tr();
     try {
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         final a = await DeviceInfoPlugin().androidInfo;

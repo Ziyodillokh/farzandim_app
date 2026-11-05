@@ -47,9 +47,9 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   Future<void> _openPrivacyPolicy() async {
     final isOpened = await openLegalUrl(kPrivacyPolicyUrl);
     if (isOpened || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('common.somethingWentWrong'.tr())),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('common.somethingWentWrong'.tr())));
   }
 
   void _decline() {

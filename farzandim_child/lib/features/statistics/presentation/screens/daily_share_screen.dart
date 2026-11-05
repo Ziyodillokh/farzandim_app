@@ -29,8 +29,11 @@ const _gold = Color(0xFFF5C451);
 const _dim = Color(0xB3FFFFFF);
 const _line = Color(0x1FFFFFFF);
 
-TextStyle _pop(double s, {FontWeight w = FontWeight.w400, Color c = Colors.white}) =>
-    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c, height: 1.2);
+TextStyle _pop(
+  double s, {
+  FontWeight w = FontWeight.w400,
+  Color c = Colors.white,
+}) => GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c, height: 1.2);
 
 class DailyShareScreen extends ConsumerStatefulWidget {
   const DailyShareScreen({super.key});
@@ -54,7 +57,8 @@ class _DailyShareScreenState extends ConsumerState<DailyShareScreen> {
     setState(() => _sharing = true);
     try {
       final boundary =
-          _boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+          _boundaryKey.currentContext!.findRenderObject()
+              as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 3);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;
@@ -64,15 +68,14 @@ class _DailyShareScreenState extends ConsumerState<DailyShareScreen> {
         '${dir.path}/parvoz-kunlik-${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'statistics.shareText'.tr(),
-      );
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], text: 'statistics.shareText'.tr());
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('contests.shareFailed'.tr())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('contests.shareFailed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -95,7 +98,10 @@ class _DailyShareScreenState extends ConsumerState<DailyShareScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: Colors.white,
-        title: Text('statistics.shareTitle'.tr(), style: _pop(17, w: FontWeight.w600)),
+        title: Text(
+          'statistics.shareTitle'.tr(),
+          style: _pop(17, w: FontWeight.w600),
+        ),
       ),
       body: Column(
         children: [
@@ -118,9 +124,15 @@ class _DailyShareScreenState extends ConsumerState<DailyShareScreen> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-              20, 4, 20, 20 + MediaQuery.paddingOf(context).bottom,
+              20,
+              4,
+              20,
+              20 + MediaQuery.paddingOf(context).bottom,
             ),
-            child: _ShareButton(sharing: _sharing, onTap: _sharing ? null : _share),
+            child: _ShareButton(
+              sharing: _sharing,
+              onTap: _sharing ? null : _share,
+            ),
           ),
         ],
       ),
@@ -172,26 +184,51 @@ class _DailyCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.rocket_launch_rounded, size: 18, color: Colors.white),
+                child: const Icon(
+                  Icons.rocket_launch_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
               ),
               const SizedBox(width: 9),
               Text('Parvoz', style: _pop(20, w: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 20),
-          Text('statistics.shareCardTitle'.tr(), style: _pop(13, c: _gold, w: FontWeight.w600)),
+          Text(
+            'statistics.shareCardTitle'.tr(),
+            style: _pop(13, c: _gold, w: FontWeight.w600),
+          ),
           const SizedBox(height: 8),
-          Text(name, style: _pop(24, w: FontWeight.w700), textAlign: TextAlign.center),
+          Text(
+            name,
+            style: _pop(24, w: FontWeight.w700),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 4),
           Text(dateText, style: _pop(12.5, c: _dim)),
           const SizedBox(height: 22),
           Row(
             children: [
-              Expanded(child: _Stat(value: _fmt(steps), label: 'statistics.shareSteps'.tr(), color: _blue)),
+              Expanded(
+                child: _Stat(
+                  value: _fmt(steps),
+                  label: 'statistics.shareSteps'.tr(),
+                  color: _blue,
+                ),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: _Stat(value: _fmt(don), label: 'DON', color: _gold)),
+              Expanded(
+                child: _Stat(value: _fmt(don), label: 'DON', color: _gold),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: _Stat(value: '$streak', label: 'statistics.shareStreak'.tr(), color: const Color(0xFF34D399))),
+              Expanded(
+                child: _Stat(
+                  value: '$streak',
+                  label: 'statistics.shareStreak'.tr(),
+                  color: const Color(0xFF34D399),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -236,7 +273,10 @@ class _Stat extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(value, style: _pop(20, w: FontWeight.w700, c: color)),
+          Text(
+            value,
+            style: _pop(20, w: FontWeight.w700, c: color),
+          ),
           const SizedBox(height: 5),
           Text(
             label,
@@ -270,15 +310,26 @@ class _ShareButton extends StatelessWidget {
         ),
         child: sharing
             ? const SizedBox(
-                width: 22, height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Colors.white,
+                ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.ios_share_rounded, size: 20, color: Colors.white),
+                  const Icon(
+                    Icons.ios_share_rounded,
+                    size: 20,
+                    color: Colors.white,
+                  ),
                   const SizedBox(width: 9),
-                  Text('statistics.shareButton'.tr(), style: _pop(16, w: FontWeight.w600)),
+                  Text(
+                    'statistics.shareButton'.tr(),
+                    style: _pop(16, w: FontWeight.w600),
+                  ),
                 ],
               ),
       ),

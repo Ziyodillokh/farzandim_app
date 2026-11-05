@@ -15,13 +15,14 @@ enum PinCheckResult { ok, wrong, locked }
 
 class ParentPinStore {
   ParentPinStore({FlutterSecureStorage? storage, DateTime Function()? clock})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.first_unlock_this_device,
-              ),
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock_this_device,
             ),
-        _clock = clock ?? DateTime.now;
+          ),
+      _clock = clock ?? DateTime.now;
 
   static const pinLength = 4;
   static const maxAttempts = 5;

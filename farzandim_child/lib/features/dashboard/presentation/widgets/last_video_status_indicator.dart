@@ -42,12 +42,12 @@ class _Card extends StatelessWidget {
     final diff = DateTime.now().difference(ts);
     if (diff.inSeconds < 60) return 'voice.quickCard.justNow'.tr();
     if (diff.inMinutes < 60) {
-      return 'notifications.minutesAgo'
-          .tr(namedArgs: {'min': '${diff.inMinutes}'});
+      return 'notifications.minutesAgo'.tr(
+        namedArgs: {'min': '${diff.inMinutes}'},
+      );
     }
     if (diff.inHours < 24) {
-      return 'notifications.hoursAgo'
-          .tr(namedArgs: {'h': '${diff.inHours}'});
+      return 'notifications.hoursAgo'.tr(namedArgs: {'h': '${diff.inHours}'});
     }
     return 'notifications.daysAgo'.tr(namedArgs: {'d': '${diff.inDays}'});
   }

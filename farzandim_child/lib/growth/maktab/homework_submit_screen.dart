@@ -100,9 +100,13 @@ class _HomeworkSubmitScreenState extends ConsumerState<HomeworkSubmitScreen> {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.failed;
-        _error = e.code == SchoolErrorCode.validation
-            ? 'g5.school.submit.tooBig'.tr()
-            : 'g5.school.submit.failed'.tr();
+        _error = switch (e.code) {
+          SchoolErrorCode.validation => 'g5.school.submit.tooBig'.tr(),
+          SchoolErrorCode.alreadySubmitted =>
+            'g5.school.submit.alreadyAccepted'.tr(),
+          SchoolErrorCode.unavailable => 'g5.school.submit.closed'.tr(),
+          _ => 'g5.school.submit.failed'.tr(),
+        };
       });
     }
   }

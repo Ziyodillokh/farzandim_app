@@ -59,7 +59,8 @@ class IosRestrictionsSyncService implements RestrictionsSync {
   /// kengaytma bajaradi, "darhol bloklash" esa WS/push bilan keladi.
   static const syncInterval = Duration(seconds: 60);
   static const _prefsKeyBlockAllCache = 'screenTime.blockAllCache.v1';
-  static const _prefsKeyBlockUninstallCache = 'screenTime.blockUninstallCache.v1';
+  static const _prefsKeyBlockUninstallCache =
+      'screenTime.blockUninstallCache.v1';
 
   /// Ota-ona ro'yxatidagi `lastSeenAt` eskirmasligi uchun shu oraliqda
   /// virtual element qayta yuboriladi.

@@ -21,9 +21,7 @@ final followingAuthorIdsProvider = StateProvider<Set<String>>(
 );
 
 /// Bola yoqtirgan post ID'lari.
-final likedPostIdsProvider = StateProvider<Set<String>>(
-  (_) => <String>{},
-);
+final likedPostIdsProvider = StateProvider<Set<String>>((_) => <String>{});
 
 /// Barcha postlar — backend yo'q, hozircha bo'sh (real holat).
 final allSocialPostsProvider = Provider<List<SocialPost>>((_) {

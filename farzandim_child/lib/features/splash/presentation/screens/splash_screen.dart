@@ -78,7 +78,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     //    deb hisoblaymiz; PairingNotifier eski ma'lumotni o'zi tozalaydi.
     final parentUid = prefs.getString('parentUid');
     final childId = prefs.getString('childId');
-    final isPaired = parentUid != null &&
+    final isPaired =
+        parentUid != null &&
         childId != null &&
         !await ref.read(tokenStorageProvider).isSessionDefinitelyMissing();
 

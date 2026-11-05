@@ -20,8 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final backendUnlockRequestRepositoryProvider =
     Provider<BackendUnlockRequestRepository>((ref) {
-  return BackendUnlockRequestRepository(dio: ref.watch(dioClientProvider));
-});
+      return BackendUnlockRequestRepository(dio: ref.watch(dioClientProvider));
+    });
 
 /// Ota-ona tasdiqlagan, hali amal qilayotgan qo'shimcha vaqt.
 @immutable

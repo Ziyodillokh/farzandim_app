@@ -220,9 +220,7 @@ class _YoutubePlayerScreenState extends ConsumerState<YoutubePlayerScreen> {
     final parts = <String>[];
     final cat = v.category.trim();
     if (cat.isNotEmpty && cat != 'Boshqa') parts.add(cat);
-    parts.add(
-      'videos.viewsCount'.tr(namedArgs: {'count': _fmtViews(v.views)}),
-    );
+    parts.add('videos.viewsCount'.tr(namedArgs: {'count': _fmtViews(v.views)}));
     // Davomiylik faqat MA'LUM bo'lsa (0:00 mock ko'rsatmaymiz).
     if (v.durationSeconds > 0 && v.duration.trim().isNotEmpty) {
       parts.add(v.duration.trim());

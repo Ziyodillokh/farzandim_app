@@ -42,8 +42,9 @@ class SkeletonBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           shape: shape,
-          borderRadius:
-              shape == BoxShape.circle ? null : (borderRadius ?? BorderRadius.circular(12)),
+          borderRadius: shape == BoxShape.circle
+              ? null
+              : (borderRadius ?? BorderRadius.circular(12)),
         ),
       ),
     );
@@ -58,11 +59,7 @@ class SkeletonAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SkeletonBox(
-      width: size,
-      height: size,
-      shape: BoxShape.circle,
-    );
+    return SkeletonBox(width: size, height: size, shape: BoxShape.circle);
   }
 }
 

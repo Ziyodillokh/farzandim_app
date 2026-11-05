@@ -87,10 +87,7 @@ class PhotoRequest {
     }
   }
 
-  factory PhotoRequest.fromFirestore(
-    String id,
-    Map<String, dynamic> data,
-  ) {
+  factory PhotoRequest.fromFirestore(String id, Map<String, dynamic> data) {
     return PhotoRequest(
       id: id,
       parentUid: data['parentUid'] as String? ?? '',

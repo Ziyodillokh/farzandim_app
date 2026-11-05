@@ -35,8 +35,7 @@ class InterestsEditSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<InterestsEditSheet> createState() =>
-      _InterestsEditSheetState();
+  ConsumerState<InterestsEditSheet> createState() => _InterestsEditSheetState();
 }
 
 class _InterestsEditSheetState extends ConsumerState<InterestsEditSheet> {
@@ -225,8 +224,7 @@ class _InterestChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

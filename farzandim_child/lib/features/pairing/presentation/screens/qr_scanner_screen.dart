@@ -208,9 +208,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
   /// `/auth/repair-redeem` chaqiradi. `farzandim:repair:` prefiksli to'liq
   /// QR matni ham, to'g'ridan-to'g'ri token ham qabul qilinadi.
   Future<void> _processRawToken(String raw) async {
-    _qrLog(
-      'processRawToken: len=${raw.length}, processing=$_processing',
-    );
+    _qrLog('processRawToken: len=${raw.length}, processing=$_processing');
     if (_processing) {
       _qrLog('processRawToken: SKIP — already processing');
       return;
@@ -550,7 +548,10 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
         // Kamera ishga tushguncha — kamera ko'rinishi ustida to'liq qatlam.
         if (starting)
           const Positioned.fill(
-            child: ColoredBox(color: Colors.black, child: _CameraStartingView()),
+            child: ColoredBox(
+              color: Colors.black,
+              child: _CameraStartingView(),
+            ),
           ),
       ],
     );

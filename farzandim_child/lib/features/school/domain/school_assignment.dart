@@ -38,7 +38,8 @@ enum HomeworkStatus implements WireEnum {
   @override
   final String wire;
 
-  static HomeworkStatus fromWire(Object? value) => enumFromWire(values, value, unknown);
+  static HomeworkStatus fromWire(Object? value) =>
+      enumFromWire(values, value, unknown);
 }
 
 /// Yuborilgan yozma javob (server qabul qilgan).
@@ -55,7 +56,10 @@ class HomeworkSubmission {
     if (json is! Map) return null;
     return HomeworkSubmission(
       status: HomeworkStatus.fromWire(json['status']),
-      photoCount: jsonInt(json['photoCount']) ?? 0,
+      // Ro'yxat `photoCount` beradi, yuborish javobi esa `photos` massivini.
+      photoCount:
+          jsonInt(json['photoCount']) ??
+          (json['photos'] is List ? (json['photos'] as List).length : 0),
       submittedAt: jsonInstant(json['submittedAt']),
       reviewedAt: jsonInstant(json['reviewedAt']),
       reviewNote: jsonString(json['reviewNote']),

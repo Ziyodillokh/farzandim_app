@@ -87,20 +87,17 @@ class _ScreenTimeScreenState extends ConsumerState<ScreenTimeScreen>
     }
   }
 
-  Future<void> _requestAuthorization({bool strict = false}) => _run(
-        () async {
-          await ref
-              .read(screenTimeChannelProvider)
-              .requestAuthorization(strict: strict);
-          // Ruxsatdan keyin jadvallar ro'yxatdan o'tkazilsin.
-          unawaited(ref.read(restrictionsSyncServiceProvider).sync());
-          // Bloklash ekranidagi "Qo'shimcha vaqt so'rash" eslatma orqali
-          // ishlaydi — bildirishnoma ruxsati hali so'ralmagan bo'lsa, shu
-          // yerda so'raymiz (rad etilgan bo'lsa tizim oynasi chiqmaydi).
-          unawaited(_requestNotificationPermission());
-        },
-        isStrictMode: strict,
-      );
+  Future<void> _requestAuthorization({bool strict = false}) => _run(() async {
+    await ref
+        .read(screenTimeChannelProvider)
+        .requestAuthorization(strict: strict);
+    // Ruxsatdan keyin jadvallar ro'yxatdan o'tkazilsin.
+    unawaited(ref.read(restrictionsSyncServiceProvider).sync());
+    // Bloklash ekranidagi "Qo'shimcha vaqt so'rash" eslatma orqali
+    // ishlaydi — bildirishnoma ruxsati hali so'ralmagan bo'lsa, shu
+    // yerda so'raymiz (rad etilgan bo'lsa tizim oynasi chiqmaydi).
+    unawaited(_requestNotificationPermission());
+  }, isStrictMode: strict);
 
   Future<void> _requestNotificationPermission() async {
     try {
@@ -114,36 +111,38 @@ class _ScreenTimeScreenState extends ConsumerState<ScreenTimeScreen>
     ScreenTimeStatus status, {
     bool? blockAdultWebsites,
     bool? denyAppInstallation,
-  }) =>
-      _run(() async {
-        final isParent = await confirmParent(
-          context,
-          ref.read(parentPinStoreProvider),
+  }) => _run(() async {
+    final isParent = await confirmParent(
+      context,
+      ref.read(parentPinStoreProvider),
+    );
+    if (!isParent) return;
+    await ref
+        .read(screenTimeChannelProvider)
+        .setExtras(
+          blockAdultWebsites: blockAdultWebsites ?? status.blockAdultWebsites,
+          denyAppInstallation:
+              denyAppInstallation ?? status.denyAppInstallation,
         );
-        if (!isParent) return;
-        await ref.read(screenTimeChannelProvider).setExtras(
-              blockAdultWebsites:
-                  blockAdultWebsites ?? status.blockAdultWebsites,
-              denyAppInstallation:
-                  denyAppInstallation ?? status.denyAppInstallation,
-            );
-      });
+  });
 
   Future<void> _pickApps() => _run(() async {
-        final isParent = await confirmParent(
-          context,
-          ref.read(parentPinStoreProvider),
+    final isParent = await confirmParent(
+      context,
+      ref.read(parentPinStoreProvider),
+    );
+    if (!isParent) return;
+    final picked = await ref
+        .read(screenTimeChannelProvider)
+        .pickApps(
+          title: 'screenTime.pickerTitle'.tr(),
+          cancel: 'screenTime.pickerCancel'.tr(),
+          done: 'screenTime.pickerDone'.tr(),
         );
-        if (!isParent) return;
-        final picked = await ref.read(screenTimeChannelProvider).pickApps(
-              title: 'screenTime.pickerTitle'.tr(),
-              cancel: 'screenTime.pickerCancel'.tr(),
-              done: 'screenTime.pickerDone'.tr(),
-            );
-        if (picked != null) {
-          unawaited(ref.read(restrictionsSyncServiceProvider).sync());
-        }
-      });
+    if (picked != null) {
+      unawaited(ref.read(restrictionsSyncServiceProvider).sync());
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +160,10 @@ class _ScreenTimeScreenState extends ConsumerState<ScreenTimeScreen>
         ),
         title: Text(
           'screenTime.title'.tr(),
-          style: GoogleFonts.unbounded(fontSize: 18, fontWeight: FontWeight.w700),
+          style: GoogleFonts.unbounded(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: SafeArea(
@@ -217,11 +219,13 @@ class _ScreenTimeScreenState extends ConsumerState<ScreenTimeScreen>
           title: 'screenTime.stepAppsTitle'.tr(),
           body: 'screenTime.stepAppsBody'.tr(),
           summary: status.hasSelection
-              ? 'screenTime.appsSummary'.tr(namedArgs: {
-                  'apps': '${status.apps}',
-                  'categories': '${status.categories}',
-                  'sites': '${status.webDomains}',
-                })
+              ? 'screenTime.appsSummary'.tr(
+                  namedArgs: {
+                    'apps': '${status.apps}',
+                    'categories': '${status.categories}',
+                    'sites': '${status.webDomains}',
+                  },
+                )
               : 'screenTime.appsNone'.tr(),
           action: _ActionButton(
             label: status.hasSelection
@@ -280,8 +284,9 @@ class _ScreenTimeScreenState extends ConsumerState<ScreenTimeScreen>
 String? _statusSummary(ScreenTimeStatus status) {
   final lines = [
     if (status.unlockedUntil case final until?)
-      'screenTime.unlockedUntil'
-          .tr(namedArgs: {'time': DateFormat.Hm().format(until)}),
+      'screenTime.unlockedUntil'.tr(
+        namedArgs: {'time': DateFormat.Hm().format(until)},
+      ),
     if (status.dailyLimitMinutes case final minutes?)
       status.isDailyLimitReached
           ? 'screenTime.dailyLimitReached'.tr()

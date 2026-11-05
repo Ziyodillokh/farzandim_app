@@ -109,8 +109,11 @@ class _PodiumPosition extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         if (isCrowned)
-          const Icon(Icons.workspace_premium,
-              color: AppColors.catGold, size: 28),
+          const Icon(
+            Icons.workspace_premium,
+            color: AppColors.catGold,
+            size: 28,
+          ),
         if (isCrowned) const SizedBox(height: 4),
         Stack(
           alignment: Alignment.bottomRight,
@@ -147,8 +150,7 @@ class _PodiumPosition extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
-                border: Border.all(
-                    color: AppColors.parvozBg, width: 2),
+                border: Border.all(color: AppColors.parvozBg, width: 2),
               ),
               child: Text(
                 '$position',
@@ -196,22 +198,23 @@ class _PodiumPosition extends StatelessWidget {
                 color.withOpacity(0.35),
               ],
             ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(10),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
             border: Border(
               top: BorderSide(
-                  // ignore: deprecated_member_use
-                  color: color.withOpacity(0.5),
-                  width: 1),
+                // ignore: deprecated_member_use
+                color: color.withOpacity(0.5),
+                width: 1,
+              ),
               left: BorderSide(
-                  // ignore: deprecated_member_use
-                  color: color.withOpacity(0.3),
-                  width: 1),
+                // ignore: deprecated_member_use
+                color: color.withOpacity(0.3),
+                width: 1,
+              ),
               right: BorderSide(
-                  // ignore: deprecated_member_use
-                  color: color.withOpacity(0.3),
-                  width: 1),
+                // ignore: deprecated_member_use
+                color: color.withOpacity(0.3),
+                width: 1,
+              ),
             ),
           ),
         ),

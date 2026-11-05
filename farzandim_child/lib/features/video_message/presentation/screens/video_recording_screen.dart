@@ -34,8 +34,7 @@ class VideoRecordingScreen extends ConsumerStatefulWidget {
       _VideoRecordingScreenState();
 }
 
-class _VideoRecordingScreenState
-    extends ConsumerState<VideoRecordingScreen>
+class _VideoRecordingScreenState extends ConsumerState<VideoRecordingScreen>
     with WidgetsBindingObserver {
   static const Duration _minDuration = Duration(milliseconds: 1500);
 
@@ -121,9 +120,7 @@ class _VideoRecordingScreenState
     if (!_isInitialized || _isRecording) return;
 
     try {
-      await _service.startRecording(
-        onMaxDurationReached: _stopRecording,
-      );
+      await _service.startRecording(onMaxDurationReached: _stopRecording);
 
       if (!mounted) return;
       setState(() {
@@ -136,18 +133,17 @@ class _VideoRecordingScreenState
       var elapsedMs = 0;
 
       _progressTimer?.cancel();
-      _progressTimer = Timer.periodic(
-        const Duration(milliseconds: 100),
-        (timer) {
-          elapsedMs += 100;
-          if (mounted) {
-            setState(() {
-              _progress = (elapsedMs / totalMs).clamp(0.0, 1.0);
-            });
-          }
-          if (elapsedMs >= totalMs) timer.cancel();
-        },
-      );
+      _progressTimer = Timer.periodic(const Duration(milliseconds: 100), (
+        timer,
+      ) {
+        elapsedMs += 100;
+        if (mounted) {
+          setState(() {
+            _progress = (elapsedMs / totalMs).clamp(0.0, 1.0);
+          });
+        }
+        if (elapsedMs >= totalMs) timer.cancel();
+      });
     } catch (e) {
       debugPrint('Yozish boshlash xatosi: $e');
     }
@@ -226,8 +222,11 @@ class _VideoRecordingScreenState
               top: 16,
               left: 16,
               child: IconButton(
-                icon: const Icon(AppIcons.close,
-                    color: AppColors.parvozText, size: 28),
+                icon: const Icon(
+                  AppIcons.close,
+                  color: AppColors.parvozText,
+                  size: 28,
+                ),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -289,7 +288,8 @@ class _VideoRecordingScreenState
                     ),
                   ] else
                     const CircularProgressIndicator(
-                        color: AppColors.parvozGreen),
+                      color: AppColors.parvozGreen,
+                    ),
                 ],
               ),
             ),

@@ -2142,7 +2142,9 @@
         "failed": "Yuborilmadi. Internetni tekshirib, qayta urin.",
         "back": "Vazifalarga qaytish",
         "limit": "Eng koʻpi {count} ta rasm",
-        "tooBig": "Rasm juda katta — 8 MB dan oshmasin.",
+        "tooBig": "Rasmni yuborib boʻlmadi — JPG yoki PNG, 8 MB gacha.",
+        "alreadyAccepted": "Bu ishni oʻqituvchi allaqachon qabul qilgan.",
+        "closed": "Vazifa yopilgan — endi yuborib boʻlmaydi.",
         "needPhoto": "Kamida bitta rasm qoʻsh.",
         "honest": "Oʻz ishingni yubor — oʻqituvchi koʻrib chiqadi."
       },

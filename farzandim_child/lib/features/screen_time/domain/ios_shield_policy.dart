@@ -42,10 +42,10 @@ class ShieldWindow {
   int get durationMinutes => (endMinute - startMinute + 1440) % 1440;
 
   Map<String, Object> toMap() => {
-        'start': startMinute,
-        'end': endMinute,
-        'weekdays': weekdays,
-      };
+    'start': startMinute,
+    'end': endMinute,
+    'weekdays': weekdays,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -55,7 +55,8 @@ class ShieldWindow {
       listEquals(other.weekdays, weekdays);
 
   @override
-  int get hashCode => Object.hash(startMinute, endMinute, Object.hashAll(weekdays));
+  int get hashCode =>
+      Object.hash(startMinute, endMinute, Object.hashAll(weekdays));
 }
 
 @immutable
@@ -115,9 +116,10 @@ class IosShieldPolicy {
       windows: List.unmodifiable(windows),
       dailyLimitMinutes: limitMs == null || limitMs <= 0
           ? null
-          : (limitMs / Duration.millisecondsPerMinute)
-              .ceil()
-              .clamp(1, _minutesPerDay - 1),
+          : (limitMs / Duration.millisecondsPerMinute).ceil().clamp(
+              1,
+              _minutesPerDay - 1,
+            ),
       denyAppRemoval: denyAppRemoval,
     );
   }
@@ -128,14 +130,18 @@ class IosShieldPolicy {
     if (start == null || end == null || start == end) return null;
     if (start < 0 || start >= _minutesPerDay) return null;
     if (end < 0 || end >= _minutesPerDay) return null;
-    final weekdays = days
-        .where((d) => d >= DateTime.monday && d <= DateTime.sunday)
-        .toSet()
-        .toList()
-      ..sort();
+    final weekdays =
+        days
+            .where((d) => d >= DateTime.monday && d <= DateTime.sunday)
+            .toSet()
+            .toList()
+          ..sort();
     if (weekdays.isEmpty) return null;
-    final window =
-        ShieldWindow(startMinute: start, endMinute: end, weekdays: weekdays);
+    final window = ShieldWindow(
+      startMinute: start,
+      endMinute: end,
+      weekdays: weekdays,
+    );
     return window.durationMinutes < minWindowMinutes ? null : window;
   }
 
@@ -150,11 +156,11 @@ class IosShieldPolicy {
   final bool denyAppRemoval;
 
   Map<String, Object> toMap() => {
-        'blockAll': blockAll,
-        'windows': [for (final w in windows) w.toMap()],
-        if (dailyLimitMinutes != null) 'dailyLimitMinutes': dailyLimitMinutes!,
-        'denyAppRemoval': denyAppRemoval,
-      };
+    'blockAll': blockAll,
+    'windows': [for (final w in windows) w.toMap()],
+    if (dailyLimitMinutes != null) 'dailyLimitMinutes': dailyLimitMinutes!,
+    'denyAppRemoval': denyAppRemoval,
+  };
 
   /// "HH:MM" → kun boshidan daqiqa; noto'g'ri bo'lsa null.
   static int? parseHhMm(String value) {
@@ -176,11 +182,10 @@ class IosShieldPolicy {
       listEquals(other.windows, windows);
 
   @override
-  int get hashCode =>
-      Object.hash(
-        blockAll,
-        dailyLimitMinutes,
-        denyAppRemoval,
-        Object.hashAll(windows),
-      );
+  int get hashCode => Object.hash(
+    blockAll,
+    dailyLimitMinutes,
+    denyAppRemoval,
+    Object.hashAll(windows),
+  );
 }

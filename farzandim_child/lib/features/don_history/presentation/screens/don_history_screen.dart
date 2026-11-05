@@ -107,12 +107,11 @@ class DonHistoryScreen extends ConsumerWidget {
             ),
             Expanded(
               child: async.when(
-                data: (entries) => _Body(
-                  entries: entries,
-                  bottomInset: bottomInset,
+                data: (entries) =>
+                    _Body(entries: entries, bottomInset: bottomInset),
+                loading: () => const Center(
+                  child: CircularProgressIndicator(color: _blue),
                 ),
-                loading: () =>
-                    const Center(child: CircularProgressIndicator(color: _blue)),
                 error: (_, __) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -203,8 +202,9 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             sourceCount > 0
-                ? 'donHistory.fromSources'
-                    .tr(namedArgs: {'count': '$sourceCount'})
+                ? 'donHistory.fromSources'.tr(
+                    namedArgs: {'count': '$sourceCount'},
+                  )
                 : 'donHistory.emptyTitle'.tr(),
             style: _pop(12, c: const Color(0xB3FFFFFF)),
           ),
@@ -344,7 +344,10 @@ class _HistoryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text('+${_fmtNum(entry.don)}', style: _unb(15, c: const Color(0xFF34C759))),
+          Text(
+            '+${_fmtNum(entry.don)}',
+            style: _unb(15, c: const Color(0xFF34C759)),
+          ),
         ],
       ),
     );

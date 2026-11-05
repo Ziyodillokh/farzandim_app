@@ -46,7 +46,9 @@ class BooksBackendRepository {
           .map(_toBookModel)
           .toList(growable: false);
     } on DioException catch (e) {
-      debugPrint('BooksBackend.fetchBooks: ${e.response?.statusCode} ${e.message}');
+      debugPrint(
+        'BooksBackend.fetchBooks: ${e.response?.statusCode} ${e.message}',
+      );
       rethrow;
     }
   }

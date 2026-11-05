@@ -148,7 +148,8 @@ class FcmService {
   Future<void> _registerCurrentToken() async {
     for (var attempt = 1; attempt <= _tokenAttempts; attempt++) {
       try {
-        final isApnsReady = !PlatformCapabilities.isIOS ||
+        final isApnsReady =
+            !PlatformCapabilities.isIOS ||
             await _messaging.getAPNSToken() != null;
         if (isApnsReady) {
           final token = await _messaging.getToken();

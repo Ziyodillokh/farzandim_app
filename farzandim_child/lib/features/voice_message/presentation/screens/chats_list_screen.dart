@@ -462,9 +462,7 @@ class _SosDialogContentState extends ConsumerState<_SosDialogContent> {
           ),
           const SizedBox(height: 8),
           Text(
-            _sent
-                ? 'chats.sosSentBody'.tr()
-                : 'chats.sosConfirmBody'.tr(),
+            _sent ? 'chats.sosSentBody'.tr() : 'chats.sosConfirmBody'.tr(),
             textAlign: TextAlign.center,
             style: _pop(13, c: _sent ? _online : _dim),
           ),

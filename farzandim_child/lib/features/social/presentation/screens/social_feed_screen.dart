@@ -71,10 +71,7 @@ class SocialFeedScreen extends ConsumerWidget {
                           // Stagger: har post 60ms kechikish bilan
                           SocialPostCard(post: posts[i])
                               .animate()
-                              .fadeIn(
-                                duration: 350.ms,
-                                delay: (60 * i).ms,
-                              )
+                              .fadeIn(duration: 350.ms, delay: (60 * i).ms)
                               .slideY(
                                 begin: 0.08,
                                 end: 0,

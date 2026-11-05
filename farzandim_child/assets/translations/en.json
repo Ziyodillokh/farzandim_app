@@ -2149,7 +2149,9 @@
         "failed": "Not sent. Check your internet and try again.",
         "back": "Back to tasks",
         "limit": "Up to {count} photos",
-        "tooBig": "Photo is too large — max 8 MB.",
+        "tooBig": "Couldn't send the photo — use JPG or PNG, up to 8 MB.",
+        "alreadyAccepted": "Your teacher has already accepted this work.",
+        "closed": "This task is closed — it can't be sent anymore.",
         "needPhoto": "Add at least one photo.",
         "honest": "Send your own work — your teacher will review it."
       },

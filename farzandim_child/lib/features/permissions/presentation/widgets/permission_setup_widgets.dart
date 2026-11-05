@@ -141,7 +141,9 @@ class PermToggle extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: value ? PermColors.green : Colors.white.withValues(alpha: 0.14),
+          color: value
+              ? PermColors.green
+              : Colors.white.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(999),
         ),
         child: AnimatedAlign(

@@ -21,10 +21,7 @@ import 'package:flutter/material.dart';
 /// Endi registr, ortiqcha bo'sh joy, apostrof turi ("o'" / "oʻ" / "o’") va
 /// "Matematika 8-sinf" kabi qo'shimchalar e'tiborga olinmaydi.
 String contestSubjectKey(String subject) {
-  final s = subject
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp("[’‘ʻʼ`´]"), "'");
+  final s = subject.trim().toLowerCase().replaceAll(RegExp("[’‘ʻʼ`´]"), "'");
   if (s.isEmpty) return '';
   if (s.startsWith('matem') ||
       s.startsWith('geometr') ||

@@ -21,10 +21,11 @@ import 'package:farzandim_child/features/analytics/data/models/app_usage_entry.d
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final backendAnalyticsRepositoryProvider =
-    Provider<BackendAnalyticsRepository>((ref) {
-  return BackendAnalyticsRepository(dio: ref.watch(dioClientProvider));
-});
+final backendAnalyticsRepositoryProvider = Provider<BackendAnalyticsRepository>(
+  (ref) {
+    return BackendAnalyticsRepository(dio: ref.watch(dioClientProvider));
+  },
+);
 
 class BackendAnalyticsRepository {
   BackendAnalyticsRepository({required Dio dio}) : _dio = dio;
@@ -43,9 +44,7 @@ class BackendAnalyticsRepository {
   /// tarmog'idan ochilmaydi (`MINIO_PUBLIC_URL` — ichki manzil). Shuning
   /// uchun parent app'dagi kabi backend ichidan proxy qiluvchi URL quramiz:
   /// `${baseUrl}/children/:childId/installed-apps/:pkg/icon` (`@Public`).
-  Future<Map<String, InstalledAppMeta>> getInstalledApps(
-    String childId,
-  ) async {
+  Future<Map<String, InstalledAppMeta>> getInstalledApps(String childId) async {
     final cached = _installedCache[childId];
     if (cached != null &&
         DateTime.now().difference(cached.fetchedAt) < _installedTtl) {
@@ -110,9 +109,8 @@ class BackendAnalyticsRepository {
         final installedInfo = installed[pkg];
         return AppUsageEntry.fromMap({
           'packageName': pkg,
-          'appName': installedInfo?.appName ??
-              (json['appName'] as String?) ??
-              pkg,
+          'appName':
+              installedInfo?.appName ?? (json['appName'] as String?) ?? pkg,
           'totalTimeMs': (json['foregroundMs'] as num?)?.toInt() ?? 0,
           'lastTimeUsed': json['lastUsedAt'],
           'iconBase64': installedInfo?.iconBase64,
@@ -121,8 +119,7 @@ class BackendAnalyticsRepository {
           // 404 → harf fallback (`_AppIcon.errorBuilder`).
           'iconUrl': installedInfo?.iconUrl ?? _iconProxyUrl(childId, pkg),
         });
-      }).toList()
-        ..sort((a, b) => b.totalTimeMs.compareTo(a.totalTimeMs));
+      }).toList()..sort((a, b) => b.totalTimeMs.compareTo(a.totalTimeMs));
       return AppUsageDay(date: dateStr, apps: apps);
     } on DioException catch (e) {
       debugPrint('BackendAnalytics.getUsageByDate: $e');
@@ -172,10 +169,7 @@ class BackendAnalyticsRepository {
       final start = endDate.subtract(const Duration(days: 6));
       return List.generate(
         7,
-        (i) => DailyUsageTotal(
-          date: start.add(Duration(days: i)),
-          totalMs: 0,
-        ),
+        (i) => DailyUsageTotal(date: start.add(Duration(days: i)), totalMs: 0),
       );
     }
   }

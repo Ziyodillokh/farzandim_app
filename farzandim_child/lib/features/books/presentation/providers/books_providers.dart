@@ -13,9 +13,7 @@ import 'package:farzandim_child/features/onboarding/presentation/providers/inter
 /// kitoblar DARHOL qaytadi, fon'da backend yangilaydi. Offline'da cache
 /// qoladi. 5-daqiqalik keepAlive — tez nav qaytishda qayta fetch yo'q.
 final backendBooksProvider =
-    AsyncNotifierProvider<BooksNotifier, List<BookModel>>(
-  BooksNotifier.new,
-);
+    AsyncNotifierProvider<BooksNotifier, List<BookModel>>(BooksNotifier.new);
 
 class BooksNotifier extends AsyncNotifier<List<BookModel>> {
   bool _disposed = false;
@@ -41,7 +39,9 @@ class BooksNotifier extends AsyncNotifier<List<BookModel>> {
       final fresh = await repo.fetchBooks();
       if (_disposed) return;
       state = AsyncData(fresh);
-    } catch (_) {/* offline: cache qoladi */}
+    } catch (_) {
+      /* offline: cache qoladi */
+    }
   }
 }
 
@@ -49,7 +49,10 @@ class BooksNotifier extends AsyncNotifier<List<BookModel>> {
 /// bo'sh ro'yxat qaytaradi (mock fallback yo'q hozircha).
 final effectiveBooksProvider = Provider<List<BookModel>>((ref) {
   final async = ref.watch(backendBooksProvider);
-  return async.maybeWhen(data: (list) => list, orElse: () => const <BookModel>[]);
+  return async.maybeWhen(
+    data: (list) => list,
+    orElse: () => const <BookModel>[],
+  );
 });
 
 /// Bola qiziqishlariga mos kitoblar — overlap-based filter.

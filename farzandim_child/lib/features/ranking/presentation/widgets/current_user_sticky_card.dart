@@ -19,8 +19,7 @@ class CurrentUserStickyCard extends ConsumerWidget {
     final users = ref.watch(filteredUsersProvider);
     final timeRange = ref.watch(timeRangeProvider);
 
-    final currentUserIndex =
-        users.indexWhere((u) => u.isCurrentUser);
+    final currentUserIndex = users.indexWhere((u) => u.isCurrentUser);
     if (currentUserIndex == -1) return const SizedBox.shrink();
 
     final currentUser = users[currentUserIndex];
@@ -41,8 +40,7 @@ class CurrentUserStickyCard extends ConsumerWidget {
           end: Alignment.bottomRight,
           colors: [AppColors.parvozGlassTop, AppColors.parvozGlassBottom],
         ),
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         border: Border(
           top: BorderSide(color: AppColors.parvozGreen, width: 1.5),
           left: BorderSide(color: AppColors.parvozGlassRim, width: 1),
@@ -71,7 +69,8 @@ class CurrentUserStickyCard extends ConsumerWidget {
                   color: AppColors.parvozGreen.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                      color: AppColors.parvozGreen.withValues(alpha: 0.4)),
+                    color: AppColors.parvozGreen.withValues(alpha: 0.4),
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -91,8 +90,7 @@ class CurrentUserStickyCard extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: currentUser.avatarColor,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                      color: AppColors.parvozGreen, width: 2),
+                  border: Border.all(color: AppColors.parvozGreen, width: 2),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.parvozGreen.withValues(alpha: 0.3),

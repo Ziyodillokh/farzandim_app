@@ -14,15 +14,7 @@ enum ScheduleType { school, sport, sleep, meal, custom }
 /// yuboradi (faqat bolaning o'z so'rovida, faqat bugun uchun).
 const kSchoolModeSource = 'SCHOOL_MODE';
 
-enum Weekday {
-  monday,
-  tuesday,
-  wednesday,
-  thursday,
-  friday,
-  saturday,
-  sunday,
-}
+enum Weekday { monday, tuesday, wednesday, thursday, friday, saturday, sunday }
 
 extension ScheduleTypeX on ScheduleType {
   static ScheduleType fromName(String? name) {
@@ -137,9 +129,7 @@ class Schedule {
     return Weekday.values[iso - 1];
   }
 
-  factory Schedule.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
+  factory Schedule.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
 
     final rawWeekdays =
@@ -163,8 +153,7 @@ class Schedule {
 
   String get startTimeFormatted => _format(startHour, startMinute);
   String get endTimeFormatted => _format(endHour, endMinute);
-  String get timeRangeFormatted =>
-      '$startTimeFormatted – $endTimeFormatted';
+  String get timeRangeFormatted => '$startTimeFormatted – $endTimeFormatted';
 
   static String _format(int h, int m) {
     final hh = h.toString().padLeft(2, '0');

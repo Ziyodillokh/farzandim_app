@@ -27,12 +27,10 @@ abstract class _Backend {
 
 class _SecureStorageBackend implements _Backend {
   _SecureStorageBackend()
-      : _storage = const FlutterSecureStorage(
-          aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          iOptions: IOSOptions(
-            accessibility: KeychainAccessibility.first_unlock,
-          ),
-        );
+    : _storage = const FlutterSecureStorage(
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+      );
 
   final FlutterSecureStorage _storage;
 
@@ -72,8 +70,8 @@ class _SharedPrefsBackend implements _Backend {
 class TokenStorage {
   // ignore: library_private_types_in_public_api
   TokenStorage({_Backend? backend})
-      : _backend = backend ??
-            (kIsWeb ? _SharedPrefsBackend() : _SecureStorageBackend());
+    : _backend =
+          backend ?? (kIsWeb ? _SharedPrefsBackend() : _SecureStorageBackend());
 
   final _Backend _backend;
 

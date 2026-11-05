@@ -29,8 +29,7 @@ class MiniAudioPlayer extends ConsumerWidget {
     return GestureDetector(
       onTap: () => context.push('/audio-player'),
       child: Container(
-        margin:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: context.adaptive.bgCard,
           borderRadius: BorderRadius.circular(12),
@@ -101,23 +100,21 @@ class MiniAudioPlayer extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.replay_10,
-                        color: context.adaptive.textPrimary),
-                    onPressed: () => ref
-                        .read(audioPlayerProvider.notifier)
-                        .seekBackward(),
+                    icon: Icon(
+                      Icons.replay_10,
+                      color: context.adaptive.textPrimary,
+                    ),
+                    onPressed: () =>
+                        ref.read(audioPlayerProvider.notifier).seekBackward(),
                   ),
                   IconButton(
                     icon: Icon(
-                      state.isPlaying
-                          ? AppIcons.pause
-                          : AppIcons.play,
+                      state.isPlaying ? AppIcons.pause : AppIcons.play,
                       color: AppColors.primary,
                       size: 32,
                     ),
                     onPressed: () {
-                      final notifier =
-                          ref.read(audioPlayerProvider.notifier);
+                      final notifier = ref.read(audioPlayerProvider.notifier);
                       if (state.isPlaying) {
                         notifier.pause();
                       } else {
@@ -126,15 +123,19 @@ class MiniAudioPlayer extends ConsumerWidget {
                     },
                   ),
                   IconButton(
-                    icon: Icon(Icons.forward_10,
-                        color: context.adaptive.textPrimary),
-                    onPressed: () => ref
-                        .read(audioPlayerProvider.notifier)
-                        .seekForward(),
+                    icon: Icon(
+                      Icons.forward_10,
+                      color: context.adaptive.textPrimary,
+                    ),
+                    onPressed: () =>
+                        ref.read(audioPlayerProvider.notifier).seekForward(),
                   ),
                   IconButton(
-                    icon: Icon(AppIcons.close,
-                        color: context.adaptive.textSecondary, size: 20),
+                    icon: Icon(
+                      AppIcons.close,
+                      color: context.adaptive.textSecondary,
+                      size: 20,
+                    ),
                     onPressed: () =>
                         ref.read(audioPlayerProvider.notifier).stop(),
                   ),
@@ -145,7 +146,8 @@ class MiniAudioPlayer extends ConsumerWidget {
               value: progress.clamp(0.0, 1.0),
               backgroundColor: context.adaptive.border,
               valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppColors.primary),
+                AppColors.primary,
+              ),
               minHeight: 2,
             ),
           ],
@@ -158,11 +160,7 @@ class MiniAudioPlayer extends ConsumerWidget {
   Widget _miniFallback(Color color) {
     return Container(
       color: color,
-      child: const Icon(
-        AppIcons.speaker,
-        color: Colors.white,
-        size: 20,
-      ),
+      child: const Icon(AppIcons.speaker, color: Colors.white, size: 20),
     );
   }
 }

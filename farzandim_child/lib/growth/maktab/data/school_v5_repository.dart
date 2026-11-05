@@ -99,7 +99,7 @@ class ApiSchoolV5Repository implements SchoolV5Repository {
     final form = FormData.fromMap({
       'requestId': requestId,
       if (comment.trim().isNotEmpty) 'comment': comment.trim(),
-      'photos': [
+      'files': [
         for (final path in photoPaths) await MultipartFile.fromFile(path),
       ],
     });
@@ -126,6 +126,7 @@ class ApiSchoolV5Repository implements SchoolV5Repository {
       throw SchoolException(switch (status) {
         null => SchoolErrorCode.network,
         404 => SchoolErrorCode.unavailable,
+        409 => SchoolErrorCode.alreadySubmitted,
         400 || 413 || 415 || 422 => SchoolErrorCode.validation,
         429 => SchoolErrorCode.tooManyRequests,
         _ => SchoolErrorCode.unknown,

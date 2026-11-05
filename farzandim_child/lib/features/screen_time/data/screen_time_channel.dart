@@ -81,7 +81,8 @@ class ScreenTimeException implements Exception {
   final String? message;
 
   @override
-  String toString() => 'ScreenTimeException($code${message == null ? '' : ': $message'})';
+  String toString() =>
+      'ScreenTimeException($code${message == null ? '' : ': $message'})';
 }
 
 class ScreenTimeChannel {
@@ -98,9 +99,11 @@ class ScreenTimeChannel {
   /// kerak emas). [strict] = true — Family Sharing, ota-ona Apple ID
   /// (`.child`): bola ruxsatni ham, ilovani ham o'chira olmaydi.
   Future<ScreenTimeStatus> requestAuthorization({bool strict = false}) async =>
-      ScreenTimeStatus.fromMap(await _invokeMap('requestAuthorization', {
-        'mode': strict ? 'child' : 'individual',
-      }));
+      ScreenTimeStatus.fromMap(
+        await _invokeMap('requestAuthorization', {
+          'mode': strict ? 'child' : 'individual',
+        }),
+      );
 
   /// FamilyActivityPicker. `null` — foydalanuvchi bekor qildi.
   Future<ScreenTimeStatus?> pickApps({

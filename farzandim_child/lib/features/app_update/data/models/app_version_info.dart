@@ -111,10 +111,10 @@ class AppUpdateStatus {
   });
 
   const AppUpdateStatus.unknown(this.currentVersion)
-      : state = UpdateState.unknown,
-        info = null,
-        targetUrl = null,
-        releaseNotes = '';
+    : state = UpdateState.unknown,
+      info = null,
+      targetUrl = null,
+      releaseNotes = '';
 
   final UpdateState state;
   final String currentVersion;
