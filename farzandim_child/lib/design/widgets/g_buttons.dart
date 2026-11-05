@@ -154,6 +154,7 @@ class GIconButton extends StatelessWidget {
     this.size = 20,
     this.ghost = true,
     this.badge = false,
+    this.badgeColor = const Color(0xFFFB7185),
   });
 
   final GIconData icon;
@@ -164,8 +165,9 @@ class GIconButton extends StatelessWidget {
   final double size;
   final bool ghost;
 
-  /// Yuqori o'ng burchakdagi qizil nuqta (yangi xabar).
+  /// Yuqori o'ng burchakdagi nuqta (yangi xabar).
   final bool badge;
+  final Color badgeColor;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +208,7 @@ class GIconButton extends StatelessWidget {
                   height: 9,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFFB7185),
+                    color: badgeColor,
                     border: Border.all(color: GColors.bg, width: 2),
                   ),
                 ),

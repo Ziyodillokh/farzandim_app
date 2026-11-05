@@ -12,6 +12,8 @@ import 'dart:ui' as ui;
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim_child/features/learning/domain/learning_models.dart';
+import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -21,6 +23,9 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../test/features/learning/fake_learning_repository.dart';
+import '../../test/features/learning/learning_fixtures.dart';
+import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
 
 const _out = String.fromEnvironment('SHOT_OUT', defaultValue: 'build/v5.png');
@@ -33,7 +38,11 @@ const _scale = String.fromEnvironment('SHOT_SCALE', defaultValue: '2');
 const _textScale = String.fromEnvironment('SHOT_TEXT_SCALE', defaultValue: '1');
 
 String _location(String page) => switch (page) {
-  'today' => GrowthV5Routes.today,
+  'today' || 'today_setup' => GrowthV5Routes.today,
+  'practice' ||
+  'practice_selected' ||
+  'practice_wrong' ||
+  'practice_result' => GrowthV5Routes.practice(Subject.math),
   'learn' => GrowthV5Routes.learn,
   'school' => GrowthV5Routes.school,
   'me' => GrowthV5Routes.me,
@@ -72,6 +81,7 @@ void main() {
       fallbackLocale: const Locale('uz'),
       startLocale: Locale(_locale),
       child: ProviderScope(
+        overrides: g5Overrides(learning: _learning(), unread: 2),
         child: Builder(
           builder: (context) => MaterialApp.router(
             debugShowCheckedModeBanner: false,
@@ -94,6 +104,7 @@ void main() {
       await GoogleFonts.pendingFonts();
     });
     await tester.pump(const Duration(milliseconds: 400));
+    await _act(tester);
     if (_scroll > 0) {
       await tester.drag(
         find.byType(Scrollable).first,
@@ -115,4 +126,46 @@ void main() {
     debugDisableShadows = true;
     expect(File(_out).existsSync(), isTrue);
   });
+}
+
+/// Namunaviy o'quvchi: 6-sinf, uch fan; Ingliz tili bugun bajarilgan.
+FakeLearningRepository _learning() => FakeLearningRepository(
+  profile: _page == 'today_setup'
+      ? null
+      : const LearningProfile(
+          grade: 6,
+          subjects: [Subject.math, Subject.english, Subject.native],
+        ),
+  clock: () => kG5Now,
+  results: [
+    result(Subject.english, 9, kG5Now.subtract(const Duration(hours: 1))),
+    result(Subject.math, 6, kG5Now.subtract(const Duration(days: 4))),
+  ],
+);
+
+/// Holatga yetkazish: variant tanlash, tekshirish, mashqni tugatish.
+Future<void> _act(WidgetTester tester) async {
+  Future<void> tap(Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.tap(f);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  const letters = ['A', 'B', 'C', 'D'];
+  switch (_page) {
+    case 'practice_selected':
+      await tap(find.text('B'));
+    case 'practice_wrong':
+      await tap(find.text('B'));
+      await tap(find.text('Tekshirish'));
+    case 'practice_result':
+      for (var i = 0; i < 10; i++) {
+        final pick = i == 3 || i == 7 ? (i + 1) % 4 : i % 4;
+        await tap(find.text(letters[pick]));
+        await tap(find.text('Tekshirish'));
+        await tap(find.text(i == 9 ? 'Natijani koʻrish' : 'Keyingi savol'));
+      }
+  }
 }

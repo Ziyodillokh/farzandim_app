@@ -1724,6 +1724,120 @@
     },
     "placeholder": {
       "soon": "Bu boʻlim yangi dizaynda quriladi."
+    },
+    "common": {
+      "loading": "Yuklanmoqda…",
+      "retry": "Qayta urinish",
+      "offline": "Internet yoʻq — maʼlumot keyinroq yangilanadi.",
+      "back": "Orqaga",
+      "close": "Yopish"
+    },
+    "today": {
+      "greeting": {
+        "morning": "Xayrli tong,",
+        "day": "Xayrli kun,",
+        "evening": "Xayrli kech,",
+        "night": "Xayrli tun,"
+      },
+      "friend": "doʻstim",
+      "notifications": "Bildirishnomalar",
+      "notificationsNew": "Bildirishnomalar, {count} ta yangi",
+      "sos": "SOS — yordam chaqirish",
+      "stats": {
+        "label": "Koʻrsatkichlar",
+        "streak": "kun seriya",
+        "don": "DON",
+        "level": "daraja",
+        "levelA11y": "Daraja: {level}. Daraja va nishonlar"
+      },
+      "mission": {
+        "label": "Bugungi vazifa",
+        "ringA11y": "Bugungi vazifa: {total} ta fandan {done} tasi bajarildi",
+        "ringUnit": "fan",
+        "remaining": "Yana {count} ta fan",
+        "minutes": "≈ {count} daqiqa",
+        "donUpTo": "+{count} DON gacha",
+        "done": "Bugungi vazifa bajarildi",
+        "doneBody": "Barakalla! Ertaga yangi savollar boʻladi.",
+        "practiceMore": "Yana mashq qilish",
+        "rowDone": "{correct} ta toʻgʻri · {total} savol",
+        "rowQuestions": "{count} savol",
+        "rowNext": "Navbatda",
+        "rowMinutes": "{count} daq",
+        "rowDoneA11y": "Bajarildi",
+        "startSubject": "{subject}ni boshlash",
+        "setupTitle": "Bugungi 15 daqiqa",
+        "setupBody": "Fanlaringni tanla — har kuni shu yerda qisqa mashqlar chiqadi.",
+        "setupCta": "Boshlash",
+        "error": "Vazifani yuklab boʻlmadi."
+      },
+      "school": {
+        "title": "Maktab",
+        "arrived": "{time} da kelding",
+        "notMarked": "Bugun hali belgilanmagan",
+        "noSchoolDay": "Bugun dars yoʻq",
+        "tasks": "{count} ta topshiriq",
+        "noTasks": "Topshiriq yoʻq",
+        "connect": "Maktabga ulanish",
+        "connectBody": "Shaxsiy mashq ochiq"
+      },
+      "question": {
+        "title": "Kunning savoli",
+        "minutes": "{count} daqiqa",
+        "done": "Bugun javob berding"
+      }
+    },
+    "practice": {
+      "progressA11y": "{total} tadan {current}-savol",
+      "check": "Tekshirish",
+      "next": "Keyingi savol",
+      "seeResult": "Natijani koʻrish",
+      "checkFailed": "Tekshirib boʻlmadi. Internetni tekshirib, qayta urin.",
+      "attemptClosed": "Bu mashq yopilgan. Yangisini boshla.",
+      "yourAnswer": "Sening javobing",
+      "correctAnswer": "Toʻgʻri javob",
+      "correctTitle": "Barakalla!",
+      "wrongTitle": "Deyarli topding!",
+      "answerLine": "Toʻgʻri javob: {answer}",
+      "answersLabel": "Javoblar",
+      "optionA11y": "{letter} variant: {value}",
+      "finishing": "Natija hisoblanmoqda…",
+      "completeFailed": "Natijani saqlab boʻlmadi.",
+      "loadError": "Mashqni yuklab boʻlmadi.",
+      "noQuestions": "Bu fan boʻyicha savollar tez orada qoʻshiladi.",
+      "profileRequired": "Avval sinfing va fanlaringni tanla.",
+      "chooseSubjects": "Fanlarni tanlash",
+      "subjectNotInGrade": "Bu fan sening sinfingda hali oʻqitilmaydi.",
+      "checkGrade": "Sinfni tekshirish",
+      "exit": {
+        "title": "Mashqni toʻxtatasanmi?",
+        "body": "Javoblaring saqlanadi.",
+        "saved": "{count} ta javob saqlandi",
+        "continue": "Davom ettirish",
+        "leave": "Saqlash va chiqish"
+      },
+      "result": {
+        "titleGreat": "Barakalla!",
+        "titleGood": "Yaxshi harakat!",
+        "titleStart": "Yaxshi boshlanish!",
+        "better": "Oldingi safardan {count} ta koʻproq toʻgʻri javob",
+        "same": "Oldingi natijang bilan bir xil",
+        "lower": "Har bir mashq seni kuchliroq qiladi",
+        "first": "Birinchi natijang saqlandi",
+        "starsA11y": "3 yulduzdan {count} tasi",
+        "score": "{total} tadan {correct} ta toʻgʻri",
+        "thisTime": "Bu safar",
+        "previous": "Oldingi safar",
+        "compareA11y": "Bu safar {correct}/{total}, oldingi safar {prevCorrect}/{prevTotal}",
+        "skillsLabel": "Koʻnikmalar",
+        "strong": "Yaxshi chiqdi",
+        "review": "Takrorlash kerak",
+        "donConfirmed": "Tasdiqlandi",
+        "donA11y": "+{count} DON, tasdiqlandi. DON tarixini ochish",
+        "donNotDaily": "DON kunning birinchi mashqiga beriladi — bu qoʻshimcha mashq.",
+        "nextPractice": "Keyingi mashq",
+        "knowledgeMap": "Bilim xaritasi"
+      }
     }
   }
 }

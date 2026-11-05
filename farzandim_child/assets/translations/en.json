@@ -1731,6 +1731,120 @@
     },
     "placeholder": {
       "soon": "This section is being built in the new design."
+    },
+    "common": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "offline": "No internet — data will update later.",
+      "back": "Back",
+      "close": "Close"
+    },
+    "today": {
+      "greeting": {
+        "morning": "Good morning,",
+        "day": "Good afternoon,",
+        "evening": "Good evening,",
+        "night": "Good night,"
+      },
+      "friend": "friend",
+      "notifications": "Notifications",
+      "notificationsNew": "Notifications, {count} new",
+      "sos": "SOS — call for help",
+      "stats": {
+        "label": "Stats",
+        "streak": "day streak",
+        "don": "DON",
+        "level": "level",
+        "levelA11y": "Level {level}. Levels and badges"
+      },
+      "mission": {
+        "label": "Today’s mission",
+        "ringA11y": "Today’s mission: {done} of {total} subjects done",
+        "ringUnit": "subj.",
+        "remaining": "{count} subjects left",
+        "minutes": "≈ {count} min",
+        "donUpTo": "up to +{count} DON",
+        "done": "Today’s mission is done",
+        "doneBody": "Well done! New questions tomorrow.",
+        "practiceMore": "Practise more",
+        "rowDone": "{correct} correct · {total} questions",
+        "rowQuestions": "{count} questions",
+        "rowNext": "Up next",
+        "rowMinutes": "{count} min",
+        "rowDoneA11y": "Done",
+        "startSubject": "Start {subject}",
+        "setupTitle": "Today’s 15 minutes",
+        "setupBody": "Pick your subjects — short daily practice will appear here.",
+        "setupCta": "Start",
+        "error": "Couldn’t load the mission."
+      },
+      "school": {
+        "title": "School",
+        "arrived": "Arrived at {time}",
+        "notMarked": "Not marked yet today",
+        "noSchoolDay": "No lessons today",
+        "tasks": "{count} tasks",
+        "noTasks": "No tasks",
+        "connect": "Connect school",
+        "connectBody": "Personal practice is open"
+      },
+      "question": {
+        "title": "Question of the day",
+        "minutes": "{count} min",
+        "done": "Answered today"
+      }
+    },
+    "practice": {
+      "progressA11y": "Question {current} of {total}",
+      "check": "Check",
+      "next": "Next question",
+      "seeResult": "See result",
+      "checkFailed": "Couldn’t check. Check your internet and try again.",
+      "attemptClosed": "This practice is closed. Start a new one.",
+      "yourAnswer": "Your answer",
+      "correctAnswer": "Correct answer",
+      "correctTitle": "Well done!",
+      "wrongTitle": "Almost there!",
+      "answerLine": "Correct answer: {answer}",
+      "answersLabel": "Answers",
+      "optionA11y": "Option {letter}: {value}",
+      "finishing": "Calculating your result…",
+      "completeFailed": "Couldn’t save the result.",
+      "loadError": "Couldn’t load the practice.",
+      "noQuestions": "Questions for this subject are coming soon.",
+      "profileRequired": "First choose your grade and subjects.",
+      "chooseSubjects": "Choose subjects",
+      "subjectNotInGrade": "This subject isn’t taught in your grade yet.",
+      "checkGrade": "Check grade",
+      "exit": {
+        "title": "Stop practising?",
+        "body": "Your answers are saved.",
+        "saved": "{count} answers saved",
+        "continue": "Continue",
+        "leave": "Save and exit"
+      },
+      "result": {
+        "titleGreat": "Well done!",
+        "titleGood": "Good effort!",
+        "titleStart": "Good start!",
+        "better": "{count} more correct than last time",
+        "same": "Same as last time",
+        "lower": "Every practice makes you stronger",
+        "first": "Your first result is saved",
+        "starsA11y": "{count} of 3 stars",
+        "score": "{correct} of {total} correct",
+        "thisTime": "This time",
+        "previous": "Last time",
+        "compareA11y": "This time {correct}/{total}, last time {prevCorrect}/{prevTotal}",
+        "skillsLabel": "Skills",
+        "strong": "Went well",
+        "review": "Needs review",
+        "donConfirmed": "Confirmed",
+        "donA11y": "+{count} DON, confirmed. Open DON history",
+        "donNotDaily": "DON is given for the first practice of the day — this one is extra.",
+        "nextPractice": "Next practice",
+        "knowledgeMap": "Knowledge map"
+      }
     }
   }
 }

@@ -1745,6 +1745,120 @@
     },
     "placeholder": {
       "soon": "Этот раздел строится в новом дизайне."
+    },
+    "common": {
+      "loading": "Загрузка…",
+      "retry": "Повторить",
+      "offline": "Нет интернета — данные обновятся позже.",
+      "back": "Назад",
+      "close": "Закрыть"
+    },
+    "today": {
+      "greeting": {
+        "morning": "Доброе утро,",
+        "day": "Добрый день,",
+        "evening": "Добрый вечер,",
+        "night": "Доброй ночи,"
+      },
+      "friend": "друг",
+      "notifications": "Уведомления",
+      "notificationsNew": "Уведомления, новых: {count}",
+      "sos": "SOS — позвать на помощь",
+      "stats": {
+        "label": "Показатели",
+        "streak": "дней подряд",
+        "don": "DON",
+        "level": "уровень",
+        "levelA11y": "Уровень: {level}. Уровни и значки"
+      },
+      "mission": {
+        "label": "Задание на сегодня",
+        "ringA11y": "Задание на сегодня: выполнено {done} из {total}",
+        "ringUnit": "предм.",
+        "remaining": "Осталось предметов: {count}",
+        "minutes": "≈ {count} мин",
+        "donUpTo": "до +{count} DON",
+        "done": "Задание на сегодня выполнено",
+        "doneBody": "Молодец! Завтра будут новые вопросы.",
+        "practiceMore": "Ещё потренироваться",
+        "rowDone": "Верно: {correct} из {total}",
+        "rowQuestions": "Вопросов: {count}",
+        "rowNext": "Следующий",
+        "rowMinutes": "{count} мин",
+        "rowDoneA11y": "Выполнено",
+        "startSubject": "Начать: {subject}",
+        "setupTitle": "15 минут на сегодня",
+        "setupBody": "Выбери предметы — каждый день здесь будут короткие задания.",
+        "setupCta": "Начать",
+        "error": "Не удалось загрузить задание."
+      },
+      "school": {
+        "title": "Школа",
+        "arrived": "Пришёл в {time}",
+        "notMarked": "Сегодня ещё не отмечен",
+        "noSchoolDay": "Сегодня уроков нет",
+        "tasks": "Заданий: {count}",
+        "noTasks": "Заданий нет",
+        "connect": "Подключить школу",
+        "connectBody": "Личные задания открыты"
+      },
+      "question": {
+        "title": "Вопрос дня",
+        "minutes": "{count} мин",
+        "done": "Сегодня ты ответил"
+      }
+    },
+    "practice": {
+      "progressA11y": "Вопрос {current} из {total}",
+      "check": "Проверить",
+      "next": "Следующий вопрос",
+      "seeResult": "Посмотреть результат",
+      "checkFailed": "Не удалось проверить. Проверь интернет и попробуй снова.",
+      "attemptClosed": "Это задание закрыто. Начни новое.",
+      "yourAnswer": "Твой ответ",
+      "correctAnswer": "Правильный ответ",
+      "correctTitle": "Молодец!",
+      "wrongTitle": "Почти получилось!",
+      "answerLine": "Правильный ответ: {answer}",
+      "answersLabel": "Ответы",
+      "optionA11y": "Вариант {letter}: {value}",
+      "finishing": "Считаем результат…",
+      "completeFailed": "Не удалось сохранить результат.",
+      "loadError": "Не удалось загрузить задание.",
+      "noQuestions": "Вопросы по этому предмету скоро появятся.",
+      "profileRequired": "Сначала выбери класс и предметы.",
+      "chooseSubjects": "Выбрать предметы",
+      "subjectNotInGrade": "Этот предмет ещё не изучают в твоём классе.",
+      "checkGrade": "Проверить класс",
+      "exit": {
+        "title": "Остановить задание?",
+        "body": "Твои ответы сохранятся.",
+        "saved": "Сохранено ответов: {count}",
+        "continue": "Продолжить",
+        "leave": "Сохранить и выйти"
+      },
+      "result": {
+        "titleGreat": "Молодец!",
+        "titleGood": "Хорошая попытка!",
+        "titleStart": "Хорошее начало!",
+        "better": "На {count} верных ответа больше, чем в прошлый раз",
+        "same": "Так же, как в прошлый раз",
+        "lower": "Каждое задание делает тебя сильнее",
+        "first": "Твой первый результат сохранён",
+        "starsA11y": "{count} звезды из 3",
+        "score": "Верно: {correct} из {total}",
+        "thisTime": "В этот раз",
+        "previous": "В прошлый раз",
+        "compareA11y": "В этот раз {correct}/{total}, в прошлый раз {prevCorrect}/{prevTotal}",
+        "skillsLabel": "Навыки",
+        "strong": "Хорошо получилось",
+        "review": "Нужно повторить",
+        "donConfirmed": "Подтверждено",
+        "donA11y": "+{count} DON, подтверждено. Открыть историю DON",
+        "donNotDaily": "DON даётся за первое задание дня — это дополнительное.",
+        "nextPractice": "Следующее задание",
+        "knowledgeMap": "Карта знаний"
+      }
     }
   }
 }

@@ -5,7 +5,10 @@
 // sifatida ochiladi — ularda menyu yo'q.
 
 import 'package:farzandim_child/core/routing/route_pages.dart';
+import 'package:farzandim_child/features/learning/domain/subject.dart';
+import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
+import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:farzandim_child/growth/shell/growth_shell.dart';
 import 'package:farzandim_child/growth/shell/tab_root_placeholder.dart';
 import 'package:flutter/foundation.dart';
@@ -24,6 +27,10 @@ abstract final class GrowthV5Routes {
   /// I01 · Men
   static const me = '/men';
 
+  /// U04–U08 · Fan bo'yicha mashq (`/mashq/math`).
+  static String practice(Subject subject) => '/mashq/${subject.name}';
+  static const practicePattern = '/mashq/:subject';
+
   /// Komponentlar galereyasi (faqat debug).
   static const kit = '/v5/kit';
 
@@ -39,12 +46,30 @@ List<RouteBase> buildGrowthV5Routes() => [
           routes: [
             GoRoute(
               path: path,
-              pageBuilder: (context, state) =>
-                  tabPage(state, TabRootPlaceholder(tabIndex: index)),
+              pageBuilder: (context, state) => tabPage(
+                state,
+                index == 0
+                    ? const TodayScreen()
+                    : TabRootPlaceholder(tabIndex: index),
+              ),
             ),
           ],
         ),
     ],
+  ),
+  GoRoute(
+    path: GrowthV5Routes.practicePattern,
+    // Noma'lum fan (eski havola) — Bugun ekraniga.
+    redirect: (context, state) =>
+        Subject.fromName(state.pathParameters['subject']) == null
+        ? GrowthV5Routes.today
+        : null,
+    pageBuilder: (context, state) => sessionPage(
+      state,
+      PracticeScreen(
+        subject: Subject.fromName(state.pathParameters['subject'])!,
+      ),
+    ),
   ),
   if (kDebugMode)
     GoRoute(

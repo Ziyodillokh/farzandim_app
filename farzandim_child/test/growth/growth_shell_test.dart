@@ -1,11 +1,14 @@
 // Growth v5 karkasi: to'rt tab, tab almashishi, galereya va kichik ekran / katta shrift.
 
 import 'package:farzandim_child/design/design.dart';
+import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/learning/fake_learning_repository.dart';
+import 'g5_overrides.dart';
 import 'g5_test_app.dart';
 
 void main() {
@@ -16,6 +19,7 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
+      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
     );
 
     for (final label in ['Bugun', 'Oʻqish', 'Maktab', 'Men']) {
@@ -30,6 +34,7 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
+      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
     );
 
     await tester.tap(
@@ -97,9 +102,10 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
+      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
     );
 
-    final context = tester.element(find.byType(GNote));
+    final context = tester.element(find.byType(TodayScreen));
     showGSheet<void>(
       context,
       builder: (_) => GButton(label: 'Varaqdagi tugma', onPressed: () {}),

@@ -52,6 +52,7 @@ compass
 compassRose
 cornersIn
 cornersOut
+cpu
 deviceMobile
 deviceTablet
 devices
@@ -91,6 +92,7 @@ lockKey
 lockSimple
 magnifyingGlass
 mapPin
+mapTrifold
 maskHappy
 mathOperations
 medal

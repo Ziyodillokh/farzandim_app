@@ -227,6 +227,7 @@ class GScreen extends StatefulWidget {
     required List<Widget> this.children,
     this.top,
     this.dock,
+    this.panel,
     this.theme = GBgTheme.blue,
     this.gap = GSpace.gap,
     this.controller,
@@ -244,6 +245,7 @@ class GScreen extends StatefulWidget {
     this.onRefresh,
   }) : children = null,
        body = null,
+       panel = null,
        gap = GSpace.gap;
 
   const GScreen.fill({
@@ -254,6 +256,7 @@ class GScreen extends StatefulWidget {
     this.theme = GBgTheme.blue,
   }) : children = null,
        slivers = null,
+       panel = null,
        gap = GSpace.gap,
        controller = null,
        onRefresh = null;
@@ -263,6 +266,10 @@ class GScreen extends StatefulWidget {
   final List<Widget>? slivers;
   final Widget? body;
   final Widget? dock;
+
+  /// Dock o'rniga o'z foni bo'lgan pastki panel (masalan javob tushuntirishi):
+  /// balandligi o'lchanadi, kontent uning ostida qolmaydi.
+  final Widget? panel;
   final GBgTheme theme;
   final double gap;
   final ScrollController? controller;
@@ -293,8 +300,9 @@ class _GScreenState extends State<GScreen> {
     final dockBottom = keyboard > 0
         ? keyboard
         : (tabInset > 0 ? tabInset + safeBottom : 0.0);
+    final hasBottom = widget.dock != null || widget.panel != null;
     final contentBottom =
-        (widget.dock != null ? _dockHeight : 28) +
+        (hasBottom ? _dockHeight : 28) +
         (keyboard > 0 ? keyboard : tabInset + safeBottom);
     final padding = EdgeInsets.fromLTRB(
       GSpace.screenH,
@@ -319,7 +327,17 @@ class _GScreenState extends State<GScreen> {
                 children: [
                   Positioned.fill(child: GBackground(theme: widget.theme)),
                   Positioned.fill(child: _content(padding)),
-                  if (widget.dock != null)
+                  if (widget.panel != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: keyboard > 0 ? keyboard : 0,
+                      child: _SizeReporter(
+                        onSize: _onDockSize,
+                        child: widget.panel!,
+                      ),
+                    )
+                  else if (widget.dock != null)
                     Positioned(
                       left: 0,
                       right: 0,
