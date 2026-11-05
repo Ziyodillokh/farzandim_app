@@ -10,6 +10,9 @@ enum SchoolAssignmentKind implements WireEnum {
   test('TEST'),
   audiobook('AUDIOBOOK'),
   video('VIDEO'),
+
+  /// Yozma vazifa — rasm bilan topshiriladi, o'qituvchi qabul qiladi.
+  written('WRITTEN'),
   unknown('');
 
   const SchoolAssignmentKind(this.wire);
@@ -23,6 +26,49 @@ enum SchoolAssignmentKind implements WireEnum {
 
 const _audiobookPrefix = 'audiobook:';
 
+/// Yozma vazifa topshirig'i holati.
+enum HomeworkStatus implements WireEnum {
+  submitted('SUBMITTED'),
+  accepted('ACCEPTED'),
+  returned('RETURNED'),
+  unknown('');
+
+  const HomeworkStatus(this.wire);
+
+  @override
+  final String wire;
+
+  static HomeworkStatus fromWire(Object? value) => enumFromWire(values, value, unknown);
+}
+
+/// Yuborilgan yozma javob (server qabul qilgan).
+class HomeworkSubmission {
+  const HomeworkSubmission({
+    required this.status,
+    required this.photoCount,
+    this.submittedAt,
+    this.reviewedAt,
+    this.reviewNote,
+  });
+
+  static HomeworkSubmission? tryFromJson(Object? json) {
+    if (json is! Map) return null;
+    return HomeworkSubmission(
+      status: HomeworkStatus.fromWire(json['status']),
+      photoCount: jsonInt(json['photoCount']) ?? 0,
+      submittedAt: jsonInstant(json['submittedAt']),
+      reviewedAt: jsonInstant(json['reviewedAt']),
+      reviewNote: jsonString(json['reviewNote']),
+    );
+  }
+
+  final HomeworkStatus status;
+  final int photoCount;
+  final DateTime? submittedAt;
+  final DateTime? reviewedAt;
+  final String? reviewNote;
+}
+
 /// Bitta maktab topshirig'i.
 class SchoolAssignment {
   const SchoolAssignment({
@@ -35,6 +81,9 @@ class SchoolAssignment {
     this.subject,
     this.dueDate,
     this.isDone,
+    this.estimatedMinutes,
+    this.teacherName,
+    this.submission,
   });
 
   static SchoolAssignment? tryFromJson(Object? json) {
@@ -54,6 +103,9 @@ class SchoolAssignment {
       subject: subject == null ? null : Subject.fromName(subject.toLowerCase()),
       dueDate: jsonDay(json['dueDate']),
       isDone: done is bool ? done : null,
+      estimatedMinutes: jsonInt(json['estimatedMinutes']),
+      teacherName: jsonString(json['teacherName']),
+      submission: HomeworkSubmission.tryFromJson(json['submission']),
     );
   }
 
@@ -78,8 +130,17 @@ class SchoolAssignment {
   /// Topshirish sanasi (vaqtsiz).
   final DateTime? dueDate;
 
-  /// Faqat TEST uchun: bajarilganmi (boshqa turda `null`).
+  /// TEST va WRITTEN uchun: bajarilganmi (boshqa turda `null`).
   final bool? isDone;
+
+  /// O'qituvchi taxmin qilgan vaqt (daqiqa).
+  final int? estimatedMinutes;
+
+  /// Topshiriq bergan o'qituvchi.
+  final String? teacherName;
+
+  /// Yozma vazifa javobi (yuborilmagan bo'lsa `null`).
+  final HomeworkSubmission? submission;
 
   /// Audiokitob id'si (`audiobook:<uuid>`) — boshqa material uchun `null`.
   String? get audiobookId {

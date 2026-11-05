@@ -202,7 +202,7 @@ class GIconButton extends StatelessWidget {
                     icon,
                     size: size,
                     secondaryOpacity: 0,
-                    color: GColors.text,
+                    color: onPressed == null ? GColors.textFaint : GColors.text,
                   ),
                 ),
               ),

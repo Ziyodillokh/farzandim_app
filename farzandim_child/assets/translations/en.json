@@ -1510,7 +1510,8 @@
         "test": "Subject test",
         "audiobook": "Audiobook",
         "video": "Video",
-        "unknown": "Assignment"
+        "unknown": "Assignment",
+        "written": "Written task"
       },
       "due": {
         "today": "Due today",
@@ -2000,6 +2001,165 @@
         "notFound": "Article not found.",
         "ages": "Ages {from}–{to}"
       }
+    },
+    "school": {
+      "title": "School",
+      "confirmedChip": "Confirmed",
+      "notLinkedTitle": "School not connected",
+      "notLinkedBody": "A parent connects the school in Parvoz Parents. Personal practice is still open.",
+      "unavailable": "This section is coming soon.",
+      "loadError": "Couldn’t load school data.",
+      "arrived": "Arrival recorded · {time}",
+      "left": "Departure recorded · {time}",
+      "notMarked": "Not recorded yet today",
+      "noSchoolDay": "No lessons today",
+      "dayNotConfirmed": "Day not confirmed yet",
+      "dayConfirmed": "Confirmed by school",
+      "tasks": "Tasks",
+      "noTasks": "No tasks yet",
+      "timetable": "Timetable",
+      "nowLesson": "Now: {subject} · {time}",
+      "nextLesson": "Next: {subject} · {time}",
+      "lessonsOver": "Today’s lessons are over",
+      "announcements": "Announcements",
+      "newCount": "{count} new",
+      "noNew": "No new announcements",
+      "voice": "Student voice",
+      "psychologist": "Write to psychologist",
+      "due": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "overdue": "Overdue"
+      },
+      "kind": {
+        "test": "Test",
+        "audiobook": "Audiobook",
+        "video": "Video",
+        "written": "Written"
+      },
+      "status": {
+        "notStarted": "Not started",
+        "done": "Done",
+        "submitted": "Submitted",
+        "accepted": "Accepted",
+        "returned": "Returned"
+      },
+      "tasksScreen": {
+        "title": "School tasks",
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "overdue": "Overdue",
+        "done": "Done",
+        "minutes": "~{count} min"
+      },
+      "detail": {
+        "instructions": "Teacher’s instructions",
+        "noInstructions": "No extra instructions.",
+        "due": "Due",
+        "estimate": "Estimated time",
+        "status": "Status",
+        "start": "Start",
+        "listen": "Listen",
+        "submit": "Submit answer",
+        "resubmit": "Submit again",
+        "reviewNote": "Teacher’s note",
+        "teacher": "Teacher",
+        "notFound": "Task not found.",
+        "testRule": "When you finish, your teacher sees the result."
+      },
+      "attendance": {
+        "title": "Attendance",
+        "today": "Today",
+        "in": "In",
+        "out": "Out",
+        "scan": "Check in with QR",
+        "scanHint": "Scan the QR code on the school kiosk to record arrival or departure.",
+        "history": "History",
+        "unknown": "Not recorded"
+      },
+      "history": {
+        "title": "Attendance history",
+        "prev": "Previous month",
+        "next": "Next month",
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "excused": "Excused",
+        "leftEarly": "Left early",
+        "unknown": "Not recorded",
+        "kioskLine": "Kiosk: in {in} · out {out}",
+        "noKiosk": "No kiosk events",
+        "schoolLine": "Confirmed by school · {status}",
+        "autoLine": "Automatic status · {status}",
+        "noData": "No data for this day",
+        "legend": "Legend"
+      },
+      "announcementsScreen": {
+        "title": "School announcements",
+        "more": "More",
+        "less": "Less",
+        "forClass": "For class {class}",
+        "forSchool": "For the whole school",
+        "important": "Important",
+        "empty": "No announcements yet",
+        "role": {
+          "DIRECTOR": "Director",
+          "ADMIN": "School administration",
+          "HOMEROOM": "Homeroom teacher",
+          "TEACHER": "Teacher",
+          "PSYCHOLOGIST": "Psychologist",
+          "DUTY": "Duty staff"
+        }
+      },
+      "timetableScreen": {
+        "title": "Timetable",
+        "classShift": "Class {class} · {shift}",
+        "now": "Now",
+        "next": "Next lesson",
+        "past": "Done",
+        "hasTask": "Has a task",
+        "room": "Room {room}",
+        "weekend": "Day off",
+        "holiday": "Holiday: {name}",
+        "notPublished": "Timetable not published yet",
+        "today": "Today",
+        "days": {
+          "1": "Mo",
+          "2": "Tu",
+          "3": "We",
+          "4": "Th",
+          "5": "Fr",
+          "6": "Sa",
+          "7": "Su"
+        }
+      },
+      "submit": {
+        "title": "Submit answer",
+        "addPhoto": "Add photo",
+        "camera": "Camera",
+        "gallery": "Gallery",
+        "page": "Page {n}",
+        "remove": "Remove page {n}",
+        "comment": "Comment (optional)",
+        "send": "Send",
+        "sending": "Sending…",
+        "sent": "Sent · {time}",
+        "accepted": "Teacher accepted",
+        "returned": "Teacher returned it — fix and send again",
+        "failed": "Not sent. Check your internet and try again.",
+        "back": "Back to tasks",
+        "limit": "Up to {count} photos",
+        "tooBig": "Photo is too large — max 8 MB.",
+        "needPhoto": "Add at least one photo.",
+        "honest": "Send your own work — your teacher will review it."
+      },
+      "voiceBody": "Anonymous survey",
+      "psychologistBody": "Personal help",
+      "viaKiosk": "Via kiosk",
+      "viaQr": "Via QR",
+      "viaManual": "Marked by school staff",
+      "now": "Now",
+      "next": "Next"
     }
   }
 }

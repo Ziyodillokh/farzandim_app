@@ -82,6 +82,7 @@ heartbeat
 hourglassMedium
 house
 image
+imageSquare
 images
 info
 lifebuoy
@@ -113,6 +114,7 @@ pause
 penNib
 pencilRuler
 pencilSimple
+pencilSimpleLine
 percent
 personSimpleRun
 phone
@@ -124,6 +126,7 @@ playCircle
 plus
 prohibit
 puzzlePiece
+qrCode
 question
 robot
 scan

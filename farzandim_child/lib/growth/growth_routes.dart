@@ -9,6 +9,14 @@ import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/bugun/notifications_screen.dart';
 import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
+import 'package:farzandim_child/growth/maktab/attendance_history_screen.dart';
+import 'package:farzandim_child/growth/maktab/attendance_screen.dart';
+import 'package:farzandim_child/growth/maktab/homework_submit_screen.dart';
+import 'package:farzandim_child/growth/maktab/notices_screen.dart';
+import 'package:farzandim_child/growth/maktab/school_screen.dart';
+import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
+import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
+import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/attempts_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/result_detail_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
@@ -55,6 +63,17 @@ abstract final class GrowthV5Routes {
   static String article(String id) =>
       '/oqish/kutubxona/maqola/${Uri.encodeComponent(id)}';
 
+  /// M02–M08 · Maktab bo'limi.
+  static const schoolTasks = '/maktab/vazifalar';
+  static String schoolTask(String id) =>
+      '/maktab/vazifa/${Uri.encodeComponent(id)}';
+  static String homeworkSubmit(String id) =>
+      '/maktab/vazifa/${Uri.encodeComponent(id)}/javob';
+  static const attendance = '/maktab/davomat';
+  static const attendanceHistory = '/maktab/davomat/tarix';
+  static const notices = '/maktab/elonlar';
+  static const timetable = '/maktab/jadval';
+
   /// U09 · Urinishlar tarixi.
   static const attempts = '/oqish/urinishlar';
 
@@ -89,6 +108,7 @@ List<RouteBase> buildGrowthV5Routes() => [
               pageBuilder: (context, state) => tabPage(state, switch (index) {
                 0 => const TodayScreen(),
                 1 => const LearnScreen(),
+                2 => const SchoolScreen(),
                 _ => TabRootPlaceholder(tabIndex: index),
               }),
             ),
@@ -115,6 +135,40 @@ List<RouteBase> buildGrowthV5Routes() => [
     path: GrowthV5Routes.notifications,
     pageBuilder: (context, state) =>
         slidePage(state, const NotificationsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.schoolTasks,
+    pageBuilder: (context, state) =>
+        slidePage(state, const SchoolTasksScreen()),
+  ),
+  GoRoute(
+    path: '/maktab/vazifa/:id',
+    pageBuilder: (context, state) =>
+        slidePage(state, SchoolTaskScreen(taskId: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/maktab/vazifa/:id/javob',
+    pageBuilder: (context, state) => slidePage(
+      state,
+      HomeworkSubmitScreen(taskId: state.pathParameters['id']!),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.attendance,
+    pageBuilder: (context, state) => slidePage(state, const AttendanceScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.attendanceHistory,
+    pageBuilder: (context, state) =>
+        slidePage(state, const AttendanceHistoryScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.notices,
+    pageBuilder: (context, state) => slidePage(state, const NoticesScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.timetable,
+    pageBuilder: (context, state) => slidePage(state, const TimetableScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.library,

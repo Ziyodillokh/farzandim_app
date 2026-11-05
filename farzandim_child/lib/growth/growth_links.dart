@@ -7,6 +7,7 @@
 import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
 import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/features/learning/presentation/learning_navigation.dart';
+import 'package:farzandim_child/features/school/presentation/school_navigation.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -54,6 +55,46 @@ abstract final class GrowthLinks {
     Subject subject,
     String topicId,
   ) => _push(context, GrowthV5Routes.practice(subject, topicId: topicId));
+
+  /// M02 · Maktab vazifalari.
+  static void schoolTasks(BuildContext context) =>
+      _push(context, GrowthV5Routes.schoolTasks);
+
+  /// M03 · Topshiriq tafsiloti.
+  static void schoolTask(BuildContext context, String id) =>
+      _push(context, GrowthV5Routes.schoolTask(id));
+
+  /// M08 · Yozma vazifa javobini yuborish.
+  static void homeworkSubmit(BuildContext context, String id) =>
+      _push(context, GrowthV5Routes.homeworkSubmit(id));
+
+  /// M04 · Davomat.
+  static void attendance(BuildContext context) =>
+      _push(context, GrowthV5Routes.attendance);
+
+  /// M05 · Davomat tarixi.
+  static void attendanceHistory(BuildContext context) =>
+      _push(context, GrowthV5Routes.attendanceHistory);
+
+  /// Kiosk QR'ini skanerlash (mavjud xavfsiz kirish/chiqish oqimi).
+  static void schoolCheckIn(BuildContext context) =>
+      _push(context, SchoolRoutes.checkIn);
+
+  /// M06 · Maktab e'lonlari.
+  static void notices(BuildContext context) =>
+      _push(context, GrowthV5Routes.notices);
+
+  /// M07 · Dars jadvali.
+  static void timetable(BuildContext context) =>
+      _push(context, GrowthV5Routes.timetable);
+
+  /// H01 · Bola ovozi (3-bosqichgacha: mavjud anonim so'rov ekrani).
+  static void studentVoice(BuildContext context) =>
+      _push(context, SchoolRoutes.survey);
+
+  /// H04 · Psixologga yozish (3-bosqichgacha: mavjud murojaat ekrani).
+  static void psychologist(BuildContext context) =>
+      _push(context, SchoolRoutes.newRequest);
 
   /// U09 · Urinishlar tarixi.
   static void attempts(BuildContext context) =>

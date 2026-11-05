@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -25,7 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
+import '../../test/features/school/fake_school_repository.dart';
 import '../../test/growth/fake_library.dart';
+import '../../test/growth/fake_school_v5.dart';
 import '../../test/growth/fake_topics_repository.dart';
 import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
@@ -54,6 +57,14 @@ String _location(String page) => switch (page) {
   'map' => GrowthV5Routes.subjectMap(Subject.math),
   'topic' => GrowthV5Routes.topic(Subject.math, 't4'),
   'school' => GrowthV5Routes.school,
+  'tasks' => GrowthV5Routes.schoolTasks,
+  'task' => GrowthV5Routes.schoolTask('t1'),
+  'task_written' => GrowthV5Routes.schoolTask('w1'),
+  'attendance' => GrowthV5Routes.attendance,
+  'history' => GrowthV5Routes.attendanceHistory,
+  'notices' => GrowthV5Routes.notices,
+  'timetable' => GrowthV5Routes.timetable,
+  'submit' => GrowthV5Routes.homeworkSubmit('w1'),
   'me' => GrowthV5Routes.me,
   _ => GrowthV5Routes.kit,
 };
@@ -97,9 +108,22 @@ void main() {
               player: FakeLibPlayer(),
               articles: FakeLibArticles(),
             ),
+            schoolV5RepositoryProvider.overrideWithValue(
+              FakeSchoolV5Repository(
+                notices: kSchoolNotices(),
+                month: kSchoolMonth(),
+                day: kSchoolDay(),
+              ),
+            ),
             ...g5Overrides(
               learning: learning,
               unread: 2,
+              school: FakeSchoolRepository(
+                today: kSchoolToday,
+                assignments: kSchoolTasks,
+                clock: () => kG5Now,
+              ),
+              schoolAccount: 'child-1',
               topics: FakeTopicsRepository(
                 topics: _sampleTopics,
                 currentTopicId: 't4',

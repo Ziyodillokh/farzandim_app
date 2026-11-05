@@ -22,6 +22,7 @@ IconData assignmentKindIcon(SchoolAssignmentKind kind) => switch (kind) {
   SchoolAssignmentKind.test => SolarIconsOutline.checklistMinimalistic,
   SchoolAssignmentKind.audiobook => SolarIconsOutline.headphonesRound,
   SchoolAssignmentKind.video => SolarIconsOutline.videoFramePlayHorizontal,
+  SchoolAssignmentKind.written ||
   SchoolAssignmentKind.unknown => SolarIconsOutline.notebookBookmark,
 };
 

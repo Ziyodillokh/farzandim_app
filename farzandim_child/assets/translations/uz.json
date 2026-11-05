@@ -1503,7 +1503,8 @@
         "test": "Fan testi",
         "audiobook": "Audiokitob",
         "video": "Video",
-        "unknown": "Topshiriq"
+        "unknown": "Topshiriq",
+        "written": "Yozma vazifa"
       },
       "due": {
         "today": "Muddati: bugun",
@@ -1993,6 +1994,165 @@
         "notFound": "Maqola topilmadi.",
         "ages": "{from}–{to} yosh"
       }
+    },
+    "school": {
+      "title": "Maktab",
+      "confirmedChip": "Tasdiqlangan",
+      "notLinkedTitle": "Maktabga ulanmagansan",
+      "notLinkedBody": "Maktabni ota-onang Parvoz Parents ilovasida ulaydi. Shaxsiy mashqlar baribir ochiq.",
+      "unavailable": "Bu boʻlim tez orada ishga tushadi.",
+      "loadError": "Maktab maʼlumotini yuklab boʻlmadi.",
+      "arrived": "Kirish qayd etildi · {time}",
+      "left": "Chiqish qayd etildi · {time}",
+      "notMarked": "Bugun hali qayd etilmagan",
+      "noSchoolDay": "Bugun dars yoʻq",
+      "dayNotConfirmed": "Kun hali tasdiqlanmagan",
+      "dayConfirmed": "Maktab tasdiqladi",
+      "tasks": "Vazifalar",
+      "noTasks": "Hozircha vazifa yoʻq",
+      "timetable": "Jadval",
+      "nowLesson": "Hozir: {subject} · {time}",
+      "nextLesson": "Keyingi: {subject} · {time}",
+      "lessonsOver": "Bugungi darslar tugadi",
+      "announcements": "Eʼlonlar",
+      "newCount": "{count} ta yangi",
+      "noNew": "Yangi eʼlon yoʻq",
+      "voice": "Bola ovozi",
+      "psychologist": "Psixologga yozish",
+      "due": {
+        "today": "Bugun",
+        "tomorrow": "Ertaga",
+        "overdue": "Muddati oʻtdi"
+      },
+      "kind": {
+        "test": "Test",
+        "audiobook": "Audiokitob",
+        "video": "Video",
+        "written": "Yozma"
+      },
+      "status": {
+        "notStarted": "Boshlanmagan",
+        "done": "Bajarildi",
+        "submitted": "Yuborildi",
+        "accepted": "Qabul qilindi",
+        "returned": "Qaytarildi"
+      },
+      "tasksScreen": {
+        "title": "Maktab vazifalari",
+        "today": "Bugun",
+        "upcoming": "Keyingi kunlar",
+        "overdue": "Muddati oʻtgan",
+        "done": "Bajarilgan",
+        "minutes": "~{count} daqiqa"
+      },
+      "detail": {
+        "instructions": "Oʻqituvchi koʻrsatmasi",
+        "noInstructions": "Qoʻshimcha koʻrsatma yoʻq.",
+        "due": "Muddat",
+        "estimate": "Taxminiy vaqt",
+        "status": "Holat",
+        "start": "Boshlash",
+        "listen": "Tinglash",
+        "submit": "Javob yuborish",
+        "resubmit": "Qayta yuborish",
+        "reviewNote": "Oʻqituvchi izohi",
+        "teacher": "Oʻqituvchi",
+        "notFound": "Vazifa topilmadi.",
+        "testRule": "Yakunlagach natija oʻqituvchiga koʻrinadi."
+      },
+      "attendance": {
+        "title": "Davomat",
+        "today": "Bugun",
+        "in": "Kirish",
+        "out": "Chiqish",
+        "scan": "QR orqali qayd etish",
+        "scanHint": "Maktab kioskidagi QR kodni skanerla — kirish yoki chiqish qayd etiladi.",
+        "history": "Tarix",
+        "unknown": "Aniqlanmagan"
+      },
+      "history": {
+        "title": "Davomat tarixi",
+        "prev": "Oldingi oy",
+        "next": "Keyingi oy",
+        "present": "Qatnashgan",
+        "late": "Kechikkan",
+        "absent": "Kelmagan",
+        "excused": "Sababli",
+        "leftEarly": "Erta ketgan",
+        "unknown": "Aniqlanmagan",
+        "kioskLine": "Kiosk: kirish {in} · chiqish {out}",
+        "noKiosk": "Kiosk hodisasi yoʻq",
+        "schoolLine": "Maktab tasdiqlagan · {status}",
+        "autoLine": "Avtomatik holat · {status}",
+        "noData": "Bu kun uchun maʼlumot yoʻq",
+        "legend": "Belgilar"
+      },
+      "announcementsScreen": {
+        "title": "Maktab eʼlonlari",
+        "more": "Batafsil",
+        "less": "Yopish",
+        "forClass": "{class} sinf uchun",
+        "forSchool": "Butun maktab uchun",
+        "important": "Muhim",
+        "empty": "Hozircha eʼlon yoʻq",
+        "role": {
+          "DIRECTOR": "Direktor",
+          "ADMIN": "Maktab maʼmuriyati",
+          "HOMEROOM": "Sinf rahbari",
+          "TEACHER": "Oʻqituvchi",
+          "PSYCHOLOGIST": "Psixolog",
+          "DUTY": "Navbatchi"
+        }
+      },
+      "timetableScreen": {
+        "title": "Dars jadvali",
+        "classShift": "{class} sinf · {shift}",
+        "now": "Hozir",
+        "next": "Keyingi dars",
+        "past": "Oʻtdi",
+        "hasTask": "Vazifa bor",
+        "room": "{room}-xona",
+        "weekend": "Dam olish kuni",
+        "holiday": "Bayram: {name}",
+        "notPublished": "Jadval hali eʼlon qilinmagan",
+        "today": "Bugun",
+        "days": {
+          "1": "Du",
+          "2": "Se",
+          "3": "Ch",
+          "4": "Pa",
+          "5": "Ju",
+          "6": "Sh",
+          "7": "Ya"
+        }
+      },
+      "submit": {
+        "title": "Javob yuborish",
+        "addPhoto": "Rasm qoʻshish",
+        "camera": "Kamera",
+        "gallery": "Galereya",
+        "page": "{n}-sahifa",
+        "remove": "{n}-sahifani olib tashlash",
+        "comment": "Izoh (ixtiyoriy)",
+        "send": "Yuborish",
+        "sending": "Yuborilmoqda…",
+        "sent": "Yuborildi · {time}",
+        "accepted": "Oʻqituvchi qabul qildi",
+        "returned": "Oʻqituvchi qaytardi — tuzatib qayta yubor",
+        "failed": "Yuborilmadi. Internetni tekshirib, qayta urin.",
+        "back": "Vazifalarga qaytish",
+        "limit": "Eng koʻpi {count} ta rasm",
+        "tooBig": "Rasm juda katta — 8 MB dan oshmasin.",
+        "needPhoto": "Kamida bitta rasm qoʻsh.",
+        "honest": "Oʻz ishingni yubor — oʻqituvchi koʻrib chiqadi."
+      },
+      "voiceBody": "Anonim soʻrov",
+      "psychologistBody": "Shaxsiy yordam",
+      "viaKiosk": "Kiosk orqali",
+      "viaQr": "QR orqali",
+      "viaManual": "Maktab xodimi belgiladi",
+      "now": "Hozir",
+      "next": "Keyingi"
     }
   }
 }
