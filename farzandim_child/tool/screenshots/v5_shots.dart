@@ -33,12 +33,12 @@ const _scale = String.fromEnvironment('SHOT_SCALE', defaultValue: '2');
 const _textScale = String.fromEnvironment('SHOT_TEXT_SCALE', defaultValue: '1');
 
 String _location(String page) => switch (page) {
-      'today' => GrowthV5Routes.today,
-      'learn' => GrowthV5Routes.learn,
-      'school' => GrowthV5Routes.school,
-      'me' => GrowthV5Routes.me,
-      _ => GrowthV5Routes.kit,
-    };
+  'today' => GrowthV5Routes.today,
+  'learn' => GrowthV5Routes.learn,
+  'school' => GrowthV5Routes.school,
+  'me' => GrowthV5Routes.me,
+  _ => GrowthV5Routes.kit,
+};
 
 void main() {
   testWidgets('v5 screenshot', (tester) async {
@@ -49,7 +49,9 @@ void main() {
     tester.view
       ..physicalSize = Size(_width * dpr, _height * dpr)
       ..devicePixelRatio = dpr;
-    tester.platformDispatcher.textScaleFactorTestValue = double.parse(_textScale);
+    tester.platformDispatcher.textScaleFactorTestValue = double.parse(
+      _textScale,
+    );
     addTearDown(tester.view.reset);
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
@@ -60,7 +62,10 @@ void main() {
     });
 
     final boundary = GlobalKey();
-    final router = GoRouter(initialLocation: _location(_page), routes: buildGrowthV5Routes());
+    final router = GoRouter(
+      initialLocation: _location(_page),
+      routes: buildGrowthV5Routes(),
+    );
     final app = EasyLocalization(
       supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
       path: 'assets/translations',
@@ -90,12 +95,16 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 400));
     if (_scroll > 0) {
-      await tester.drag(find.byType(Scrollable).first, Offset(0, -_scroll.toDouble()));
+      await tester.drag(
+        find.byType(Scrollable).first,
+        Offset(0, -_scroll.toDouble()),
+      );
       await tester.pump(const Duration(milliseconds: 800));
     }
 
     await tester.runAsync(() async {
-      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final render =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await render.toImage(pixelRatio: dpr);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       File(_out)

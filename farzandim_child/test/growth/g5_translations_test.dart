@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 const _languages = ['uz', 'ru', 'en'];
 
 Map<String, String> _g5Leaves(String language) {
-  final json = jsonDecode(File('assets/translations/$language.json').readAsStringSync()) as Map<String, Object?>;
+  final json =
+      jsonDecode(File('assets/translations/$language.json').readAsStringSync())
+          as Map<String, Object?>;
   final leaves = <String, String>{};
   void walk(Object? node, String path) {
     if (node is Map<String, Object?>) {
@@ -36,13 +38,20 @@ void main() {
 
   test('bo\'sh matn yo\'q', () {
     for (final language in _languages) {
-      leaves[language]!.forEach((key, value) => expect(value.trim(), isNotEmpty, reason: '$language $key'));
+      leaves[language]!.forEach(
+        (key, value) =>
+            expect(value.trim(), isNotEmpty, reason: '$language $key'),
+      );
     }
   });
 
   test('o\'zbekcha matnda oddiy apostrof ishlatilmaydi', () {
     leaves['uz']!.forEach((key, value) {
-      expect(value.contains("'"), isFalse, reason: '$key: «$value» — oʻ/gʻ uchun ʻ, tutuq uchun ʼ');
+      expect(
+        value.contains("'"),
+        isFalse,
+        reason: '$key: «$value» — oʻ/gʻ uchun ʻ, tutuq uchun ʼ',
+      );
       expect(value.contains('‘'), isFalse, reason: key);
     });
   });

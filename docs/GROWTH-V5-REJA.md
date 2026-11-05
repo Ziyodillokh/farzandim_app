@@ -52,6 +52,33 @@ Bu hujjat bola ilovasini (`farzandim_child`, "Parvoz Growth") "tungi shisha" diz
 
 Har bosqich boshida spec'dagi har bir ekran uchun quyidagilar yoziladi: marshrut, ishlatiladigan provider va endpoint, holatlar ro'yxati. Bosqich oxirida analyze, testlar va skrinshotlar tekshiriladi.
 
+## 1-bosqich: ekran → ma'lumot
+
+| Ekran | Marshrut | Ma'lumot (mavjud) | Yetishmaydi |
+|---|---|---|---|
+| B01 Bugun | `/bugun` | `learningProfileProvider`, `dailyPlanProvider`, `learningStreakProvider`; DON va daraja `/children/:id/profile`; maktab `/child/school/today`; kunning savoli `/kelajak/overview` | — |
+| B02 Bildirishnomalar | `/bugun/xabarlar` | `/children/:id/notifications` | tur bo'yicha ajratish (uy vazifasi / e'lon / oila / neytral xizmat xabari) — server `type` maydoni tekshiriladi |
+| B03 Bugun (1–4) | `/bugun` (sinf ≤ 4) | B01 bilan bir xil | «Tingla» — qurilmaning TTS'i |
+| U01 O'qish | `/oqish` | profil fanlari, oxirgi tugallanmagan urinish | — |
+| U02 Bilim xaritasi | `/oqish/fan/:subject` | — | **mavzular katalogi va mavzu bo'yicha o'zlashtirish** (pastga qarang) |
+| U03 Mavzu | `/oqish/mavzu/:topic` | — | mavzu bo'yicha urinish |
+| U04/U05 Savol | `/mashq/:attemptId` | `/learning/attempts`, `…/answers` | maslahat (hint) maydoni; «Tinglash» — TTS |
+| U06 Tushuntirish | (U04 ichida) | `answers` javobidagi `explanation` | ishlangan misol (hozir matn) |
+| U07 To'xtatish | varaq | lokal holat | — |
+| U08 Natija | `/mashq/:attemptId/natija` | `…/complete` (+DON), oldingi natija `/learning/results` | kutilayotgan/tasdiqlangan DON (4-bosqich) |
+| U09 Urinishlar | `/oqish/urinishlar` | `/learning/results` | olimpiada va baholash guruhlari (7-bosqich) |
+| U11–U14 Kutubxona | `/oqish/kutubxona/...` | `/content/*`, audio_service, video pleyerlar | ijro joyi va bob progressi serverda yo'q; subtitr va transkript yo'q |
+
+**Hali qurilmagan ekranlarga havolalar** (F03 SOS, I06 Daraja, M01 Maktab, K02 Kunning savoli) o'z bosqichigacha mavjud eski ekranlarga olib boradi. Hech bir tugma bo'sh qolmaydi.
+
+**Mavzular muammosi.** Savollar bankida 330 savol bor, mavzular esa erkin matn: masalan matematikada 45 savol 38 mavzuga bo'lingan. U02 (mavzular yo'li) va U03 (bitta mavzu bo'yicha 10 savol) uchun quyidagilar kerak:
+- mavzular katalogi: fan, sinf, tartib va nom;
+- savolning mavzuga bog'lanishi;
+- har mavzuda kamida 10–20 savol;
+- o'zlashtirish qoidasi: oxirgi javoblar bo'yicha «O'zlashtirilgan» / «Mashq kerak» / «Hali baholanmagan».
+
+Taklif: backend va admin panelga mavzular katalogi qo'shiladi, savollarni kontent jamoasi yuklaydi. Mavzuda savol yetarli bo'lmaguncha ilova fan bo'yicha aralash kunlik mashqni ko'rsatadi (hozirgi xatti-harakat).
+
 ## Ochiq qarorlar (egasi)
 
 - **DON qoidalari** (4-bosqich). Taklif:

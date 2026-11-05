@@ -8,7 +8,13 @@ import 'package:flutter/widgets.dart';
 
 /// Rangli ikon plitasi (fan, bo'lim). Burchak radiusi o'lchamning 31%.
 class GTile extends StatelessWidget {
-  const GTile({super.key, required this.icon, this.hue = GHue.blue, this.size = 44, this.iconSize});
+  const GTile({
+    super.key,
+    required this.icon,
+    this.hue = GHue.blue,
+    this.size = 44,
+    this.iconSize,
+  });
 
   final GIconData icon;
   final GHue hue;
@@ -33,11 +39,17 @@ class GTile extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(-.6, -1),
             radius: 1.3,
-            colors: [c.withValues(alpha: .30), c.withValues(alpha: .09), c.withValues(alpha: .04)],
+            colors: [
+              c.withValues(alpha: .30),
+              c.withValues(alpha: .09),
+              c.withValues(alpha: .04),
+            ],
             stops: const [0, .55, 1],
           ),
         ),
-        child: Center(child: GIcon(icon, size: iconSize ?? size * .5, color: hue.icon)),
+        child: Center(
+          child: GIcon(icon, size: iconSize ?? size * .5, color: hue.icon),
+        ),
       ),
     );
   }
@@ -59,7 +71,12 @@ enum GChipKind {
 
 /// Holat belgisi: «Tasdiqlandi», «Kutilmoqda», «Yangi».
 class GChip extends StatelessWidget {
-  const GChip({super.key, required this.label, this.kind = GChipKind.neutral, this.icon});
+  const GChip({
+    super.key,
+    required this.label,
+    this.kind = GChipKind.neutral,
+    this.icon,
+  });
 
   final String label;
   final GChipKind kind;
@@ -78,8 +95,18 @@ class GChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[GIcon(icon!, size: 14, color: kind.text, secondaryOpacity: 0), const SizedBox(width: 5)],
-          Text(label, maxLines: 1, style: GText.chip.copyWith(color: kind.text)),
+          if (icon != null) ...[
+            GIcon(icon!, size: 14, color: kind.text, secondaryOpacity: 0),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GText.chip.copyWith(color: kind.text),
+            ),
+          ),
         ],
       ),
     );
@@ -102,12 +129,20 @@ enum GNoteKind {
 
 /// Izoh bloki: ikon + matn (ixtiyoriy pastda tugma yoki havola).
 class GNote extends StatelessWidget {
-  const GNote({super.key, required this.text, this.kind = GNoteKind.info, this.icon, this.action});
+  const GNote({
+    super.key,
+    required this.text,
+    this.kind = GNoteKind.info,
+    this.icon,
+    this.action,
+    this.showIcon = true,
+  });
 
   final String text;
   final GNoteKind kind;
   final GIconData? icon;
   final Widget? action;
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -122,11 +157,18 @@ class GNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: GIcon(icon ?? GIcons.info, size: 18, color: kind.icon, secondaryOpacity: .3),
-          ),
-          const SizedBox(width: 10),
+          if (showIcon) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: GIcon(
+                icon ?? GIcons.info,
+                size: 18,
+                color: kind.icon,
+                secondaryOpacity: .3,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,14 +202,18 @@ class GProgressBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(3),
         child: SizedBox(
           height: 6,
+          width: double.infinity,
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              const Positioned.fill(child: ColoredBox(color: Color(0x14FFFFFF))),
+              const ColoredBox(color: Color(0x14FFFFFF)),
               FractionallySizedBox(
+                alignment: Alignment.centerLeft,
                 widthFactor: clamped,
                 child: const DecoratedBox(
-                  decoration: BoxDecoration(gradient: GEffects.progressGradient),
-                  child: SizedBox.expand(),
+                  decoration: BoxDecoration(
+                    gradient: GEffects.progressGradient,
+                  ),
                 ),
               ),
             ],
@@ -182,40 +228,55 @@ enum GSegmentState { empty, ok, warn, now }
 
 /// Bo'lakli progress (savollar: to'g'ri / xato / hozirgi).
 class GSegments extends StatelessWidget {
-  const GSegments({super.key, required this.states});
+  const GSegments({super.key, required this.states, this.semanticLabel});
 
   final List<GSegmentState> states;
 
+  /// Masalan «4-savol, 10 tadan»: holat faqat rang bilan berilmasin.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < states.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(
-            child: Container(
-              height: 6,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(3),
-                color: switch (states[i]) {
-                  GSegmentState.empty => const Color(0x1AFFFFFF),
-                  GSegmentState.ok => GColors.success,
-                  GSegmentState.warn => GColors.warning,
-                  GSegmentState.now => null,
-                },
-                gradient: states[i] == GSegmentState.now ? GEffects.progressGradient : null,
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          for (var i = 0; i < states.length; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
+            Expanded(
+              child: Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(3),
+                  color: switch (states[i]) {
+                    GSegmentState.empty => const Color(0x1AFFFFFF),
+                    GSegmentState.ok => GColors.success,
+                    GSegmentState.warn => GColors.warning,
+                    GSegmentState.now => null,
+                  },
+                  gradient: states[i] == GSegmentState.now
+                      ? GEffects.progressGradient
+                      : null,
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
 /// Dumaloq avatar: bosh harflar yoki rasm.
 class GAvatar extends StatelessWidget {
-  const GAvatar({super.key, required this.initials, this.hue = GHue.blue, this.size = 44, this.image});
+  const GAvatar({
+    super.key,
+    required this.initials,
+    this.hue = GHue.blue,
+    this.size = 44,
+    this.image,
+  });
 
   final String initials;
   final GHue hue;
@@ -231,12 +292,17 @@ class GAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         color: hue.base.withValues(alpha: .22),
         border: Border.all(color: hue.base.withValues(alpha: .4)),
-        image: image != null ? DecorationImage(image: image!, fit: BoxFit.cover) : null,
+        image: image != null
+            ? DecorationImage(image: image!, fit: BoxFit.cover)
+            : null,
       ),
       alignment: Alignment.center,
       child: image != null
           ? null
-          : Text(initials, style: GText.display(size * .36).copyWith(color: hue.icon)),
+          : Text(
+              initials,
+              style: GText.display(size * .36).copyWith(color: hue.icon),
+            ),
     );
   }
 }
@@ -252,30 +318,37 @@ class GBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     const r = Radius.circular(18);
     const tail = Radius.circular(6);
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: r,
-              topRight: r,
-              bottomLeft: mine ? r : tail,
-              bottomRight: mine ? tail : r,
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth * .8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.only(
+                topLeft: r,
+                topRight: r,
+                bottomLeft: mine ? r : tail,
+                bottomRight: mine ? tail : r,
+              ),
+              color: mine ? null : const Color(0x0FFFFFFF),
+              gradient: mine
+                  ? const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x574F86FF), Color(0x382F5BEA)],
+                    )
+                  : null,
+              border: Border.all(
+                color: mine ? const Color(0x598CB4FF) : const Color(0x17FFFFFF),
+              ),
             ),
-            color: mine ? null : const Color(0x0FFFFFFF),
-            gradient: mine
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x574F86FF), Color(0x382F5BEA)],
-                  )
-                : null,
-            border: Border.all(color: mine ? const Color(0x598CB4FF) : const Color(0x17FFFFFF)),
+            child: DefaultTextStyle.merge(
+              style: GText.onest(15, color: GColors.text, height: 1.45),
+              child: child,
+            ),
           ),
-          child: DefaultTextStyle.merge(style: GText.onest(15, color: GColors.text, height: 1.45), child: child),
         ),
       ),
     );

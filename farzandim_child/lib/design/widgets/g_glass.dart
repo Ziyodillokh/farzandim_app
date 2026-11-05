@@ -35,11 +35,10 @@ class GGlass extends StatelessWidget {
     final isFeat = kind == GGlassKind.feat;
     final borderRadius = BorderRadius.circular(radius);
     final glow = (glowHue ?? GHue.blue).base;
-    return DecoratedBox(
+    final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         color: isFeat ? GColors.featFill : GColors.glassFill,
-        boxShadow: shadow ? GEffects.glassShadow : null,
       ),
       child: CustomPaint(
         foregroundPainter: GRingPainter(
@@ -59,7 +58,10 @@ class GGlass extends StatelessWidget {
                     ? RadialGradient(
                         center: Alignment.topRight,
                         radius: 1.1,
-                        colors: [glow.withValues(alpha: .20), glow.withValues(alpha: 0)],
+                        colors: [
+                          glow.withValues(alpha: .20),
+                          glow.withValues(alpha: 0),
+                        ],
                         stops: const [0, .7],
                       )
                     : null,
@@ -70,12 +72,86 @@ class GGlass extends StatelessWidget {
         ),
       ),
     );
+    if (!shadow) return card;
+    return GOuterShadow(
+      borderRadius: borderRadius,
+      shadows: GEffects.glassShadow,
+      child: card,
+    );
   }
+}
+
+/// Faqat shakl TASHQARISIGA chiziladigan soya yoki halqa.
+///
+/// Flutter `BoxShadow`ni butun quti ostiga chizadi; yarim shaffof shisha
+/// orqali u ko'rinib, kartani qoraytiradi va fondagi orb rangini yo'qotadi
+/// (CSS'da soya faqat tashqarida). Fokus halqalari ham shu bilan chiziladi.
+class GOuterShadow extends StatelessWidget {
+  const GOuterShadow({
+    super.key,
+    required this.child,
+    required this.borderRadius,
+    required this.shadows,
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+  final List<BoxShadow> shadows;
+
+  /// Fokus halqasi: tashqariga [width] px, xiralashtirilmagan.
+  static List<BoxShadow> ring(Color color, {double width = 4}) => [
+    BoxShadow(color: color, spreadRadius: width),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (shadows.isEmpty) return child;
+    return CustomPaint(
+      painter: _OuterShadowPainter(borderRadius, shadows),
+      child: child,
+    );
+  }
+}
+
+class _OuterShadowPainter extends CustomPainter {
+  const _OuterShadowPainter(this.borderRadius, this.shadows);
+
+  final BorderRadius borderRadius;
+  final List<BoxShadow> shadows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = borderRadius.toRRect(rect);
+    canvas.save();
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(160)),
+        Path()..addRRect(shape),
+      ),
+    );
+    for (final shadow in shadows) {
+      canvas.drawRRect(
+        shape.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OuterShadowPainter old) =>
+      old.borderRadius != borderRadius || old.shadows != shadows;
 }
 
 /// 1px gradient halqa (kanvasdagi maskalangan `::before`).
 class GRingPainter extends CustomPainter {
-  const GRingPainter({required this.radius, required this.gradient, this.width = 1});
+  const GRingPainter({
+    required this.radius,
+    required this.gradient,
+    this.width = 1,
+  });
 
   final double radius;
   final Gradient gradient;
@@ -90,7 +166,10 @@ class GRingPainter extends CustomPainter {
       ..shader = gradient.createShader(rect);
     final inset = width / 2;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(inset), Radius.circular(radius - inset)),
+      RRect.fromRectAndRadius(
+        rect.deflate(inset),
+        Radius.circular(radius - inset),
+      ),
       paint,
     );
   }
@@ -126,7 +205,11 @@ class GInsetBorder extends StatelessWidget {
         color: fill,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: color, width: width, strokeAlign: BorderSide.strokeAlignInside),
+        border: Border.all(
+          color: color,
+          width: width,
+          strokeAlign: BorderSide.strokeAlignInside,
+        ),
       ),
       child: child,
     );

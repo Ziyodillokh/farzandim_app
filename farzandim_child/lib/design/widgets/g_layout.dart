@@ -8,35 +8,166 @@ import 'package:farzandim_child/design/widgets/g_buttons.dart';
 import 'package:farzandim_child/design/widgets/g_glass.dart';
 import 'package:farzandim_child/design/widgets/g_nav.dart';
 import 'package:farzandim_child/design/widgets/g_pressable.dart';
+import 'package:farzandim_child/design/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
-typedef _Orb = ({double size, double? left, double? right, double? top, double? bottom, Color color, double alpha});
+typedef _Orb = ({
+  double size,
+  double? left,
+  double? right,
+  double? top,
+  double? bottom,
+  Color color,
+  double alpha,
+});
 
 const _orbs = <GBgTheme, List<_Orb>>{
   GBgTheme.blue: [
-    (size: 440, left: -170, right: null, top: -200, bottom: null, color: Color(0xFF305CEB), alpha: .46),
-    (size: 320, left: null, right: -160, top: 200, bottom: null, color: Color(0xFF00A0FF), alpha: .16),
-    (size: 480, left: -60, right: null, top: null, bottom: -300, color: Color(0xFF1E3AB4), alpha: .34),
+    (
+      size: 440,
+      left: -170,
+      right: null,
+      top: -200,
+      bottom: null,
+      color: Color(0xFF305CEB),
+      alpha: .46,
+    ),
+    (
+      size: 320,
+      left: null,
+      right: -160,
+      top: 200,
+      bottom: null,
+      color: Color(0xFF00A0FF),
+      alpha: .16,
+    ),
+    (
+      size: 480,
+      left: -60,
+      right: null,
+      top: null,
+      bottom: -300,
+      color: Color(0xFF1E3AB4),
+      alpha: .34,
+    ),
   ],
   GBgTheme.green: [
-    (size: 420, left: -170, right: null, top: -180, bottom: null, color: Color(0xFF10B981), alpha: .24),
-    (size: 380, left: null, right: -190, top: 120, bottom: null, color: Color(0xFF305CEB), alpha: .36),
-    (size: 460, left: -100, right: null, top: null, bottom: -290, color: Color(0xFF1E3AB4), alpha: .34),
+    (
+      size: 420,
+      left: -170,
+      right: null,
+      top: -180,
+      bottom: null,
+      color: Color(0xFF10B981),
+      alpha: .24,
+    ),
+    (
+      size: 380,
+      left: null,
+      right: -190,
+      top: 120,
+      bottom: null,
+      color: Color(0xFF305CEB),
+      alpha: .36,
+    ),
+    (
+      size: 460,
+      left: -100,
+      right: null,
+      top: null,
+      bottom: -290,
+      color: Color(0xFF1E3AB4),
+      alpha: .34,
+    ),
   ],
   GBgTheme.gold: [
-    (size: 420, left: -15, right: null, top: -150, bottom: null, color: Color(0xFFF59E0B), alpha: .20),
-    (size: 360, left: -200, right: null, top: 220, bottom: null, color: Color(0xFF305CEB), alpha: .36),
-    (size: 480, left: null, right: -160, top: null, bottom: -280, color: Color(0xFF1E3AB4), alpha: .36),
+    (
+      size: 420,
+      left: -15,
+      right: null,
+      top: -150,
+      bottom: null,
+      color: Color(0xFFF59E0B),
+      alpha: .20,
+    ),
+    (
+      size: 360,
+      left: -200,
+      right: null,
+      top: 220,
+      bottom: null,
+      color: Color(0xFF305CEB),
+      alpha: .36,
+    ),
+    (
+      size: 480,
+      left: null,
+      right: -160,
+      top: null,
+      bottom: -280,
+      color: Color(0xFF1E3AB4),
+      alpha: .36,
+    ),
   ],
   GBgTheme.rose: [
-    (size: 420, left: null, right: -150, top: -150, bottom: null, color: Color(0xFFF43F5E), alpha: .24),
-    (size: 380, left: -200, right: null, top: 300, bottom: null, color: Color(0xFF305CEB), alpha: .34),
-    (size: 460, left: null, right: -100, top: null, bottom: -290, color: Color(0xFF1E3AB4), alpha: .34),
+    (
+      size: 420,
+      left: null,
+      right: -150,
+      top: -150,
+      bottom: null,
+      color: Color(0xFFF43F5E),
+      alpha: .24,
+    ),
+    (
+      size: 380,
+      left: -200,
+      right: null,
+      top: 300,
+      bottom: null,
+      color: Color(0xFF305CEB),
+      alpha: .34,
+    ),
+    (
+      size: 460,
+      left: null,
+      right: -100,
+      top: null,
+      bottom: -290,
+      color: Color(0xFF1E3AB4),
+      alpha: .34,
+    ),
   ],
   GBgTheme.teal: [
-    (size: 420, left: null, right: -170, top: -170, bottom: null, color: Color(0xFF14B8A6), alpha: .22),
-    (size: 380, left: -200, right: null, top: 180, bottom: null, color: Color(0xFF305CEB), alpha: .34),
-    (size: 460, left: null, right: -100, top: null, bottom: -290, color: Color(0xFF1E3AB4), alpha: .34),
+    (
+      size: 420,
+      left: null,
+      right: -170,
+      top: -170,
+      bottom: null,
+      color: Color(0xFF14B8A6),
+      alpha: .22,
+    ),
+    (
+      size: 380,
+      left: -200,
+      right: null,
+      top: 180,
+      bottom: null,
+      color: Color(0xFF305CEB),
+      alpha: .34,
+    ),
+    (
+      size: 460,
+      left: null,
+      right: -100,
+      top: null,
+      bottom: -290,
+      color: Color(0xFF1E3AB4),
+      alpha: .34,
+    ),
   ],
 };
 
@@ -65,7 +196,10 @@ class GBackground extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [orb.color.withValues(alpha: orb.alpha), orb.color.withValues(alpha: 0)],
+                    colors: [
+                      orb.color.withValues(alpha: orb.alpha),
+                      orb.color.withValues(alpha: 0),
+                    ],
                     stops: const [0, .7],
                   ),
                 ),
@@ -77,82 +211,246 @@ class GBackground extends StatelessWidget {
   }
 }
 
-/// Ekran: fon + xavfsiz zona + aylantiriladigan kontent + ixtiyoriy dock va tab bar.
+/// Ekran: fon + xavfsiz zona + kontent + ixtiyoriy dock (pastki tugmalar).
 ///
-/// `children` orasiga avtomatik 14px bo'shliq qo'yiladi (kanvasdagi `.scr` gap).
-class GScreen extends StatelessWidget {
+/// Uch xil kontent:
+/// * `GScreen(children: …)` — aylantiriladigan ro'yxat, orasiga 14px bo'shliq;
+/// * `GScreen.slivers(slivers: …)` — uzun yoki dangasa ro'yxatlar (yozishma, tarix);
+/// * `GScreen.fill(body: …)` — aylanmaydigan, butun balandlikni egallaydigan ekran
+///   (savol, pleyer): ichida `Expanded`/`Spacer` ishlaydi.
+///
+/// Klaviatura ochilsa dock uning ustiga ko'tariladi; dock balandligi o'lchanadi,
+/// shuning uchun ikki-uch qatorli dock ham kontentni yopmaydi.
+class GScreen extends StatefulWidget {
   const GScreen({
     super.key,
-    required this.children,
+    required List<Widget> this.children,
     this.top,
     this.dock,
     this.theme = GBgTheme.blue,
-    this.bottomBar,
     this.gap = GSpace.gap,
     this.controller,
     this.onRefresh,
-  });
+  }) : slivers = null,
+       body = null;
+
+  const GScreen.slivers({
+    super.key,
+    required List<Widget> this.slivers,
+    this.top,
+    this.dock,
+    this.theme = GBgTheme.blue,
+    this.controller,
+    this.onRefresh,
+  }) : children = null,
+       body = null,
+       gap = GSpace.gap;
+
+  const GScreen.fill({
+    super.key,
+    required Widget this.body,
+    this.top,
+    this.dock,
+    this.theme = GBgTheme.blue,
+  }) : children = null,
+       slivers = null,
+       gap = GSpace.gap,
+       controller = null,
+       onRefresh = null;
 
   final Widget? top;
-  final List<Widget> children;
+  final List<Widget>? children;
+  final List<Widget>? slivers;
+  final Widget? body;
   final Widget? dock;
   final GBgTheme theme;
-
-  /// Asosiy tab ekranlarida pastki menyu (`GTabBar`).
-  final Widget? bottomBar;
   final double gap;
   final ScrollController? controller;
   final Future<void> Function()? onRefresh;
 
   @override
-  Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    final tabInset = bottomBar != null ? kGTabBarHeight : GTabInset.of(context);
-    final bottomReserve = (dock != null ? GSpace.dockReserve : 28) + tabInset + padding.bottom;
-    Widget list = ListView(
-      controller: controller,
-      padding: EdgeInsets.fromLTRB(GSpace.screenH, padding.top + GSpace.screenTop, GSpace.screenH, bottomReserve),
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      children: [
-        if (top != null) top!,
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0 || top != null) SizedBox(height: gap),
-          children[i],
-        ],
-      ],
-    );
-    if (onRefresh != null) {
-      list = RefreshIndicator(
-        onRefresh: onRefresh!,
-        color: GColors.primary,
-        backgroundColor: const Color(0xFF121A32),
-        edgeOffset: padding.top,
-        child: list,
-      );
+  State<GScreen> createState() => _GScreenState();
+}
+
+class _GScreenState extends State<GScreen> {
+  /// O'lchangunga qadar: bitta 56px tugmali dock.
+  double _dockHeight = GSpace.dockReserve;
+
+  void _onDockSize(Size size) {
+    if (!mounted) return;
+    if ((size.height - _dockHeight).abs() > .5) {
+      setState(() => _dockHeight = size.height);
     }
-    return Material(
-      type: MaterialType.transparency,
-      child: DefaultTextStyle(
-        style: GText.body,
-        child: IconTheme(
-          data: const IconThemeData(color: GColors.text),
-          child: Stack(
-            children: [
-              Positioned.fill(child: GBackground(theme: theme)),
-              Positioned.fill(child: list),
-              if (dock != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: tabInset > 0 ? tabInset + padding.bottom : 0,
-                  child: GDock(bottomInset: tabInset > 0 ? 0 : padding.bottom, child: dock!),
-                ),
-              if (bottomBar != null) Positioned(left: 0, right: 0, bottom: 0, child: bottomBar!),
-            ],
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    // Tab ildizida menyu joyi; klaviatura ochiq bo'lsa menyu yashiriladi.
+    final tabInset = keyboard > 0 ? 0.0 : GTabInset.of(context);
+    final safeBottom = keyboard > 0 ? 0.0 : media.padding.bottom;
+    final dockBottom = keyboard > 0
+        ? keyboard
+        : (tabInset > 0 ? tabInset + safeBottom : 0.0);
+    final contentBottom =
+        (widget.dock != null ? _dockHeight : 28) +
+        (keyboard > 0 ? keyboard : tabInset + safeBottom);
+    final padding = EdgeInsets.fromLTRB(
+      GSpace.screenH,
+      media.padding.top + GSpace.screenTop,
+      GSpace.screenH,
+      contentBottom,
+    );
+
+    return Theme(
+      data: GTheme.dark,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: GText.body,
+            child: IconTheme(
+              data: const IconThemeData(color: GColors.text),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: GBackground(theme: widget.theme)),
+                  Positioned.fill(child: _content(padding)),
+                  if (widget.dock != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: dockBottom,
+                      child: _SizeReporter(
+                        onSize: _onDockSize,
+                        child: GDock(
+                          bottomInset: tabInset > 0 || keyboard > 0
+                              ? 0
+                              : safeBottom,
+                          child: widget.dock!,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _content(EdgeInsets padding) {
+    if (widget.body != null) {
+      return Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.top != null) ...[
+              widget.top!,
+              SizedBox(height: widget.gap),
+            ],
+            Expanded(child: widget.body!),
+          ],
+        ),
+      );
+    }
+    final physics = const AlwaysScrollableScrollPhysics(
+      parent: BouncingScrollPhysics(),
+    );
+    final Widget scroll;
+    if (widget.slivers != null) {
+      scroll = CustomScrollView(
+        controller: widget.controller,
+        physics: physics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              padding.left,
+              padding.top,
+              padding.right,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: widget.top != null
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: widget.gap),
+                      child: widget.top,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          for (final sliver in widget.slivers!)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: padding.left),
+              sliver: sliver,
+            ),
+          SliverToBoxAdapter(child: SizedBox(height: padding.bottom)),
+        ],
+      );
+    } else {
+      final children = widget.children!;
+      scroll = ListView(
+        controller: widget.controller,
+        padding: padding,
+        physics: physics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          if (widget.top != null) widget.top!,
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0 || widget.top != null) SizedBox(height: widget.gap),
+            children[i],
+          ],
+        ],
+      );
+    }
+    if (widget.onRefresh == null) return scroll;
+    return RefreshIndicator(
+      onRefresh: widget.onRefresh!,
+      color: GColors.primary,
+      backgroundColor: const Color(0xFF121A32),
+      edgeOffset: MediaQuery.paddingOf(context).top,
+      child: scroll,
+    );
+  }
+}
+
+/// Bolasining o'lchamini har layout'dan keyin xabar qiladi (dock balandligi uchun).
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onSize = onSize;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size != _last) {
+      _last = size;
+      final reported = size;
+      WidgetsBinding.instance.addPostFrameCallback((_) => onSize(reported));
+    }
   }
 }
 
@@ -168,9 +466,33 @@ class GDock extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(gradient: GEffects.dockFade),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(GSpace.screenH, 40, GSpace.screenH, 28 + bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          GSpace.screenH,
+          40,
+          GSpace.screenH,
+          28 + bottomInset,
+        ),
         child: child,
       ),
+    );
+  }
+}
+
+/// Dock ichidagi yonma-yon tugmalar (`.dock-row`): har biri teng kenglikda.
+class GDockRow extends StatelessWidget {
+  const GDockRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: children[i]),
+        ],
+      ],
     );
   }
 }
@@ -191,12 +513,16 @@ class GTopBar extends StatelessWidget {
   final List<Widget> actions;
 
   /// Standart «Orqaga» tugmasi.
-  static Widget back({required String label, required VoidCallback onPressed}) =>
-      GIconButton(icon: GIcons.caretLeft, label: label, onPressed: onPressed);
+  static Widget back({
+    required String label,
+    required VoidCallback onPressed,
+  }) => GIconButton(icon: GIcons.caretLeft, label: label, onPressed: onPressed);
 
   /// Standart «Yopish» tugmasi.
-  static Widget close({required String label, required VoidCallback onPressed}) =>
-      GIconButton(icon: GIcons.x, label: label, onPressed: onPressed);
+  static Widget close({
+    required String label,
+    required VoidCallback onPressed,
+  }) => GIconButton(icon: GIcons.x, label: label, onPressed: onPressed);
 
   @override
   Widget build(BuildContext context) {
@@ -212,8 +538,16 @@ class GTopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: GText.topTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (subtitle != null) ...[const SizedBox(height: 1), Text(subtitle!, style: GText.topSub)],
+                  Text(
+                    title,
+                    style: GText.topTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 1),
+                    Text(subtitle!, style: GText.topSub),
+                  ],
                 ],
               ),
             ),
@@ -227,7 +561,13 @@ class GTopBar extends StatelessWidget {
 
 /// Bo'lim: kichik katta-harfli sarlavha + ixtiyoriy «Hammasi» havolasi + kontent.
 class GSection extends StatelessWidget {
-  const GSection({super.key, required this.title, required this.child, this.actionLabel, this.onAction});
+  const GSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final String title;
   final Widget child;
@@ -242,17 +582,32 @@ class GSection extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(child: Semantics(header: true, child: Text(title.toUpperCase(), style: GText.label))),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title.toUpperCase(), style: GText.label),
+              ),
+            ),
             if (actionLabel != null)
               GPressable(
                 onTap: onAction,
                 semanticLabel: actionLabel,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 32, minWidth: 48),
+                  constraints: const BoxConstraints(
+                    minHeight: 32,
+                    minWidth: 48,
+                  ),
                   child: Align(
                     alignment: Alignment.centerRight,
                     widthFactor: 1,
-                    child: Text(actionLabel!, style: GText.onest(13, weight: FontWeight.w600, color: GColors.link)),
+                    child: Text(
+                      actionLabel!,
+                      style: GText.onest(
+                        13,
+                        weight: FontWeight.w600,
+                        color: GColors.link,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -278,7 +633,8 @@ class GList extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: GColors.divider),
+            if (i > 0)
+              const Divider(height: 1, thickness: 1, color: GColors.divider),
             children[i],
           ],
         ],
@@ -324,20 +680,31 @@ class GListItem extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(title, style: GText.itemTitle),
-                  if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: GText.caption)],
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: GText.caption),
+                  ],
                 ],
               ),
             ),
             if (trailing != null) ...[const SizedBox(width: 12), trailing!],
             if (chevron) ...[
               const SizedBox(width: 8),
-              GIcon(GIcons.caretRight, size: 18, color: GColors.chevron, secondaryOpacity: 0),
+              GIcon(
+                GIcons.caretRight,
+                size: 18,
+                color: GColors.chevron,
+                secondaryOpacity: 0,
+              ),
             ],
           ],
         ),
       ),
     );
     if (onTap == null) return MergeSemantics(child: row);
-    return GPressable(onTap: onTap, pressedScale: .985, child: MergeSemantics(child: row));
+    // MergeSemantics tashqarida: tugma tuguni sarlavha va izohni o'z nomi sifatida oladi.
+    return MergeSemantics(
+      child: GPressable(onTap: onTap, pressedScale: .985, child: row),
+    );
   }
 }

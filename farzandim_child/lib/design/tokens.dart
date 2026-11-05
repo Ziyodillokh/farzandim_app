@@ -120,7 +120,12 @@ abstract final class GEffects {
   static const glassRing = LinearGradient(
     begin: Alignment(-.26, -.97),
     end: Alignment(.26, .97),
-    colors: [Color(0x2BFFFFFF), Color(0x0BFFFFFF), Color(0x05FFFFFF), Color(0x12FFFFFF)],
+    colors: [
+      Color(0x2BFFFFFF),
+      Color(0x0BFFFFFF),
+      Color(0x05FFFFFF),
+      Color(0x12FFFFFF),
+    ],
     stops: [0, .30, .70, 1],
   );
 
@@ -128,20 +133,40 @@ abstract final class GEffects {
   static const featRing = LinearGradient(
     begin: Alignment(-.34, -.94),
     end: Alignment(.34, .94),
-    colors: [Color(0x8096B9FF), Color(0x1A96B9FF), Color(0x08FFFFFF), Color(0x2E96B9FF)],
+    colors: [
+      Color(0x8096B9FF),
+      Color(0x1A96B9FF),
+      Color(0x08FFFFFF),
+      Color(0x2E96B9FF),
+    ],
     stops: [0, .32, .68, 1],
   );
 
   static const glassShadow = [
-    BoxShadow(color: Color(0xD9000000), offset: Offset(0, 18), blurRadius: 40, spreadRadius: -22),
+    BoxShadow(
+      color: Color(0xD9000000),
+      offset: Offset(0, 18),
+      blurRadius: 40,
+      spreadRadius: -22,
+    ),
   ];
 
   static const primaryShadow = [
-    BoxShadow(color: Color(0xCC2F63F5), offset: Offset(0, 14), blurRadius: 28, spreadRadius: -12),
+    BoxShadow(
+      color: Color(0xCC2F63F5),
+      offset: Offset(0, 14),
+      blurRadius: 28,
+      spreadRadius: -12,
+    ),
   ];
 
   static const sosShadow = [
-    BoxShadow(color: Color(0xBFE11D48), offset: Offset(0, 18), blurRadius: 36, spreadRadius: -12),
+    BoxShadow(
+      color: Color(0xBFE11D48),
+      offset: Offset(0, 18),
+      blurRadius: 36,
+      spreadRadius: -12,
+    ),
   ];
 
   /// Dock foni: shaffofdan quyuq fonga.

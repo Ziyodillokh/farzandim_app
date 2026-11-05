@@ -31,23 +31,25 @@ abstract final class GrowthV5Routes {
 }
 
 List<RouteBase> buildGrowthV5Routes() => [
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => GrowthShell(navigationShell: shell),
-        branches: [
-          for (final (index, path) in GrowthV5Routes.tabRoots.indexed)
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: path,
-                  pageBuilder: (context, state) => tabPage(state, TabRootPlaceholder(tabIndex: index)),
-                ),
-              ],
+  StatefulShellRoute.indexedStack(
+    builder: (context, state, shell) => GrowthShell(navigationShell: shell),
+    branches: [
+      for (final (index, path) in GrowthV5Routes.tabRoots.indexed)
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: path,
+              pageBuilder: (context, state) =>
+                  tabPage(state, TabRootPlaceholder(tabIndex: index)),
             ),
-        ],
-      ),
-      if (kDebugMode)
-        GoRoute(
-          path: GrowthV5Routes.kit,
-          pageBuilder: (context, state) => slidePage(state, const KitGalleryScreen()),
+          ],
         ),
-    ];
+    ],
+  ),
+  if (kDebugMode)
+    GoRoute(
+      path: GrowthV5Routes.kit,
+      pageBuilder: (context, state) =>
+          slidePage(state, const KitGalleryScreen()),
+    ),
+];

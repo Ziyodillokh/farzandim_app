@@ -37,16 +37,16 @@ class GButton extends StatelessWidget {
   final bool loading;
 
   double get _height => switch (size) {
-        GButtonSize.lg => 56,
-        GButtonSize.md => 48,
-        GButtonSize.second => 50,
-      };
+    GButtonSize.lg => 56,
+    GButtonSize.md => 48,
+    GButtonSize.second => 50,
+  };
 
   double get _radius => switch (size) {
-        GButtonSize.lg => GRadius.button,
-        GButtonSize.md => 16,
-        GButtonSize.second => 17,
-      };
+    GButtonSize.lg => GRadius.button,
+    GButtonSize.md => 16,
+    GButtonSize.second => 17,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +60,8 @@ class GButton extends StatelessWidget {
     final foreground = disabled
         ? GColors.textFaint
         : kind == GButtonKind.ghost
-            ? GColors.text
-            : GColors.white;
+        ? GColors.text
+        : GColors.white;
     final iconSize = size == GButtonSize.lg ? 19.0 : 18.0;
 
     final content = Row(
@@ -72,7 +72,12 @@ class GButton extends StatelessWidget {
           _Spinner(color: foreground)
         else ...[
           if (icon != null) ...[
-            GIcon(icon!, size: iconSize, color: foreground, secondaryOpacity: 0),
+            GIcon(
+              icon!,
+              size: iconSize,
+              color: foreground,
+              secondaryOpacity: 0,
+            ),
             const SizedBox(width: 8),
           ],
           Flexible(
@@ -85,7 +90,12 @@ class GButton extends StatelessWidget {
           ),
           if (trailingIcon != null) ...[
             const SizedBox(width: 8),
-            GIcon(trailingIcon!, size: iconSize, color: foreground, secondaryOpacity: 0),
+            GIcon(
+              trailingIcon!,
+              size: iconSize,
+              color: foreground,
+              secondaryOpacity: 0,
+            ),
           ],
         ],
       ],
@@ -96,7 +106,9 @@ class GButton extends StatelessWidget {
       semanticLabel: label,
       child: Container(
         height: _height,
-        padding: EdgeInsets.symmetric(horizontal: size == GButtonSize.md ? 18 : 16),
+        padding: EdgeInsets.symmetric(
+          horizontal: size == GButtonSize.md ? 18 : 16,
+        ),
         decoration: _decoration(disabled),
         child: content,
       ),
@@ -114,20 +126,20 @@ class GButton extends StatelessWidget {
     }
     return switch (kind) {
       GButtonKind.primary => BoxDecoration(
-          borderRadius: radius,
-          gradient: GEffects.primaryGradient,
-          boxShadow: GEffects.primaryShadow,
-        ),
+        borderRadius: radius,
+        gradient: GEffects.primaryGradient,
+        boxShadow: GEffects.primaryShadow,
+      ),
       GButtonKind.ghost => BoxDecoration(
-          borderRadius: radius,
-          color: const Color(0x0EFFFFFF),
-          border: Border.all(color: const Color(0x1AFFFFFF)),
-        ),
+        borderRadius: radius,
+        color: const Color(0x0EFFFFFF),
+        border: Border.all(color: const Color(0x1AFFFFFF)),
+      ),
       GButtonKind.sos => BoxDecoration(
-          borderRadius: radius,
-          gradient: GEffects.sosGradient,
-          boxShadow: GEffects.sosShadow,
-        ),
+        borderRadius: radius,
+        gradient: GEffects.sosGradient,
+        boxShadow: GEffects.sosShadow,
+      ),
     };
   }
 }
@@ -169,11 +181,20 @@ class GIconButton extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: ghost ? const Color(0x0EFFFFFF) : null,
-                border: ghost ? Border.all(color: const Color(0x1AFFFFFF)) : null,
+                border: ghost
+                    ? Border.all(color: const Color(0x1AFFFFFF))
+                    : null,
               ),
               child: SizedBox.square(
                 dimension: GSpace.minTap,
-                child: Center(child: GIcon(icon, size: size, secondaryOpacity: 0, color: GColors.text)),
+                child: Center(
+                  child: GIcon(
+                    icon,
+                    size: size,
+                    secondaryOpacity: 0,
+                    color: GColors.text,
+                  ),
+                ),
               ),
             ),
             if (badge)
@@ -199,7 +220,13 @@ class GIconButton extends StatelessWidget {
 
 /// Matnli havola (`.link`), 48px balandlikdagi bosiladigan zona bilan.
 class GLink extends StatelessWidget {
-  const GLink({super.key, required this.label, required this.onPressed, this.icon, this.trailingIcon});
+  const GLink({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailingIcon,
+  });
 
   final String label;
   final VoidCallback? onPressed;
@@ -217,8 +244,13 @@ class GLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[GIcon(icon!, size: 17, color: color, secondaryOpacity: 0), const SizedBox(width: 6)],
-            Flexible(child: Text(label, style: GText.link.copyWith(color: color))),
+            if (icon != null) ...[
+              GIcon(icon!, size: 17, color: color, secondaryOpacity: 0),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(label, style: GText.link.copyWith(color: color)),
+            ),
             if (trailingIcon != null) ...[
               const SizedBox(width: 6),
               GIcon(trailingIcon!, size: 16, color: color, secondaryOpacity: 0),
@@ -239,8 +271,12 @@ class _Spinner extends StatefulWidget {
   State<_Spinner> createState() => _SpinnerState();
 }
 
-class _SpinnerState extends State<_Spinner> with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+class _SpinnerState extends State<_Spinner>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
 
   @override
   void dispose() {

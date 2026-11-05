@@ -146,7 +146,6 @@ dependencies:
   # uchun (Sprint 4.4.28 app update banner & force dialog).
   url_launcher: ^6.3.1
   flutter_pdfview: ^1.4.4
-  phosphor_flutter: ^2.1.0
   # Maqolalar (#48) — markdown render uchun.
   flutter_markdown: ^0.7.4
   cached_network_image: ^3.4.1
@@ -178,6 +177,10 @@ dev_dependencies:
   # Brand asset generators — bir martalik ishlatildi
   flutter_launcher_icons: ^0.14.1
   flutter_native_splash: ^2.4.1
+
+  # Growth v5 ikonlari shu paket shriftidan generatsiya qilinadi
+  # (tool/icons/gen_icons.py) — ilovaga kirmaydi, faqat manba.
+  phosphor_flutter: ^2.1.0
 
 flutter:
   uses-material-design: true

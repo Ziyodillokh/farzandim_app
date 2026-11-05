@@ -13,8 +13,18 @@ class TabRootPlaceholder extends StatelessWidget {
 
   final int tabIndex;
 
-  static const _titles = ['g5.tab.today', 'g5.tab.learn', 'g5.tab.school', 'g5.tab.me'];
-  static const _themes = [GBgTheme.blue, GBgTheme.green, GBgTheme.teal, GBgTheme.blue];
+  static const _titles = [
+    'g5.tab.today',
+    'g5.tab.learn',
+    'g5.tab.school',
+    'g5.tab.me',
+  ];
+  static const _themes = [
+    GBgTheme.blue,
+    GBgTheme.green,
+    GBgTheme.teal,
+    GBgTheme.blue,
+  ];
 
   @override
   Widget build(BuildContext context) {

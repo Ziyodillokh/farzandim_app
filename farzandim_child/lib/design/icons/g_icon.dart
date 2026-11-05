@@ -38,7 +38,8 @@ class GIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = color ?? IconTheme.of(context).color ?? const Color(0xFFEDF2FF);
+    final resolved =
+        color ?? IconTheme.of(context).color ?? const Color(0xFFEDF2FF);
     final painted = SizedBox.square(
       dimension: size,
       child: CustomPaint(
@@ -46,7 +47,10 @@ class GIcon extends StatelessWidget {
       ),
     );
     if (semanticLabel == null) return ExcludeSemantics(child: painted);
-    return Semantics(label: semanticLabel, child: ExcludeSemantics(child: painted));
+    return Semantics(
+      label: semanticLabel,
+      child: ExcludeSemantics(child: painted),
+    );
   }
 }
 
@@ -73,7 +77,9 @@ class _GIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GIconPainter old) =>
-      old.icon != icon || old.color != color || old.secondaryOpacity != secondaryOpacity;
+      old.icon != icon ||
+      old.color != color ||
+      old.secondaryOpacity != secondaryOpacity;
 }
 
 const _grid = 256.0;
@@ -82,7 +88,8 @@ const _grid = 256.0;
 abstract final class GIconPaths {
   static final _cache = <String, Path>{};
 
-  static Path parse(String data) => _cache.putIfAbsent(data, () => _parse(data));
+  static Path parse(String data) =>
+      _cache.putIfAbsent(data, () => _parse(data));
 
   static final _token = RegExp(r'[A-Za-z]|-?\d*\.?\d+');
 
@@ -134,5 +141,6 @@ abstract final class GIconPaths {
     return path;
   }
 
-  static bool _isCommand(String token) => token.length == 1 && RegExp('[A-Za-z]').hasMatch(token);
+  static bool _isCommand(String token) =>
+      token.length == 1 && RegExp('[A-Za-z]').hasMatch(token);
 }

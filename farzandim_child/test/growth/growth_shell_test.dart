@@ -12,7 +12,11 @@ void main() {
   setUpAll(setUpG5WidgetTests);
 
   testWidgets('to\'rt tab ko\'rinadi va Bugun faol', (tester) async {
-    await pumpG5App(tester, routes: buildGrowthV5Routes(), initialLocation: GrowthV5Routes.today);
+    await pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.today,
+    );
 
     for (final label in ['Bugun', 'Oʻqish', 'Maktab', 'Men']) {
       expect(find.text(label), findsWidgets, reason: label);
@@ -22,12 +26,21 @@ void main() {
   });
 
   testWidgets('Maktab tabi bosilsa /maktab ochiladi', (tester) async {
-    final router = await pumpG5App(tester, routes: buildGrowthV5Routes(), initialLocation: GrowthV5Routes.today);
+    final router = await pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.today,
+    );
 
-    await tester.tap(find.descendant(of: find.byType(GTabBar), matching: find.text('Maktab')));
+    await tester.tap(
+      find.descendant(of: find.byType(GTabBar), matching: find.text('Maktab')),
+    );
     await settleG5(tester);
 
-    expect(router.routerDelegate.currentConfiguration.uri.path, GrowthV5Routes.school);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      GrowthV5Routes.school,
+    );
     expect(tester.widget<GTabBar>(find.byType(GTabBar)).currentIndex, 2);
   });
 
@@ -47,12 +60,20 @@ void main() {
   });
 
   testWidgets('galereyadagi tanlovlar holatni o\'zgartiradi', (tester) async {
-    await pumpG5App(tester, routes: buildGrowthV5Routes(), initialLocation: GrowthV5Routes.kit);
+    await pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.kit,
+    );
 
     final age = find.byType(GStepper);
     // ListView elementni faqat yaqinlashganda quradi; keyin yuqoriga olib
     // chiqamiz — dock ostida qolmasin.
-    await tester.scrollUntilVisible(age, 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      age,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(age);
     await settleG5(tester);
     await tester.tap(find.bySemanticsLabel('Yoshni oshirish'));
@@ -62,8 +83,29 @@ void main() {
     await tester.tap(find.text('Qiz'));
     await settleG5(tester);
     final gender = tester.widget<GSegmented<String>>(
-      find.byWidgetPredicate((w) => w is GSegmented<String> && w.options.contains('Qiz')),
+      find.byWidgetPredicate(
+        (w) => w is GSegmented<String> && w.options.contains('Qiz'),
+      ),
     );
     expect(gender.selected, 'Qiz');
+  });
+
+  testWidgets('tab ildizidan ochilgan varaq menyu ustida turadi', (
+    tester,
+  ) async {
+    await pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.today,
+    );
+
+    final context = tester.element(find.byType(GNote));
+    showGSheet<void>(
+      context,
+      builder: (_) => GButton(label: 'Varaqdagi tugma', onPressed: () {}),
+    );
+    await settleG5(tester);
+
+    expect(find.text('Varaqdagi tugma').hitTestable(), findsOneWidget);
   });
 }

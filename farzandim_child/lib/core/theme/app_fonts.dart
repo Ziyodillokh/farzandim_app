@@ -28,6 +28,16 @@ Future<void> preloadAppFonts() async {
     ]) {
       GoogleFonts.plusJakartaSans(fontWeight: w);
     }
+    // Growth v5: Onest (matn) va Unbounded (sarlavha, raqam).
+    for (final w in const [
+      FontWeight.w400,
+      FontWeight.w500,
+      FontWeight.w600,
+      FontWeight.w700,
+    ]) {
+      GoogleFonts.onest(fontWeight: w);
+    }
+    GoogleFonts.unbounded(fontWeight: FontWeight.w600);
     await GoogleFonts.pendingFonts().timeout(_preloadTimeout);
   } catch (e) {
     debugPrint('Shriftlarni oldindan yuklab bo\'lmadi: $e');

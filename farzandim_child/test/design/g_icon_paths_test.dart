@@ -35,7 +35,14 @@ void main() {
   });
 
   test('barcha generatsiya qilingan glyflar 256 to\'r ichida', () {
-    final icons = [GIcons.house, GIcons.bookOpen, GIcons.backpack, GIcons.user, GIcons.caretLeft, GIcons.heart];
+    final icons = [
+      GIcons.house,
+      GIcons.bookOpen,
+      GIcons.backpack,
+      GIcons.user,
+      GIcons.caretLeft,
+      GIcons.heart,
+    ];
     for (final icon in icons) {
       for (final data in [icon.primary, icon.secondary]) {
         final bounds = GIconPaths.parse(data).getBounds();

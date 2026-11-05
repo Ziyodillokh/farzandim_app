@@ -1,7 +1,5 @@
 // Pastki menyu (4 tab: Bugun · Oʻqish · Maktab · Men) va pastki varaq (sheet).
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:farzandim_child/design/icons/g_icon.dart';
 import 'package:farzandim_child/design/tokens.dart';
 import 'package:farzandim_child/design/typography.dart';
@@ -34,7 +32,12 @@ class GTabItem {
 
 /// Suzuvchi shisha menyu: 72px, yon tomonlardan 14px, pastdan 20px + xavfsiz zona.
 class GTabBar extends StatelessWidget {
-  const GTabBar({super.key, required this.items, required this.currentIndex, required this.onSelect});
+  const GTabBar({
+    super.key,
+    required this.items,
+    required this.currentIndex,
+    required this.onSelect,
+  });
 
   final List<GTabItem> items;
   final int currentIndex;
@@ -51,38 +54,48 @@ class GTabBar extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(_radius),
           boxShadow: const [
-            BoxShadow(color: Color(0xD9000000), offset: Offset(0, 24), blurRadius: 44, spreadRadius: -16),
+            BoxShadow(
+              color: Color(0xD9000000),
+              offset: Offset(0, 24),
+              blurRadius: 44,
+              spreadRadius: -16,
+            ),
           ],
         ),
+        // Blur ishlatilmaydi: fon 88–94% qoplangan, blur ko'rinmaydi, lekin har
+        // kadrda qimmat qatlam qo'shadi.
         child: ClipRRect(
           borderRadius: BorderRadius.circular(_radius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-            child: CustomPaint(
-              foregroundPainter: const GRingPainter(
-                radius: _radius,
+          child: CustomPaint(
+            foregroundPainter: const GRingPainter(
+              radius: _radius,
+              gradient: LinearGradient(
+                begin: Alignment(-.34, -.94),
+                end: Alignment(.34, .94),
+                colors: [
+                  Color(0x33FFFFFF),
+                  Color(0x0DFFFFFF),
+                  Color(0x08FFFFFF),
+                  Color(0x2496B9FF),
+                ],
+                stops: [0, .4, .6, 1],
+              ),
+            ),
+            child: Container(
+              height: 72,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment(-.34, -.94),
-                  end: Alignment(.34, .94),
-                  colors: [Color(0x33FFFFFF), Color(0x0DFFFFFF), Color(0x08FFFFFF), Color(0x2496B9FF)],
-                  stops: [0, .4, .6, 1],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xE0121A32), Color(0xF0080C1B)],
                 ),
               ),
-              child: Container(
-                height: 72,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xE0121A32), Color(0xF0080C1B)],
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++) Expanded(child: _tab(i)),
-                  ],
-                ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(child: _tab(i)),
+                ],
               ),
             ),
           ),
@@ -98,6 +111,7 @@ class GTabBar extends StatelessWidget {
     return GPressable(
       onTap: () => onSelect(index),
       selected: on,
+      exclusive: true,
       semanticLabel: item.label,
       pressedScale: .94,
       haptic: !on,
@@ -118,14 +132,30 @@ class GTabBar extends StatelessWidget {
                     )
                   : null,
               boxShadow: on
-                  ? const [BoxShadow(color: Color(0xCC2F63F5), offset: Offset(0, 8), blurRadius: 18, spreadRadius: -6)]
+                  ? const [
+                      BoxShadow(
+                        color: Color(0xCC2F63F5),
+                        offset: Offset(0, 8),
+                        blurRadius: 18,
+                        spreadRadius: -6,
+                      ),
+                    ]
                   : null,
             ),
             alignment: Alignment.center,
-            child: GIcon(item.icon, size: 22, color: color, secondaryOpacity: .3),
+            child: GIcon(
+              item.icon,
+              size: 22,
+              color: color,
+              secondaryOpacity: .3,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(item.label, maxLines: 1, style: GText.tab.copyWith(color: color)),
+          Text(
+            item.label,
+            maxLines: 1,
+            style: GText.tab.copyWith(color: color),
+          ),
         ],
       ),
     );
@@ -133,9 +163,15 @@ class GTabBar extends StatelessWidget {
 }
 
 /// Pastdan chiqadigan varaq (tasdiqlash, filtr, tanlov).
-Future<T?> showGSheet<T>(BuildContext context, {required WidgetBuilder builder, bool dismissible = true}) {
+Future<T?> showGSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool dismissible = true,
+}) {
   return showModalBottomSheet<T>(
     context: context,
+    // Tab ildizidan ochilganda ham suzuvchi menyu ustida chiqsin.
+    useRootNavigator: true,
     isScrollControlled: true,
     isDismissible: dismissible,
     enableDrag: dismissible,
@@ -152,17 +188,28 @@ class _GSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom;
+    final bottom =
+        MediaQuery.paddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom;
     return Container(
       padding: EdgeInsets.fromLTRB(20, 10, 20, 28 + bottom),
       decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(GRadius.sheet)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(GRadius.sheet),
+        ),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Color(0xF7141C36), Color(0xFC090D1D)],
         ),
-        boxShadow: [BoxShadow(color: Color(0xCC000000), offset: Offset(0, -24), blurRadius: 60, spreadRadius: -10)],
+        boxShadow: [
+          BoxShadow(
+            color: Color(0xCC000000),
+            offset: Offset(0, -24),
+            blurRadius: 60,
+            spreadRadius: -10,
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -176,7 +223,10 @@ class _GSheet extends StatelessWidget {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(
+                    color: const Color(0x2EFFFFFF),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
