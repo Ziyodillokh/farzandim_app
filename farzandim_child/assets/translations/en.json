@@ -1943,6 +1943,16 @@
       "don": "+{count} DON · confirmed",
       "home": "Home",
       "className": "Class {name}"
+    },
+    "attempts": {
+      "title": "Attempt history",
+      "subtitle": "Results and status",
+      "confirmed": "Confirmed",
+      "extra": "Extra practice",
+      "empty": "No attempts yet. Start your first practice!",
+      "startPractice": "Start practice",
+      "rowA11y": "{title}, {score}, {date}, {status}",
+      "notFound": "Result not found."
     }
   }
 }

@@ -9,6 +9,8 @@ import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/bugun/notifications_screen.dart';
 import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
+import 'package:farzandim_child/growth/oqish/attempts/attempts_screen.dart';
+import 'package:farzandim_child/growth/oqish/attempts/result_detail_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
@@ -39,6 +41,13 @@ abstract final class GrowthV5Routes {
 
   /// B02 · Bildirishnomalar.
   static const notifications = '/bugun/xabarlar';
+
+  /// U09 · Urinishlar tarixi.
+  static const attempts = '/oqish/urinishlar';
+
+  /// U08 (tarixdan) · Saqlangan natija.
+  static String result(String id) => '/oqish/natija/${Uri.encodeComponent(id)}';
+  static const resultPattern = '/oqish/natija/:resultId';
 
   /// U02 · Fanning bilim xaritasi.
   static String subjectMap(Subject subject) => '/oqish/fan/${subject.name}';
@@ -93,6 +102,17 @@ List<RouteBase> buildGrowthV5Routes() => [
     path: GrowthV5Routes.notifications,
     pageBuilder: (context, state) =>
         slidePage(state, const NotificationsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.attempts,
+    pageBuilder: (context, state) => slidePage(state, const AttemptsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.resultPattern,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      ResultDetailScreen(resultId: state.pathParameters['resultId']!),
+    ),
   ),
   GoRoute(
     path: GrowthV5Routes.subjectMapPattern,

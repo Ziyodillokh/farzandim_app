@@ -55,9 +55,13 @@ abstract final class GrowthLinks {
     String topicId,
   ) => _push(context, GrowthV5Routes.practice(subject, topicId: topicId));
 
-  /// U09 · Urinishlar tarixi (shu bosqich oxirigacha: eski natijalar ro'yxati).
+  /// U09 · Urinishlar tarixi.
   static void attempts(BuildContext context) =>
-      _push(context, '/progress/results');
+      _push(context, GrowthV5Routes.attempts);
+
+  /// U08 · Saqlangan mashq natijasi.
+  static void result(BuildContext context, String resultId) =>
+      _push(context, GrowthV5Routes.result(resultId));
 
   /// U11 · Kutubxona (shu bosqich oxirigacha: eski kutubxona).
   static void library(BuildContext context) => _push(context, '/content');

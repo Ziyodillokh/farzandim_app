@@ -1936,6 +1936,16 @@
       "don": "+{count} DON · tasdiqlandi",
       "home": "Bosh sahifaga",
       "className": "{name} sinf"
+    },
+    "attempts": {
+      "title": "Urinishlar tarixi",
+      "subtitle": "Natijalar va holati",
+      "confirmed": "Tasdiqlandi",
+      "extra": "Qoʻshimcha mashq",
+      "empty": "Hali urinish yoʻq. Birinchi mashqni boshla!",
+      "startPractice": "Mashqni boshlash",
+      "rowA11y": "{title}, {score}, {date}, {status}",
+      "notFound": "Natija topilmadi."
     }
   }
 }
