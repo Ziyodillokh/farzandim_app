@@ -1,7 +1,6 @@
 // B02 · Bildirishnomalar: Bugun/Avvalroq guruhlari, «Yangi» belgisi, bosilganda
 // o'qilgan deb belgilash va havolaga o'tish yoki to'liq matnni ochish.
 
-import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/features/notifications/data/models/app_notification.dart';
 import 'package:farzandim_child/features/notifications/data/repositories/backend_notification_repository.dart';
 import 'package:farzandim_child/features/notifications/presentation/providers/notifications_providers.dart';
