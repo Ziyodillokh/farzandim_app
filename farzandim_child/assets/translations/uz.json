@@ -1714,5 +1714,16 @@
       "verbal": "So'zlar",
       "logic": "Mantiq"
     }
+  },
+  "g5": {
+    "tab": {
+      "today": "Bugun",
+      "learn": "Oʻqish",
+      "school": "Maktab",
+      "me": "Men"
+    },
+    "placeholder": {
+      "soon": "Bu boʻlim yangi dizaynda quriladi."
+    }
   }
 }

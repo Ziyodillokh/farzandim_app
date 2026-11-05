@@ -26,6 +26,7 @@ import 'package:farzandim_child/core/routing/iq_routes.dart';
 import 'package:farzandim_child/core/routing/kelajak_routes.dart';
 import 'package:farzandim_child/core/routing/route_pages.dart';
 import 'package:farzandim_child/core/routing/school_routes.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/features/learning/presentation/screens/learning_setup_screen.dart';
 import 'package:farzandim_child/features/consent/presentation/providers/consent_provider.dart';
 import 'package:farzandim_child/features/consent/presentation/screens/consent_screen.dart';
@@ -217,6 +218,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
 
+      // Growth v5 yoqilgan bo'lsa bosh sahifa — yangi karkas (Bugun).
+      if (kGrowthV5 && loc == '/dashboard') {
+        return GrowthV5Routes.today;
+      }
+
       // Content library (audiokitoblar/videolar/konkurslar/reyting/analytics)
       // hozircha mock data — `kEnableContentLibrary` `false` paytda
       // /dashboard'ga qaytariladi (deep-link himoyasi).
@@ -255,6 +261,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      if (kGrowthV5) ...buildGrowthV5Routes(),
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       // Ota-ona roziligi (Google Play talabi) — ma'lumot yig'ishdan oldin.
       GoRoute(path: '/consent', builder: (_, __) => const ConsentScreen()),

@@ -1,0 +1,3359 @@
+[
+ {
+  "id": "A01",
+  "title": "Xush kelibsan!",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "root",
+  "interactive": true,
+  "purpose": "Ilova birinchi ochilganda: bitta «parvoz sharchasi» illyustratsiyasi (Parvoz qanot belgisi nurli shar ichida), bir qatorli salomlashuv, til tanlovi va katta «Boshlash» tugmasi.",
+  "copy": [
+   "Xush kelibsan!",
+   "Bu sening shaxsiy kabineting.",
+   "Til",
+   "Oʻzbekcha",
+   "Ruscha",
+   "Qoraqalpoqcha",
+   "Boshlash"
+  ],
+  "nav": [
+   {
+    "label": "Boshlash",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Oʻzbekcha / Ruscha / Qoraqalpoqcha",
+    "effect": "interfeys tili tanlanadi (radio); tanlov eslab qolinadi"
+   }
+  ],
+  "main": "«Oʻzbekcha» tanlangan. Orqaga tugmasi yoʻq (ilovaning birinchi ekrani).",
+  "states": [
+   "Tanlangan til keyingi safar ham eslab qolinadi.",
+   "Qurilmada akkaunt bor boʻlsa bu ekran oʻrniga A10 (akkaunt tanlash) yoki A02 ochiladi."
+  ],
+  "file": "A01.dc.html"
+ },
+ {
+  "id": "A02",
+  "title": "Kabinetga kirish",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Faqat bola uchun kirish: login, yashirin parol (koʻrsatish/yashirish), qurilma kaliti bilan kirish. Loginni kim berishi tushuntiriladi. Telefon raqami soʻralmaydi.",
+  "copy": [
+   "Kabinetga kirish",
+   "Login",
+   "Parol",
+   "Kirish",
+   "Kalit bilan kirish",
+   "Kira olmayapman"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A01",
+    "file": "A01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Kirish",
+    "to": "A09",
+    "file": "A09.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kalit bilan kirish",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kira olmayapman",
+    "to": "A03",
+    "file": "A03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Parolni koʻrsatish",
+    "effect": "parol koʻrinadi yoki yashirinadi"
+   }
+  ],
+  "main": "Login toʻldirilgan (namuna: aziza.k24), parol yashirin. Ostida izoh: «Login va parolni maktab yoki ota-onang beradi». «Kirish» — birinchi kirish yoʻli (A09).",
+  "states": [
+   "Login yoki parol xato: maydon qizil chiziq bilan, «Login yoki parol notoʻgʻri» va «Qayta urinish»; boshqa akkaunt haqida hech narsa aytilmaydi.",
+   "Qaytgan foydalanuvchi: «Kirish» → B01 (Bugun).",
+   "Birinchi kirish: «Kirish» → A09 (kabinetni sozlash)."
+  ],
+  "file": "A02.dc.html"
+ },
+ {
+  "id": "A03",
+  "title": "Akkauntni tiklash",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Tiklash kanallari — tasdiqlangan ota-ona yoki maktab xodimi. Shaxs tekshirilishi va aynan oʻsha akkaunt tiklanishi tushuntiriladi (yangi akkaunt ochilmaydi).",
+  "copy": [
+   "Akkauntni tiklash",
+   "Ota-ona yordamida",
+   "Maktab orqali",
+   "Tiklashni soʻrash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Tiklashni soʻrash",
+    "to": "A04",
+    "file": "A04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Ota-ona yordamida / Maktab orqali",
+    "effect": "tiklash kanali tanlanadi (radio)"
+   }
+  ],
+  "main": "«Ota-ona yordamida» tanlangan. Izoh: «Shaxsing tekshiriladi va aynan sening akkaunting tiklanadi. Yangi akkaunt ochilmaydi.»",
+  "states": [
+   "Internet yoʻq: «Internet yoʻq — soʻrov yuborilmadi» va «Qayta urinish»; «yuborildi» deb koʻrsatilmaydi."
+  ],
+  "file": "A03.dc.html"
+ },
+ {
+  "id": "A04",
+  "title": "Tiklash holati",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "close",
+  "purpose": "Bitta tiklash kartasi bosqichlari: soʻrov qabul qilindi → tekshiruv kutilmoqda → akkaunt tiklandi → eski qurilmadan chiqildi.",
+  "copy": [
+   "Tekshiruv kutilmoqda",
+   "Akkaunt tiklandi",
+   "Eski qurilmadan chiqildi",
+   "Kirishga qaytish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Kirishga qaytish",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Asosiy holat — tekshiruv kutilmoqda: «Soʻrov qabul qilindi · 09:41» bajarilgan; «Tekshiruv kutilmoqda» joriy (Onang tasdiqlashi kerak); «Akkaunt tiklandi» va «Eski qurilmadan chiqildi» hali kelmagan (vaqtsiz).",
+  "states": [
+   "Tasdiqlangandan keyin: «Akkaunt tiklandi» va «Eski qurilmadan chiqildi» bajarilgan, vaqt bilan.",
+   "Rad etilsa: «Tekshiruvdan oʻtmadi — maktab bilan bogʻlan»; shaxsiy yozishmalar ochilmaydi."
+  ],
+  "file": "A04.dc.html",
+  "local": []
+ },
+ {
+  "id": "A05",
+  "title": "Maktabga ulanish",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Oltita raqam katagi (boshida nol boʻlishi mumkin, joylashtirish, raqamli klaviatura). Bu ota-ona ham Parvoz Parents ilovasida kiritadigan aynan oʻsha taklif kodi ekani tushuntiriladi.",
+  "copy": [
+   "Maktabga ulanish",
+   "Maktab bergan 6 xonali kodni kirit.",
+   "Tekshiruvga yuborish",
+   "Keyinroq"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A06",
+    "file": "A06.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Tekshiruvga yuborish",
+    "to": "A07",
+    "file": "A07.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Keyinroq",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Kodni joylashtirish",
+    "effect": "buferdagi kod kataklarga qoʻyiladi"
+   }
+  ],
+  "main": "Kod toʻliq kiritilgan: 0 4 7 2 1 5 (birinchi raqam nol). Izoh: «Ota-onang ham shu kodni Parvoz Parents ilovasida kiritadi.»",
+  "states": [
+   "Kod xato, muddati oʻtgan yoki mavjud emas: «Kod ishlamadi. Tekshirib, qayta kirit» — maktab yoki bola nomi aytilmaydi.",
+   "15 daqiqada 5 marta xato → A11 (vaqtincha cheklov).",
+   "Internet yoʻq: «Yuborilmadi» va «Qayta urinish»."
+  ],
+  "file": "A05.dc.html"
+ },
+ {
+  "id": "A06",
+  "title": "Sinf va taʼlim tili",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "1–11-sinflar katagi, yosh, jins va taʼlim tili tanlovi. Sinf tanlanganda yosh avtomatik qoʻyiladi (sinf + 6: 1-sinf = 7, 11-sinf = 17), xato boʻlsa bola oʻzi −/+ bilan oʻzgartiradi. Bu shaxsiy mashqlarni moslashini tushuntiradi; rasmiy maktab tasdigʻi alohida.",
+  "copy": [
+   "Nechanchi sinfda oʻqiysan?",
+   "Yosh",
+   "Jins",
+   "Oʻgʻil",
+   "Qiz",
+   "Taʼlim tili",
+   "Davom etish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A09",
+    "file": "A09.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Davom etish",
+    "to": "A05",
+    "file": "A05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "1 … 11",
+    "effect": "sinf tanlanadi va yosh avtomatik qoʻyiladi (sinf + 6)"
+   },
+   {
+    "control": "Yoshni kamaytirish / oshirish",
+    "effect": "yosh 6–18 oraligʻida oʻzgartiriladi"
+   },
+   {
+    "control": "Oʻgʻil / Qiz",
+    "effect": "jins tanlanadi (oldindan tanlanmagan)"
+   },
+   {
+    "control": "Oʻzbek / Rus / Qoraqalpoq",
+    "effect": "taʼlim tili tanlanadi"
+   },
+   {
+    "control": "Bilmayman, keyinroq",
+    "effect": "sinf tanlovi keyinga qoldiriladi"
+   }
+  ],
+  "main": "6-sinf, Yosh 12 (sinfdan avtomatik: «Yosh sinfga qarab qoʻyildi. Xato boʻlsa, oʻzgartir.»), jins tanlanmagan, oʻzbek taʼlim tili. Izoh: «Shaxsiy mashqlarni sinfingga moslaymiz. Maktab tasdigʻi alohida.»",
+  "states": [
+   "Bola yoshni −/+ bilan oʻzgartirsa (6–18), qoʻlda qoʻyilgan yosh saqlanadi; boshqa sinf tanlansa yosh yana sinfga qarab hisoblanadi.",
+   "Sinfni bilmasa: «Bilmayman, keyinroq» — umumiy mashqlar ochiladi; yosh «—», bola oʻzi kiritadi.",
+   "Jins hozircha majburiy emas — egasining javobi kutilmoqda.",
+   "1–4-sinf tanlansa: katta shrift va ovozli koʻrsatmalar rejimi (B03, U05)."
+  ],
+  "file": "A06.dc.html"
+ },
+ {
+  "id": "A07",
+  "title": "Ulanish holati",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "close",
+  "purpose": "Ikki mustaqil slot: oʻquvchi va ota-ona. Oʻquvchi tasdiqlangach maktab va sinf koʻrib chiqish uchun koʻrsatiladi.",
+  "copy": [
+   "Ulanish holati",
+   "Oʻquvchi",
+   "Ota-ona",
+   "Tekshiruvda",
+   "Tasdiqlandi",
+   "Maktabga oʻtish",
+   "Tuzatish soʻrash"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Maktabga oʻtish",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Tuzatish soʻrash",
+    "to": "A08",
+    "file": "A08.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Shaxsiy mashqni boshlash",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Oʻquvchi — Tasdiqlandi: «24-maktab · 6-B sinf» koʻrib chiqish uchun («Toʻgʻrimi?»). Ota-ona — Tekshiruvda (taklif 24 soat amal qiladi). Pastda: «Maktabga oʻtish» (asosiy), «Tuzatish soʻrash», «Shaxsiy mashqni boshlash» (matnli havola).",
+  "states": [
+   "Oʻquvchi hali tekshiruvda: maktab nomi koʻrsatilmaydi, faqat «Tekshiruvda»; «Maktabga oʻtish» oʻrniga «Shaxsiy mashqni boshlash».",
+   "Taklif 24 soatda tugasa ham tasdiqlangan slot saqlanadi; qolgan slot uchun maktab yangi kod beradi.",
+   "Ikkala tomon tasdiqlangach kod yopiladi."
+  ],
+  "file": "A07.dc.html",
+  "local": []
+ },
+ {
+  "id": "A08",
+  "title": "Sinfni tuzatish",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Notoʻgʻri bogʻlanish haqida maktabning vakolatli xodimiga qisqa soʻrov. Koʻrib chiqilguncha maktab maʼlumotlari yopiq turadi. Yuborish natijasi shu ekranning oʻzida koʻrsatiladi.",
+  "copy": [
+   "Maʼlumotni tekshirish",
+   "Maktab yoki sinf xato",
+   "Izoh",
+   "Soʻrov yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A07",
+    "file": "A07.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Holatga qaytish",
+    "to": "A07",
+    "file": "A07.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Maktab yoki sinf xato",
+    "effect": "sabab tanlanadi"
+   },
+   {
+    "control": "Soʻrov yuborish",
+    "effect": "yuboriladi → «Yuborilmoqda» → «Qabul qilindi» (shu ekranda), keyin «Holatga qaytish»"
+   }
+  ],
+  "main": "Sabab tanlangan: «Maktab yoki sinf xato»; izoh maydonida namuna: «Men 6-V sinfdaman». Ogohlantirish: «Tekshiruv tugaguncha maktab boʻlimi yopiq turadi.»",
+  "states": [
+   "Yuborilgandan keyin: «Qabul qilindi» (faqat server tasdigʻidan soʻng) va «Holatga qaytish» → A07.",
+   "Xato: «Yuborilmadi» va «Qayta urinish»; qayta yuborishda ikkinchi soʻrov ochilmaydi."
+  ],
+  "file": "A08.dc.html"
+ },
+ {
+  "id": "A09",
+  "title": "Kabinetni sozlash",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "new": true,
+  "purpose": "Birinchi faollashtirish: yoshga mos tushuntirish (bu shaxsiy kabinet, parolni hech kimga aytma, kim nimani koʻradi), yangi parol oʻrnatish va ixtiyoriy qurilma kaliti.",
+  "copy": [
+   "Kabinetingni sozlaymiz",
+   "Yangi parol",
+   "Parolni takrorla",
+   "Kalit qoʻshish",
+   "Davom etish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Davom etish",
+    "to": "A06",
+    "file": "A06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Kalit qoʻshish",
+    "effect": "barmoq izi yoki yuz bilan kirish ulanadi (ixtiyoriy)"
+   },
+   {
+    "control": "Parolni koʻrsatish",
+    "effect": "parol koʻrinadi yoki yashirinadi"
+   }
+  ],
+  "main": "Uchta qisqa qoida (Bu sening kabineting · Parolingni hech kimga aytma · Ota-onang va maktab faqat ruxsat etilganini koʻradi); ikkita parol maydoni (kuchli parol belgisi); «Kalit qoʻshish» kartasi.",
+  "states": [
+   "Parollar mos kelmasa: «Parollar bir xil emas».",
+   "Kalit qoʻshilsa: «Kalit qoʻshildi — keyingi safar shu bilan kirasan»."
+  ],
+  "file": "A09.dc.html"
+ },
+ {
+  "id": "A10",
+  "title": "Akkaunt tanlash",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "new": true,
+  "purpose": "Umumiy qurilmada bir nechta bola akkaunti: oʻz akkauntini tanlash yoki boshqa akkaunt bilan kirish. Har bir akkaunt maʼlumoti alohida saqlanadi.",
+  "copy": [
+   "Kim kiryapti?",
+   "Aziza Karimova",
+   "Jasur Karimov",
+   "Boshqa akkaunt bilan kirish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I04",
+    "file": "I04.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Aziza Karimova",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Jasur Karimov",
+    "to": "B03",
+    "file": "B03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Boshqa akkaunt bilan kirish",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Ikki akkaunt: Aziza Karimova (6-B sinf · parol bilan → A02) va Jasur Karimov (2-A sinf · «Kalit bilan» belgisi → qurilma kaliti tasdiqlagach B03). Izoh: «Har bir akkaunt maʼlumoti alohida saqlanadi.»",
+  "states": [
+   "Akkaunt tanlansa faqat parol yoki kalit soʻraladi (A02).",
+   "Chiqishda shu akkauntning shaxsiy maʼlumotlari qurilmada yashiriladi."
+  ],
+  "file": "A10.dc.html",
+  "local": []
+ },
+ {
+  "id": "A11",
+  "title": "Urinishlar cheklandi",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "back",
+  "new": true,
+  "purpose": "15 daqiqada 5 marta notoʻgʻri kod kiritilganda vaqtincha cheklov. Maktabdan yangi kod soʻrash maslahati; shaxsiy mashq ochiq qoladi.",
+  "copy": [
+   "Urinishlar vaqtincha cheklandi",
+   "Maktabdan yangi kod soʻra",
+   "Shaxsiy mashqqa oʻtish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "A05",
+    "file": "A05.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Shaxsiy mashqqa oʻtish",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Taymer: «12:40 dan keyin qayta urinish mumkin». Izoh: «Xavfsizlik uchun kod kiritish 15 daqiqaga toʻxtatildi.» Maslahat kartasi (tugma emas): «Maktabdan yangi kod soʻra» — sinf rahbari yoki maktab masʼuli.",
+  "states": [
+   "Vaqt tugagach «Kodni qayta kiritish» tugmasi paydo boʻladi (A05).",
+   "Xabar matnida maktab yoki bola nomi aytilmaydi."
+  ],
+  "file": "A11.dc.html",
+  "local": []
+ },
+ {
+  "id": "A12",
+  "title": "Sessiya yopildi",
+  "page": "kirish",
+  "theme": "blue",
+  "nav_type": "root",
+  "new": true,
+  "purpose": "Yoʻqolgan qurilma, tiklash yoki huquq oʻzgarganda shu qurilmadagi sessiya yopilgani haqida xabar va qayta kirish.",
+  "copy": [
+   "Bu qurilmada chiqildi",
+   "Qayta kirish"
+  ],
+  "nav": [
+   {
+    "label": "Qayta kirish",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Sabab: «Akkaunting boshqa qurilmada tiklandi. Xavfsizlik uchun bu yerda chiqildi.» Izoh: «Shaxsiy maʼlumotlaring bu qurilmadan oʻchirildi.» Orqaga tugmasi yoʻq.",
+  "states": [
+   "Boshqa sabab: «Ruxsatlar oʻzgardi — qayta kirish kerak».",
+   "Bu ekran tizim hodisasidan ochiladi (oddiy tugma orqali emas)."
+  ],
+  "file": "A12.dc.html",
+  "local": []
+ },
+ {
+  "id": "B01",
+  "title": "Bugun",
+  "page": "bugun",
+  "theme": "blue",
+  "nav_type": "tabs:bugun",
+  "purpose": "Namunaviy bosh ekran. Aziza bilan salomlashuv, 7 kunlik seriya, 480 DON va 4-daraja. Diqqat markazi — kunlik vazifa: 3 ta fandan 1 tasi bajarilgan, 2 tasi qolgan. Pastda — maktab va kunning qiziqish savoli.",
+  "copy": [
+   "Xayrli tong, Aziza!",
+   "Bugungi vazifa",
+   "Yana 2 ta fan",
+   "Matematikani boshlash",
+   "Maktab",
+   "Kunning savoli",
+   "SOS"
+  ],
+  "nav": [
+   {
+    "label": "Bildirishnomalar",
+    "to": "B02",
+    "file": "B02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "SOS",
+    "to": "F03",
+    "file": "F03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Daraja",
+    "to": "I06",
+    "file": "I06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Matematikani boshlash",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maktab",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kunning savoli",
+    "to": "K02",
+    "file": "K02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Vazifa halqasi 1/3; Ingliz tili bajarilgan, Matematika · Foizlar navbatda, Ona tili · Sifatdosh; «Matematikani boshlash» asosiy tugma.",
+  "states": [
+   "Birinchi kirish: vazifa kartasi oʻrnida «Boshlash» va 15 daqiqalik reja taklifi.",
+   "Maktabga ulanmagan bola: «Maktab» kartasi oʻrnida «Maktabga ulanish» taklifi (A05); shaxsiy mashq ochiq.",
+   "Vazifa toʻliq bajarilganda halqa 3/3 va «Bugungi vazifa bajarildi».",
+   "1–4-sinf oʻquvchisi uchun bu ekran oʻrniga B03 ochiladi."
+  ],
+  "file": "Main.dc.html",
+  "local": []
+ },
+ {
+  "id": "B02",
+  "title": "Bildirishnomalar",
+  "page": "bugun",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Xronologik roʻyxat: Bugun / Avvalroq. Uy vazifasi, maktab eʼloni, oila xabari va neytral shaxsiy-xizmat xabari bir-biridan farqlanadi.",
+  "copy": [
+   "Bildirishnomalar",
+   "Bugun",
+   "Avvalroq",
+   "Yangi maktab xabari",
+   "Ochish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Foizlar: 10 ta misol",
+    "to": "M03",
+    "file": "M03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Yangi maktab xabari",
+    "to": "M06",
+    "file": "M06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Onam",
+    "to": "F02",
+    "file": "F02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Ochish",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Bugun: uy vazifasi «Foizlar: 10 ta misol» (Matematika · 08:40 · Yangi), «Yangi maktab xabari» (Sinf rahbari · 07:55 · Yangi), «Onam xabar yubordi» (07:30). Avvalroq: neytral «Senga yangi xabar bor» — «Ochish» (kirish tekshiruvidan keyin H06), «+20 DON tasdiqlandi · 7 kunlik seriya» (kecha).",
+  "states": [
+   "Oʻqilmagan belgi rang bilan birga «Yangi» yozuvi bilan.",
+   "Push xabarlarda shaxsiy mazmun koʻrinmaydi; shaxsiy xizmat xabari doim neytral."
+  ],
+  "file": "B02.dc.html",
+  "local": []
+ },
+ {
+  "id": "B03",
+  "title": "Bugun (1–4-sinf)",
+  "page": "bugun",
+  "theme": "gold",
+  "nav_type": "tabs:bugun",
+  "new": true,
+  "purpose": "Kichik oʻquvchilar uchun soddalashtirilgan bosh ekran: juda katta shrift, ovozli tugma, bitta katta vazifa. A06 da 1–4-sinf tanlanganda B01 oʻrniga chiqadi.",
+  "copy": [
+   "Salom, Jasur!",
+   "Bugungi oʻyin-mashq",
+   "Boshlash",
+   "Tingla"
+  ],
+  "nav": [
+   {
+    "label": "SOS",
+    "to": "F03",
+    "file": "F03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Boshlash",
+    "to": "U05",
+    "file": "U05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Tingla",
+    "effect": "topshiriq ovoz bilan oʻqib beriladi"
+   }
+  ],
+  "main": "Katta karta: 3 ta katta yumaloq belgi — Ona tili (bajarildi), Matematika (navbatda; «Boshlash» shu fanni ochadi, U05), Atrof-olam (keyin); juda katta «Boshlash» tugmasi va «Tingla». Jasur Karimov, 2-A sinf.",
+  "states": [
+   "Pastki menyu va SOS B01 dagidek; matnlar qisqa va katta."
+  ],
+  "file": "B03.dc.html"
+ },
+ {
+  "id": "U01",
+  "title": "Oʻqish",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "tabs:oqish",
+  "purpose": "Oʻqish markazi. Birinchi — «Davom ettirish». Fanlar ikki rangli ikonkalar bilan. Kutubxona, tafakkur, olimpiada va oflayn toʻplam alohida yoʻllar.",
+  "copy": [
+   "Oʻqish",
+   "Davom ettirish",
+   "Fanlar",
+   "Bilim xaritasi",
+   "Kutubxona",
+   "Tafakkur",
+   "Olimpiada",
+   "Oflayn toʻplam"
+  ],
+  "nav": [
+   {
+    "label": "Davom ettirish",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Matematika",
+    "to": "U02",
+    "file": "U02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Bilim xaritasi",
+    "to": "U02",
+    "file": "U02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kutubxona",
+    "to": "U11",
+    "file": "U11.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Tafakkur",
+    "to": "U15",
+    "file": "U15.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Olimpiada",
+    "to": "U17",
+    "file": "U17.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Oflayn toʻplam",
+    "to": "U10",
+    "file": "U10.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "«Davom ettirish» kartasi: Matematika · Foizlar, 4/10. Fanlar: Matematika, Ona tili, Ingliz tili, Rus tili, Tarix, Biologiya (har biri U02 ga). «Bilim xaritasi» yorligʻi. Pastda 4 ta alohida yoʻl.",
+  "states": [
+   "Maktabga ulanmagan boʻlsa ham shaxsiy oʻqish toʻliq ishlaydi.",
+   "Har bir fan oʻz bilim xaritasini ochadi; prototipda faqat Matematika (U02) chizilgan, boshqa fan plitkalari bosilmaydigan qilib koʻrsatiladi."
+  ],
+  "file": "U01.dc.html",
+  "local": []
+ },
+ {
+  "id": "U02",
+  "title": "Fanning bilim xaritasi",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Matematika mavzulari vertikal yoʻl koʻrinishida: daraja yorligʻi, baholash sanasi va bajarilgan topshiriqlar soni. Mashq, olimpiada va taqqoslanadigan baholash natijalari alohida.",
+  "copy": [
+   "Matematika",
+   "Bilim xaritasi",
+   "Kasrlar",
+   "Foizlar",
+   "Mashq kerak",
+   "Oʻzlashtirilgan",
+   "Hali baholanmagan"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Mavzuni ochish",
+    "to": "U03",
+    "file": "U03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Urinishlar tarixi",
+    "to": "U09",
+    "file": "U09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Mashq / Olimpiada / Baholash",
+    "effect": "natija turi almashtiriladi (segment)"
+   }
+  ],
+  "main": "Yoʻl: Natural sonlar — Oʻzlashtirilgan; Kasrlar — Oʻzlashtirilgan (baholash 28-oktabr · 24 ta topshiriq); Oʻnli kasrlar — Mashq kerak; Foizlar — joriy mavzu, Mashq kerak (6 ta topshiriq); Nisbat va proporsiya — Hali baholanmagan. Pastda «Mavzuni ochish» (Foizlar).",
+  "states": [
+   "Dalil yetarli boʻlmasa «Hali baholanmagan» (0% emas).",
+   "Sinfdagi oʻrin yoki reyting koʻrsatilmaydi."
+  ],
+  "file": "U02.dc.html"
+ },
+ {
+  "id": "U03",
+  "title": "Mavzu va mashq rejasi",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Bitta mavzu: oʻquv maqsadi, oldingi natija, 10 ta savollik mashq. «Bugungi 15 daqiqa» rejasi takror mavzular bilan.",
+  "copy": [
+   "Foizlar",
+   "Bugungi 15 daqiqa",
+   "10 ta savol",
+   "Boshlash",
+   "Keyinroq"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U02",
+    "file": "U02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Boshlash",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Keyinroq",
+    "to": "U02",
+    "file": "U02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Maqsad: «Sonning foizini topishni oʻrganasan». Oldingi natija: 6/10 (1-noyabr). 10 ta savol, ~5 daqiqa. «Bugungi 15 daqiqa»: Foizlar (yangi) + Oʻnli kasrlar (takror) + Ona tili.",
+  "states": [
+   "Tugallanmagan urinish boʻlsa: «Davom ettirish (4/10)» — qaytadan boshlanmaydi.",
+   "1–4-sinf oʻquvchisi uchun «Boshlash» → U05."
+  ],
+  "file": "U03.dc.html",
+  "local": []
+ },
+ {
+  "id": "U04",
+  "title": "Savol (5–11-sinf)",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "4/10, foiz mavzusidagi savol va 4 ta variant (120 ning 25% i: 20, 25, 30, 35). Tanlov tekshirishgacha oʻzgartiriladi.",
+  "copy": [
+   "Matematika · Foizlar",
+   "120 ning 25 foizi nechaga teng?",
+   "Tinglash",
+   "Maslahat",
+   "Tekshirish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "U07",
+    "file": "U07.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Tekshirish",
+    "to": "U06",
+    "file": "U06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Tinglash",
+    "effect": "savol ovoz bilan oʻqiladi"
+   },
+   {
+    "control": "Maslahat",
+    "effect": "bitta yoʻnaltiruvchi maslahat"
+   },
+   {
+    "control": "20 / 25 / 30 / 35",
+    "effect": "variant tanlanadi; tekshirishgacha oʻzgartirsa boʻladi"
+   }
+  ],
+  "main": "«25» tanlangan (ikonka va chegara bilan ajratilgan). «Tekshirish» faol. Tanlov olib tashlansa «Tekshirish» faol emas.",
+  "states": [
+   "Javob tanlanmaguncha «Tekshirish» faol emas.",
+   "Tanlov tekshirishgacha oʻzgartiriladi."
+  ],
+  "file": "U04.dc.html"
+ },
+ {
+  "id": "U05",
+  "title": "Savol (1–4-sinf)",
+  "page": "oqish",
+  "theme": "rose",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Katta shrift, bitta rasmli koʻrsatma, aniq 5 ta rasmli olma, katta variantlar 3, 4, 5, 6, ovoz tugmasi va 3/5 progress. Kichiklar uchun javob shu ekranning oʻzida tekshiriladi (alohida tushuntirish ekrani yoʻq).",
+  "copy": [
+   "Nechta olma bor?",
+   "Savolni tinglash",
+   "Tekshirish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "U07",
+    "file": "U07.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Natijani koʻrish",
+    "to": "U20",
+    "file": "U20.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "3 / 4 / 5 / 6",
+    "effect": "variant tanlanadi"
+   },
+   {
+    "control": "Tekshirish",
+    "effect": "shu yerda: toʻgʻri — «Barakalla! Bu yerda 5 ta olma bor», notoʻgʻri — «Keling, birga sanaymiz»"
+   },
+   {
+    "control": "Keyingi savol",
+    "effect": "keyingi savol (4/5, 5/5)"
+   },
+   {
+    "control": "Savolni tinglash",
+    "effect": "savol ovoz bilan oʻqiladi"
+   }
+  ],
+  "main": "3/5; olmalar koʻrinadi va sanaladi; «5» tanlangan (kuchli chegara). Tekshirilgach shu ekranda natija va «Keyingi savol»; 5/5 dan keyin «Natijani koʻrish» → U20.",
+  "states": [
+   "Olmalar doim koʻrinadi va sanaladi.",
+   "Notoʻgʻri javobda uyaltirilmaydi — birga sanash taklif qilinadi."
+  ],
+  "file": "U05.dc.html"
+ },
+ {
+  "id": "U06",
+  "title": "Javob tushuntirishi",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "close",
+  "purpose": "Javob, ishlangan misol va bitta keyingi harakat. Toʻgʻri yechim 120 : 4 = 30. Asosiy holat — qoʻllab-quvvatlovchi notoʻgʻri javob varianti.",
+  "copy": [
+   "Toʻgʻri javob: 30",
+   "25 foiz — toʻrtdan bir qism.",
+   "Keyingi savol"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "U07",
+    "file": "U07.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Keyingi savol",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Bola 25 ni tanlagan: «Deyarli topding!»; toʻgʻri javob 30; toʻrtta teng boʻlak (har biri 30) va 120 : 4 = 30; «Keyingi savol».",
+  "states": [
+   "Toʻgʻri javob varianti: «Barakalla! Toʻgʻri javob: 30» (yashil).",
+   "Oxirgi (10-) savoldan keyin tugma «Natijani koʻrish» → U08.",
+   "Oʻqituvchi tayinlagan testda yechim oʻqituvchi belgilagan vaqtgacha yashirin."
+  ],
+  "file": "U06.dc.html",
+  "local": []
+ },
+ {
+  "id": "U07",
+  "title": "Mashqni toʻxtatish",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "sheet",
+  "purpose": "Xiralashtirilgan mashq ustida diqqatli tasdiq oynasi: nima saqlanishini aytadi, davom ettirish yoki chiqishni taklif qiladi.",
+  "copy": [
+   "Mashqni toʻxtatasanmi?",
+   "Javoblaring saqlanadi.",
+   "Davom ettirish",
+   "Saqlash va chiqish"
+  ],
+  "nav": [
+   {
+    "label": "Davom ettirish",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Saqlash va chiqish",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Orqada xiralashgan U04 (4/10). Oyna: «4 ta javob saqlandi», «Davom ettirish» (asosiy), «Saqlash va chiqish».",
+  "states": [
+   "Internet yoʻq: «Javoblar faqat shu qurilmada saqlanadi» deb aniq yoziladi.",
+   "U05 dan ochilganda «Davom ettirish» → U05."
+  ],
+  "file": "U07.dc.html",
+  "local": []
+ },
+ {
+  "id": "U08",
+  "title": "Mashq natijasi",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "close",
+  "purpose": "Oʻz yutugʻi, oʻzlashtirilgan koʻnikma, keyingi koʻnikma va bitta mukofot kvitansiyasi. Faqat bolaning oʻz oldingi natijasi bilan solishtiriladi.",
+  "copy": [
+   "Barakalla!",
+   "10 tadan 8 ta toʻgʻri",
+   "Keyingi mashq",
+   "Bilim xaritasi",
+   "DON"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Keyingi mashq",
+    "to": "U03",
+    "file": "U03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Bilim xaritasi",
+    "to": "U02",
+    "file": "U02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "+16 DON",
+    "to": "I03",
+    "file": "I03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "8/10 (oldingi safar 6/10). Oʻzlashtirildi: «Sonning 25% ini topish». Keyingi: «Oʻnli kasrlar — takror». Mukofot: «+16 DON · Tasdiq kutilmoqda».",
+  "states": [
+   "Server qabul qilgach: «+16 DON tasdiqlandi».",
+   "Maktab tayinlagan test: natija oʻqituvchi ochguncha «Natija kutilmoqda»."
+  ],
+  "file": "U08.dc.html",
+  "local": []
+ },
+ {
+  "id": "U09",
+  "title": "Urinishlar tarixi",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Yozuvlar mashq, olimpiada va baholash boʻyicha guruhlangan. Qatorlarda sana, mavzu, natija holati va oflayn kvitansiya.",
+  "copy": [
+   "Urinishlar tarixi",
+   "Mashq",
+   "Olimpiada",
+   "Baholash",
+   "Saqlangan",
+   "Tasdiq kutilmoqda"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Foizlar",
+    "to": "U08",
+    "file": "U08.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Tafakkur topshiriqlari",
+    "to": "U16",
+    "file": "U16.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Mashq / Olimpiada / Baholash",
+    "effect": "roʻyxat turi (segment)"
+   }
+  ],
+  "main": "«Mashq» tanlangan: 5-noyabr · Foizlar · 8/10 · Tasdiq kutilmoqda (→ U08); 4-noyabr · Oʻnli kasrlar · 7/10 · Saqlangan (qurilmada); 1-noyabr · Foizlar · 6/10. Pastda «Baholash» guruhidan: 28-oktabr · Tafakkur topshiriqlari (→ U16). Prototipda chizilgan ekranga mos qatorlargina havola.",
+  "states": [
+   "Qayta yuborilgan urinish bir marta koʻrinadi.",
+   "Shaxsiy soʻrovnomalar bu yerda yoʻq."
+  ],
+  "file": "U09.dc.html"
+ },
+ {
+  "id": "U10",
+  "title": "Oflayn toʻplam",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Haftalik toʻplamni yuklab olish (versiya, hajm), qurilmadagi saqlash va bajarilgan urinishlarning alohida yuborish navbati.",
+  "copy": [
+   "Oflayn toʻplam",
+   "Haftalik mashqlar",
+   "Yuklab olish",
+   "Qurilmada saqlandi",
+   "Yuborish kutilmoqda",
+   "Qayta urinish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Foizlar · 10 ta savol",
+    "to": "U03",
+    "file": "U03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Foizlar · 8/10",
+    "to": "U08",
+    "file": "U08.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Yuklab olish",
+    "effect": "keyingi hafta toʻplami yuklanadi"
+   },
+   {
+    "control": "Qayta urinish",
+    "effect": "navbatdagi urinishlar qayta yuboriladi"
+   }
+  ],
+  "main": "Joriy toʻplam «Haftalik mashqlar · 2–8-noyabr», v2.4, 18 MB — Qurilmada saqlandi; ichidagi dars «Foizlar · 10 ta savol» (→ U03). Keyingi hafta — «Yuklab olish». Yuborish navbati: «Foizlar · 8/10» va «Oʻnli kasrlar · 7/10» — Yuborish kutilmoqda (Foizlar → U08), «Qayta urinish». Qabul qilingan: «Ingliz tili · 9/10 · +14 DON» (bir marta; havola emas).",
+  "states": [
+   "Yuklash uzilsa: «Yuklash toʻxtadi — davom ettirish».",
+   "DON faqat bir marta beriladi."
+  ],
+  "file": "U10.dc.html"
+ },
+ {
+  "id": "U11",
+  "title": "Kutubxona",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Qidiruv, sinf, til va mavzu filtrlari. Yoshga mos tasdiqlangan audiokitob, videodars va maqolalar guruhlarda; birinchi karta oxirgi materialni davom ettiradi.",
+  "copy": [
+   "Kutubxona",
+   "Qidirish",
+   "Audiokitob",
+   "Videodars",
+   "Maqola",
+   "Davom ettirish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Davom ettirish",
+    "to": "U12",
+    "file": "U12.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Oʻrmon sirlari",
+    "to": "U12",
+    "file": "U12.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kasrlarni taqqoslash",
+    "to": "U13",
+    "file": "U13.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Urugʻ qanday unib chiqadi?",
+    "to": "U14",
+    "file": "U14.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Qidirish",
+    "effect": "qidiruv maydoni"
+   },
+   {
+    "control": "6-sinf / Oʻzbekcha / Mavzu",
+    "effect": "filtrlar"
+   }
+  ],
+  "main": "«Davom ettirish»: «Oʻrmon sirlari», 2-bob, 12:40 da toʻxtagan. Guruhlar: Audiokitob, Videodars («Kasrlarni taqqoslash»), Maqola («Urugʻ qanday unib chiqadi?»). Metodist tasdiqlagan materiallar.",
+  "states": [
+   "Filtr boʻyicha hech narsa topilmasa: «Hech narsa topilmadi» va «Filtrlarni tozalash»."
+  ],
+  "file": "U11.dc.html"
+ },
+ {
+  "id": "U12",
+  "title": "Audiokitob",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Bitta muqova, boblar tanlovi, vaqt chizigʻi, ijro/toʻxtatish, tezlik va saqlangan joy.",
+  "copy": [
+   "Audiokitob",
+   "2-bob",
+   "Tinglash",
+   "Toʻxtatib turish",
+   "Boblar"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U11",
+    "file": "U11.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "Toʻxtatib turish / Tinglash",
+    "effect": "ijro almashadi"
+   },
+   {
+    "control": "1×",
+    "effect": "tezlik"
+   },
+   {
+    "control": "Boblar",
+    "effect": "boblar roʻyxati (3-bob · Tinglash)"
+   }
+  ],
+  "main": "«Oʻrmon sirlari», 2-bob ijro etilmoqda: 12:40 / 21:05; asosiy tugma «Toʻxtatib turish»; tezlik 1×; «Boblar» roʻyxatida keyingi bob «Tinglash».",
+  "states": [
+   "Audio ochilmasa: «Audio hozir mavjud emas» va «Qayta urinish».",
+   "Orqaga qaytganda joy saqlanadi."
+  ],
+  "file": "U12.dc.html"
+ },
+ {
+  "id": "U13",
+  "title": "Videodars",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Subtitrli dars pleyeri, matn (transkript), boʻlimlar roʻyxati va davom ettirish joyi.",
+  "copy": [
+   "Videodars",
+   "Kasrlarni taqqoslash",
+   "Subtitr",
+   "Matnni oʻqish",
+   "Mashqqa oʻtish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U11",
+    "file": "U11.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Mashqqa oʻtish",
+    "to": "U03",
+    "file": "U03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Subtitr",
+    "effect": "yoqish/oʻchirish"
+   },
+   {
+    "control": "Matnni oʻqish",
+    "effect": "transkript ochiladi"
+   }
+  ],
+  "main": "16:9 pleyer (kadr), 03:12 / 08:40, subtitr yoqilgan; boʻlimlar: Kirish, Umumiy maxraj, Taqqoslash (joriy); «Matnni oʻqish»; pastda «Mashqqa oʻtish».",
+  "states": [
+   "Video ochilmasa: «Video ochilmadi — matnni oʻqish mumkin»."
+  ],
+  "file": "U13.dc.html"
+ },
+ {
+  "id": "U14",
+  "title": "Maqolani oʻqish",
+  "page": "oqish",
+  "theme": "teal",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Qisqa, oʻqish oson maqola: sinf va oʻqish vaqti yorligʻi, xatchoʻp va matn oʻlchami. Namuna — urugʻ qanday unib chiqishi.",
+  "copy": [
+   "Urugʻ qanday unib chiqadi?",
+   "3 daqiqa",
+   "Matn oʻlchami",
+   "Saqlash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U11",
+    "file": "U11.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "Matn oʻlchami",
+    "effect": "A− / A+"
+   },
+   {
+    "control": "Saqlash",
+    "effect": "xatchoʻp; oʻqish joyi saqlanadi"
+   }
+  ],
+  "main": "«6-sinf · Biologiya · 3 daqiqa»; 3 ta qisqa xatboshi (urugʻ, suv va issiqlik, nihol); ixcham asboblar paneli: Matn oʻlchami, Saqlash.",
+  "states": [
+   "Katta matn oʻlchamida ham sahifa aylanadi, qulf boʻlmaydi."
+  ],
+  "file": "U14.dc.html"
+ },
+ {
+  "id": "U15",
+  "title": "Tafakkur topshirigʻi",
+  "page": "oqish",
+  "theme": "blue",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Yoshga mos shakllar qonuniyati, javob plitkalari, progress va aniq koʻrsatma. Mashq va davr baholashi aniq farqlanadi.",
+  "copy": [
+   "Tafakkur",
+   "Qonuniyatni top",
+   "Mashq",
+   "Baholash",
+   "Javob berish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Javob berish",
+    "to": "U16",
+    "file": "U16.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "javob plitkalari",
+    "effect": "bitta javob tanlanadi"
+   }
+  ],
+  "main": "Rejim: «Mashq» (yorliq; «Baholash» emas). 3/12. Qatorda shakllar va «?»; 4 ta javob plitkasi; «Javob berish». Prototipda «Javob berish» natijaga (U16) olib boradi.",
+  "states": [
+   "Baholash rejimida boshida ogohlantirish: davr va versiya boʻyicha faqat birinchi toʻliq urinish hisoblanadi.",
+   "Tugallanmagan urinish shu yerdan davom etadi."
+  ],
+  "file": "U15.dc.html"
+ },
+ {
+  "id": "U16",
+  "title": "Tafakkur natijasi",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "back",
+  "purpose": "Rasmli qonuniyat, son, soʻz va mantiq boʻyicha kuchli tomonlar va qisqa amaliy keyingi qadam. IQ ball va mahalliy yosh meʼyori koʻrsatilmaydi (TT G09).",
+  "copy": [
+   "Tafakkur topshiriqlari natijasi",
+   "Rasmli qonuniyatlar",
+   "Sonlar",
+   "Soʻzlar",
+   "Mantiq",
+   "Mashq qilish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Mashq qilish",
+    "to": "U15",
+    "file": "U15.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Urinishlar tarixi",
+    "to": "U09",
+    "file": "U09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "«Dastlabki natija · 28-oktabr baholash». 4 yoʻnalish soʻz bilan: Rasmli qonuniyatlar — Kuchli; Sonlar — Yaxshi; Soʻzlar — Oʻsmoqda; Mantiq — Maʼlumot yetarli emas. Har biriga bitta amaliy maslahat.",
+  "states": [
+   "Maʼlumot yetarli boʻlmasa shunday deb yoziladi.",
+   "Birinchi baholash va keyingi mashqlar alohida koʻrsatiladi."
+  ],
+  "file": "U16.dc.html",
+  "local": []
+ },
+ {
+  "id": "U17",
+  "title": "Olimpiada",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "back",
+  "purpose": "Musobaqalar roʻyxati va bitta kengaytirilgan karta: fan, sinf talabi, sanalar, qoidalar va bolaning oʻz oldingi natijasi.",
+  "copy": [
+   "Olimpiada",
+   "Matematika",
+   "Qoidalar",
+   "Qatnashish",
+   "Mening natijam"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Qatnashish",
+    "to": "U18",
+    "file": "U18.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Mening natijam",
+    "to": "U09",
+    "file": "U09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Kengaytirilgan: «Matematika olimpiadasi · 5–7-sinflar», 5–7-noyabr (faol), 40 daqiqa · 15 savol; «Qoidalar» (yordamchi yoʻq, bir urinish, vaqt toʻxtamaydi); «Mening natijam»: kuzgi bosqich — 11/15. Boshqalar: Ingliz tili (25-noyabr, rejalashtirilgan), Tarix viktorinasi (yakunlangan).",
+  "states": [
+   "Rejalashtirilgan: «Qatnashish» oʻrnida boshlanish sanasi; yakunlangan: «Mening natijam».",
+   "Bolalarning ochiq reytingi yoʻq."
+  ],
+  "file": "U17.dc.html",
+  "local": []
+ },
+ {
+  "id": "U18",
+  "title": "Olimpiada savoli",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "close",
+  "interactive": true,
+  "new": true,
+  "purpose": "Musobaqa rejimidagi savol: taymer, progress, maslahat va tinglashsiz, javoblar avtomatik saqlanadi.",
+  "copy": [
+   "Olimpiada",
+   "Keyingi savol",
+   "Yakunlash"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "U17",
+    "file": "U17.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Yakunlash",
+    "to": "U19",
+    "file": "U19.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "variantlar",
+    "effect": "bitta javob tanlanadi"
+   },
+   {
+    "control": "Keyingi savol",
+    "effect": "keyingi savol"
+   }
+  ],
+  "main": "Taymer «32:14 qoldi», 5/15; 6-sinf matematika savoli va 4 variant; «Keyingi savol» (asosiy) va «Yakunlash» (ikkinchi).",
+  "states": [
+   "Yopilsa vaqt toʻxtamaydi — javoblar saqlanadi.",
+   "Vaqt tugasa javoblar avtomatik topshiriladi."
+  ],
+  "file": "U18.dc.html"
+ },
+ {
+  "id": "U19",
+  "title": "Javoblar topshirildi",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "root",
+  "new": true,
+  "purpose": "Olimpiada kvitansiyasi: nechta javob saqlangani va natija eʼlon qilinadigan sana.",
+  "copy": [
+   "Javoblaring topshirildi",
+   "Natijalarim",
+   "Oʻqishga qaytish"
+  ],
+  "nav": [
+   {
+    "label": "Natijalarim",
+    "to": "U09",
+    "file": "U09.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Oʻqishga qaytish",
+    "to": "U01",
+    "file": "U01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "«15 tadan 15 ta javob saqlandi · 5-noyabr 11:42»; «Natijalar 10-noyabr eʼlon qilinadi». Mukofot vaʼda qilinmaydi.",
+  "states": [
+   "Internet yoʻq: «Qurilmada saqlandi — internet qaytganda yuboriladi»."
+  ],
+  "file": "U19.dc.html",
+  "local": []
+ },
+ {
+  "id": "U20",
+  "title": "Natija (1–4-sinf)",
+  "page": "oqish",
+  "theme": "gold",
+  "nav_type": "root",
+  "new": true,
+  "purpose": "Kichiklar uchun natija: katta yulduzlar, qisqa maqtov, ovoz tugmasi, kutilayotgan DON.",
+  "copy": [
+   "Barakalla, Jasur!",
+   "5 tadan 4 ta toʻgʻri",
+   "Bosh sahifaga"
+  ],
+  "nav": [
+   {
+    "label": "Bosh sahifaga",
+    "to": "B03",
+    "file": "B03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Tingla",
+    "effect": "natija ovoz bilan aytiladi"
+   }
+  ],
+  "main": "4 ta toʻla va 1 ta boʻsh yulduz; «5 tadan 4 ta toʻgʻri»; «+10 DON · tasdiq kutilmoqda»; katta «Bosh sahifaga».",
+  "states": [
+   "Server qabul qilgach DON tasdiqlanadi."
+  ],
+  "file": "U20.dc.html"
+ },
+ {
+  "id": "M01",
+  "title": "Maktab",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "tabs:maktab",
+  "purpose": "Tasdiqlangan maktab va sinf sarlavhasi, davomat kvitansiyasi, eng yaqin vazifa, jadval va eʼlon. Anonim soʻrov va shaxsiy yordam uchun ikki alohida harakat.",
+  "copy": [
+   "Maktab",
+   "24-maktab · 6-B sinf",
+   "Kirish qayd etildi · 08:12",
+   "Vazifalar",
+   "Jadval",
+   "Eʼlonlar",
+   "Bola ovozi",
+   "Psixologga yozish"
+  ],
+  "nav": [
+   {
+    "label": "Kirish qayd etildi · 08:12",
+    "to": "M04",
+    "file": "M04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Vazifalar",
+    "to": "M02",
+    "file": "M02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Jadval",
+    "to": "M07",
+    "file": "M07.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Eʼlonlar",
+    "to": "M06",
+    "file": "M06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Bola ovozi",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Psixologga yozish",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Davomat kartasi: «Kirish qayd etildi · 08:12», kun hali tasdiqlanmagan. Vazifalar: «Foizlar: 10 ta misol · bugun 16:00». Jadval: hozir Ona tili 09:25, keyingisi Ingliz tili 10:20. Eʼlonlar: 1 ta yangi. Pastda ikki teng tugma: «Bola ovozi» va «Psixologga yozish».",
+  "states": [
+   "Maktabga ulanmagan akkaunt: «Maktabga ulanish» taklifi (A05).",
+   "Boshqa oʻquvchi maʼlumoti hech qachon koʻrinmaydi."
+  ],
+  "file": "M01.dc.html",
+  "local": []
+ },
+ {
+  "id": "M02",
+  "title": "Maktab vazifalari",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "purpose": "Topshiriqlar muddat boʻyicha: fan, oʻqituvchi, taxminiy vaqt va holat.",
+  "copy": [
+   "Vazifalar",
+   "Bugun",
+   "Keyingi kunlar",
+   "Bajarilgan",
+   "Matematika · 16:00"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Foizlar: 10 ta misol",
+    "to": "M03",
+    "file": "M03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Insho: «Kuz»",
+    "to": "M08",
+    "file": "M08.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Bugun: «Foizlar: 10 ta misol» — Matematika · 16:00, Nigora Rahimova, ~15 daqiqa, Boshlanmagan (→ M03). Keyingi kunlar: «Insho: «Kuz»» — Ona tili · ertaga 08:00, yozma (→ M08); «Present Simple mashqi» — Ingliz tili · shanba. Bajarilgan: «Amir Temur davri» — Tarix · Natija kutilmoqda.",
+  "states": [
+   "Muddati oʻtib topshirilmagan: «Muddati oʻtdi» (alohida yorliq).",
+   "Oflayn navbatdagi ish: «Yuborish kutilmoqda»."
+  ],
+  "file": "M02.dc.html",
+  "local": []
+ },
+ {
+  "id": "M03",
+  "title": "Topshiriq tafsiloti",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "purpose": "Oʻqituvchi koʻrsatmasi, fan, muddat va topshirish yoʻli. Maktab testi sinfga mos savollar bilan ochiladi.",
+  "copy": [
+   "Matematika topshirigʻi",
+   "Muddat",
+   "Bugun 16:00",
+   "Boshlash",
+   "Natija kutilmoqda"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M02",
+    "file": "M02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Boshlash",
+    "to": "U04",
+    "file": "U04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "«Foizlar: 10 ta misol» — Nigora Rahimova koʻrsatmasi: «Har bir misolga bitta urinish. Kalkulyator ishlatma.» Muddat: Bugun 16:00; ~15 daqiqa; holat: Boshlanmagan. Qoida qatori: «Yakunlagach: Natija kutilmoqda — oʻqituvchi 6-noyabr ochadi.» Pastda «Boshlash».",
+  "states": [
+   "Qoralama: «Davom ettirish (4/10)».",
+   "Oflayn: «Yuborish kutilmoqda».",
+   "Qabul qilindi → oʻqituvchi ochgach «Natijani koʻrish» (U08)."
+  ],
+  "file": "M03.dc.html",
+  "local": []
+ },
+ {
+  "id": "M04",
+  "title": "Davomat va QR-karta",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Maktab kioski uchun oʻquvchi QR-kartasi, oxirgi kirish/chiqish vaqtlari va maktab kunni tasdiqlaganmi. QR — namunaviy, ishlamaydigan.",
+  "copy": [
+   "Davomat",
+   "QR-kartani koʻrsatish",
+   "Kirish qayd etildi",
+   "Kun hali tasdiqlanmagan",
+   "Tarix"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Tarix",
+    "to": "M05",
+    "file": "M05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "QR-kartani koʻrsatish",
+    "effect": "karta kattalashadi va ekran yorqinlashadi (kiosk uchun)"
+   }
+  ],
+  "main": "QR-karta (Aziza Karimova · 6-B), «QR-kartani koʻrsatish». Bugun: «Kirish qayd etildi · 08:12 · Kiosk 1»; chiqish hali yoʻq; «Kun hali tasdiqlanmagan». «Tarix».",
+  "states": [
+   "Skanerlanmagan kun «Aniqlanmagan» (yoʻq degani emas).",
+   "Oilaviy 6 xonali taklif kodi bu yerda hech qachon koʻrsatilmaydi."
+  ],
+  "file": "M04.dc.html"
+ },
+ {
+  "id": "M05",
+  "title": "Davomat tarixi",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Oy kalendari: belgilangan holatlar va tanlangan sana tafsiloti. Kiosk hodisasi va maktab tasdiqlagan kunlik holat farqlanadi.",
+  "copy": [
+   "Davomat tarixi",
+   "Qatnashgan",
+   "Aniqlanmagan",
+   "Kechikish",
+   "Maktab tasdiqlagan"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M04",
+    "file": "M04.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "kalendar kunlari",
+    "effect": "kun tanlanadi, tafsilot ochiladi"
+   }
+  ],
+  "main": "Noyabr kalendari: har kun ikonka + rang bilan (Qatnashgan, Kechikish, Aniqlanmagan — neytral); 4-noyabr tanlangan: «Kiosk: kirish 08:05 · chiqish 13:40», «Maktab tasdiqlagan · Qatnashgan». Legenda.",
+  "states": [
+   "Nomaʼlum kunlar neytral — «yoʻq» emas.",
+   "Kiosk hodisasi va maktab tasdigʻi alohida koʻrsatiladi."
+  ],
+  "file": "M05.dc.html"
+ },
+ {
+  "id": "M06",
+  "title": "Maktab eʼlonlari",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Sanali roʻyxat, bittasi ochilgan: tasdiqlangan yuboruvchi, auditoriya (sinf), sarlavha va matn.",
+  "copy": [
+   "Eʼlonlar",
+   "Sinf rahbari",
+   "Ertaga kutubxonaga boramiz",
+   "Batafsil"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "Batafsil",
+    "effect": "eʼlon shu yerda ochiladi/yopiladi"
+   }
+  ],
+  "main": "Ochilgan: «Ertaga kutubxonaga boramiz» — Malika Tosheva · Sinf rahbari · 6-B sinf uchun · 5-noyabr; matn: «Ertaga 3-darsdan keyin maktab kutubxonasiga boramiz. Kitob kartangizni olib keling.» Pastda yopiq eʼlonlar: «Sport bayrami» (Maktab maʼmuriyati · 1-noyabr), «Ota-onalar majlisi» (28-oktabr) — «Batafsil».",
+  "states": [
+   "Oʻqilgan va oʻqilmagan eʼlonlar farqlanadi.",
+   "Internet yoʻq: «Oxirgi saqlangan eʼlonlar».",
+   "Eʼlon yoʻq: boʻsh holat."
+  ],
+  "file": "M06.dc.html"
+ },
+ {
+  "id": "M07",
+  "title": "Dars jadvali",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Kun tanlagich, sinf va smena, vaqt boʻyicha dars kartalari; joriy va keyingi dars ajratilgan.",
+  "copy": [
+   "Dars jadvali",
+   "Bugun",
+   "Keyingi dars",
+   "Matematika",
+   "Ona tili"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Vazifa bor",
+    "to": "M03",
+    "file": "M03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Du … Sh",
+    "effect": "kun tanlanadi"
+   }
+  ],
+  "main": "«Bugun» (payshanba) tanlangan; «6-B sinf · 1-smena». Darslar: 08:30 Matematika (oʻtdi; «Vazifa bor» → M03), 09:25 Ona tili (hozir, 204-xona), 10:20 Ingliz tili («Keyingi dars»), 11:15 Tarix, 12:10 Biologiya.",
+  "states": [
+   "Bayram kuni va «Jadval hali eʼlon qilinmagan» alohida koʻrinadi."
+  ],
+  "file": "M07.dc.html"
+ },
+ {
+  "id": "M08",
+  "title": "Javob yuborish",
+  "page": "maktab",
+  "theme": "green",
+  "nav_type": "back",
+  "interactive": true,
+  "new": true,
+  "purpose": "Yozma uy vazifasini topshirish: rasm va izoh, halol holatlar bilan (yuborilmoqda → qabul qilindi; oflayn — qurilmada).",
+  "copy": [
+   "Javob yuborish",
+   "Insho: «Kuz»",
+   "Rasm qoʻshish",
+   "Yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M02",
+    "file": "M02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Vazifalarga qaytish",
+    "to": "M02",
+    "file": "M02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Rasm qoʻshish",
+    "effect": "kamera yoki galereya"
+   },
+   {
+    "control": "Yuborish",
+    "effect": "«Yuborilmoqda» → «Qabul qilindi» (shu ekranda), keyin «Vazifalarga qaytish»"
+   }
+  ],
+  "main": "«Insho: «Kuz»» — Ona tili, Malika Tosheva, muddat ertaga 08:00. 2 ta rasm qoʻshilgan (1-sahifa, 2-sahifa — namunaviy plitkalar), «Rasm qoʻshish», izoh maydoni (ixtiyoriy), «Yuborish».",
+  "states": [
+   "Yuborilgach: «Qabul qilindi · 15:20» (faqat server tasdigʻidan soʻng).",
+   "Internet yoʻq: «Qurilmada saqlandi — yuborish kutilmoqda»."
+  ],
+  "file": "M08.dc.html"
+ },
+ {
+  "id": "H01",
+  "title": "Bola ovozi",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "purpose": "Ikkita teng kirish kartasi: oylik anonim soʻrov yoki toʻgʻridan-toʻgʻri shaxsiy yordam. Mavjud shaxsiy murojaatlar ham ochiladi.",
+  "copy": [
+   "Bola ovozi",
+   "Oylik anonim soʻrov",
+   "Shaxsiy yordam",
+   "Psixologga yozish",
+   "Murojaatlarim"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Oylik anonim soʻrov",
+    "to": "H02",
+    "file": "H02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Psixologga yozish",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Murojaatlarim",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Ikki teng karta: «Oylik anonim soʻrov» (noyabr soʻrovi ochiq · taxminan 2 daqiqa) va «Shaxsiy yordam» («Psixologga yozish» tugmasi bilan). Pastda «Murojaatlarim» (3 ta faol).",
+  "states": [
+   "Shaxsiy yordam soʻrovdan oldin, davomida va keyin ham ochiq."
+  ],
+  "file": "H01.dc.html",
+  "local": []
+ },
+ {
+  "id": "H02",
+  "title": "Soʻrovga taklif",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "purpose": "Ixtiyoriy anonim soʻrovni yoshga mos soʻzlar bilan tanishtirish: maqsad, natijani kim koʻrishi (umumlashgan), davomiyligi va oʻtkazib yuborish imkoni.",
+  "copy": [
+   "Oylik anonim soʻrov",
+   "Taxminan 2 daqiqa",
+   "Javoblaring ismingga bogʻlanmaydi.",
+   "Psixolog umumiy natijani koʻradi.",
+   "Boshlash",
+   "Hozir emas"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Boshlash",
+    "to": "H03",
+    "file": "H03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Hozir emas",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Maqsad: «Maktabda hammaga yaxshi boʻlishi uchun fikringni bilmoqchimiz.» Uch qoida (ikonka bilan): taxminan 2 daqiqa · ismingga bogʻlanmaydi · psixolog umumiy natijani koʻradi; «Istalgan savolni oʻtkazib yuborishing mumkin». Ism, avatar, seriya va DON yoʻq.",
+  "states": [
+   "Ishtirok uchun mukofot berilmaydi."
+  ],
+  "file": "H02.dc.html",
+  "local": []
+ },
+ {
+  "id": "H03",
+  "title": "Anonim savol",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Bitta neytral farovonlik savoli va oldindan tanlanmagan variantlar. Progress va aniq «oʻtkazib yuborish».",
+  "copy": [
+   "Maktabda oʻzingni qanday his qilyapsan?",
+   "Xotirjam",
+   "Turlicha",
+   "Bezovta",
+   "Keyingi savol",
+   "Oʻtkazib yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Yakunlash",
+    "to": "H09",
+    "file": "H09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Xotirjam / Turlicha / Bezovta",
+    "effect": "javob tanlanadi"
+   },
+   {
+    "control": "Keyingi savol",
+    "effect": "keyingi savolga oʻtadi (tanlanganda faol)"
+   },
+   {
+    "control": "Oʻtkazib yuborish",
+    "effect": "savol javobsiz qoladi"
+   }
+  ],
+  "main": "3/8; savol; uchta variant — hech biri tanlanmagan; «Keyingi savol» javob tanlanmaguncha faol emas; «Oʻtkazib yuborish» doim faol. Oxirgi savolda tugma «Yakunlash» → H09.",
+  "states": [
+   "Oʻtkazilgan savol javobsiz qoladi (0 deb hisoblanmaydi).",
+   "Javob hech qachon oldindan tanlanmaydi."
+  ],
+  "file": "H03.dc.html"
+ },
+ {
+  "id": "H09",
+  "title": "Soʻrov yakunlandi",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "root",
+  "purpose": "Oddiy tasdiq. Yangi shaxsiy murojaat uchun alohida karta; soʻrov javoblari unga koʻchirilmaydi.",
+  "copy": [
+   "Rahmat!",
+   "Javoblaring anonim saqlandi.",
+   "Shaxsiy yordam soʻrash",
+   "Maktabga qaytish"
+  ],
+  "nav": [
+   {
+    "label": "Shaxsiy yordam soʻrash",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maktabga qaytish",
+    "to": "M01",
+    "file": "M01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Tasdiq (server qabul qilgandan keyin): «Rahmat!», «Javoblaring anonim saqlandi.» Alohida karta: «Gaplashmoqchi boʻlsang — Shaxsiy yordam soʻrash» (soʻrov javoblari koʻchirilmaydi). «Maktabga qaytish».",
+  "states": [
+   "Saqlash muvaffaqiyatsiz: «Saqlanmadi» va «Qayta urinish»; muvaffaqiyat deb koʻrsatilmaydi."
+  ],
+  "file": "H09.dc.html",
+  "local": []
+ },
+ {
+  "id": "H04",
+  "title": "Shaxsiy yordam",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "purpose": "Masʼul mutaxassis (ism), haqiqiy xizmat soatlari, istalgan vaqtda yozish mumkinligi va ish vaqtidan tashqarida qachon koʻrilishi.",
+  "copy": [
+   "Shaxsiy yordam",
+   "Masʼul psixolog",
+   "Dilnoza opa",
+   "Dushanba–juma · 09:00–17:00",
+   "Yangi murojaat",
+   "Murojaatlarim"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Yangi murojaat",
+    "to": "H05",
+    "file": "H05.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Murojaatlarim",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Tayinlangan soʻrov",
+    "to": "H10",
+    "file": "H10.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Psixolog kartasi: Dilnoza opa · Masʼul psixolog · Dushanba–juma · 09:00–17:00. Kichik karta: «Tayinlangan soʻrov · 6 ta savol» (Dilnoza opa yuborgan → H10). «Xohlagan vaqtda yozishing mumkin. Ish vaqtidan tashqarida yozsang, keyingi ish kuni koʻradi.» Kim oʻqiydi: faqat masʼul psixolog (u yoʻq boʻlsa — oʻrinbosar Kamola opa). Shoshilinch boʻlsa: yaqiningdagi ishonchli kattaga ayt yoki SOS.",
+  "states": [
+   "Kecha-kunduz javob vaʼda qilinmaydi."
+  ],
+  "file": "H04.dc.html",
+  "local": []
+ },
+ {
+  "id": "H05",
+  "title": "Yangi shaxsiy murojaat",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Boʻsh maxfiy shakl: qabul qiluvchi, qisqa erkin matn, ixtiyoriy «shoshilinch» belgisi va koʻrinadigan yuborish tugmasi.",
+  "copy": [
+   "Yangi murojaat",
+   "Nima haqida gaplashmoqchisan?",
+   "Shoshilinch",
+   "Xabaringni masʼul psixolog oʻqiydi.",
+   "Yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Bekor qilish",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Yuborish",
+    "to": "H07",
+    "file": "H07.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Shoshilinch",
+    "effect": "kalit (ixtiyoriy)"
+   }
+  ],
+  "main": "Kimga: Dilnoza opa · Masʼul psixolog. Matn maydoni boʻsh (placeholder). «Shoshilinch» kaliti yoqilgan (keyingi H07 shoshilinch murojaat holati). «Xabaringni masʼul psixolog oʻqiydi.» «Yuborish».",
+  "states": [
+   "Oflayn shoshilinch murojaat «Hali yuborilmadi» deb aniq koʻrsatiladi (H07).",
+   "Anonim soʻrov javoblari bu shaklga hech qachon tushmaydi."
+  ],
+  "file": "H05.dc.html"
+ },
+ {
+  "id": "H06",
+  "title": "Murojaatlarim",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "purpose": "Shaxsiy murojaatlar qutisi: neytral sarlavhalar, sanalar va holat. Bildirishnomada maxfiy mazmun yoʻq.",
+  "copy": [
+   "Murojaatlarim",
+   "Qabul qilindi",
+   "Koʻrib chiqilmoqda",
+   "Javob keldi",
+   "Yangi murojaat"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Murojaat · 5-noyabr",
+    "to": "H07",
+    "file": "H07.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Murojaat · 28-oktabr",
+    "to": "H08",
+    "file": "H08.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Yangi murojaat",
+    "to": "H05",
+    "file": "H05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "«Murojaat · 5-noyabr» — Hali yuborilmadi (qurilmada, shoshilinch; → H07); «Murojaat · 3-noyabr» — Qabul qilindi; «Murojaat · 1-noyabr» — Koʻrib chiqilmoqda; «Murojaat · 28-oktabr» — Javob keldi (→ H08). Faqat chizilgan ekranga mos qatorlar havola. Pastda «Yangi murojaat».",
+  "states": [
+   "Anonim soʻrov javoblari bu yerda hech qachon koʻrinmaydi."
+  ],
+  "file": "H06.dc.html",
+  "local": []
+ },
+ {
+  "id": "H07",
+  "title": "Murojaat holati",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Shoshilinch shaxsiy murojaat uchun bitta holat kartasi: qurilma navbati, server qabuli, mutaxassis ochgani va javob farqlanadi.",
+  "copy": [
+   "Xabaring hali yuborilmadi",
+   "Qayta urinish",
+   "Murojaat qabul qilindi",
+   "Psixolog hali ochmagan",
+   "Psixolog koʻrib chiqmoqda"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Murojaatlarimga qaytish",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Qayta urinish",
+    "effect": "yuboriladi → «Murojaat qabul qilindi» → «Psixolog hali ochmagan» → «Psixolog koʻrib chiqmoqda» (faqat sodir boʻlgan hodisalar vaqt bilan)"
+   }
+  ],
+  "main": "Boshlangʻich holat — internet yoʻq: «Xabaring hali yuborilmadi» va «Qayta urinish»; darhol maslahat: «Shoshilinch boʻlsa, hoziroq yaqiningdagi ishonchli kattaga ayt». Bosqichlar roʻyxati: qabul qilindi → psixolog ochmagan → koʻrib chiqmoqda → javob; vaqt faqat sodir boʻlganlarida.",
+  "states": [
+   "Qabul muddati oʻtsa — oʻrinbosar mutaxassis (Kamola opa) ga oʻtadi.",
+   "Javob kelganda bildirishnoma keladi; javob «Murojaatlarim» (H06) → yozishma (H08) orqali ochiladi."
+  ],
+  "file": "H07.dc.html"
+ },
+ {
+  "id": "H08",
+  "title": "Psixolog bilan muloqot",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "back",
+  "purpose": "Mutaxassis ismi, javob vaqti, oʻqish oson maxfiy yozishma va javob yozish maydoni.",
+  "copy": [
+   "Psixologning javobi",
+   "Salom! Seni tinglashga tayyorman.",
+   "Javob yozish",
+   "Yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "H06",
+    "file": "H06.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "Yuborish",
+    "effect": "xabar shu yozishmaga qoʻshiladi"
+   }
+  ],
+  "main": "Sarlavha: Dilnoza opa · Masʼul psixolog; «Psixologning javobi · 28-oktabr, 10:24». Yozishma: bola xabari (neytral), psixolog: «Salom! Seni tinglashga tayyorman.» va uchrashuv taklifi. Pastda «Javob yozish» maydoni va «Yuborish».",
+  "states": [
+   "Yuborilmagan xabar «Yuborilmadi · qayta urinish» bilan qoladi.",
+   "Umumiy qurilmada chiqishda yozishma yashiriladi."
+  ],
+  "file": "H08.dc.html"
+ },
+ {
+  "id": "H10",
+  "title": "Mutaxassis tayinlagan soʻrov",
+  "page": "ovoz",
+  "theme": "teal",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Shaxsi aniq mutaxassis baholashi anonim monitoringdan alohida. Maqsad, vakolatli qabul qiluvchi, oʻtkazish va chiqish. Neytral namuna savollar, mualliflik huquqi bor test savollari yoʻq.",
+  "copy": [
+   "Shaxsiy soʻrov",
+   "Javoblaringni masʼul mutaxassis koʻradi.",
+   "Boshlash",
+   "Savolni oʻtkazish",
+   "Chiqish"
+  ],
+  "nav": [
+   {
+    "label": "Chiqish",
+    "to": "H01",
+    "file": "H01.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Yakunlash",
+    "to": "H04",
+    "file": "H04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Boshlash",
+    "effect": "savollar ochiladi"
+   },
+   {
+    "control": "Savolni oʻtkazish",
+    "effect": "savol javobsiz qoladi"
+   }
+  ],
+  "main": "Kirish qismi: «Shaxsiy soʻrov» — Dilnoza opa tayinlagan, 6 ta savol, ~3 daqiqa; «Javoblaringni masʼul mutaxassis koʻradi.»; «Istalgan savolni oʻtkazishing mumkin»; «Boshlash». Boshlangach: savol, «Savolni oʻtkazish», oxirida «Yakunlash» → H04.",
+  "states": [
+   "Tashxis, intizomiy ball, jinoyat ehtimoli yoki mukofot yoʻq.",
+   "Yakunlangach suhbatni kelishish uchun H04."
+  ],
+  "file": "H10.dc.html"
+ },
+ {
+  "id": "I01",
+  "title": "Men",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "tabs:men",
+  "purpose": "Shaxsiy profil markazi: oʻz oʻsishi, seriya, haftalik maqsad, qiziqishlar, tasdiqlangan oila, qurilma ruxsatlari, maktab ulanishi, tillar va akkaunt boshqaruvi.",
+  "copy": [
+   "Men",
+   "Shaxsiy oʻsish",
+   "Haftalik maqsad",
+   "Qiziqishlarim",
+   "Oila",
+   "Ruxsatlar",
+   "Sozlamalar"
+  ],
+  "nav": [
+   {
+    "label": "Sozlamalar",
+    "to": "I04",
+    "file": "I04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "4-daraja",
+    "to": "I06",
+    "file": "I06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Shaxsiy oʻsish",
+    "to": "I02",
+    "file": "I02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Haftalik maqsad",
+    "to": "K04",
+    "file": "K04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Qiziqishlarim",
+    "to": "K01",
+    "file": "K01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Oila",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Ruxsatlar",
+    "to": "I05",
+    "file": "I05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Profil: Aziza Karimova · 6-B sinf · 24-maktab (ulanish tasdiqlangan), 4-daraja. Qisqa koʻrsatkichlar: seriya 7 kun, haftalik maqsad 1/3. Roʻyxat: Shaxsiy oʻsish, Haftalik maqsad, Qiziqishlarim, Oila (Onam, Dadam — tasdiqlangan), Ruxsatlar (3 ta yoqilgan), Sozlamalar (til: Oʻzbekcha).",
+  "states": [
+   "Bola faqat oʻz akkauntini koʻradi."
+  ],
+  "file": "I01.dc.html",
+  "local": []
+ },
+ {
+  "id": "I02",
+  "title": "Shaxsiy oʻsish",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "purpose": "Bola faqat oʻzining oldingi haftasi bilan solishtiriladi: bajarilgan mashgʻulotlar, oʻqish seriyasi, oʻz maqsadi va yutuq.",
+  "copy": [
+   "Shaxsiy oʻsish",
+   "Avvalgi hafta",
+   "Bu hafta",
+   "Mashgʻulotlar",
+   "Haftalik maqsad",
+   "DON tarixi"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Haftalik maqsad",
+    "to": "K04",
+    "file": "K04.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "DON tarixi",
+    "to": "I03",
+    "file": "I03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Urinishlar tarixi",
+    "to": "U09",
+    "file": "U09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Avvalgi hafta → Bu hafta: Mashgʻulotlar 5 → 7, daqiqalar 52 → 68, seriya 4 → 7 kun. Haftalik maqsad 1/3. Yutuq: «Kasrlar oʻzlashtirildi». Seriya qoidasi: kun «Bugungi 15 daqiqa»dan kamida bitta fan bajarilsa hisoblanadi; haftada bitta dam olish kuni seriyani uzmaydi.",
+  "states": [
+   "Yangi foydalanuvchi: taqqoslash oʻrniga «Birinchi hafta — boshlangʻich nuqta»."
+  ],
+  "file": "I02.dc.html",
+  "local": []
+ },
+ {
+  "id": "I03",
+  "title": "DON tarixi",
+  "page": "men",
+  "theme": "gold",
+  "nav_type": "back",
+  "purpose": "Shaxsiy mukofot daftari: tasdiqlangan balans, kutilayotgan alohida, oʻquv hodisasi, sana va miqdor.",
+  "copy": [
+   "DON tarixi",
+   "Tasdiqlangan",
+   "Kutilmoqda",
+   "Matematika mashqi",
+   "Batafsil"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I02",
+    "file": "I02.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Matematika mashqi",
+    "to": "U08",
+    "file": "U08.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Batafsil",
+    "to": "U10",
+    "file": "U10.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Tasdiqlangan: 480 DON; Kutilmoqda: 16 DON (alohida, «Batafsil» → U10 navbat). Roʻyxat: 5-noyabr · Matematika mashqi · +16 · Kutilmoqda (→ U08); 5-noyabr · Ingliz tili mashqi · +14 · Tasdiqlangan; 4-noyabr · 7 kunlik seriya · +20 · Tasdiqlangan.",
+  "states": [
+   "Takroriy yuklash bir marta hisoblanadi.",
+   "Shaxsiy soʻrovlar va murojaatlar uchun DON yoʻq."
+  ],
+  "file": "I03.dc.html",
+  "local": []
+ },
+ {
+  "id": "I04",
+  "title": "Sozlamalar va akkaunt",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Til va qulaylik sozlamalari, xavfsiz qurilma va akkaunt almashtirish/chiqish. Bolaga tushunarli izohlar.",
+  "copy": [
+   "Sozlamalar",
+   "Til",
+   "Matn oʻlchami",
+   "Ovozli oʻqish",
+   "Qurilmalar",
+   "Akkauntdan chiqish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Til",
+    "to": "A01",
+    "file": "A01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Bildirishnomalar",
+    "to": "I07",
+    "file": "I07.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Ruxsatlar",
+    "to": "I05",
+    "file": "I05.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maxfiylik",
+    "to": "I09",
+    "file": "I09.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Yordam",
+    "to": "I08",
+    "file": "I08.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Akkauntni almashtirish",
+    "to": "A10",
+    "file": "A10.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Akkauntdan chiqish",
+    "to": "A02",
+    "file": "A02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Matn oʻlchami",
+    "effect": "Oddiy / Katta / Juda katta (segment)"
+   },
+   {
+    "control": "Ovozli oʻqish",
+    "effect": "kalit"
+   },
+   {
+    "control": "Qurilmalar",
+    "effect": "roʻyxat shu yerda ochiladi: Bu telefon · Planshet"
+   }
+  ],
+  "main": "Til: Oʻzbekcha (→ A01); Matn oʻlchami: Oddiy; Ovozli oʻqish: yoqilgan; Qurilmalar: 2 ta; Bildirishnomalar; Ruxsatlar; Maxfiylik; Yordam; Akkauntni almashtirish; Akkauntdan chiqish (neytral, oxirida).",
+  "states": [
+   "Umumiy qurilmada chiqishda keshdagi shaxsiy maʼlumot yashiriladi.",
+   "Til almashganda akkaunt saqlanadi (A01)."
+  ],
+  "file": "I04.dc.html"
+ },
+ {
+  "id": "I05",
+  "title": "Mening ruxsatlarim",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Faqat koʻrish uchun: joylashuv, qadamlar, qurilma holati va ekran vaqti. Har biri kimga koʻrinishi va aslida nima yigʻilishi.",
+  "copy": [
+   "Mening ruxsatlarim",
+   "Joylashuv",
+   "Qadamlar",
+   "Qurilma holati",
+   "Ekran vaqti",
+   "Yoqilgan",
+   "Oʻchirilgan",
+   "Mavjud emas"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Oilam",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "har bir qator",
+    "effect": "tafsilot shu yerda ochiladi: nima yigʻiladi, kim koʻradi"
+   }
+  ],
+  "main": "Joylashuv — Yoqilgan (Onam va Dadam koʻradi; har 15 daqiqada; ochilgan holatda); Qadamlar — Oʻchirilgan (yigʻilmaydi); Qurilma holati — Yoqilgan (batareya foizi); Ekran vaqti — Mavjud emas («iPhoneʼda ekran vaqti faqat shu qurilmada qoladi»). Ruxsatlarni ota-ona boshqaradi.",
+  "states": [
+   "Ruxsat bekor qilinsa yangi maʼlumot yigʻilmaydi.",
+   "«Mavjud emas» — nol emas; Androidʼda ekran vaqti ota-onaga koʻrinadi."
+  ],
+  "file": "I05.dc.html"
+ },
+ {
+  "id": "I06",
+  "title": "Daraja va nishonlar",
+  "page": "men",
+  "theme": "gold",
+  "nav_type": "back",
+  "new": true,
+  "purpose": "DON nima uchun kerakligi: DON sarflanmaydi, darajalar va nishonlarga aylanadi. Qanday yigʻilishi aniq yoziladi.",
+  "copy": [
+   "Daraja va nishonlar",
+   "4-daraja",
+   "5-darajagacha 120 DON",
+   "Nishonlarim",
+   "DON tarixi"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "DON tarixi",
+    "to": "I03",
+    "file": "I03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Daraja halqasi 480/600; «5-darajagacha 120 DON». DON qanday yigʻiladi: mashq, seriya, haftalik maqsad, olimpiadada qatnashish. «Nishonlarim»: 6 ta — 3 ta olingan (7 kunlik seriya, Kasrlar ustasi, Birinchi kitob), 3 ta qulf (Olimpiadachi, 30 kunlik seriya, Tafakkur yoʻlida).",
+  "states": [
+   "Sezgir soʻrovlar va shaxsiy murojaatlar uchun DON berilmaydi.",
+   "Har 150 DON — yangi daraja."
+  ],
+  "file": "I06.dc.html",
+  "local": []
+ },
+ {
+  "id": "I07",
+  "title": "Bildirishnoma sozlamalari",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "new": true,
+  "purpose": "Qaysi bildirishnomalar keladi va ularda matn koʻrinadimi. Psixolog xabarlari doim yashirin.",
+  "copy": [
+   "Bildirishnomalar",
+   "Uy vazifasi eslatmasi",
+   "Maktab eʼlonlari",
+   "Oila xabarlari",
+   "Kunlik eslatma",
+   "Matnni yashirish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I04",
+    "file": "I04.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "har bir kalit",
+    "effect": "yoqish/oʻchirish"
+   }
+  ],
+  "main": "Uy vazifasi eslatmasi — yoqilgan (muddatdan 2 soat oldin); Maktab eʼlonlari — yoqilgan; Oila xabarlari — yoqilgan; Kunlik eslatma — 18:00, yoqilgan. Maxfiylik: «Matnni yashirish» — yoqilgan; izoh: «Psixolog xabarlari har doim yashirin keladi.»",
+  "states": [
+   "Bildirishnomalar oʻchirilsa ham SOS va oila qoʻngʻiroqlari ishlaydi."
+  ],
+  "file": "I07.dc.html"
+ },
+ {
+  "id": "I08",
+  "title": "Yordam",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "new": true,
+  "purpose": "Bolalar uchun qisqa savol-javob: kirish, maktabga ulanish, kim nimani koʻradi, ishonchli katta kim.",
+  "copy": [
+   "Yordam",
+   "Kira olmayapman",
+   "Maktabga qanday ulanaman?",
+   "Maʼlumotlarimni kim koʻradi?",
+   "Ishonchli katta kim?"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I04",
+    "file": "I04.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Kira olmayapman",
+    "to": "A03",
+    "file": "A03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maktabga qanday ulanaman?",
+    "to": "A05",
+    "file": "A05.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maʼlumotlarimni kim koʻradi?",
+    "to": "I09",
+    "file": "I09.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Ishonchli katta kim?",
+    "effect": "javob shu yerda ochiladi"
+   }
+  ],
+  "main": "Savollar roʻyxati; «Ishonchli katta kim?» ochilgan: «Sen ishonadigan katta odam: ota-onang, sinf rahbaring yoki maktab psixologi. Xavotir olsang, avval unga ayt.»",
+  "states": [
+   "Har bir javob 2–3 qisqa gap; murakkab soʻzlar yoʻq."
+  ],
+  "file": "I08.dc.html"
+ },
+ {
+  "id": "I09",
+  "title": "Maxfiylik va maʼlumotlarim",
+  "page": "men",
+  "theme": "blue",
+  "nav_type": "back",
+  "interactive": true,
+  "new": true,
+  "purpose": "Bolaga tushunarli: kim nimani koʻradi, ota-ona roziligi va maʼlumotni oʻchirishni soʻrash (ota-ona yoki maktab orqali).",
+  "copy": [
+   "Maxfiylik",
+   "Kim nimani koʻradi",
+   "Ota-onang rozilik bergan",
+   "Maʼlumotni oʻchirishni soʻrash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I04",
+    "file": "I04.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Ruxsatlar",
+    "to": "I05",
+    "file": "I05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Maʼlumotni oʻchirishni soʻrash",
+    "effect": "soʻrov yuboriladi → «Soʻrov qabul qilindi — ota-onang va maktab koʻrib chiqadi»"
+   }
+  ],
+  "main": "«Kim nimani koʻradi»: Men — hammasi; Ota-ona — davomat, natijalar, ruxsat berilgan qurilma maʼlumoti; Maktab — vazifalar va davomat; Psixolog — faqat shaxsiy murojaatlarim; Anonim soʻrov — hech kim alohida koʻrmaydi. «Ota-onang rozilik bergan · 3-sentabr». «Maʼlumotni oʻchirishni soʻrash».",
+  "states": [
+   "Soʻrov yuborilgach: «Soʻrov qabul qilindi» (faqat server tasdigʻidan soʻng)."
+  ],
+  "file": "I09.dc.html"
+ },
+ {
+  "id": "K01",
+  "title": "Qiziqishlarim",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Sevimli fanlarni tanlash va yoshga mos kasblarni oʻrganish. Xavfsizlik bilimi alohida faoliyat.",
+  "copy": [
+   "Qiziqishlarim",
+   "Yoqtirgan fanlarim",
+   "Kasblarni oʻrganish",
+   "Xavfsizlik bilimi",
+   "Yangilash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Yangilash",
+    "to": "K02",
+    "file": "K02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kasblarni oʻrganish",
+    "to": "K03",
+    "file": "K03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Xavfsizlik bilimi",
+    "to": "K06",
+    "file": "K06.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "fan chiplari",
+    "effect": "sevimli fan belgilanadi"
+   }
+  ],
+  "main": "«Yoqtirgan fanlarim»: Matematika ✓, Biologiya ✓, Tarix, Ingliz tili, Ona tili. Qiziqishlar xaritasi (radar; 4/12 savol; chorakda yangilanadi — «Yangilash»). «Kasblarni oʻrganish» (tavsiya: Muhandislik). «Xavfsizlik bilimi» — alohida, 2/4 dars.",
+  "states": [
+   "Ishtirok ixtiyoriy.",
+   "Har chorakda qiziqishlarni yangilash taklif qilinadi."
+  ],
+  "file": "K01.dc.html"
+ },
+ {
+  "id": "K02",
+  "title": "Kunning savoli",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "close",
+  "interactive": true,
+  "purpose": "Bitta original faoliyat afzalligi savoli (278 savollik Kelajak bankidan), rasmli javob kartalari, toʻgʻri/notoʻgʻri belgisi yoʻq. RIASEC ilhomida, lekin tasdiqlangan test deb daʼvo qilinmaydi.",
+  "copy": [
+   "Qaysi ishni sinab koʻrging keladi?",
+   "Biror narsa yasash",
+   "Masalani oʻrganish",
+   "Odamlarga yordam berish",
+   "Oʻtkazib yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Yopish",
+    "to": "B01",
+    "file": "Main.dc.html",
+    "kind": "close"
+   },
+   {
+    "label": "Oʻtkazib yuborish",
+    "to": "K01",
+    "file": "K01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Kasblarni koʻrish",
+    "to": "K03",
+    "file": "K03.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "javob kartalari",
+    "effect": "tanlansa javob saqlanadi → «Javobing saqlandi · 5/12» → «Yana bitta savol» (keyingi savol) yoki «Kasblarni koʻrish» (K03)"
+   }
+  ],
+  "main": "4/12 progress; savol; uchta rasmli karta (yasash — kalit, oʻrganish — lupa, yordam — yurak), hech biri tanlanmagan; «Oʻtkazib yuborish». Toʻgʻri yoki notoʻgʻri javob yoʻq.",
+  "states": [
+   "Sezgir javoblar uchun mukofot yoʻq; qatʼiy kasb yorligʻi berilmaydi.",
+   "Kunning savoli kuniga bitta; xohlasa yana savol olish mumkin."
+  ],
+  "file": "K02.dc.html"
+ },
+ {
+  "id": "K03",
+  "title": "Kasblarni oʻrganish",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Bitta kengaytirilgan kasb kartasi: kundalik ish, bogʻliq fanlar va sinab koʻrish uchun kichik mashgʻulot.",
+  "copy": [
+   "Kasblarni oʻrganish",
+   "Muhandislik",
+   "Qaysi fanlar kerak?",
+   "Matematika va fizika",
+   "Sinab koʻrish",
+   "Maqsad tanlash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "K01",
+    "file": "K01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Sinab koʻrish",
+    "to": "U03",
+    "file": "U03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Maqsad tanlash",
+    "to": "K04",
+    "file": "K04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "boshqa sohalar",
+    "effect": "Tibbiyot / Dizayn / Muhandislik kartasi almashadi"
+   }
+  ],
+  "main": "Muhandislik: «Koʻprik, robot va qurilmalarni loyihalaydi»; «Qaysi fanlar kerak?» — Matematika va fizika; kichik mashgʻulot: «Qogʻozdan koʻprik yasab, kitob koʻtarishini sinab koʻr»; «Sinab koʻrish» (bogʻliq mashq — Foizlar, U03), «Maqsad tanlash». Boshqa sohalar: Tibbiyot, Dizayn.",
+  "states": [
+   "Bu faqat tavsiya — istalgan boshqa sohani tanlash mumkin."
+  ],
+  "file": "K03.dc.html"
+ },
+ {
+  "id": "K04",
+  "title": "Haftalik maqsad",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Kichik maqsad, takrorlanish va koʻrib chiqish sanasini tanlash. Aniq misol va shaxsiy progress.",
+  "copy": [
+   "Haftalik maqsad",
+   "Bu hafta 3 ta mantiqiy mashq",
+   "Maqsadni saqlash",
+   "Oʻzgartirish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Maqsadni saqlash",
+    "to": "I02",
+    "file": "I02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Hozir boshlash",
+    "to": "U15",
+    "file": "U15.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Oʻzgartirish",
+    "effect": "maqsad va takrorlanish tahrirlanadi"
+   },
+   {
+    "control": "1 / 2 / 3 / 4",
+    "effect": "haftasiga necha marta"
+   }
+  ],
+  "main": "Maqsad: «Bu hafta 3 ta mantiqiy mashq» — 1/3 bajarildi; takrorlanish: haftasiga 3 marta; koʻrib chiqish: 9-noyabr, dushanba. «Maqsadni saqlash» (asosiy), «Oʻzgartirish», «Hozir boshlash».",
+  "states": [
+   "Kun oʻtkazib yuborilsa — uyaltirmasdan maqsadni moslash taklifi."
+  ],
+  "file": "K04.dc.html"
+ },
+ {
+  "id": "K05",
+  "title": "Xavfsizlik bilimi",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Raqamli maxfiylik boʻyicha yoshga mos ssenariy: begona odam maktab taklif kodini soʻrasa nima qilish kerak. Taʼlimiy izoh beriladi.",
+  "copy": [
+   "Xavfsizlik bilimi",
+   "Begona odam maktab kodini soʻrasa, nima qilasan?",
+   "Kodni bermayman",
+   "Ishonchli kattaga aytaman",
+   "Yakunlash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "K06",
+    "file": "K06.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Yakunlash",
+    "to": "K06",
+    "file": "K06.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Oilangga yoz",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "variantlar",
+    "effect": "bir nechta xavfsiz javob tanlanishi mumkin; izoh shu yerda"
+   }
+  ],
+  "main": "Ssenariy kartasi; variantlar: «Kodni bermayman» ✓, «Ishonchli kattaga aytaman» ✓ (ikkalasi tanlangan), «Kodni aytaman»; izoh: «Toʻgʻri! Ikkalasi ham xavfsiz. Kodni faqat ota-onang va maktab biladi.»; «Yakunlash». Pastda kichik havola: «Xavotirdasanmi? Oilangga yoz».",
+  "states": [
+   "Bir nechta xavfsiz javob qabul qilinadi.",
+   "Shaxsiy hodisa haqida xabar talab qilinmaydi."
+  ],
+  "file": "K05.dc.html"
+ },
+ {
+  "id": "K06",
+  "title": "Xavfsizlik darslari",
+  "page": "kelajak",
+  "theme": "gold",
+  "nav_type": "back",
+  "new": true,
+  "purpose": "Xavfsizlik bilimi darslari roʻyxati va progress. Baholanadi, lekin DON berilmaydi.",
+  "copy": [
+   "Xavfsizlik bilimi",
+   "Kodlar va parollar",
+   "Begona odam yozsa",
+   "Yordam soʻrash"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "K01",
+    "file": "K01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Kodlar va parollar",
+    "to": "K05",
+    "file": "K05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "2/4: Begona odam yozsa — bajarildi; Yordam soʻrash — bajarildi; Kodlar va parollar — joriy (→ K05); Rasmlar va shaxsiy maʼlumot — yangi.",
+  "states": [
+   "Prototipda faqat «Kodlar va parollar» darsi ochiladi."
+  ],
+  "file": "K06.dc.html",
+  "local": []
+ },
+ {
+  "id": "F01",
+  "title": "Oila va aloqa",
+  "page": "oila",
+  "theme": "rose",
+  "nav_type": "back",
+  "purpose": "Tasdiqlangan oila kontaktlari, toʻgʻridan-toʻgʻri qoʻngʻiroq tugmalari va oson topiladigan SOS. Faqat ruxsat etilgan kontaktlar.",
+  "copy": [
+   "Oila va aloqa",
+   "Onam",
+   "Xabar yozish",
+   "Ovozli qoʻngʻiroq",
+   "Videoaloqa",
+   "SOS yordami"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "I01",
+    "file": "I01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "SOS yordami",
+    "to": "F03",
+    "file": "F03.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Xabar yozish",
+    "to": "F02",
+    "file": "F02.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Ovozli qoʻngʻiroq",
+    "to": "F05",
+    "file": "F05.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Videoaloqa",
+    "to": "F05",
+    "file": "F05.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Qoʻshimcha vaqt soʻrash",
+    "to": "F04",
+    "file": "F04.dc.html",
+    "kind": "link"
+   }
+  ],
+  "main": "Yuqorida «SOS yordami» kartasi. Onam (Nilufar Karimova) — onlayn: Xabar yozish, Ovozli qoʻngʻiroq, Videoaloqa. Dadam (Sherzod Karimov) — «Hozir tarmoqda emas» (tugmalar bor, holat matnli). Pastda «Ekran vaqti» qatori: «Qoʻshimcha vaqt soʻrash».",
+  "states": [
+   "Kontakt oflayn va kanal mavjud emas — alohida holatlar.",
+   "Faqat tasdiqlangan kontaktlar koʻrinadi."
+  ],
+  "file": "F01.dc.html",
+  "local": []
+ },
+ {
+  "id": "F02",
+  "title": "Oilaviy xabarlar",
+  "page": "oila",
+  "theme": "rose",
+  "nav_type": "back",
+  "purpose": "Bitta tasdiqlangan oila yozishmasi: matn va ovozli xabar, oddiy yetkazish belgilari.",
+  "copy": [
+   "Oilaviy xabarlar",
+   "Onam",
+   "Xabar yozish",
+   "Ovozli xabar",
+   "Yuborish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Qoʻngʻiroq qilish",
+    "to": "F05",
+    "file": "F05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Ovozli xabar",
+    "effect": "yozib olinadi; yuborishdan oldin tinglash va bekor qilish"
+   },
+   {
+    "control": "Yuborish",
+    "effect": "xabar yozishmaga qoʻshiladi"
+   }
+  ],
+  "main": "Onam bilan yozishma: «Darsdan keyin uyga kel» (Onam, 07:30); «Xoʻp, 13:40 da chiqaman» (Aziza · Oʻqildi); ovozli xabar 0:12 (Aziza · Yetkazildi). Pastda «Xabar yozish», «Ovozli xabar», «Yuborish».",
+  "states": [
+   "Yetkazilmasa: «Yuborilmadi» va «Qayta urinish».",
+   "Ovozli xabarni yuborishdan oldin tinglash va bekor qilish mumkin."
+  ],
+  "file": "F02.dc.html"
+ },
+ {
+  "id": "F03",
+  "title": "SOS yordami",
+  "page": "oila",
+  "theme": "rose",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Bola boshlaydigan aniq va koʻzga tashlanadigan SOS — tasdiqlangan oilaga. Holat va qaysi yaqin qabul qilgani koʻrsatiladi. Favqulodda xizmatlar chaqirildi deb koʻrsatilmaydi.",
+  "copy": [
+   "SOS yordami",
+   "Oilamga SOS yuborish",
+   "Hali yuborilmadi",
+   "Xabar yetkazildi",
+   "Onam qabul qildi",
+   "Qoʻngʻiroq qilish"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "back"
+   },
+   {
+    "label": "Qoʻngʻiroq qilish",
+    "to": "F05",
+    "file": "F05.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Oilamga SOS yuborish",
+    "effect": "bosib turiladi → «Hali yuborilmadi» → «Xabar yetkazildi» → «Onam qabul qildi» (faqat tegishli tasdiqdan soʻng)"
+   }
+  ],
+  "main": "Boshlangʻich holat: «Hali yuborilmadi». Katta «Oilamga SOS yuborish» (3 soniya bosib turish). Kimga: Onam, Dadam; joylashuv ham boradi (ruxsat yoqilgan). Bosqichlar: Hali yuborilmadi (joriy) → Xabar yetkazildi → Onam qabul qildi (kelajakdagi, vaqtsiz). «Qoʻngʻiroq qilish».",
+  "states": [
+   "Yetkazilmasa: «Yuborilmadi» + toʻgʻridan-toʻgʻri qoʻngʻiroq va yaqin kattadan yordam soʻrash.",
+   "2 daqiqada hech kim qabul qilmasa — qayta yuboriladi va qoʻngʻiroq taklif qilinadi.",
+   "Tasdiqlangan yaqin yoʻq boʻlsa — «Avval oila aʼzosi tasdiqlanishi kerak» va yaqin kattaga ayt."
+  ],
+  "file": "F03.dc.html"
+ },
+ {
+  "id": "F04",
+  "title": "Qoʻshimcha vaqt",
+  "page": "oila",
+  "theme": "rose",
+  "nav_type": "back",
+  "interactive": true,
+  "purpose": "Faol maktab/uyqu/dam rejimi, qolgan ekran vaqti va qoʻshimcha vaqt soʻrash (sabab ixtiyoriy). Bola soʻraydi — ota-ona hal qiladi.",
+  "copy": [
+   "Ekran vaqti",
+   "Dars rejimi",
+   "Qoʻshimcha vaqt soʻrash",
+   "10 daqiqa",
+   "Javob kutilmoqda"
+  ],
+  "nav": [
+   {
+    "label": "Orqaga",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "back"
+   }
+  ],
+  "local": [
+   {
+    "control": "10 / 15 / 30 daqiqa",
+    "effect": "vaqt tanlanadi"
+   },
+   {
+    "control": "Qoʻshimcha vaqt soʻrash",
+    "effect": "soʻrov yuboriladi → «Javob kutilmoqda»"
+   },
+   {
+    "control": "Soʻrovni bekor qilish",
+    "effect": "yuborilgan soʻrov bekor qilinadi; variantlar yana faol"
+   }
+  ],
+  "main": "Faol rejim: «Dars rejimi · 08:00–13:30». «Bugun 25 daqiqa qoldi». Soʻrov yuborilgan: «10 daqiqa · Javob kutilmoqda · Onam»; sabab: «Uy vazifasi uchun». «Qoʻshimcha vaqt soʻrash» yana soʻrash uchun faol emas.",
+  "states": [
+   "Ota-ona tasdiqlasa: «+10 daqiqa berildi»; rad etsa: «Hozir emas» va sabab.",
+   "Chetlab oʻtish yoki cheklovni oʻchirish tugmasi yoʻq.",
+   "iPhoneʼda vaqt hisobi faqat qurilmada; soʻrov ota-onaga yuboriladi."
+  ],
+  "file": "F04.dc.html"
+ },
+ {
+  "id": "F05",
+  "title": "Oilaviy qoʻngʻiroq",
+  "page": "oila",
+  "theme": "rose",
+  "nav_type": "root",
+  "interactive": true,
+  "purpose": "Tasdiqlangan kontakt ismi, ovoz yoki video holati, mikrofon, kamera va yakunlash. Kamera yoqilganda aniq rozilik.",
+  "copy": [
+   "Onam",
+   "Qoʻngʻiroq qilinmoqda",
+   "Mikrofon",
+   "Kamera",
+   "Yakunlash"
+  ],
+  "nav": [
+   {
+    "label": "Yakunlash",
+    "to": "F01",
+    "file": "F01.dc.html",
+    "kind": "link"
+   },
+   {
+    "label": "Xabar yozish",
+    "to": "F02",
+    "file": "F02.dc.html",
+    "kind": "link"
+   }
+  ],
+  "local": [
+   {
+    "control": "Mikrofon",
+    "effect": "yoqish/oʻchirish"
+   },
+   {
+    "control": "Kamera",
+    "effect": "yoqishdan oldin rozilik soʻraladi"
+   }
+  ],
+  "main": "Jiringlamoqda: Onam avatari, «Qoʻngʻiroq qilinmoqda»; Mikrofon — yoqilgan, Kamera — oʻchiq (video uchun bolaning roziligi bilan yoqiladi), Yakunlash (qizil). Pastda: «Javob bermasa — Xabar yozish». Qoʻngʻiroq yozib olinmaydi.",
+  "states": [
+   "Ulandi / rad etildi / aloqa yoʻq — alohida holatlar.",
+   "Kamera yoqilganda aniq ogohlantirish; yozib olish yoʻq."
+  ],
+  "file": "F05.dc.html"
+ }
+]

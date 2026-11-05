@@ -1721,5 +1721,16 @@
       "verbal": "Words",
       "logic": "Logic"
     }
+  },
+  "g5": {
+    "tab": {
+      "today": "Today",
+      "learn": "Learn",
+      "school": "School",
+      "me": "Me"
+    },
+    "placeholder": {
+      "soon": "This section is being built in the new design."
+    }
   }
 }
