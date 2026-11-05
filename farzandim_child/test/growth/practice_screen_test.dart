@@ -3,10 +3,8 @@
 
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
-import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_outcome.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/learning/fake_learning_repository.dart';

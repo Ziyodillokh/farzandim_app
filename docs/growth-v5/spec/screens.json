@@ -256,7 +256,7 @@
    },
    {
     "control": "Oʻgʻil / Qiz",
-    "effect": "jins tanlanadi (oldindan tanlanmagan)"
+    "effect": "jins tanlanadi (majburiy, oldindan tanlanmagan)"
    },
    {
     "control": "Oʻzbek / Rus / Qoraqalpoq",
@@ -271,7 +271,7 @@
   "states": [
    "Bola yoshni −/+ bilan oʻzgartirsa (6–18), qoʻlda qoʻyilgan yosh saqlanadi; boshqa sinf tanlansa yosh yana sinfga qarab hisoblanadi.",
    "Sinfni bilmasa: «Bilmayman, keyinroq» — umumiy mashqlar ochiladi; yosh «—», bola oʻzi kiritadi.",
-   "Jins hozircha majburiy emas — egasining javobi kutilmoqda.",
+   "Jins majburiy: tanlanmaguncha pastki tugma «Jinsingni tanla» (faol emas); tanlangach «Davom etish».",
    "1–4-sinf tanlansa: katta shrift va ovozli koʻrsatmalar rejimi (B03, U05)."
   ],
   "file": "A06.dc.html"

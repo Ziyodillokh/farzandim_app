@@ -1,7 +1,6 @@
 // B01 · Bugun: kunlik reja holatlari, salomlashuv, boshlash tugmasi, maktab kartasi.
 
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
-import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:flutter/material.dart';
