@@ -16,6 +16,11 @@ import 'package:farzandim_child/features/school/presentation/providers/school_pr
 import 'package:farzandim_child/growth/common/subject_look.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
+import 'package:farzandim_child/growth/bugun/widgets/today_header.dart';
+import 'package:farzandim_child/growth/common/learning_rules.dart';
+import 'package:farzandim_child/growth/oqish/practice/kids_practice_parts.dart';
+import 'package:farzandim_child/growth/oqish/practice/kids_question_view.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_outcome.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_panels.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_parts.dart';
@@ -222,7 +227,22 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     );
   }
 
+  /// 1–4-sinf: U05/U20 (katta matn, javob shu ekranda tekshiriladi).
+  bool get _isKids => isEarlyGrade(ref.watch(learningProfileProvider)?.grade);
+
   Widget _questionScreen(QuizSession s) {
+    if (_isKids && s.phase != QuizPhase.finished) {
+      return KidsQuestionView(
+        subject: widget.subject,
+        session: s,
+        language: _language,
+        checkError: _checkError,
+        onClose: _close,
+        onSelect: _select,
+        onCheck: _check,
+        onNext: _next,
+      );
+    }
     final question = s.current;
     final feedback = s.currentFeedback;
     final options = [for (final o in question.options) o.of(_language)];
@@ -241,7 +261,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
         AnswerOption(
           index: i,
           text: options[i],
-          look: _lookFor(i, s, feedback),
+          look: optionLookFor(i, s, feedback),
           onTap: s.phase == QuizPhase.answering ? () => _select(i) : null,
         ),
     ];
@@ -296,15 +316,6 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           ),
       ],
     );
-  }
-
-  OptionLook _lookFor(int index, QuizSession s, AnswerFeedback? feedback) {
-    if (feedback == null) {
-      return s.selectedIndex == index ? OptionLook.selected : OptionLook.idle;
-    }
-    if (index == feedback.correctIndex) return OptionLook.correct;
-    if (index == feedback.selectedIndex) return OptionLook.missed;
-    return OptionLook.dim;
   }
 
   Widget _finishingStatus() {
@@ -403,6 +414,17 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           : (correct: previous.correct, total: previous.total),
       answers: answers,
     );
+    if (_isKids) {
+      return Scaffold(
+        backgroundColor: GColors.bg,
+        body: KidsResultView(
+          result: result,
+          name: firstName(ref.read(pairingStateProvider).childName),
+          topic: s == null || s.questions.isEmpty ? '' : _commonTopic(s),
+          onHome: () => context.go(GrowthV5Routes.today),
+        ),
+      );
+    }
     final plan = ref.read(dailyPlanProvider);
     final nextSubject = plan.nextItem?.subject;
     return Scaffold(

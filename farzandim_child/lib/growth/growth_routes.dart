@@ -6,6 +6,7 @@
 
 import 'package:farzandim_child/core/routing/route_pages.dart';
 import 'package:farzandim_child/features/learning/domain/subject.dart';
+import 'package:farzandim_child/growth/bugun/notifications_screen.dart';
 import 'package:farzandim_child/growth/bugun/today_screen.dart';
 import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
@@ -35,6 +36,9 @@ abstract final class GrowthV5Routes {
       ? '/mashq/${subject.name}'
       : '/mashq/${subject.name}?mavzu=${Uri.encodeQueryComponent(topicId)}';
   static const practicePattern = '/mashq/:subject';
+
+  /// B02 · Bildirishnomalar.
+  static const notifications = '/bugun/xabarlar';
 
   /// U02 · Fanning bilim xaritasi.
   static String subjectMap(Subject subject) => '/oqish/fan/${subject.name}';
@@ -84,6 +88,11 @@ List<RouteBase> buildGrowthV5Routes() => [
         topicId: state.uri.queryParameters['mavzu'],
       ),
     ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.notifications,
+    pageBuilder: (context, state) =>
+        slidePage(state, const NotificationsScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.subjectMapPattern,

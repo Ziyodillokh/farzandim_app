@@ -1908,6 +1908,55 @@
       "later": "Позже",
       "notAvailable": "Вопросы по этой теме скоро появятся.",
       "notFound": "Тема не найдена."
+    },
+    "notifications": {
+      "title": "Уведомления",
+      "newCount": "Новых: {count}",
+      "allRead": "Все прочитаны",
+      "today": "Сегодня",
+      "earlier": "Ранее",
+      "yesterday": "Вчера",
+      "newChip": "Новое",
+      "empty": "Пока уведомлений нет",
+      "emptyBody": "Новые сообщения появятся здесь.",
+      "loadError": "Не удалось загрузить уведомления.",
+      "open": "Открыть",
+      "unreadA11y": "Не прочитано",
+      "kind": {
+        "achievement": "Достижение",
+        "contest": "Олимпиада",
+        "schedule": "Расписание",
+        "parentRequest": "Запрос родителя",
+        "voice": "Сообщение от семьи",
+        "geoZone": "Местоположение",
+        "system": "Parvoz",
+        "studyNudge": "Напоминание об учёбе",
+        "healthNudge": "Напоминание о движении",
+        "contentReminder": "Новый материал"
+      }
+    },
+    "kids": {
+      "hello": "Привет, {name}!",
+      "grade": "{grade} класс",
+      "gameTitle": "Игра-задание на сегодня",
+      "remaining": "Осталось игр: {count}",
+      "allDone": "Игры на сегодня пройдены!",
+      "done": "Готово",
+      "next": "Следующая",
+      "minutes": "{count} мин",
+      "start": "Начать",
+      "startA11y": "Начать: {subject}",
+      "playAgain": "Сыграть ещё",
+      "right": "Молодец!",
+      "tryTitle": "Давай подумаем вместе",
+      "answerLine": "Правильный ответ: {answer}",
+      "resultTitle": "Молодец, {name}!",
+      "resultTitleAnon": "Молодец!",
+      "resultScore": "Верно: {correct} из {total}",
+      "starsA11y": "{count} звёзд из 5",
+      "don": "+{count} DON · подтверждено",
+      "home": "На главную",
+      "className": "{name} класс"
     }
   }
 }

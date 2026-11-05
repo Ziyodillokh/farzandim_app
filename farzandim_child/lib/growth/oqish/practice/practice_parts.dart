@@ -3,6 +3,8 @@
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
+import 'package:farzandim_child/features/learning/domain/quiz_models.dart';
+import 'package:farzandim_child/features/learning/domain/quiz_session.dart';
 import 'package:farzandim_child/features/learning/domain/subject.dart';
 import 'package:farzandim_child/growth/common/subject_look.dart';
 import 'package:farzandim_child/shared/widgets/math_text.dart';
@@ -363,4 +365,14 @@ class _Style {
       letterBorder: Color(0x14FFFFFF),
     ),
   };
+}
+
+/// Variant ko'rinishi: javob berishda tanlov, tekshirilgach to'g'ri/xato/xira.
+OptionLook optionLookFor(int index, QuizSession s, AnswerFeedback? feedback) {
+  if (feedback == null) {
+    return s.selectedIndex == index ? OptionLook.selected : OptionLook.idle;
+  }
+  if (index == feedback.correctIndex) return OptionLook.correct;
+  if (index == feedback.selectedIndex) return OptionLook.missed;
+  return OptionLook.dim;
 }

@@ -13,9 +13,9 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 abstract final class GrowthLinks {
-  /// B02 · Bildirishnomalar (hozircha eski ro'yxat).
+  /// B02 · Bildirishnomalar.
   static void notifications(BuildContext context) =>
-      _push(context, '/notifications');
+      _push(context, GrowthV5Routes.notifications);
 
   /// F03 · SOS (6-bosqichgacha: SOS tugmasi bor yozishmalar ekrani).
   static void sos(BuildContext context) => _push(context, '/chats');

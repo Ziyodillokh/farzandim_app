@@ -9,8 +9,9 @@ import 'package:flutter/widgets.dart';
 
 enum GButtonKind { primary, ghost, sos }
 
-/// lg: 56 (dock asosiy tugmasi) · md: 48 (karta ichida) · second: 50 (dock ikkinchi tugmasi).
-enum GButtonSize { lg, md, second }
+/// lg: 56 (dock asosiy tugmasi) · md: 48 (karta ichida) · second: 50 (dock ikkinchi tugmasi)
+/// · xl: 64 (1–4-sinflar uchun katta tugma).
+enum GButtonSize { lg, md, second, xl }
 
 class GButton extends StatelessWidget {
   const GButton({
@@ -40,12 +41,14 @@ class GButton extends StatelessWidget {
     GButtonSize.lg => 56,
     GButtonSize.md => 48,
     GButtonSize.second => 50,
+    GButtonSize.xl => 64,
   };
 
   double get _radius => switch (size) {
     GButtonSize.lg => GRadius.button,
     GButtonSize.md => 16,
     GButtonSize.second => 17,
+    GButtonSize.xl => 20,
   };
 
   @override
@@ -56,13 +59,18 @@ class GButton extends StatelessWidget {
       GButtonSize.lg => GText.buttonLg,
       GButtonSize.md => GText.buttonMd,
       GButtonSize.second => GText.button2,
+      GButtonSize.xl => GText.buttonLg.copyWith(fontSize: 19),
     };
     final foreground = disabled
         ? GColors.textFaint
         : kind == GButtonKind.ghost
         ? GColors.text
         : GColors.white;
-    final iconSize = size == GButtonSize.lg ? 19.0 : 18.0;
+    final iconSize = switch (size) {
+      GButtonSize.lg => 19.0,
+      GButtonSize.xl => 22.0,
+      _ => 18.0,
+    };
 
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,

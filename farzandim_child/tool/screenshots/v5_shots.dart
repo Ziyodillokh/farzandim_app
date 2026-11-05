@@ -45,6 +45,8 @@ String _location(String page) => switch (page) {
   'practice_wrong' ||
   'practice_result' => GrowthV5Routes.practice(Subject.math),
   'learn' => GrowthV5Routes.learn,
+  'kids_today' => GrowthV5Routes.today,
+  'kids_wrong' || 'kids_result' => GrowthV5Routes.practice(Subject.math),
   'map' => GrowthV5Routes.subjectMap(Subject.math),
   'topic' => GrowthV5Routes.topic(Subject.math, 't4'),
   'school' => GrowthV5Routes.school,
@@ -146,6 +148,11 @@ void main() {
 FakeLearningRepository _learning() => FakeLearningRepository(
   profile: _page == 'today_setup'
       ? null
+      : _page.startsWith('kids')
+      ? const LearningProfile(
+          grade: 2,
+          subjects: [Subject.native, Subject.math],
+        )
       : const LearningProfile(
           grade: 6,
           subjects: [Subject.math, Subject.english, Subject.native],
@@ -174,6 +181,16 @@ Future<void> _act(WidgetTester tester) async {
     case 'practice_wrong':
       await tap(find.text('B'));
       await tap(find.text('Tekshirish'));
+    case 'kids_wrong':
+      await tap(find.bySemanticsLabel(RegExp('^B variant')));
+      await tap(find.text('Tekshirish'));
+    case 'kids_result':
+      for (var i = 0; i < 10; i++) {
+        final pick = i == 3 || i == 7 ? (i + 1) % 4 : i % 4;
+        await tap(find.bySemanticsLabel(RegExp('^${letters[pick]} variant')));
+        await tap(find.text('Tekshirish'));
+        await tap(find.text(i == 9 ? 'Natijani koʻrish' : 'Keyingi savol'));
+      }
     case 'practice_result':
       for (var i = 0; i < 10; i++) {
         final pick = i == 3 || i == 7 ? (i + 1) % 4 : i % 4;

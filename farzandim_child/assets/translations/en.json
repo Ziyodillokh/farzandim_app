@@ -1894,6 +1894,55 @@
       "later": "Later",
       "notAvailable": "Questions for this topic are coming soon.",
       "notFound": "Topic not found."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "newCount": "{count} new",
+      "allRead": "All read",
+      "today": "Today",
+      "earlier": "Earlier",
+      "yesterday": "Yesterday",
+      "newChip": "New",
+      "empty": "No notifications yet",
+      "emptyBody": "New messages will appear here.",
+      "loadError": "Couldn’t load notifications.",
+      "open": "Open",
+      "unreadA11y": "Unread",
+      "kind": {
+        "achievement": "Achievement",
+        "contest": "Olympiad",
+        "schedule": "Schedule",
+        "parentRequest": "Parent request",
+        "voice": "Family message",
+        "geoZone": "Location",
+        "system": "Parvoz",
+        "studyNudge": "Study reminder",
+        "healthNudge": "Activity reminder",
+        "contentReminder": "New material"
+      }
+    },
+    "kids": {
+      "hello": "Hi, {name}!",
+      "grade": "Grade {grade}",
+      "gameTitle": "Today’s game",
+      "remaining": "{count} games left",
+      "allDone": "All games done today!",
+      "done": "Done",
+      "next": "Up next",
+      "minutes": "{count} min",
+      "start": "Start",
+      "startA11y": "Start: {subject}",
+      "playAgain": "Play again",
+      "right": "Well done!",
+      "tryTitle": "Let’s think together",
+      "answerLine": "The answer is {answer}",
+      "resultTitle": "Well done, {name}!",
+      "resultTitleAnon": "Well done!",
+      "resultScore": "{correct} of {total} correct",
+      "starsA11y": "{count} of 5 stars",
+      "don": "+{count} DON · confirmed",
+      "home": "Home",
+      "className": "Class {name}"
     }
   }
 }

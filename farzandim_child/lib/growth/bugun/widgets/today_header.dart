@@ -71,7 +71,7 @@ class TodayHeader extends ConsumerWidget {
           onPressed: () => GrowthLinks.notifications(context),
         ),
         const SizedBox(width: 8),
-        _SosPill(onTap: () => GrowthLinks.sos(context)),
+        SosPill(onTap: () => GrowthLinks.sos(context)),
       ],
     );
   }
@@ -118,8 +118,9 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _SosPill extends StatelessWidget {
-  const _SosPill({required this.onTap});
+/// SOS tugmasi (B01, B03): pushti chip ko'rinishida, 48px.
+class SosPill extends StatelessWidget {
+  const SosPill({super.key, required this.onTap});
 
   final VoidCallback onTap;
 

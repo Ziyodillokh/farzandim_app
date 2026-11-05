@@ -1887,6 +1887,55 @@
       "later": "Keyinroq",
       "notAvailable": "Bu mavzuda savollar tez orada qoʻshiladi.",
       "notFound": "Mavzu topilmadi."
+    },
+    "notifications": {
+      "title": "Bildirishnomalar",
+      "newCount": "{count} ta yangi",
+      "allRead": "Hammasi oʻqilgan",
+      "today": "Bugun",
+      "earlier": "Avvalroq",
+      "yesterday": "Kecha",
+      "newChip": "Yangi",
+      "empty": "Hozircha bildirishnoma yoʻq",
+      "emptyBody": "Yangi xabar kelsa, shu yerda koʻrinadi.",
+      "loadError": "Bildirishnomalarni yuklab boʻlmadi.",
+      "open": "Ochish",
+      "unreadA11y": "Oʻqilmagan",
+      "kind": {
+        "achievement": "Yutuq",
+        "contest": "Olimpiada",
+        "schedule": "Jadval",
+        "parentRequest": "Ota-ona soʻrovi",
+        "voice": "Oilaviy xabar",
+        "geoZone": "Joylashuv",
+        "system": "Parvoz",
+        "studyNudge": "Oʻqish eslatmasi",
+        "healthNudge": "Harakat eslatmasi",
+        "contentReminder": "Yangi material"
+      }
+    },
+    "kids": {
+      "hello": "Salom, {name}!",
+      "grade": "{grade}-sinf",
+      "gameTitle": "Bugungi oʻyin-mashq",
+      "remaining": "Yana {count} ta oʻyin qoldi",
+      "allDone": "Bugungi oʻyinlar tugadi!",
+      "done": "Bajarildi",
+      "next": "Navbatda",
+      "minutes": "{count} daqiqa",
+      "start": "Boshlash",
+      "startA11y": "Boshlash: {subject}",
+      "playAgain": "Yana oʻynash",
+      "right": "Barakalla!",
+      "tryTitle": "Keling, birga oʻylaymiz",
+      "answerLine": "Toʻgʻri javob: {answer}",
+      "resultTitle": "Barakalla, {name}!",
+      "resultTitleAnon": "Barakalla!",
+      "resultScore": "{total} tadan {correct} ta toʻgʻri",
+      "starsA11y": "5 yulduzdan {count} tasi",
+      "don": "+{count} DON · tasdiqlandi",
+      "home": "Bosh sahifaga",
+      "className": "{name} sinf"
     }
   }
 }
