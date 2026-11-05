@@ -19,7 +19,9 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
-      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
+      overrides: g5Overrides(
+        learning: FakeLearningRepository(clock: () => kG5Now),
+      ),
     );
 
     for (final label in ['Bugun', 'Oʻqish', 'Maktab', 'Men']) {
@@ -34,7 +36,9 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
-      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
+      overrides: g5Overrides(
+        learning: FakeLearningRepository(clock: () => kG5Now),
+      ),
     );
 
     await tester.tap(
@@ -102,7 +106,9 @@ void main() {
       tester,
       routes: buildGrowthV5Routes(),
       initialLocation: GrowthV5Routes.today,
-      overrides: g5Overrides(learning: FakeLearningRepository(clock: () => kG5Now)),
+      overrides: g5Overrides(
+        learning: FakeLearningRepository(clock: () => kG5Now),
+      ),
     );
 
     final context = tester.element(find.byType(TodayScreen));

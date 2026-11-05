@@ -10,7 +10,11 @@ import 'package:farzandim_child/growth/oqish/topics/topics_repository.dart';
 import '../features/learning/fake_learning_repository.dart';
 
 class FakeTopicsRepository implements TopicsRepository {
-  FakeTopicsRepository({this.topics = const [], this.currentTopicId, required this.learning});
+  FakeTopicsRepository({
+    this.topics = const [],
+    this.currentTopicId,
+    required this.learning,
+  });
 
   final List<LearningTopic> topics;
   final String? currentTopicId;
@@ -20,7 +24,12 @@ class FakeTopicsRepository implements TopicsRepository {
 
   @override
   Future<SubjectTopicMap> loadSubjectMap(Subject subject) async =>
-      SubjectTopicMap(subject: subject, grade: 6, topics: topics, currentTopicId: currentTopicId);
+      SubjectTopicMap(
+        subject: subject,
+        grade: 6,
+        topics: topics,
+        currentTopicId: currentTopicId,
+      );
 
   @override
   Future<LearningTopic?> loadTopic(String topicId) async {

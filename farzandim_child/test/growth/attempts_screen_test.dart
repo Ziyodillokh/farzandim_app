@@ -23,8 +23,19 @@ void main() {
         results: empty
             ? const []
             : [
-                result(Subject.math, 8, kG5Now.subtract(const Duration(hours: 2)), id: 'r2'),
-                result(Subject.math, 6, DateTime(2026, 11, 1, 10), id: 'r1', isDaily: false),
+                result(
+                  Subject.math,
+                  8,
+                  kG5Now.subtract(const Duration(hours: 2)),
+                  id: 'r2',
+                ),
+                result(
+                  Subject.math,
+                  6,
+                  DateTime(2026, 11, 1, 10),
+                  id: 'r1',
+                  isDaily: false,
+                ),
               ],
       ),
     ),
@@ -39,19 +50,27 @@ void main() {
     expect(find.text('Qoʻshimcha mashq'), findsOneWidget);
   });
 
-  testWidgets('qator bosilsa natija oldingisi bilan solishtiriladi', (tester) async {
+  testWidgets('qator bosilsa natija oldingisi bilan solishtiriladi', (
+    tester,
+  ) async {
     await pump(tester);
 
     await tester.tap(find.text('5-noyabr'));
     await settleG5(tester);
 
     expect(find.text('10 tadan 8 ta toʻgʻri'), findsOneWidget);
-    expect(find.text('Oldingi safardan 2 ta koʻproq toʻgʻri javob'), findsOneWidget);
+    expect(
+      find.text('Oldingi safardan 2 ta koʻproq toʻgʻri javob'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('urinish yo\'q: mashqni boshlash taklifi', (tester) async {
     await pump(tester, empty: true);
 
-    expect(find.text('Hali urinish yoʻq. Birinchi mashqni boshla!'), findsOneWidget);
+    expect(
+      find.text('Hali urinish yoʻq. Birinchi mashqni boshla!'),
+      findsOneWidget,
+    );
   });
 }

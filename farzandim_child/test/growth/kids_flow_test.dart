@@ -11,9 +11,13 @@ import '../features/learning/fake_learning_repository.dart';
 import 'g5_overrides.dart';
 import 'g5_test_app.dart';
 
-const _profile = LearningProfile(grade: 2, subjects: [Subject.native, Subject.math]);
+const _profile = LearningProfile(
+  grade: 2,
+  subjects: [Subject.native, Subject.math],
+);
 
-FakeLearningRepository _repo() => FakeLearningRepository(profile: _profile, clock: () => kG5Now);
+FakeLearningRepository _repo() =>
+    FakeLearningRepository(profile: _profile, clock: () => kG5Now);
 
 Future<void> _pump(WidgetTester tester, String location) => pumpG5App(
   tester,
@@ -25,7 +29,9 @@ Future<void> _pump(WidgetTester tester, String location) => pumpG5App(
 void main() {
   setUpAll(setUpG5WidgetTests);
 
-  testWidgets('B03: 2-sinf o\'quvchisiga soddalashtirilgan bosh ekran', (tester) async {
+  testWidgets('B03: 2-sinf o\'quvchisiga soddalashtirilgan bosh ekran', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.today);
 
     expect(find.byType(KidsTodayView), findsOneWidget);
@@ -36,10 +42,15 @@ void main() {
 
     await tester.tap(find.text('Boshlash'));
     await settleG5(tester);
-    expect(tester.widget<PracticeScreen>(find.byType(PracticeScreen)).subject, Subject.native);
+    expect(
+      tester.widget<PracticeScreen>(find.byType(PracticeScreen)).subject,
+      Subject.native,
+    );
   });
 
-  testWidgets('U05: javob shu ekranda tekshiriladi, xatoda uyaltirmaydi', (tester) async {
+  testWidgets('U05: javob shu ekranda tekshiriladi, xatoda uyaltirmaydi', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.practice(Subject.math));
 
     // Savol 0: to'g'ri javob A — B ni tanlaymiz (xato).
@@ -53,17 +64,23 @@ void main() {
     expect(find.text('Keyingi savol'), findsOneWidget);
   });
 
-  testWidgets('U20: oxirida yulduzli natija va «Bosh sahifaga»', (tester) async {
+  testWidgets('U20: oxirida yulduzli natija va «Bosh sahifaga»', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.practice(Subject.math));
 
     for (var i = 0; i < 10; i++) {
       // Variant plitasida harf ko'rinmaydi — to'g'ri variantni semantik nom bilan tanlaymiz.
-      final options = find.bySemanticsLabel(RegExp('^${['A', 'B', 'C', 'D'][i % 4]} variant'));
+      final options = find.bySemanticsLabel(
+        RegExp('^${['A', 'B', 'C', 'D'][i % 4]} variant'),
+      );
       await tester.tap(options);
       await settleG5(tester);
       await tester.tap(find.text('Tekshirish'));
       await settleG5(tester);
-      await tester.tap(find.text(i == 9 ? 'Natijani koʻrish' : 'Keyingi savol'));
+      await tester.tap(
+        find.text(i == 9 ? 'Natijani koʻrish' : 'Keyingi savol'),
+      );
       await settleG5(tester);
     }
 

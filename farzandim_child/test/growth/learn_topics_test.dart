@@ -14,12 +14,22 @@ import 'fake_topics_repository.dart';
 import 'g5_overrides.dart';
 import 'g5_test_app.dart';
 
-const _profile = LearningProfile(grade: 6, subjects: [Subject.math, Subject.native]);
+const _profile = LearningProfile(
+  grade: 6,
+  subjects: [Subject.math, Subject.native],
+);
 
-FakeLearningRepository _learning() => FakeLearningRepository(profile: _profile, clock: () => kG5Now);
+FakeLearningRepository _learning() =>
+    FakeLearningRepository(profile: _profile, clock: () => kG5Now);
 
 final _topics = [
-  topic('t1', 'Natural sonlar', position: 1, mastery: TopicMastery.mastered, completedAttempts: 3),
+  topic(
+    't1',
+    'Natural sonlar',
+    position: 1,
+    mastery: TopicMastery.mastered,
+    completedAttempts: 3,
+  ),
   topic(
     't2',
     'Kasrlar',
@@ -36,14 +46,26 @@ final _topics = [
     mastery: TopicMastery.practice,
     completedAttempts: 6,
     goal: 'Sonning foizini topishni oʻrganasan',
-    lastResult: TopicResult(correct: 6, total: 10, completedAt: DateTime(2026, 11, 1)),
+    lastResult: TopicResult(
+      correct: 6,
+      total: 10,
+      completedAt: DateTime(2026, 11, 1),
+    ),
   ),
   topic('t5', 'Nisbat va proporsiya', position: 5, available: false),
 ];
 
-Future<FakeTopicsRepository> _pump(WidgetTester tester, String location, {List<LearningTopic>? topics}) async {
+Future<FakeTopicsRepository> _pump(
+  WidgetTester tester,
+  String location, {
+  List<LearningTopic>? topics,
+}) async {
   final learning = _learning();
-  final repo = FakeTopicsRepository(topics: topics ?? _topics, currentTopicId: 't4', learning: learning);
+  final repo = FakeTopicsRepository(
+    topics: topics ?? _topics,
+    currentTopicId: 't4',
+    learning: learning,
+  );
   await pumpG5App(
     tester,
     routes: buildGrowthV5Routes(),
@@ -71,7 +93,9 @@ void main() {
       expect(find.text('Tafakkur'), findsNothing);
     });
 
-    testWidgets('tugallanmagan mashq «Davom ettirish» kartasida', (tester) async {
+    testWidgets('tugallanmagan mashq «Davom ettirish» kartasida', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({
         'g5_unfinished_practice_v1':
             '{"subject":"math","answered":4,"total":10,"outcomes":[true,true,false,true],"day":"2026-11-05","topic":"Foizlar"}',
@@ -100,7 +124,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Bilim xaritasi: Ona tili'));
       await settleG5(tester);
 
-      expect(tester.widget<TopicMapScreen>(find.byType(TopicMapScreen)).subject, Subject.native);
+      expect(
+        tester.widget<TopicMapScreen>(find.byType(TopicMapScreen)).subject,
+        Subject.native,
+      );
     });
   });
 
@@ -122,22 +149,37 @@ void main() {
       await tester.tap(find.text('Foizlar'));
       await settleG5(tester);
 
-      expect(tester.widget<TopicScreen>(find.byType(TopicScreen)).topicId, 't4');
+      expect(
+        tester.widget<TopicScreen>(find.byType(TopicScreen)).topicId,
+        't4',
+      );
     });
 
     testWidgets('katalog yo\'q: aralash mashq taklifi', (tester) async {
-      await _pump(tester, GrowthV5Routes.subjectMap(Subject.math), topics: const []);
+      await _pump(
+        tester,
+        GrowthV5Routes.subjectMap(Subject.math),
+        topics: const [],
+      );
 
       expect(find.text('Mavzular xaritasi tez orada'), findsOneWidget);
       await tester.tap(find.text('Aralash mashq'));
       await settleG5(tester);
-      expect(tester.widget<PracticeScreen>(find.byType(PracticeScreen)).topicId, isNull);
+      expect(
+        tester.widget<PracticeScreen>(find.byType(PracticeScreen)).topicId,
+        isNull,
+      );
     });
   });
 
   group('U03', () {
-    testWidgets('maqsad, oldingi natija va boshlash mavzu mashqini ochadi', (tester) async {
-      final repo = await _pump(tester, GrowthV5Routes.topic(Subject.math, 't4'));
+    testWidgets('maqsad, oldingi natija va boshlash mavzu mashqini ochadi', (
+      tester,
+    ) async {
+      final repo = await _pump(
+        tester,
+        GrowthV5Routes.topic(Subject.math, 't4'),
+      );
 
       expect(find.text('Sonning foizini topishni oʻrganasan'), findsOneWidget);
       expect(find.text('6/10 · 1-noyabr'), findsOneWidget);
@@ -147,24 +189,41 @@ void main() {
       await tester.tap(find.text('Boshlash'));
       await settleG5(tester);
 
-      expect(tester.widget<PracticeScreen>(find.byType(PracticeScreen)).topicId, 't4');
+      expect(
+        tester.widget<PracticeScreen>(find.byType(PracticeScreen)).topicId,
+        't4',
+      );
       expect(repo.startedTopics, ['t4']);
     });
 
-    testWidgets('tugallanmagan urinish: «Davom ettirish (4/10)»', (tester) async {
+    testWidgets('tugallanmagan urinish: «Davom ettirish (4/10)»', (
+      tester,
+    ) async {
       await _pump(
         tester,
         GrowthV5Routes.topic(Subject.math, 't4'),
-        topics: [topic('t4', 'Foizlar', mastery: TopicMastery.practice, inProgress: (id: 'a1', answered: 4, total: 10))],
+        topics: [
+          topic(
+            't4',
+            'Foizlar',
+            mastery: TopicMastery.practice,
+            inProgress: (id: 'a1', answered: 4, total: 10),
+          ),
+        ],
       );
 
       expect(find.text('Davom ettirish (4/10)'), findsOneWidget);
     });
 
-    testWidgets('savollari yetarli bo\'lmagan mavzu boshlanmaydi', (tester) async {
+    testWidgets('savollari yetarli bo\'lmagan mavzu boshlanmaydi', (
+      tester,
+    ) async {
       await _pump(tester, GrowthV5Routes.topic(Subject.math, 't5'));
 
-      expect(find.text('Bu mavzuda savollar tez orada qoʻshiladi.'), findsOneWidget);
+      expect(
+        find.text('Bu mavzuda savollar tez orada qoʻshiladi.'),
+        findsOneWidget,
+      );
       expect(find.text('Boshlash'), findsNothing);
     });
   });

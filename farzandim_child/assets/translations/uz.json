@@ -1946,6 +1946,53 @@
       "startPractice": "Mashqni boshlash",
       "rowA11y": "{title}, {score}, {date}, {status}",
       "notFound": "Natija topilmadi."
+    },
+    "library": {
+      "title": "Kutubxona",
+      "subtitle": "Yoshingga mos tasdiqlangan materiallar",
+      "search": "Qidirish",
+      "all": "Hammasi",
+      "clearFilters": "Filtrlarni tozalash",
+      "nothing": "Hech narsa topilmadi",
+      "continueLabel": "Davom ettirish",
+      "stoppedAt": "{time} da toʻxtagan",
+      "audiobooks": "Audiokitob",
+      "videos": "Videodars",
+      "articles": "Maqola",
+      "parts": "{count} bob",
+      "readMinutes": "{count} daqiqa",
+      "showAll": "Hammasi",
+      "showLess": "Kamroq",
+      "loadError": "Kutubxonani yuklab boʻlmadi.",
+      "empty": "Hozircha material yoʻq.",
+      "player": {
+        "title": "Audiokitob",
+        "part": "{number}-bob",
+        "play": "Tinglash",
+        "pause": "Toʻxtatib turish",
+        "back15": "15 soniya orqaga",
+        "fwd15": "15 soniya oldinga",
+        "speed": "Tezlik",
+        "kept": "Joying saqlanadi",
+        "chapters": "Boblar",
+        "now": "Hozir",
+        "position": "Tinglash joyi",
+        "unavailable": "Audio hozir mavjud emas.",
+        "notFound": "Audiokitob topilmadi."
+      },
+      "video": {
+        "watch": "Koʻrish",
+        "notFound": "Video topilmadi."
+      },
+      "article": {
+        "textSize": "Matn oʻlchami",
+        "smaller": "Matnni kichraytirish",
+        "bigger": "Matnni kattalashtirish",
+        "save": "Saqlash",
+        "saved": "Saqlangan",
+        "notFound": "Maqola topilmadi.",
+        "ages": "{from}–{to} yosh"
+      }
     }
   }
 }

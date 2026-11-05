@@ -14,20 +14,28 @@ import 'g5_test_app.dart';
 
 const _profile = LearningProfile(grade: 6, subjects: [Subject.math]);
 
-FakeLearningRepository _repo() => FakeLearningRepository(profile: _profile, clock: () => kG5Now);
+FakeLearningRepository _repo() =>
+    FakeLearningRepository(profile: _profile, clock: () => kG5Now);
 
-Future<void> _pumpPractice(WidgetTester tester, FakeLearningRepository repo) => pumpG5App(
-  tester,
-  routes: buildGrowthV5Routes(),
-  initialLocation: GrowthV5Routes.practice(Subject.math),
-  overrides: g5Overrides(learning: repo),
-);
+Future<void> _pumpPractice(WidgetTester tester, FakeLearningRepository repo) =>
+    pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.practice(Subject.math),
+      overrides: g5Overrides(learning: repo),
+    );
 
 Finder _option(String letter) => find.text(letter);
 
-final _closeButton = find.byWidgetPredicate((w) => w is GIconButton && w.label == 'Yopish');
+final _closeButton = find.byWidgetPredicate(
+  (w) => w is GIconButton && w.label == 'Yopish',
+);
 
-Future<void> _answer(WidgetTester tester, int questionIndex, {required bool correct}) async {
+Future<void> _answer(
+  WidgetTester tester,
+  int questionIndex, {
+  required bool correct,
+}) async {
   final correctIndex = questionIndex % 4;
   final pick = correct ? correctIndex : (correctIndex + 1) % 4;
   await tester.tap(_option(['A', 'B', 'C', 'D'][pick]));
@@ -50,18 +58,23 @@ void main() {
     expect(find.text('Deyarli topding!'), findsNothing);
   });
 
-  testWidgets('xato javob: qo\'llab-quvvatlovchi tushuntirish va to\'g\'ri javob', (tester) async {
-    await _pumpPractice(tester, _repo());
+  testWidgets(
+    'xato javob: qo\'llab-quvvatlovchi tushuntirish va to\'g\'ri javob',
+    (tester) async {
+      await _pumpPractice(tester, _repo());
 
-    await _answer(tester, 0, correct: false);
+      await _answer(tester, 0, correct: false);
 
-    expect(find.text('Deyarli topding!'), findsOneWidget);
-    expect(find.text('Sening javobing'), findsOneWidget);
-    expect(find.text('Toʻgʻri javob'), findsOneWidget);
-    expect(find.text('Keyingi savol'), findsOneWidget);
-  });
+      expect(find.text('Deyarli topding!'), findsOneWidget);
+      expect(find.text('Sening javobing'), findsOneWidget);
+      expect(find.text('Toʻgʻri javob'), findsOneWidget);
+      expect(find.text('Keyingi savol'), findsOneWidget);
+    },
+  );
 
-  testWidgets('10 ta savoldan keyin natija: ball, yulduzlar va DON', (tester) async {
+  testWidgets('10 ta savoldan keyin natija: ball, yulduzlar va DON', (
+    tester,
+  ) async {
     final repo = _repo();
     await _pumpPractice(tester, repo);
 
@@ -85,7 +98,9 @@ void main() {
     final repo = FakeLearningRepository(
       profile: _profile,
       clock: () => kG5Now,
-      results: [result(Subject.math, 6, kG5Now.subtract(const Duration(days: 4)))],
+      results: [
+        result(Subject.math, 6, kG5Now.subtract(const Duration(days: 4))),
+      ],
     );
     await _pumpPractice(tester, repo);
 
@@ -97,39 +112,50 @@ void main() {
       await settleG5(tester);
     }
 
-    expect(find.text('Oldingi safardan 2 ta koʻproq toʻgʻri javob'), findsOneWidget);
+    expect(
+      find.text('Oldingi safardan 2 ta koʻproq toʻgʻri javob'),
+      findsOneWidget,
+    );
     expect(find.text('Oldingi safar'), findsOneWidget);
     expect(find.text('6/10'), findsOneWidget);
   });
 
-  testWidgets('chiqishda tasdiq: «Davom ettirish» qoldiradi, «Saqlash va chiqish» O\'qishga', (tester) async {
-    final router = await pumpG5App(
-      tester,
-      routes: buildGrowthV5Routes(),
-      initialLocation: GrowthV5Routes.practice(Subject.math),
-      overrides: g5Overrides(learning: _repo()),
-    );
-    await _answer(tester, 0, correct: true);
-    await tester.tap(find.text('Keyingi savol'));
-    await settleG5(tester);
+  testWidgets(
+    'chiqishda tasdiq: «Davom ettirish» qoldiradi, «Saqlash va chiqish» O\'qishga',
+    (tester) async {
+      final router = await pumpG5App(
+        tester,
+        routes: buildGrowthV5Routes(),
+        initialLocation: GrowthV5Routes.practice(Subject.math),
+        overrides: g5Overrides(learning: _repo()),
+      );
+      await _answer(tester, 0, correct: true);
+      await tester.tap(find.text('Keyingi savol'));
+      await settleG5(tester);
 
-    await tester.tap(_closeButton);
-    await settleG5(tester);
-    expect(find.text('Mashqni toʻxtatasanmi?'), findsOneWidget);
-    expect(find.text('1 ta javob saqlandi'), findsOneWidget);
+      await tester.tap(_closeButton);
+      await settleG5(tester);
+      expect(find.text('Mashqni toʻxtatasanmi?'), findsOneWidget);
+      expect(find.text('1 ta javob saqlandi'), findsOneWidget);
 
-    await tester.tap(find.text('Davom ettirish'));
-    await settleG5(tester);
-    expect(find.text('Mashqni toʻxtatasanmi?'), findsNothing);
+      await tester.tap(find.text('Davom ettirish'));
+      await settleG5(tester);
+      expect(find.text('Mashqni toʻxtatasanmi?'), findsNothing);
 
-    await tester.tap(_closeButton);
-    await settleG5(tester);
-    await tester.tap(find.text('Saqlash va chiqish'));
-    await settleG5(tester);
-    expect(router.routerDelegate.currentConfiguration.uri.path, GrowthV5Routes.learn);
-  });
+      await tester.tap(_closeButton);
+      await settleG5(tester);
+      await tester.tap(find.text('Saqlash va chiqish'));
+      await settleG5(tester);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        GrowthV5Routes.learn,
+      );
+    },
+  );
 
-  testWidgets('noma\'lum fan havolasi Bugun ekraniga qaytaradi', (tester) async {
+  testWidgets('noma\'lum fan havolasi Bugun ekraniga qaytaradi', (
+    tester,
+  ) async {
     final router = await pumpG5App(
       tester,
       routes: buildGrowthV5Routes(),
@@ -137,7 +163,10 @@ void main() {
       overrides: g5Overrides(learning: _repo()),
     );
 
-    expect(router.routerDelegate.currentConfiguration.uri.path, GrowthV5Routes.today);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      GrowthV5Routes.today,
+    );
   });
 
   group('natija hisobi', () {
@@ -150,10 +179,38 @@ void main() {
     });
 
     test('oldingi natija bilan solishtirish (o\'z natijasi bilan)', () {
-      expect(buildOutcome(correct: 8, total: 10, previous: (correct: 6, total: 10)).trend, OutcomeTrend.better);
-      expect(buildOutcome(correct: 8, total: 10, previous: (correct: 6, total: 10)).difference, 2);
-      expect(buildOutcome(correct: 6, total: 10, previous: (correct: 6, total: 10)).trend, OutcomeTrend.same);
-      expect(buildOutcome(correct: 5, total: 10, previous: (correct: 6, total: 10)).trend, OutcomeTrend.lower);
+      expect(
+        buildOutcome(
+          correct: 8,
+          total: 10,
+          previous: (correct: 6, total: 10),
+        ).trend,
+        OutcomeTrend.better,
+      );
+      expect(
+        buildOutcome(
+          correct: 8,
+          total: 10,
+          previous: (correct: 6, total: 10),
+        ).difference,
+        2,
+      );
+      expect(
+        buildOutcome(
+          correct: 6,
+          total: 10,
+          previous: (correct: 6, total: 10),
+        ).trend,
+        OutcomeTrend.same,
+      );
+      expect(
+        buildOutcome(
+          correct: 5,
+          total: 10,
+          previous: (correct: 6, total: 10),
+        ).trend,
+        OutcomeTrend.lower,
+      );
       expect(buildOutcome(correct: 5, total: 10).trend, OutcomeTrend.first);
     });
 

@@ -1953,6 +1953,53 @@
       "startPractice": "Start practice",
       "rowA11y": "{title}, {score}, {date}, {status}",
       "notFound": "Result not found."
+    },
+    "library": {
+      "title": "Library",
+      "subtitle": "Approved materials for your age",
+      "search": "Search",
+      "all": "All",
+      "clearFilters": "Clear filters",
+      "nothing": "Nothing found",
+      "continueLabel": "Continue",
+      "stoppedAt": "Stopped at {time}",
+      "audiobooks": "Audiobooks",
+      "videos": "Video lessons",
+      "articles": "Articles",
+      "parts": "{count} parts",
+      "readMinutes": "{count} min",
+      "showAll": "Show all",
+      "showLess": "Show less",
+      "loadError": "Couldn’t load the library.",
+      "empty": "No materials yet.",
+      "player": {
+        "title": "Audiobook",
+        "part": "Part {number}",
+        "play": "Listen",
+        "pause": "Pause",
+        "back15": "Back 15 seconds",
+        "fwd15": "Forward 15 seconds",
+        "speed": "Speed",
+        "kept": "Your place is saved",
+        "chapters": "Parts",
+        "now": "Now",
+        "position": "Position",
+        "unavailable": "Audio is unavailable right now.",
+        "notFound": "Audiobook not found."
+      },
+      "video": {
+        "watch": "Watch",
+        "notFound": "Video not found."
+      },
+      "article": {
+        "textSize": "Text size",
+        "smaller": "Smaller text",
+        "bigger": "Bigger text",
+        "save": "Save",
+        "saved": "Saved",
+        "notFound": "Article not found.",
+        "ages": "Ages {from}–{to}"
+      }
     }
   }
 }

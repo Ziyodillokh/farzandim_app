@@ -41,7 +41,7 @@ Bu hujjat bola ilovasini (`farzandim_child`, "Parvoz Growth") "tungi shisha" diz
 | # | Bosqich | Ekranlar | Backend | Holat |
 |---|---|---|---|---|
 | 0 | Poydevor: dizayn tizimi, 4 tabli karkas, bayroq, galereya, testlar, skrinshot vositasi | — | — | ✅ |
-| 1 | Bugun + O'qish | B01–B03, U01–U09, U11–U14 | bor narsaga ulanadi: `/learning`, `/content`, `/children/:id/notifications` | |
+| 1 | Bugun + O'qish | B01–B03, U01–U09, U11–U14, U20 | `/learning`, `/content`, bildirishnomalar; **mavzular katalogi** (backend + admin) deploy qilindi | ✅ (TTS «Tingla» va video subtitr/matn — ma'lumot yo'q, tugmasi yo'q) |
 | 2 | Maktab | M01–M08 | yangi: bolaga e'lonlar, dars jadvali, uy vazifasini rasm bilan yuborish va o'qituvchi qabuli | |
 | 3 | Bola ovozi | H01–H10 | yangi: haqiqiy anonim oylik so'rov (`studentId`siz) va psixolog bilan chat; xavfsizlik tekshiruvi | |
 | 4 | Men + DON | I01–I09 | DON qoidalari jadvali, kutilayotgan/tasdiqlangan DON, nishonlar katalogi, kunlik chegara; ota-onaning `POST xp-events` API'si yopiladi; bildirishnoma matnini yashirish; rozilik yozuvlari | |

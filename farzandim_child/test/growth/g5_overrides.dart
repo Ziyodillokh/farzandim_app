@@ -45,7 +45,8 @@ List<Override> g5Overrides({
   kelajakAvailableProvider.overrideWith((ref) => false),
 ];
 
-class FakeG5Pairing extends StateNotifier<AppPairingState> implements PairingNotifier {
+class FakeG5Pairing extends StateNotifier<AppPairingState>
+    implements PairingNotifier {
   FakeG5Pairing(String? childName)
     : super(
         AppPairingState(

@@ -60,7 +60,10 @@ Future<_FakeNotificationRepo> _pump(WidgetTester tester) async {
     tester,
     routes: [
       ...buildGrowthV5Routes(),
-      GoRoute(path: '/marker', builder: (_, _) => const Scaffold(body: Text('marker-page'))),
+      GoRoute(
+        path: '/marker',
+        builder: (_, _) => const Scaffold(body: Text('marker-page')),
+      ),
     ],
     initialLocation: GrowthV5Routes.notifications,
     overrides: [
@@ -75,7 +78,9 @@ Future<_FakeNotificationRepo> _pump(WidgetTester tester) async {
 void main() {
   setUpAll(setUpG5WidgetTests);
 
-  testWidgets('Bugun va Avvalroq, o\'qilmaganida «Yangi», vaqt va «Kecha»', (tester) async {
+  testWidgets('Bugun va Avvalroq, o\'qilmaganida «Yangi», vaqt va «Kecha»', (
+    tester,
+  ) async {
     await _pump(tester);
 
     expect(find.text('1 ta yangi'), findsOneWidget);
@@ -87,15 +92,18 @@ void main() {
     expect(find.text('Oilaviy xabar'), findsOneWidget);
   });
 
-  testWidgets('havolali xabar o\'qilgan deb belgilanadi va o\'sha ekranni ochadi', (tester) async {
-    final repo = await _pump(tester);
+  testWidgets(
+    'havolali xabar o\'qilgan deb belgilanadi va o\'sha ekranni ochadi',
+    (tester) async {
+      final repo = await _pump(tester);
 
-    await tester.tap(find.text('Bugungi mashq seni kutmoqda'));
-    await settleG5(tester);
+      await tester.tap(find.text('Bugungi mashq seni kutmoqda'));
+      await settleG5(tester);
 
-    expect(repo.read, ['n1']);
-    expect(find.text('marker-page'), findsOneWidget);
-  });
+      expect(repo.read, ['n1']);
+      expect(find.text('marker-page'), findsOneWidget);
+    },
+  );
 
   testWidgets('havolasiz xabar to\'liq matnni varaqda ochadi', (tester) async {
     await _pump(tester);

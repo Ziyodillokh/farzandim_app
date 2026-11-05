@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
+import '../../test/growth/fake_library.dart';
 import '../../test/growth/fake_topics_repository.dart';
 import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
@@ -45,6 +46,9 @@ String _location(String page) => switch (page) {
   'practice_wrong' ||
   'practice_result' => GrowthV5Routes.practice(Subject.math),
   'learn' => GrowthV5Routes.learn,
+  'library' => GrowthV5Routes.library,
+  'audiobook' => GrowthV5Routes.audiobook('b1'),
+  'article' => GrowthV5Routes.article('a1'),
   'kids_today' => GrowthV5Routes.today,
   'kids_wrong' || 'kids_result' => GrowthV5Routes.practice(Subject.math),
   'map' => GrowthV5Routes.subjectMap(Subject.math),
@@ -88,15 +92,21 @@ void main() {
       child: ProviderScope(
         overrides: () {
           final learning = _learning();
-          return g5Overrides(
-            learning: learning,
-            unread: 2,
-            topics: FakeTopicsRepository(
-              topics: _sampleTopics,
-              currentTopicId: 't4',
-              learning: learning,
+          return [
+            ...libraryOverrides(
+              player: FakeLibPlayer(),
+              articles: FakeLibArticles(),
             ),
-          );
+            ...g5Overrides(
+              learning: learning,
+              unread: 2,
+              topics: FakeTopicsRepository(
+                topics: _sampleTopics,
+                currentTopicId: 't4',
+                learning: learning,
+              ),
+            ),
+          ];
         }(),
         child: Builder(
           builder: (context) => MaterialApp.router(

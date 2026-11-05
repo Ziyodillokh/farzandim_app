@@ -11,19 +11,29 @@ import '../features/learning/learning_fixtures.dart';
 import 'g5_overrides.dart';
 import 'g5_test_app.dart';
 
-const _profile = LearningProfile(grade: 6, subjects: [Subject.math, Subject.english, Subject.native]);
+const _profile = LearningProfile(
+  grade: 6,
+  subjects: [Subject.math, Subject.english, Subject.native],
+);
 
-FakeLearningRepository _repo({LearningProfile? profile = _profile, bool englishDone = true}) =>
-    FakeLearningRepository(
-      profile: profile,
-      clock: () => kG5Now,
-      results: [if (englishDone) result(Subject.english, 9, kG5Now.subtract(const Duration(hours: 1)))],
-    );
+FakeLearningRepository _repo({
+  LearningProfile? profile = _profile,
+  bool englishDone = true,
+}) => FakeLearningRepository(
+  profile: profile,
+  clock: () => kG5Now,
+  results: [
+    if (englishDone)
+      result(Subject.english, 9, kG5Now.subtract(const Duration(hours: 1))),
+  ],
+);
 
 void main() {
   setUpAll(setUpG5WidgetTests);
 
-  testWidgets('reja: bajarilgan fan, navbatdagi fan va boshlash tugmasi', (tester) async {
+  testWidgets('reja: bajarilgan fan, navbatdagi fan va boshlash tugmasi', (
+    tester,
+  ) async {
     await pumpG5App(
       tester,
       routes: buildGrowthV5Routes(),
@@ -42,23 +52,30 @@ void main() {
     expect(find.text('+60 DON gacha'), findsOneWidget);
   });
 
-  testWidgets('birinchi kirish: fanlar tanlanmagan — 15 daqiqalik reja taklifi', (tester) async {
-    await pumpG5App(
-      tester,
-      routes: buildGrowthV5Routes(),
-      initialLocation: GrowthV5Routes.today,
-      overrides: g5Overrides(learning: _repo(profile: null)),
-    );
+  testWidgets(
+    'birinchi kirish: fanlar tanlanmagan — 15 daqiqalik reja taklifi',
+    (tester) async {
+      await pumpG5App(
+        tester,
+        routes: buildGrowthV5Routes(),
+        initialLocation: GrowthV5Routes.today,
+        overrides: g5Overrides(learning: _repo(profile: null)),
+      );
 
-    expect(find.text('Bugungi 15 daqiqa'), findsOneWidget);
-    expect(find.text('Boshlash'), findsOneWidget);
-  });
+      expect(find.text('Bugungi 15 daqiqa'), findsOneWidget);
+      expect(find.text('Boshlash'), findsOneWidget);
+    },
+  );
 
-  testWidgets('hamma fan bajarilgan: «Bugungi vazifa bajarildi»', (tester) async {
+  testWidgets('hamma fan bajarilgan: «Bugungi vazifa bajarildi»', (
+    tester,
+  ) async {
     final repo = FakeLearningRepository(
       profile: const LearningProfile(grade: 6, subjects: [Subject.english]),
       clock: () => kG5Now,
-      results: [result(Subject.english, 9, kG5Now.subtract(const Duration(hours: 1)))],
+      results: [
+        result(Subject.english, 9, kG5Now.subtract(const Duration(hours: 1))),
+      ],
     );
     await pumpG5App(
       tester,
@@ -89,7 +106,9 @@ void main() {
     expect(find.text('1 + 2 = ?'), findsOneWidget);
   });
 
-  testWidgets('maktabga ulanmagan bola: «Maktabga ulanish» kartasi', (tester) async {
+  testWidgets('maktabga ulanmagan bola: «Maktabga ulanish» kartasi', (
+    tester,
+  ) async {
     await pumpG5App(
       tester,
       routes: buildGrowthV5Routes(),
@@ -97,7 +116,11 @@ void main() {
       overrides: g5Overrides(learning: _repo()),
     );
 
-    await tester.scrollUntilVisible(find.text('Maktabga ulanish'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Maktabga ulanish'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Shaxsiy mashq ochiq'), findsOneWidget);
   });
 

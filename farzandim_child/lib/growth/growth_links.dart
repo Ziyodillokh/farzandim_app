@@ -63,8 +63,21 @@ abstract final class GrowthLinks {
   static void result(BuildContext context, String resultId) =>
       _push(context, GrowthV5Routes.result(resultId));
 
-  /// U11 · Kutubxona (shu bosqich oxirigacha: eski kutubxona).
-  static void library(BuildContext context) => _push(context, '/content');
+  /// U11 · Kutubxona.
+  static void library(BuildContext context) =>
+      _push(context, GrowthV5Routes.library);
+
+  /// U12 · Audiokitob (seriyaning istalgan qismi).
+  static void audiobook(BuildContext context, String id) =>
+      _push(context, GrowthV5Routes.audiobook(id));
+
+  /// U13 · Videodars.
+  static void video(BuildContext context, String id) =>
+      _push(context, GrowthV5Routes.video(id));
+
+  /// U14 · Maqola.
+  static void article(BuildContext context, String id) =>
+      _push(context, GrowthV5Routes.article(id));
 
   /// U17 · Olimpiadalar (7-bosqichgacha: eski testlar va olimpiadalar).
   static void olympiads(BuildContext context) => _push(context, '/contests');

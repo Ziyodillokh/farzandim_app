@@ -12,6 +12,10 @@ import 'package:farzandim_child/growth/dev/kit_gallery_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/attempts_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/result_detail_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
+import 'package:farzandim_child/growth/oqish/library/article_screen.dart';
+import 'package:farzandim_child/growth/oqish/library/audiobook_screen.dart';
+import 'package:farzandim_child/growth/oqish/library/library_screen.dart';
+import 'package:farzandim_child/growth/oqish/library/video_lesson_screen.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_screen.dart';
@@ -41,6 +45,15 @@ abstract final class GrowthV5Routes {
 
   /// B02 · Bildirishnomalar.
   static const notifications = '/bugun/xabarlar';
+
+  /// U11 · Kutubxona va U12–U14 materiallar.
+  static const library = '/oqish/kutubxona';
+  static String audiobook(String id) =>
+      '/oqish/kutubxona/audio/${Uri.encodeComponent(id)}';
+  static String video(String id) =>
+      '/oqish/kutubxona/video/${Uri.encodeComponent(id)}';
+  static String article(String id) =>
+      '/oqish/kutubxona/maqola/${Uri.encodeComponent(id)}';
 
   /// U09 · Urinishlar tarixi.
   static const attempts = '/oqish/urinishlar';
@@ -102,6 +115,27 @@ List<RouteBase> buildGrowthV5Routes() => [
     path: GrowthV5Routes.notifications,
     pageBuilder: (context, state) =>
         slidePage(state, const NotificationsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.library,
+    pageBuilder: (context, state) => slidePage(state, const LibraryScreen()),
+  ),
+  GoRoute(
+    path: '/oqish/kutubxona/audio/:id',
+    pageBuilder: (context, state) =>
+        slidePage(state, AudiobookScreen(bookId: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/oqish/kutubxona/video/:id',
+    pageBuilder: (context, state) => slidePage(
+      state,
+      VideoLessonScreen(videoId: state.pathParameters['id']!),
+    ),
+  ),
+  GoRoute(
+    path: '/oqish/kutubxona/maqola/:id',
+    pageBuilder: (context, state) =>
+        slidePage(state, ArticleScreen(articleId: state.pathParameters['id']!)),
   ),
   GoRoute(
     path: GrowthV5Routes.attempts,
