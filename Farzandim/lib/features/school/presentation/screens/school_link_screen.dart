@@ -2,8 +2,11 @@
 // SchoolLinkScreen — maktab taklif kodini kiritish (yoki QR skanerlash)
 // ─────────────────────────────────────────────────────────────────────
 //
-// Kod 8 belgi; "XXXX-XXXX" ko'rinishida yoziladi (kichik harf, bo'shliq va
-// "-" ham qabul qilinadi). Muvaffaqiyatda moslanmagan o'quvchilar uchun
+// Ikki xil kod: 6 xonali RAQAMLI o'quvchi kodi ("042913", bosh nol bilan)
+// va 8 belgili vasiy kodi ("XXXX-XXXX"; kichik harf, bo'shliq va "-" ham
+// qabul qilinadi). Maydon raqam kiritilganda raqamli klaviaturani ochadi
+// (harf paydo bo'lsa yoki "ABC" bosilsa — harfli); uzun matn yopishtirilsa
+// undan kod ajratiladi. Muvaffaqiyatda moslanmagan o'quvchilar uchun
 // moslash varag'i ochiladi, so'ng sahifa `true` bilan yopiladi
 // (chaqiruvchi yangilangan ro'yxatni ko'radi). Xato maydon ostida:
 // noto'g'ri/eskirgan kod, juda ko'p urinish, tarmoq. QR — panel chiqargan
@@ -54,7 +57,15 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
   bool _submitting = false;
   String? _error;
 
+  /// Raqamli klaviatura (6 xonali kod uchun qulay). Matnga harf kirsa
+  /// o'zi `false` bo'ladi; "ABC" / "123" tugmasi uni qo'lda almashtiradi.
+  bool _numericPad = true;
+
   bool get _isValid => InviteCode.isValid(_controller.text);
+
+  /// Matnda harf bo'lsa yoki foydalanuvchi tanlasa — harfli klaviatura.
+  bool get _showNumericPad =>
+      _numericPad && InviteCode.isNumericInput(_controller.text);
 
   @override
   void dispose() {
@@ -62,8 +73,12 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
     super.dispose();
   }
 
-  /// Yangi kiritishda eski xato yo'qoladi va tugma holati yangilanadi.
-  void _onChanged(String _) => setState(() => _error = null);
+  /// Yangi kiritishda eski xato yo'qoladi va tugma holati yangilanadi;
+  /// harf kiritilsa (yoki yopishtirilsa) klaviatura harfliga o'tadi.
+  void _onChanged(String text) => setState(() {
+    _error = null;
+    if (!InviteCode.isNumericInput(text)) _numericPad = false;
+  });
 
   Future<void> _scan() async {
     FocusScope.of(context).unfocus();
@@ -76,7 +91,10 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _numericPad = InviteCode.isNumericInput(text);
+    });
     await _submit();
   }
 
@@ -153,12 +171,20 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
             label: 'school.link.codeLabel'.tr(),
             hint: 'school.link.codeHint'.tr(),
             controller: _controller,
-            keyboardType: TextInputType.visiblePassword,
+            keyboardType: _showNumericPad
+                ? TextInputType.number
+                : TextInputType.visiblePassword,
             textCapitalization: TextCapitalization.characters,
             autocorrect: false,
             enableSuggestions: false,
             inputFormatters: const [InviteCodeInputFormatter()],
             onChanged: _onChanged,
+            suffix: InviteCode.isNumericInput(_controller.text)
+                ? _KeyboardToggle(
+                    numeric: _showNumericPad,
+                    onTap: () => setState(() => _numericPad = !_numericPad),
+                  )
+                : null,
           ),
           if (error != null) ...[
             const SizedBox(height: 10),
@@ -198,6 +224,47 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
           enabled: _isValid,
           loading: _submitting,
           showArrow: false,
+        ),
+      ),
+    );
+  }
+}
+
+/// Maydon ichidagi klaviatura almashtirgich: raqamli klaviaturada "ABC"
+/// (harfli kod uchun), harflida "123".
+class _KeyboardToggle extends StatelessWidget {
+  const _KeyboardToggle({required this.numeric, required this.onTap});
+
+  final bool numeric;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      onTap: onTap,
+      label: numeric
+          ? 'school.link.keyboardLetters'.tr()
+          : 'school.link.keyboardDigits'.tr(),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 36),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Text(
+            numeric ? 'ABC' : '123',
+            style: _pop(
+              13,
+            ).copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5),
+          ),
         ),
       ),
     );

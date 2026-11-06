@@ -1797,16 +1797,18 @@
     "link": {
       "title": "Maktabga ulanish",
       "heading": "Taklif kodini kiriting",
-      "body": "Maktab sizga 8 belgili kod yoki QR kod beradi. Ulangach, farzandingizning davomati, maktab e'lonlari va to'lov eslatmalari shu ilovaga keladi.",
+      "body": "Maktab sizga 6 xonali raqamli kod, 8 belgili kod yoki QR kod beradi. Ulangach, farzandingizning davomati, maktab e'lonlari va to'lov eslatmalari shu ilovaga keladi.",
       "codeLabel": "Taklif kodi",
-      "codeHint": "XXXX-XXXX",
+      "codeHint": "123456 yoki XXXX-XXXX",
       "scan": "QR kodni skanerlash",
       "submit": "Ulanish",
       "success": "Maktab bilan bog'landingiz",
       "scanTitle": "QR kodni skanerlang",
       "scanHint": "Maktab bergan QR kodni ramka ichiga joylashtiring",
       "invalidQr": "Bu QR kod maktab taklifi emas. Maktab bergan QR kodni skanerlang.",
-      "cameraError": "Kamerani ochib bo'lmadi. Kameraga ruxsat bering yoki kodni qo'lda kiriting."
+      "cameraError": "Kamerani ochib bo'lmadi. Kameraga ruxsat bering yoki kodni qo'lda kiriting.",
+      "keyboardLetters": "Harfli klaviatura",
+      "keyboardDigits": "Raqamli klaviatura"
     },
     "match": {
       "title": "{student} qaysi farzandingiz?",
@@ -1907,7 +1909,7 @@
     },
     "errors": {
       "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
-      "inviteFormat": "Kod 8 ta belgidan iborat: lotin harflari va raqamlar. Tekshirib, qayta kiriting.",
+      "inviteFormat": "Kod 6 ta raqamdan yoki 8 ta belgidan (lotin harflari va raqamlar) iborat. Tekshirib, qayta kiriting.",
       "inviteInvalid": "Bu kod ishlamadi: u noto'g'ri yoki muddati o'tgan. Maktabdan yangi kod so'rang.",
       "tooManyAttempts": "Urinishlar juda ko'p bo'ldi. Biroz kutib, qaytadan urinib ko'ring.",
       "studentNotFound": "O'quvchi topilmadi. Ro'yxatni yangilab ko'ring.",

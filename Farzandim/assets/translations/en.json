@@ -1797,16 +1797,18 @@
     "link": {
       "title": "Connect to a school",
       "heading": "Enter the invite code",
-      "body": "Your school gives you an 8-character code or a QR code. Once connected, your child's attendance, school announcements and payment reminders will come to this app.",
+      "body": "Your school gives you a 6-digit code, an 8-character code or a QR code. Once connected, your child's attendance, school announcements and payment reminders will come to this app.",
       "codeLabel": "Invite code",
-      "codeHint": "XXXX-XXXX",
+      "codeHint": "123456 or XXXX-XXXX",
       "scan": "Scan QR code",
       "submit": "Connect",
       "success": "School connected",
       "scanTitle": "Scan the QR code",
       "scanHint": "Place the QR code from your school inside the frame",
       "invalidQr": "This QR code is not a school invite. Scan the code your school gave you.",
-      "cameraError": "Couldn't open the camera. Allow camera access or enter the code manually."
+      "cameraError": "Couldn't open the camera. Allow camera access or enter the code manually.",
+      "keyboardLetters": "Letter keyboard",
+      "keyboardDigits": "Number keyboard"
     },
     "match": {
       "title": "Which of your children is {student}?",
@@ -1907,7 +1909,7 @@
     },
     "errors": {
       "validation": "Please check the details and try again.",
-      "inviteFormat": "The code has 8 characters: Latin letters and digits. Please check it and try again.",
+      "inviteFormat": "The code is 6 digits or 8 characters (Latin letters and digits). Please check it and try again.",
       "inviteInvalid": "This code didn't work: it's incorrect or has expired. Ask the school for a new code.",
       "tooManyAttempts": "Too many attempts. Please wait a little and try again.",
       "studentNotFound": "Student not found. Please refresh the list.",

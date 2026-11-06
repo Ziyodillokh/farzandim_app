@@ -398,6 +398,7 @@ class ParvozTextField extends StatefulWidget {
     this.hint,
     this.onChanged,
     this.prefix,
+    this.suffix,
     this.inputFormatters,
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
@@ -413,6 +414,9 @@ class ParvozTextField extends StatefulWidget {
   final String? hint;
   final ValueChanged<String>? onChanged;
   final Widget? prefix;
+
+  /// O'ng tomondagi ixtiyoriy element (masalan klaviatura almashtirgich).
+  final Widget? suffix;
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
 
@@ -536,6 +540,10 @@ class _ParvozTextFieldState extends State<ParvozTextField> {
                     ),
                   ),
                 ),
+                if (widget.suffix != null) ...[
+                  const SizedBox(width: 10),
+                  widget.suffix!,
+                ],
                 if (widget.obscure)
                   GestureDetector(
                     onTap: () => setState(() => _hidden = !_hidden),

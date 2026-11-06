@@ -1,5 +1,6 @@
 // Taklif kodi maydoni: katta harf, faqat A–Z/0–9, 8 belgi, "XXXX-XXXX";
-// kursor kod belgilariga nisbatan joyida qoladi.
+// raqamli 6 xonali kod bo'linmaydi ("042913", bosh nol saqlanadi); kursor kod
+// belgilariga nisbatan joyida qoladi; yopishtirilgan matndan kod ajratiladi.
 
 import 'package:farzandim/features/school/presentation/invite_code_formatter.dart';
 import 'package:flutter/services.dart';
@@ -68,5 +69,86 @@ void main() {
     final value = _type('');
     expect(value.text, isEmpty);
     expect(value.selection.baseOffset, 0);
+  });
+
+  group('raqamli (6 xonali) kod', () {
+    test('raqamlar bo`linmaydi, bosh nol saqlanadi', () {
+      expect(_type('0').text, '0');
+      expect(_type('0429').text, '0429');
+      expect(_type('04291').text, '04291');
+      expect(_type('042913').text, '042913');
+    });
+
+    test('bo`shliq va chiziqcha olinadi: "042 913", "042-913"', () {
+      expect(_type('042 913').text, '042913');
+      expect(_type('042-913').text, '042913');
+      expect(_type(' 0 4 2 9 1 3 ').text, '042913');
+    });
+
+    test('kursor raqamli kodda siljimaydi (tire yo`q)', () {
+      expect(_type('042913').selection.baseOffset, 6);
+      // "042|913" — o'rtadan yozilgan kursor kod belgilari bo'yicha.
+      expect(_type('042913', cursor: 3).selection.baseOffset, 3);
+      expect(_type('04291', cursor: 5).selection.baseOffset, 5);
+    });
+
+    test('7-raqam kodni vasiy kodi shakliga o`tkazadi', () {
+      final value = _type('1234567');
+      expect(value.text, '1234-567');
+      expect(value.selection.baseOffset, 8);
+    });
+
+    test('6 raqamdan keyin harf — aralash kod, tire bilan', () {
+      expect(_type('04291a').text, '0429-1A');
+    });
+  });
+
+  group('yopishtirish', () {
+    TextEditingValue paste(String text, {String old = ''}) =>
+        _formatter.formatEditUpdate(
+          TextEditingValue(text: old),
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          ),
+        );
+
+    test('xabar ichidagi 6 xonali kod', () {
+      final value = paste('Maktab kodi: 042 913. Muddati 24 soat.');
+      expect(value.text, '042913');
+      expect(value.selection.baseOffset, 6);
+    });
+
+    test('xabar ichidagi XXXX-XXXX kod', () {
+      final value = paste('Taklif kodi: abcd-2345 (7 kun)');
+      expect(value.text, 'ABCD-2345');
+      expect(value.selection.baseOffset, 9);
+    });
+
+    test('mavjud matn ustiga yopishtirilsa ham kod toza chiqadi', () {
+      expect(paste('Kod 042913', old: '12').text, '042913');
+    });
+
+    test('toza kod yopishtirilsa — oddiy yo`l', () {
+      expect(paste('042913').text, '042913');
+      expect(paste('abcd2345').text, 'ABCD-2345');
+      expect(paste('ABCD-2345').text, 'ABCD-2345');
+    });
+
+    test('kod topilmasa — belgilar oddiy filtrlanadi', () {
+      expect(paste('Tel: 998901234567').text, 'TEL9-9890');
+    });
+
+    test('bitta belgi yozish xabar sifatida o`qilmaydi', () {
+      // Eski matn to'la kod: 9-chi belgi e'tiborsiz, matn o'zgarmaydi.
+      final typed = _formatter.formatEditUpdate(
+        const TextEditingValue(text: 'ABCD-2345'),
+        const TextEditingValue(
+          text: 'ABCD-23456',
+          selection: TextSelection.collapsed(offset: 10),
+        ),
+      );
+      expect(typed.text, 'ABCD-2345');
+    });
   });
 }
