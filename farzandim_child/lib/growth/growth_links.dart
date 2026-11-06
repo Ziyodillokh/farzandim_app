@@ -201,8 +201,13 @@ abstract final class GrowthLinks {
   static void article(BuildContext context, String id) =>
       _push(context, GrowthV5Routes.article(id));
 
-  /// U17 · Olimpiadalar (7-bosqichgacha: eski testlar va olimpiadalar).
-  static void olympiads(BuildContext context) => _push(context, '/contests');
+  /// U17 · Olimpiada.
+  static void olympiads(BuildContext context) =>
+      _push(context, GrowthV5Routes.olympiads);
+
+  /// U16 · Tafakkur natijasi (U15 topshiriqlari mavjud testda).
+  static void thinking(BuildContext context) =>
+      _push(context, GrowthV5Routes.thinking);
 
   /// U04 · Fan bo'yicha mashq.
   static void practice(BuildContext context, Subject subject) =>

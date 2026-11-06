@@ -257,6 +257,33 @@ class _Paths extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _row(context),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _PathCard(
+                  icon: GIcons.brain,
+                  hue: GHue.gold,
+                  title: 'g5.learn.thinking'.tr(),
+                  body: 'g5.learn.thinkingBody'.tr(),
+                  onTap: () => GrowthLinks.thinking(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(child: SizedBox()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

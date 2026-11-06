@@ -1851,7 +1851,9 @@
       "libraryBody": "Audiokitob, video va maqolalar",
       "olympiad": "Olimpiada",
       "olympiadBody": "Musobaqalar va natijalar",
-      "progressA11y": "{total} tadan {answered} ta javob berilgan"
+      "progressA11y": "{total} tadan {answered} ta javob berilgan",
+      "thinking": "Tafakkur",
+      "thinkingBody": "Qonuniyat, son va mantiq topshiriqlari"
     },
     "topics": {
       "subtitle": "{grade}-sinf · {count} ta mavzu",
@@ -2897,6 +2899,65 @@
         "failed": "Yuborilmadi. Qayta urinib koʻr.",
         "note": "Sen soʻraysan — ota-onang hal qiladi. Cheklovni chetlab oʻtib boʻlmaydi.",
         "iosNote": "iPhoneʼda vaqt faqat shu qurilmada hisoblanadi; soʻrov ota-onangga boradi."
+      }
+    },
+    "olympiad": {
+      "title": "Olimpiada",
+      "loadFailed": "Olimpiadalar yuklanmadi. Internetni tekshirib, pastga torting.",
+      "empty": "Hozircha olimpiada yoʻq. Yangisi chiqsa shu yerda koʻrinadi.",
+      "noRanking": "Bolalarning ochiq reytingi yoʻq — natijang faqat senga va ota-onangga koʻrinadi.",
+      "activeUntil": "Faol · {date} gacha",
+      "startsAt": "{date} da boshlanadi",
+      "finished": "Yakunlangan",
+      "ages": "{from}–{to} yosh",
+      "format": "{minutes} daqiqa · {count} ta savol",
+      "rules": "Qoidalar",
+      "rulesBody": "Yordamchi va tinglash yoʻq. Bitta urinish. Vaqt toʻxtamaydi — yopsang ham davom etadi, javoblaring saqlanadi.",
+      "join": "Qatnashish",
+      "myResult": "Mening natijam",
+      "network": "Internet yoʻq — qayta urinib koʻr.",
+      "cantStart": "Olimpiadani boshlab boʻlmadi. Keyinroq urinib koʻr.",
+      "notSaved": "Javob saqlanmadi. Internetni tekshirib, qayta bos.",
+      "finishTitle": "Yakunlaysanmi?",
+      "finishBody": "{n} ta savolga javob bermading. Yakunlasang, ularga qaytib boʻlmaydi.",
+      "finish": "Yakunlash",
+      "continue": "Davom etish",
+      "close": "Yopish",
+      "timeLeft": "{time} qoldi",
+      "next": "Keyingi savol",
+      "progress": "{n}/{total}",
+      "autosave": "Har javob darhol saqlanadi. Vaqt tugasa, javoblar oʻzi topshiriladi.",
+      "results": "Natijalarim",
+      "backToLearn": "Oʻqishga qaytish",
+      "submitted": "Javoblaring topshirildi",
+      "saved": "{total} tadan {saved} ta javob saqlandi",
+      "announce": "Natijalar {date} dan keyin eʼlon qilinadi."
+    },
+    "thinking": {
+      "title": "Tafakkur topshiriqlari natijasi",
+      "practice": "Mashq qilish",
+      "loading": "Yuklanmoqda…",
+      "empty": "Hali tafakkur topshirigʻini bajarmading. «Mashq qilish» dan boshla.",
+      "first": "Dastlabki natija · {date} baholash",
+      "note": "Bu qobiliyat bahosi emas — qaysi yoʻnalishda koʻproq mashq qilish kerakligini koʻrsatadi.",
+      "history": "Urinishlar tarixi",
+      "domains": {
+        "figural": "Rasmli qonuniyatlar",
+        "numeric": "Sonlar",
+        "verbal": "Soʻzlar",
+        "logic": "Mantiq"
+      },
+      "levels": {
+        "strong": "Kuchli",
+        "good": "Yaxshi",
+        "growing": "Oʻsmoqda",
+        "notEnough": "Maʼlumot yetarli emas"
+      },
+      "tips": {
+        "figural": "Shakllar va naqshlardagi takrorlanishni izla — kundalik buyumlarda ham.",
+        "numeric": "Har kuni bitta sonli qatorni davom ettirib koʻr.",
+        "verbal": "Yangi soʻzni oʻqiganingda maʼnosi yaqin soʻzni top.",
+        "logic": "Javobni tanlashdan oldin «nega?» deb oʻzingga tushuntir."
       }
     }
   }

@@ -25,6 +25,9 @@ import 'package:farzandim_child/growth/kelajak/weekly_goal_screen.dart';
 import 'package:farzandim_child/growth/oila/extra_time_screen.dart';
 import 'package:farzandim_child/growth/oila/family_screen.dart';
 import 'package:farzandim_child/growth/oila/sos_screen.dart';
+import 'package:farzandim_child/growth/olimpiada/olympiad_data.dart';
+import 'package:farzandim_child/growth/olimpiada/olympiad_screens.dart';
+import 'package:farzandim_child/growth/tafakkur/thinking_result_screen.dart';
 import 'package:farzandim_child/growth/kirish/account_screens.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/link_screens.dart';
@@ -141,6 +144,13 @@ abstract final class GrowthV5Routes {
   static const meNotifications = '/men/sozlamalar/bildirishnomalar';
   static const meHelp = '/men/sozlamalar/yordam';
   static const mePrivacy = '/men/sozlamalar/maxfiylik';
+
+  /// U17–U19 · Olimpiada, U16 · Tafakkur.
+  static const olympiads = '/oqish/olimpiada';
+  static String olympiadRun(String id) =>
+      '/oqish/olimpiada/${Uri.encodeComponent(id)}';
+  static const olympiadDone = '/oqish/olimpiada-topshirildi';
+  static const thinking = '/oqish/tafakkur';
 
   /// K · Qiziqishlar va kelajak.
   static const kelajakInterests = '/qiziqish';
@@ -297,6 +307,36 @@ List<RouteBase> buildGrowthV5Routes() => [
   GoRoute(
     path: GrowthV5Routes.mePrivacy,
     pageBuilder: (context, state) => slidePage(state, const MePrivacyScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.olympiads,
+    pageBuilder: (context, state) =>
+        slidePage(state, const OlympiadListScreen()),
+  ),
+  GoRoute(
+    path: '${GrowthV5Routes.olympiads}/:id',
+    redirect: (context, state) =>
+        state.extra is Olympiad ? null : GrowthV5Routes.olympiads,
+    pageBuilder: (context, state) =>
+        slidePage(state, OlympiadRunScreen(olympiad: state.extra! as Olympiad)),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.olympiadDone,
+    redirect: (context, state) => state.extra is (Olympiad, OlympiadReceipt)
+        ? null
+        : GrowthV5Routes.olympiads,
+    pageBuilder: (context, state) {
+      final (olympiad, receipt) = state.extra! as (Olympiad, OlympiadReceipt);
+      return slidePage(
+        state,
+        OlympiadDoneScreen(olympiad: olympiad, receipt: receipt),
+      );
+    },
+  ),
+  GoRoute(
+    path: GrowthV5Routes.thinking,
+    pageBuilder: (context, state) =>
+        slidePage(state, const ThinkingResultScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.kelajakInterests,

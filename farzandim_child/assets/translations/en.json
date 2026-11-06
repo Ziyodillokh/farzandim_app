@@ -1858,7 +1858,9 @@
       "libraryBody": "Audiobooks, videos and articles",
       "olympiad": "Olympiad",
       "olympiadBody": "Competitions and results",
-      "progressA11y": "{answered} of {total} answered"
+      "progressA11y": "{answered} of {total} answered",
+      "thinking": "Thinking",
+      "thinkingBody": "Pattern, number and logic tasks"
     },
     "topics": {
       "subtitle": "Grade {grade} · {count} topics",
@@ -2904,6 +2906,65 @@
         "failed": "Not sent. Try again.",
         "note": "You ask — your parents decide. Limits can’t be bypassed.",
         "iosNote": "On iPhone time is counted only on this device; the request goes to your parents."
+      }
+    },
+    "olympiad": {
+      "title": "Olympiad",
+      "loadFailed": "Olympiads didn’t load. Check the internet and pull down.",
+      "empty": "No olympiads right now. New ones will appear here.",
+      "noRanking": "There’s no public ranking of children — only you and your parents see your result.",
+      "activeUntil": "Open · until {date}",
+      "startsAt": "Starts {date}",
+      "finished": "Finished",
+      "ages": "Ages {from}–{to}",
+      "format": "{minutes} min · {count} questions",
+      "rules": "Rules",
+      "rulesBody": "No hints or read-aloud. One attempt. The timer doesn’t stop — even if you close it, your answers are saved.",
+      "join": "Take part",
+      "myResult": "My result",
+      "network": "No internet — try again.",
+      "cantStart": "Couldn’t start the olympiad. Try later.",
+      "notSaved": "Answer not saved. Check the internet and tap again.",
+      "finishTitle": "Finish now?",
+      "finishBody": "You haven’t answered {n} questions. After finishing you can’t go back to them.",
+      "finish": "Finish",
+      "continue": "Keep going",
+      "close": "Close",
+      "timeLeft": "{time} left",
+      "next": "Next question",
+      "progress": "{n}/{total}",
+      "autosave": "Every answer is saved right away. When time runs out, answers are submitted automatically.",
+      "results": "My results",
+      "backToLearn": "Back to learning",
+      "submitted": "Your answers are submitted",
+      "saved": "{saved} of {total} answers saved",
+      "announce": "Results will be announced after {date}."
+    },
+    "thinking": {
+      "title": "Thinking task results",
+      "practice": "Practise",
+      "loading": "Loading…",
+      "empty": "You haven’t done a thinking task yet. Start with “Practise”.",
+      "first": "First result · assessment of {date}",
+      "note": "This isn’t a measure of ability — it shows what to practise more.",
+      "history": "Attempt history",
+      "domains": {
+        "figural": "Picture patterns",
+        "numeric": "Numbers",
+        "verbal": "Words",
+        "logic": "Logic"
+      },
+      "levels": {
+        "strong": "Strong",
+        "good": "Good",
+        "growing": "Growing",
+        "notEnough": "Not enough data"
+      },
+      "tips": {
+        "figural": "Look for repeats in shapes and patterns — even in everyday things.",
+        "numeric": "Continue one number sequence every day.",
+        "verbal": "When you meet a new word, find one with a similar meaning.",
+        "logic": "Before choosing, explain to yourself “why?”."
       }
     }
   }
