@@ -174,6 +174,11 @@ void main() {
         'lib/features/child_management/presentation/screens/'
         'child_settings_screen.dart',
       ),
+      // Bolaning "parolni unutdim" push'i tugmasi (bildirishnoma sahifasi).
+      File(
+        'lib/features/notifications/presentation/screens/'
+        'notification_detail_screen.dart',
+      ),
     ];
     final used = <String>{};
     final missing = <String>{};

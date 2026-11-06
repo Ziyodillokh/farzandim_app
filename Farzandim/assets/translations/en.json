@@ -244,7 +244,8 @@
       "openAttendance": "View attendance",
       "openEarlyExits": "View requests",
       "openPayments": "View payments",
-      "openGrowth": "View results"
+      "openGrowth": "View results",
+      "openCredentials": "Open sign-in details"
     },
     "unlock": {
       "granted": "Granted {minutes} minutes.",

@@ -366,6 +366,14 @@ void handleFcmTap(AppNotification notif, GoRouter router) {
     case NotificationType.offline:
     case NotificationType.online:
       open(AppRoutes.notifications);
+    case NotificationType.childRecoveryRequest:
+      // Bola "parolni unutdim" dedi — shu bolaning "Kirish ma'lumotlari"
+      // ekrani (tiklash yoki rad etish). Bola noma'lum bo'lsa — ro'yxat.
+      if (notif.childId.isNotEmpty) {
+        open(AppRoutes.childCredentialsPath(notif.childId));
+      } else {
+        open(AppRoutes.notifications);
+      }
     case NotificationType.schoolAttendance:
     case NotificationType.schoolEarlyExit:
     case NotificationType.schoolAnnouncement:

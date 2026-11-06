@@ -13,6 +13,7 @@ import 'package:farzandim/features/child_credentials/data/models/child_credentia
 import 'package:farzandim/features/child_credentials/data/models/issued_credentials.dart';
 import 'package:farzandim/features/child_credentials/data/models/recovery_request.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
+import 'package:farzandim/features/notifications/data/models/app_notification.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -130,3 +131,17 @@ final shareTextProvider = Provider<ShareText>(
   (ref) =>
       (text, {subject}) async => Share.share(text, subject: subject),
 );
+
+/// Bolaning "parolni unutdim" push'i kelganda (ilova ochiq) shu bolaning
+/// "Kirish ma'lumotlari" ekranidagi so'rovlar ro'yxati qayta o'qiladi.
+/// Ekran yopiq bo'lsa — hech narsa qilinmaydi (`invalidate` faqat tirik
+/// provayderga ta'sir qiladi). [invalidate] — `ref.invalidate`.
+void refreshForCredentialsPush(
+  AppNotification notification,
+  void Function(ProviderOrFamily provider) invalidate,
+) {
+  if (notification.type != NotificationType.childRecoveryRequest) return;
+  final childId = notification.childId.trim();
+  if (childId.isEmpty) return;
+  invalidate(childRecoveryRequestsProvider(childId));
+}

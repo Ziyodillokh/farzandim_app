@@ -244,7 +244,8 @@
       "openAttendance": "Посмотреть посещаемость",
       "openEarlyExits": "Посмотреть запросы",
       "openPayments": "Посмотреть оплату",
-      "openGrowth": "Посмотреть результаты"
+      "openGrowth": "Посмотреть результаты",
+      "openCredentials": "Открыть данные для входа"
     },
     "unlock": {
       "granted": "Разрешено {minutes} минут.",

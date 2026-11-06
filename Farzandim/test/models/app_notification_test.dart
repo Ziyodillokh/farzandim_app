@@ -157,6 +157,55 @@ void main() {
     });
   });
 
+  group('bolaning "parolni unutdim" push\'i (CHILD_RECOVERY_REQUEST)', () {
+    AppNotification fromPush(String type, [Map<String, dynamic>? extra]) =>
+        AppNotification.fromRemoteMessage(
+          RemoteMessage(
+            messageId: 'm-$type',
+            data: {'type': type, ...?extra},
+            notification: const RemoteNotification(title: 'T', body: 'B'),
+          ),
+        );
+
+    test('backend yuboradigan registrda to`g`ri tur va `childId`', () {
+      final n = fromPush('CHILD_RECOVERY_REQUEST', {'childId': 'kid-1'});
+      expect(n.type, NotificationType.childRecoveryRequest);
+      expect(n.childId, 'kid-1');
+    });
+
+    test('katta/kichik harf va bo`shliq ahamiyatsiz', () {
+      for (final raw in [
+        'child_recovery_request',
+        ' CHILD_RECOVERY_REQUEST ',
+        'Child_Recovery_Request',
+      ]) {
+        expect(
+          fromPush(raw).type,
+          NotificationType.childRecoveryRequest,
+          reason: raw,
+        );
+      }
+    });
+
+    test('maktab turi emas, qarorli (inline) xabar ham emas', () {
+      final n = fromPush('CHILD_RECOVERY_REQUEST', {'childId': 'kid-1'});
+      expect(n.type.isSchool, isFalse);
+      expect(n.isActionable, isFalse);
+    });
+
+    test('yorliq, ikonka va rang bor; JSON roundtrip turni saqlaydi', () {
+      const type = NotificationType.childRecoveryRequest;
+      expect(type.label, isNotEmpty);
+      expect(type.icon.codePoint, greaterThan(0));
+      expect(type.color.a, greaterThan(0));
+
+      final n = fromPush('CHILD_RECOVERY_REQUEST', {'childId': 'kid-1'});
+      final back = AppNotification.fromJson(n.toJson());
+      expect(back!.type, NotificationType.childRecoveryRequest);
+      expect(back.childId, 'kid-1');
+    });
+  });
+
   group('markAsRead/copyWith', () {
     test('isRead o`zgaradi, qolgani saqlanadi', () {
       final n = AppNotification(
