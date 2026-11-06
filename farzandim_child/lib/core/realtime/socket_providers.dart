@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/realtime/socket_client.dart';
 import 'package:farzandim_child/features/app_restrictions/presentation/providers/restrictions_sync_provider.dart';
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
@@ -103,39 +102,33 @@ final socketLifecycleProvider = Provider<void>((ref) {
     subs.add(
       client.eventStream('child:unpaired').listen((payload) {
         debugPrint('SocketLifecycle (Child): child:unpaired');
-        if (kGrowthV5) {
-          // v5: «Bu qurilmada chiqildi» (A12) — sabab bilan.
-          unawaited(
-            handleChildUnpaired(
-              payload,
-              guest: ref.read(activeGuestProvider),
-              registry: ref.read(accountRegistryProvider),
-              pairing: ref.read(pairingStateProvider.notifier),
-              pairedChildId: ref.read(pairingStateProvider).childId,
-            ),
-          );
-          return;
-        }
-        unawaited(ref.read(pairingStateProvider.notifier).unpair());
+        // «Bu qurilmada chiqildi» (A12) — sabab bilan.
+        unawaited(
+          handleChildUnpaired(
+            payload,
+            guest: ref.read(activeGuestProvider),
+            registry: ref.read(accountRegistryProvider),
+            pairing: ref.read(pairingStateProvider.notifier),
+            pairedChildId: ref.read(pairingStateProvider).childId,
+          ),
+        );
       }),
     );
 
     // Login sessiyasi yopildi (tiklash, boshqa qurilmada kirish, ruxsat
     // o'zgarishi) — faqat shu akkauntning shu qurilmadagi sessiyasi bo'lsa.
-    if (kGrowthV5) {
-      subs.add(
-        client.eventStream('session:closed').listen((payload) {
-          unawaited(
-            handleSessionClosed(
-              payload,
-              guest: ref.read(activeGuestProvider),
-              registry: ref.read(accountRegistryProvider),
-              pairing: ref.read(pairingStateProvider.notifier),
-            ),
-          );
-        }),
-      );
-    }
+    subs.add(
+      client.eventStream('session:closed').listen((payload) {
+        unawaited(
+          handleSessionClosed(
+            payload,
+            guest: ref.read(activeGuestProvider),
+            registry: ref.read(accountRegistryProvider),
+            pairing: ref.read(pairingStateProvider.notifier),
+          ),
+        );
+      }),
+    );
   }
 
   // O'ZINING room'iga qo'shilish — avval HECH QAERDA chaqirilmagan edi

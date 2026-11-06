@@ -17,7 +17,6 @@
 
 import 'dart:async';
 
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,7 +51,7 @@ abstract final class SessionEvents {
 
   static void notifyRevoked({String? reason, String scope = ''}) {
     _revoked.add(SessionRevoked(scope: scope, reason: reason));
-    if (kGrowthV5 && scope.isEmpty && reason != null) {
+    if (scope.isEmpty && reason != null) {
       unawaited(_rememberOwnerReason(reason));
     }
   }

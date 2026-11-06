@@ -5,7 +5,6 @@
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
@@ -89,9 +88,7 @@ class MeSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final guest = kGrowthV5
-        ? ref.watch(accountRegistryProvider).activeGuest
-        : null;
+    final guest = ref.watch(accountRegistryProvider).activeGuest;
     final size = ref.watch(g5TextSizeProvider).valueOrNull ?? G5TextSize.normal;
     final device = ref.watch(thisDeviceNameProvider).valueOrNull;
     return Scaffold(
@@ -189,10 +186,7 @@ class MeSettingsScreen extends ConsumerWidget {
                     size: 40,
                   ),
                   title: 'g5.men.settings.switchAccount'.tr(),
-                  subtitle: kGrowthV5 ? null : 'g5.men.settings.soon'.tr(),
-                  onTap: kGrowthV5
-                      ? () => context.push(GrowthV5Routes.kirishAccounts)
-                      : null,
+                  onTap: () => context.push(GrowthV5Routes.kirishAccounts),
                 ),
                 GListItem(
                   leading: const GTile(

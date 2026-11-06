@@ -1,4 +1,4 @@
-// Growth v5 marshrutlari. Faqat `kGrowthV5` yoqilganda ro'yxatga olinadi.
+// Growth v5 marshrutlari.
 //
 // Qoida (konsepsiya v2): pastki menyu faqat to'rtta ildiz ekranda (B01, U01,
 // M01, I01) turadi. Qolgan barcha ekranlar root navigator'ga to'liq ekran

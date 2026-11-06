@@ -147,12 +147,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   // quriladi — aks holda eski tilda qolib, refresh/navigatsiya talab qilardi.
   ref.listen(localeRefreshProvider, (_, __) => refresh.value++);
   // v5: akkauntlar ro'yxati (A12 belgisi, akkaunt almashishi) o'zgarganda.
-  if (kGrowthV5) {
-    final registry = ref.read(accountRegistryProvider);
-    void onAccounts() => refresh.value++;
-    registry.addListener(onAccounts);
-    ref.onDispose(() => registry.removeListener(onAccounts));
-  }
+  final registry = ref.read(accountRegistryProvider);
+  void onAccounts() => refresh.value++;
+  registry.addListener(onAccounts);
+  ref.onDispose(() => registry.removeListener(onAccounts));
 
   return GoRouter(
     initialLocation: '/splash',
@@ -183,18 +181,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       // holatda "QR kod orqali ulash" tugmasi shu ekranga olib boradi.
       // Agar publicPaths'da bo'lmasa, router uni darhol /pairing ga
       // qaytaradi va tugma "ishlamayotgandek" ko'rinadi (bug edi).
-      const legacyPublicPaths = {
+      final publicPaths = {
         '/splash',
         '/consent',
         '/pairing',
         '/pair-waiting',
         '/qr-scan',
-        '/onboarding',
-        '/welcome',
+        ...GrowthV5Routes.kirishPublic,
       };
-      final publicPaths = kGrowthV5
-          ? {...legacyPublicPaths, ...GrowthV5Routes.kirishPublic}
-          : legacyPublicPaths;
 
       // ── Ota-ona roziligi (Google Play MAJBURIY) ────────────────────────
       // Bola ma'lumoti (joylashuv, ilova ishlatilishi) yig'ilishidan OLDIN
@@ -206,9 +200,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final preConsentPaths = {
         '/splash',
         '/consent',
-        '/welcome',
-        // v5 A01 — til tanlash rozilikdan oldin (matnni o'z tilida o'qish).
-        if (kGrowthV5) GrowthV5Routes.kirish,
+        // A01 — til tanlash rozilikdan oldin (matnni o'z tilida o'qish).
+        GrowthV5Routes.kirish,
       };
       if (consent == ConsentState.notGiven && !preConsentPaths.contains(loc)) {
         return '/consent';
@@ -219,16 +212,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
 
-      // Pairing yo'q va himoyalangan ekran → /pairing (v5: kirish — A01,
-      // sessiya yopilgan bo'lsa A12).
+      // Kirilmagan va himoyalangan ekran → kirish (A01; sessiya yopilgan
+      // bo'lsa A12).
       if (!isPaired && !publicPaths.contains(loc)) {
-        if (kGrowthV5) {
-          final closed =
-              pairing.isSessionEnded ||
-              ref.read(accountRegistryProvider).closedNotice != null;
-          return closed ? GrowthV5Routes.kirishClosed : GrowthV5Routes.kirish;
-        }
-        return '/pairing';
+        final closed =
+            pairing.isSessionEnded ||
+            ref.read(accountRegistryProvider).closedNotice != null;
+        return closed ? GrowthV5Routes.kirishClosed : GrowthV5Routes.kirish;
       }
 
       // Pairing endigina tugadi (kullanici hali /pairing'da).
@@ -237,13 +227,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
 
-      // Pair bo'lgan foydalanuvchi til sahifasiga (deep-link) tushsa — splash'ga.
-      if (isPaired && loc == '/welcome') {
-        return '/splash';
-      }
-
-      // Growth v5 yoqilgan bo'lsa bosh sahifa — yangi karkas (Bugun).
-      if (kGrowthV5 && loc == '/dashboard') {
+      // Eski bosh sahifa manzili — yangi karkas (Bugun).
+      if (loc == '/dashboard') {
         return GrowthV5Routes.today;
       }
 
@@ -285,7 +270,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      if (kGrowthV5) ...buildGrowthV5Routes(),
+      ...buildGrowthV5Routes(),
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       // Ota-ona roziligi (Google Play talabi) — ma'lumot yig'ishdan oldin.
       GoRoute(path: '/consent', builder: (_, __) => const ConsentScreen()),

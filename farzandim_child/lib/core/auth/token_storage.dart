@@ -106,10 +106,7 @@ class TokenStorage {
       _backend.write(_refresh, newRefreshToken);
 
   Future<void> clear() async {
-    await Future.wait([
-      _backend.delete(_access),
-      _backend.delete(_refresh),
-    ]);
+    await Future.wait([_backend.delete(_access), _backend.delete(_refresh)]);
   }
 
   Future<bool> hasValidSession() async {

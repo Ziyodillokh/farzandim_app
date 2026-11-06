@@ -27,7 +27,6 @@
 
 import 'package:farzandim_child/core/auth/session_events.dart';
 import 'package:farzandim_child/core/auth/token_storage.dart';
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
 import 'package:farzandim_child/core/theme/app_colors.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/usage_stats_service.dart';
@@ -85,10 +84,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final parentUid = prefs.getString('parentUid');
     final childId = prefs.getString('childId');
     // v5: mehmon akkaunt, A12, akkaunt tanlash va kirish ekranlari.
-    if (kGrowthV5) {
-      final v5 = await _decideV5(prefs, parentUid, childId);
-      if (v5 != null) return v5;
-    }
+    final v5 = await _decideV5(prefs, parentUid, childId);
+    if (v5 != null) return v5;
 
     final isPaired =
         parentUid != null &&

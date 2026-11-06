@@ -10,8 +10,6 @@ import 'package:farzandim_child/features/app_restrictions/presentation/providers
 import 'package:farzandim_child/features/location/presentation/widgets/location_enable_modal.dart';
 import 'package:farzandim_child/features/notifications/data/repositories/backend_fcm_repository.dart';
 import 'package:farzandim_child/features/notifications/data/services/fcm_service.dart';
-import 'package:farzandim_child/features/school/presentation/school_navigation.dart';
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_repository.dart';
 import 'package:farzandim_child/shared/widgets/app_snackbar.dart';
@@ -101,10 +99,6 @@ void _handleCareMessage(Ref ref, RemoteMessage message, {required bool tap}) {
   if (!tap) return;
   final id = (message.data['requestId'] as String?)?.trim();
   final router = ref.read(routerProvider);
-  if (!kGrowthV5) {
-    router.go(SchoolRoutes.requests);
-    return;
-  }
   router.go(GrowthV5Routes.school);
   if (id != null && id.isNotEmpty) {
     unawaited(router.push(GrowthV5Routes.voiceRequest(id)));
@@ -114,7 +108,6 @@ void _handleCareMessage(Ref ref, RemoteMessage message, {required bool tap}) {
 /// Maktab push'lari (matnsiz): ertangi topshiriq va maktab e'loni — v5 da
 /// tegishli ekran ochiladi.
 void _handleSchoolTap(Ref ref, RemoteMessage message) {
-  if (!kGrowthV5) return;
   final location = switch (message.data['type']) {
     'HOMEWORK_DUE' => GrowthV5Routes.schoolTasks,
     'SCHOOL_ANNOUNCEMENT' => GrowthV5Routes.notices,

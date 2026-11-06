@@ -20,8 +20,3 @@
 /// `false` bo'lganda yuqoridagi route'lar /dashboard'ga redirect bo'ladi
 /// va bottom navigation bar yashirinadi (mock data dead-end'lardan saqlash).
 const bool kEnableContentLibrary = true;
-
-/// Growth v5 ("tungi shisha", 73 ekranli yangi konsepsiya) — bosqichma-bosqich
-/// quriladi. Yoqilganda /dashboard o'rniga yangi 4 tabli karkas (/bugun) ochiladi.
-/// Yoqish: `flutter run --dart-define=GROWTH_V5=true`. Reja: docs/GROWTH-V5-REJA.md.
-const bool kGrowthV5 = bool.fromEnvironment('GROWTH_V5');
