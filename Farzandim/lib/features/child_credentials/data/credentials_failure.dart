@@ -9,6 +9,8 @@
 //   - 409 `LOGIN_TAKEN` (yoki `code`siz 409) → login band;
 //   - 404 `code`siz → `unavailable` (backend'da bo'lim yo'q: hali deploy
 //     qilinmagan) — ekran "hozircha mavjud emas" deydi;
+//   - 404 `REQUEST_NOT_FOUND` / 409 `ALREADY_RESOLVED` → `requestGone`
+//     ("parolni unutdim" so'rovi allaqachon hal bo'lgan — ro'yxat yangilanadi);
 //   - 429 → juda ko'p urinish; javob umuman yo'q → `network`.
 
 import 'package:dio/dio.dart';
@@ -20,6 +22,9 @@ enum CredentialsFailureKind {
   validation,
   forbidden,
   notFound,
+
+  /// "Parolni unutdim" so'rovi yo'q yoki allaqachon hal qilingan.
+  requestGone,
   tooManyAttempts,
   sessionExpired,
   unavailable,
@@ -73,6 +78,7 @@ class CredentialsFailure implements Exception {
     CredentialsFailureKind.validation => 'childCredentials.errors.validation',
     CredentialsFailureKind.forbidden => 'errors.forbidden',
     CredentialsFailureKind.notFound => 'childCredentials.errors.notFound',
+    CredentialsFailureKind.requestGone => 'childCredentials.errors.requestGone',
     CredentialsFailureKind.tooManyAttempts => 'childCredentials.errors.tooMany',
     CredentialsFailureKind.sessionExpired => 'errors.sessionExpired',
     CredentialsFailureKind.unavailable => 'childCredentials.errors.unavailable',
@@ -84,6 +90,9 @@ class CredentialsFailure implements Exception {
 
   static CredentialsFailureKind _kindOf(int? status, String? code) {
     if (code == 'LOGIN_TAKEN') return CredentialsFailureKind.loginTaken;
+    if (code == 'REQUEST_NOT_FOUND' || code == 'ALREADY_RESOLVED') {
+      return CredentialsFailureKind.requestGone;
+    }
     return switch (status) {
       // Bu bo'limda 409 — faqat login bandligi.
       409 when code == null => CredentialsFailureKind.loginTaken,

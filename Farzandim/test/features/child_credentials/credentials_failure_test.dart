@@ -59,6 +59,17 @@ void main() {
       );
     });
 
+    test('so`rov yo`q yoki allaqachon hal qilingan → requestGone', () {
+      expect(
+        _kindOf(404, _body(404, 'REQUEST_NOT_FOUND')),
+        CredentialsFailureKind.requestGone,
+      );
+      expect(
+        _kindOf(409, _body(409, 'ALREADY_RESOLVED')),
+        CredentialsFailureKind.requestGone,
+      );
+    });
+
     test('boshqa `code`li 409 — noma`lum', () {
       expect(
         _kindOf(409, _body(409, 'SOMETHING_NEW')),

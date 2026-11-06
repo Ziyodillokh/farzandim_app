@@ -219,6 +219,27 @@ void main() {
       expect(adapter.requests, hasLength(count));
     });
 
+    test('reject: allaqachon hal bo`lgan so`rov → requestGone', () async {
+      reply = const FakeReply(409, {
+        'statusCode': 409,
+        'code': 'ALREADY_RESOLVED',
+        'message': 'Recovery request is already resolved',
+      });
+      await expectLater(
+        repo.rejectRecoveryRequest('kid-1', 'r-1'),
+        _failure(CredentialsFailureKind.requestGone),
+      );
+      reply = const FakeReply(404, {
+        'statusCode': 404,
+        'code': 'REQUEST_NOT_FOUND',
+        'message': 'Recovery request not found',
+      });
+      await expectLater(
+        repo.rejectRecoveryRequest('kid-1', 'r-1'),
+        _failure(CredentialsFailureKind.requestGone),
+      );
+    });
+
     test('backend deploy qilinmagan (404 code`siz) → unavailable', () async {
       reply = const FakeReply(404, {
         'statusCode': 404,

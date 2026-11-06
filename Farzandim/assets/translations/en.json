@@ -2123,7 +2123,8 @@
       "unavailable": "This section isn't available yet. Please try again later.",
       "tooMany": "Too many attempts. Wait a little and try again.",
       "server": "A temporary server problem. Please try again shortly.",
-      "noPassword": "Couldn't get the password. Please try again."
+      "noPassword": "Couldn't get the password. Please try again.",
+      "requestGone": "This request has already been handled. The list was refreshed."
     },
     "entry": "Sign-in details",
     "entrySubtitle": "Your child's login and password",

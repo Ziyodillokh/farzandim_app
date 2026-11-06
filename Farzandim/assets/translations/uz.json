@@ -2123,7 +2123,8 @@
       "unavailable": "Bu bo'lim hozircha mavjud emas. Keyinroq qayta urinib ko'ring.",
       "tooMany": "Urinishlar juda ko'p bo'ldi. Biroz kutib, qaytadan urinib ko'ring.",
       "server": "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring.",
-      "noPassword": "Parolni olib bo'lmadi. Qayta urinib ko'ring."
+      "noPassword": "Parolni olib bo'lmadi. Qayta urinib ko'ring.",
+      "requestGone": "Bu so'rov allaqachon hal qilingan. Ro'yxat yangilandi."
     },
     "entry": "Kirish ma'lumotlari",
     "entrySubtitle": "Bolaning logini va paroli",

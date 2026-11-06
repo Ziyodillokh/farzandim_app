@@ -372,6 +372,35 @@ void main() {
       await drainToasts(tester);
     });
 
+    testWidgets(
+      'rad etayotganda so`rov allaqachon hal bo`lgan: ro`yxat yangilanadi',
+      (tester) async {
+        final repo = FakeCredentialsRepository(
+          stored: pendingCredentials(),
+          recovery: [openRecovery()],
+        );
+        await pumpCredentialsScreen(tester, repo);
+
+        // Boshqa qurilma/xodim so'rovni hal qilib bo'lgan.
+        repo
+          ..recovery = const []
+          ..rejectError = const CredentialsFailure(
+            CredentialsFailureKind.requestGone,
+            code: 'ALREADY_RESOLVED',
+            statusCode: 409,
+          );
+        await tapText(tester, t('childCredentials.recovery.reject'));
+        await tapInDialog(tester, t('childCredentials.recovery.rejectConfirm'));
+
+        expect(
+          find.text(t('childCredentials.errors.requestGone')),
+          findsOneWidget,
+        );
+        expect(find.text(t('childCredentials.recovery.restore')), findsNothing);
+        await drainToasts(tester);
+      },
+    );
+
     testWidgets('so`rovlar yuklanmadi: ekran ishlaydi, qayta urinish bor', (
       tester,
     ) async {
