@@ -45,6 +45,9 @@ void main() {
       'VALIDATION': (400, SchoolFailureKind.validation),
       'INVITE_INVALID': (404, SchoolFailureKind.inviteInvalid),
       'TOO_MANY_ATTEMPTS': (429, SchoolFailureKind.tooManyAttempts),
+      // 6 xonali o'quvchi kodi: bolalar ilovasidagi nomlar ham tanilsin.
+      'CODE_INVALID': (404, SchoolFailureKind.inviteInvalid),
+      'LOCKED': (429, SchoolFailureKind.tooManyAttempts),
       'STUDENT_NOT_FOUND': (404, SchoolFailureKind.studentNotFound),
       'CHILD_NOT_FOUND': (404, SchoolFailureKind.childNotFound),
       'STUDENT_LINKED_ELSEWHERE': (

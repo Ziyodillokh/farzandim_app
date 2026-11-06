@@ -244,7 +244,8 @@
       "openAttendance": "View attendance",
       "openEarlyExits": "View requests",
       "openPayments": "View payments",
-      "openGrowth": "View results"
+      "openGrowth": "View results",
+      "openCredentials": "Open sign-in details"
     },
     "unlock": {
       "granted": "Granted {minutes} minutes.",
@@ -1797,16 +1798,18 @@
     "link": {
       "title": "Connect to a school",
       "heading": "Enter the invite code",
-      "body": "Your school gives you an 8-character code or a QR code. Once connected, your child's attendance, school announcements and payment reminders will come to this app.",
+      "body": "Your school gives you a 6-digit code, an 8-character code or a QR code. Once connected, your child's attendance, school announcements and payment reminders will come to this app.",
       "codeLabel": "Invite code",
-      "codeHint": "XXXX-XXXX",
+      "codeHint": "123456 or XXXX-XXXX",
       "scan": "Scan QR code",
       "submit": "Connect",
       "success": "School connected",
       "scanTitle": "Scan the QR code",
       "scanHint": "Place the QR code from your school inside the frame",
       "invalidQr": "This QR code is not a school invite. Scan the code your school gave you.",
-      "cameraError": "Couldn't open the camera. Allow camera access or enter the code manually."
+      "cameraError": "Couldn't open the camera. Allow camera access or enter the code manually.",
+      "keyboardLetters": "Letter keyboard",
+      "keyboardDigits": "Number keyboard"
     },
     "match": {
       "title": "Which of your children is {student}?",
@@ -1907,7 +1910,7 @@
     },
     "errors": {
       "validation": "Please check the details and try again.",
-      "inviteFormat": "The code has 8 characters: Latin letters and digits. Please check it and try again.",
+      "inviteFormat": "The code is 6 digits or 8 characters (Latin letters and digits). Please check it and try again.",
       "inviteInvalid": "This code didn't work: it's incorrect or has expired. Ask the school for a new code.",
       "tooManyAttempts": "Too many attempts. Please wait a little and try again.",
       "studentNotFound": "Student not found. Please refresh the list.",
@@ -2103,6 +2106,107 @@
       "NUMERIC": "Numbers",
       "VERBAL": "Words",
       "LOGIC": "Logic"
+    }
+  },
+  "childCredentials": {
+    "login": {
+      "tooShort": "The login must be at least 4 characters.",
+      "tooLong": "The login can be at most 24 characters.",
+      "badStart": "The login must start with a lowercase Latin letter.",
+      "badChars": "Only lowercase Latin letters, digits, a dot and an underscore (_) are allowed.",
+      "invalidFormat": "That login didn't work. Enter another one or leave the field empty."
+    },
+    "errors": {
+      "loginTaken": "This login is taken. Enter another one or leave the field empty.",
+      "validation": "Please check the details and try again.",
+      "notFound": "Child not found. Refresh the list.",
+      "unavailable": "This section isn't available yet. Please try again later.",
+      "tooMany": "Too many attempts. Wait a little and try again.",
+      "server": "A temporary server problem. Please try again shortly.",
+      "noPassword": "Couldn't get the password. Please try again.",
+      "requestGone": "This request has already been handled. The list was refreshed."
+    },
+    "entry": "Sign-in details",
+    "entrySubtitle": "Your child's login and password",
+    "title": "Sign-in details",
+    "fallbackChildName": "Child",
+    "none": {
+      "title": "No login and password yet",
+      "body": "With a login and password, {name} can sign in to Parvoz from any phone. The phone connected now and its controls stay as they are.",
+      "action": "Create login and password"
+    },
+    "card": {
+      "login": "Login",
+      "copyLogin": "Copy login",
+      "loginCopied": "Login copied",
+      "issuedBy": "Created by",
+      "issuedByParent": "You",
+      "issuedBySchool": "School",
+      "issuedAt": "Created",
+      "lastLogin": "Last sign-in",
+      "neverLoggedIn": "Hasn't signed in yet",
+      "statusPending": "Waiting for first sign-in",
+      "statusActive": "Active",
+      "pendingHint": "{name} signs in with the temporary password and sets their own right away.",
+      "reset": "Reset password",
+      "resetHint": "If your child forgot the password, give them a new temporary one."
+    },
+    "load": {
+      "failedTitle": "Couldn't load sign-in details"
+    },
+    "issue": {
+      "title": "Create login and password",
+      "subtitle": "A temporary password will be created for {name}. They set their own at the first sign-in.",
+      "loginLabel": "Login (optional)",
+      "loginHint": "aziza.k24",
+      "loginHelp": "Leave it empty and the system picks one. 4–24 characters: lowercase Latin letters, digits, a dot and an underscore.",
+      "submit": "Create password"
+    },
+    "reset": {
+      "title": "Reset password",
+      "recoverTitle": "Recover password",
+      "subtitle": "A new temporary password will be created for {name}. The old one stops working.",
+      "signOut": "Sign out of other devices",
+      "signOutOn": "Your child will be signed out on all devices. The phone you connected is signed out too — you'll need to connect it again (with a QR code or the family code).",
+      "signOutOff": "Only the password changes. Your child's devices stay signed in.",
+      "submit": "Reset password",
+      "recoverSubmit": "Recover password"
+    },
+    "reveal": {
+      "title": "Sign-in details are ready",
+      "subtitle": "Login and temporary password for {name}",
+      "login": "Login",
+      "password": "Temporary password",
+      "copyLogin": "Copy login",
+      "copyPassword": "Copy password",
+      "copyAll": "Copy text",
+      "share": "Send to child",
+      "copied": "Copied",
+      "warnTitle": "The password is shown only once",
+      "warnBody": "You won't be able to see it again after closing this window. If you take a screenshot, delete it once you've sent the password.",
+      "signedOutNote": "Your child's other devices will be signed out. If the phone you connected gets signed out too, open \"My children\", pick your child and tap \"Reconnect child\" to connect it again.",
+      "done": "Done",
+      "confirmTitle": "Did you save the password?",
+      "confirmBody": "It won't be shown again after you close this window. If needed, you can create a new one.",
+      "confirmStay": "Back",
+      "confirmClose": "Close",
+      "shareSubject": "Parvoz — sign-in details",
+      "shareMessage": "Hi {name}! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in.",
+      "shareMessageNoName": "Hi! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in."
+    },
+    "recovery": {
+      "title": "Password recovery requests",
+      "tileTitle": "{name} forgot the password",
+      "tileBody": "Give a new temporary password or reject this request.",
+      "requestedAt": "Requested: {time}",
+      "viaSchool": "Sent via school",
+      "restore": "Recover password",
+      "reject": "Reject",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The password stays the same. If your child didn't send this request, rejecting it is the right call.",
+      "rejectConfirm": "Reject",
+      "rejected": "Request rejected",
+      "loadFailed": "Couldn't load password recovery requests."
     }
   }
 }

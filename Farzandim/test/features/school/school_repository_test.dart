@@ -67,11 +67,30 @@ void main() {
       expect(links.hasLinks, isTrue);
     });
 
+    test('POST /link — 6 xonali o`quvchi kodi: bosh nol saqlanadi', () async {
+      reply = const FakeReply(200, _links);
+      await repo.redeemInvite('042913');
+      expect(last().path, '/parent/school/link');
+      expect(last().data, {'code': '042913'});
+      await repo.redeemInvite(' 000-123 ');
+      expect(last().data, {'code': '000123'});
+      await repo.redeemInvite('012 345');
+      // Tanada kod satr ('012345'), son emas — bosh nol yo'qolmaydi.
+      expect(last().data, {'code': '012345'});
+    });
+
     test('yaroqsiz kod tarmoqqa chiqmaydi', () async {
       await expectLater(
         repo.redeemInvite('AB-12'),
         _failure(SchoolFailureKind.inviteFormat),
       );
+      for (final code in ['04291', '0429133', '04291A', '']) {
+        await expectLater(
+          repo.redeemInvite(code),
+          _failure(SchoolFailureKind.inviteFormat),
+          reason: code,
+        );
+      }
       expect(adapter.requests, isEmpty);
     });
 

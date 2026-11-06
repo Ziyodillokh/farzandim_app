@@ -143,6 +143,7 @@ SchoolPushTarget? schoolPushTarget(AppNotification n) {
     case NotificationType.unlockRequest:
     case NotificationType.permissionChanged:
     case NotificationType.sessionAccessRequest:
+    case NotificationType.childRecoveryRequest:
       return null;
   }
 }

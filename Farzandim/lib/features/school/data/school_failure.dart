@@ -138,8 +138,10 @@ class SchoolFailure implements Exception {
           detail != null && detail.contains(_inviteFormatMessage)
               ? SchoolFailureKind.inviteFormat
               : SchoolFailureKind.validation,
-        'INVITE_INVALID' => SchoolFailureKind.inviteInvalid,
-        'TOO_MANY_ATTEMPTS' => SchoolFailureKind.tooManyAttempts,
+        // 6 xonali o'quvchi kodi bolalar ilovasidagi nomlar bilan ham
+        // kelishi mumkin (`CODE_INVALID`, `LOCKED`) — xuddi shu ma'no.
+        'INVITE_INVALID' || 'CODE_INVALID' => SchoolFailureKind.inviteInvalid,
+        'TOO_MANY_ATTEMPTS' || 'LOCKED' => SchoolFailureKind.tooManyAttempts,
         'STUDENT_NOT_FOUND' => SchoolFailureKind.studentNotFound,
         'CHILD_NOT_FOUND' => SchoolFailureKind.childNotFound,
         'STUDENT_LINKED_ELSEWHERE' => SchoolFailureKind.studentLinkedElsewhere,

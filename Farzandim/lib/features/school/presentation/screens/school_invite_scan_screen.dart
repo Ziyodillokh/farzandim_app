@@ -1,7 +1,8 @@
 // Maktab taklifi QR skaneri (`scan_account_screen` naqshi, Parvoz uslubida).
 // Panel QR'i `https://parvoz.uz/link?code=XXXXXXXX` ni kodlaydi; xom kod
 // ham qabul qilinadi. Topilgan kod chaqiruvchiga qaytariladi
-// (`Navigator.pop(code)`); begona QR'da xabar chiqadi va skaner ishlashda
+// (`Navigator.pop(ScannedInvite)`: kod va u havoladan olinganmi — faqat
+// havola darrov yuboriladi); begona QR'da xabar chiqadi va skaner ishlashda
 // davom etadi. Kamera ruxsatini mobile_scanner o'zi so'raydi.
 
 import 'dart:async';
@@ -17,7 +18,8 @@ import 'package:solar_icons/solar_icons.dart';
 const _blue = Color(0xFF216BFF);
 const _danger = Color(0xFFFF5A5D);
 
-/// QR skaner; kod topilsa `String` (normallashtirilgan) bilan yopiladi.
+/// QR skaner; kod topilsa [ScannedInvite] (normallashtirilgan kod) bilan
+/// yopiladi.
 class SchoolInviteScanScreen extends StatefulWidget {
   const SchoolInviteScanScreen({super.key});
 
@@ -44,10 +46,10 @@ class _SchoolInviteScanScreenState extends State<SchoolInviteScanScreen> {
     if (_handled || !mounted) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
-      final code = raw == null ? null : InviteCode.fromScan(raw);
-      if (code == null) continue;
+      final scan = raw == null ? null : InviteCode.parseScan(raw);
+      if (scan == null) continue;
       _handled = true;
-      Navigator.of(context).pop(code);
+      Navigator.of(context).pop(scan);
       return;
     }
     if (!_invalid) setState(() => _invalid = true);

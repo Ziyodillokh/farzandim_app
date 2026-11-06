@@ -52,7 +52,9 @@ class SchoolRepository {
     return SchoolLinks.fromJson(asJsonMap(res.data) ?? const {});
   });
 
-  /// Taklif kodini kiritish ("abcd-2345" ham bo'ladi) → yangi ro'yxat.
+  /// Taklif kodini kiritish → yangi ro'yxat. 8 belgili vasiy kodi
+  /// ("abcd-2345" ham bo'ladi) yoki 6 xonali o'quvchi kodi ("042913" —
+  /// bosh nol saqlanadi, satr bo'lib ketadi).
   Future<SchoolLinks> redeemInvite(String rawCode) => guardSchoolCall(
     'redeem',
     () async {

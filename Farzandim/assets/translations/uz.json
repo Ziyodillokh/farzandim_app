@@ -244,7 +244,8 @@
       "openAttendance": "Davomatni ko'rish",
       "openEarlyExits": "So'rovlarni ko'rish",
       "openPayments": "To'lovlarni ko'rish",
-      "openGrowth": "Natijalarni ko'rish"
+      "openGrowth": "Natijalarni ko'rish",
+      "openCredentials": "Kirish ma'lumotlarini ochish"
     },
     "unlock": {
       "granted": "{minutes} daqiqa ruxsat berildi.",
@@ -1797,16 +1798,18 @@
     "link": {
       "title": "Maktabga ulanish",
       "heading": "Taklif kodini kiriting",
-      "body": "Maktab sizga 8 belgili kod yoki QR kod beradi. Ulangach, farzandingizning davomati, maktab e'lonlari va to'lov eslatmalari shu ilovaga keladi.",
+      "body": "Maktab sizga 6 xonali raqamli kod, 8 belgili kod yoki QR kod beradi. Ulangach, farzandingizning davomati, maktab e'lonlari va to'lov eslatmalari shu ilovaga keladi.",
       "codeLabel": "Taklif kodi",
-      "codeHint": "XXXX-XXXX",
+      "codeHint": "123456 yoki XXXX-XXXX",
       "scan": "QR kodni skanerlash",
       "submit": "Ulanish",
       "success": "Maktab bilan bog'landingiz",
       "scanTitle": "QR kodni skanerlang",
       "scanHint": "Maktab bergan QR kodni ramka ichiga joylashtiring",
       "invalidQr": "Bu QR kod maktab taklifi emas. Maktab bergan QR kodni skanerlang.",
-      "cameraError": "Kamerani ochib bo'lmadi. Kameraga ruxsat bering yoki kodni qo'lda kiriting."
+      "cameraError": "Kamerani ochib bo'lmadi. Kameraga ruxsat bering yoki kodni qo'lda kiriting.",
+      "keyboardLetters": "Harfli klaviatura",
+      "keyboardDigits": "Raqamli klaviatura"
     },
     "match": {
       "title": "{student} qaysi farzandingiz?",
@@ -1907,7 +1910,7 @@
     },
     "errors": {
       "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
-      "inviteFormat": "Kod 8 ta belgidan iborat: lotin harflari va raqamlar. Tekshirib, qayta kiriting.",
+      "inviteFormat": "Kod 6 ta raqamdan yoki 8 ta belgidan (lotin harflari va raqamlar) iborat. Tekshirib, qayta kiriting.",
       "inviteInvalid": "Bu kod ishlamadi: u noto'g'ri yoki muddati o'tgan. Maktabdan yangi kod so'rang.",
       "tooManyAttempts": "Urinishlar juda ko'p bo'ldi. Biroz kutib, qaytadan urinib ko'ring.",
       "studentNotFound": "O'quvchi topilmadi. Ro'yxatni yangilab ko'ring.",
@@ -2103,6 +2106,107 @@
       "NUMERIC": "Sonlar",
       "VERBAL": "So'zlar",
       "LOGIC": "Mantiq"
+    }
+  },
+  "childCredentials": {
+    "login": {
+      "tooShort": "Login kamida 4 ta belgidan iborat bo'lsin.",
+      "tooLong": "Login ko'pi bilan 24 ta belgidan iborat bo'lsin.",
+      "badStart": "Login kichik lotin harfidan boshlanishi kerak.",
+      "badChars": "Faqat kichik lotin harflari, raqamlar, nuqta va pastki chiziq (_) mumkin.",
+      "invalidFormat": "Login mos kelmadi. Boshqa login yozing yoki maydonni bo'sh qoldiring."
+    },
+    "errors": {
+      "loginTaken": "Bu login band. Boshqa login yozing yoki maydonni bo'sh qoldiring.",
+      "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
+      "notFound": "Bola topilmadi. Ro'yxatni yangilab ko'ring.",
+      "unavailable": "Bu bo'lim hozircha mavjud emas. Keyinroq qayta urinib ko'ring.",
+      "tooMany": "Urinishlar juda ko'p bo'ldi. Biroz kutib, qaytadan urinib ko'ring.",
+      "server": "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring.",
+      "noPassword": "Parolni olib bo'lmadi. Qayta urinib ko'ring.",
+      "requestGone": "Bu so'rov allaqachon hal qilingan. Ro'yxat yangilandi."
+    },
+    "entry": "Kirish ma'lumotlari",
+    "entrySubtitle": "Bolaning logini va paroli",
+    "title": "Kirish ma'lumotlari",
+    "fallbackChildName": "Bola",
+    "none": {
+      "title": "Hali login va parol berilmagan",
+      "body": "Login va parol bilan {name} Parvoz ilovasiga istalgan telefondan kira oladi. Hozir ulangan telefon va nazorat sozlamalari o'zgarmaydi.",
+      "action": "Login va parol berish"
+    },
+    "card": {
+      "login": "Login",
+      "copyLogin": "Loginni nusxalash",
+      "loginCopied": "Login nusxalandi",
+      "issuedBy": "Kim bergan",
+      "issuedByParent": "Siz",
+      "issuedBySchool": "Maktab",
+      "issuedAt": "Berilgan vaqt",
+      "lastLogin": "Oxirgi kirish",
+      "neverLoggedIn": "Hali kirmagan",
+      "statusPending": "Birinchi kirish kutilmoqda",
+      "statusActive": "Faol",
+      "pendingHint": "{name} vaqtinchalik parol bilan kiradi va darhol o'z parolini o'rnatadi.",
+      "reset": "Parolni yangilash",
+      "resetHint": "Bola parolni unutgan bo'lsa, yangi vaqtinchalik parol bering."
+    },
+    "load": {
+      "failedTitle": "Kirish ma'lumotlarini yuklab bo'lmadi"
+    },
+    "issue": {
+      "title": "Login va parol berish",
+      "subtitle": "{name} uchun vaqtinchalik parol yaratiladi. U birinchi kirishda o'z parolini o'rnatadi.",
+      "loginLabel": "Login (ixtiyoriy)",
+      "loginHint": "aziza.k24",
+      "loginHelp": "Bo'sh qoldirsangiz, tizim o'zi tanlaydi. 4–24 belgi: kichik lotin harflari, raqamlar, nuqta va pastki chiziq.",
+      "submit": "Parol yaratish"
+    },
+    "reset": {
+      "title": "Parolni yangilash",
+      "recoverTitle": "Parolni tiklash",
+      "subtitle": "{name} uchun yangi vaqtinchalik parol yaratiladi. Eski parol ishlamay qoladi.",
+      "signOut": "Boshqa qurilmalardan chiqarish",
+      "signOutOn": "Bolaning barcha qurilmalari tizimdan chiqadi. Siz ulagan telefon ham chiqadi — uni qayta ulash kerak bo'ladi (QR kod yoki oila kodi bilan).",
+      "signOutOff": "Faqat parol almashadi. Bolaning qurilmalari tizimda qoladi.",
+      "submit": "Parolni yangilash",
+      "recoverSubmit": "Parolni tiklash"
+    },
+    "reveal": {
+      "title": "Kirish ma'lumotlari tayyor",
+      "subtitle": "{name} uchun login va vaqtinchalik parol",
+      "login": "Login",
+      "password": "Vaqtinchalik parol",
+      "copyLogin": "Loginni nusxalash",
+      "copyPassword": "Parolni nusxalash",
+      "copyAll": "Matnni nusxalash",
+      "share": "Bolaga yuborish",
+      "copied": "Nusxalandi",
+      "warnTitle": "Parol faqat bir marta ko'rsatiladi",
+      "warnBody": "Bu oyna yopilgach uni qayta ko'ra olmaysiz. Skrinshot olsangiz, bolaga yuborgach o'chirib tashlang.",
+      "signedOutNote": "Bolaning boshqa qurilmalari tizimdan chiqariladi. Siz ulagan telefon ham chiqib qolsa, uni qayta ulash uchun «Bolalarim» bo'limida bolani tanlab, «Bolani qayta ulash» ni bosing.",
+      "done": "Tayyor",
+      "confirmTitle": "Parolni saqlab oldingizmi?",
+      "confirmBody": "Oyna yopilgach parol qayta ko'rsatilmaydi. Kerak bo'lsa, yangi parol yaratasiz.",
+      "confirmStay": "Orqaga",
+      "confirmClose": "Yopish",
+      "shareSubject": "Parvoz — kirish ma'lumotlari",
+      "shareMessage": "Salom, {name}! Parvoz ilovasiga shu ma'lumotlar bilan kir:\n\nLogin: {login}\nVaqtinchalik parol: {password}\n\nBirinchi kirishda o'z parolingni o'rnatasan.",
+      "shareMessageNoName": "Salom! Parvoz ilovasiga shu ma'lumotlar bilan kir:\n\nLogin: {login}\nVaqtinchalik parol: {password}\n\nBirinchi kirishda o'z parolingni o'rnatasan."
+    },
+    "recovery": {
+      "title": "Parol tiklash so'rovlari",
+      "tileTitle": "{name} parolni unutdi",
+      "tileBody": "Yangi vaqtinchalik parol bering yoki bu so'rovni rad eting.",
+      "requestedAt": "So'rov vaqti: {time}",
+      "viaSchool": "Maktab orqali yuborilgan",
+      "restore": "Parolni tiklash",
+      "reject": "Rad etish",
+      "rejectTitle": "So'rovni rad etasizmi?",
+      "rejectBody": "Parol o'zgarmaydi. Bu so'rovni bola yubormagan bo'lsa, rad etish to'g'ri.",
+      "rejectConfirm": "Rad etish",
+      "rejected": "So'rov rad etildi",
+      "loadFailed": "Parol tiklash so'rovlarini yuklab bo'lmadi."
     }
   }
 }

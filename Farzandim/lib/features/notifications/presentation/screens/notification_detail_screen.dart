@@ -345,6 +345,14 @@ class _Actions extends ConsumerWidget {
             () => context.push(AppRoutes.sessionAccessApprove),
           ),
         ];
+      case NotificationType.childRecoveryRequest:
+        return [
+          if (hasChild)
+            primary(
+              'notifications.actions.openCredentials'.tr(),
+              () => context.push(AppRoutes.childCredentialsPath(n.childId)),
+            ),
+        ];
       case NotificationType.schoolAttendance:
       case NotificationType.schoolEarlyExit:
       case NotificationType.schoolAnnouncement:

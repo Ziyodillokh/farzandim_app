@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:farzandim/core/routing/app_router.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
+import 'package:farzandim/features/child_credentials/presentation/providers/child_credentials_providers.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
 import 'package:farzandim/features/notifications/data/models/app_notification.dart';
 import 'package:farzandim/features/notifications/data/repositories/backend_fcm_repository.dart';
@@ -31,6 +32,8 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
       ref.read(notificationsProvider.notifier).addFromFcm(notif);
       // Maktab/Growth push'i — ochiq ekrandagi ma'lumot eskirdi (WS yo'q).
       refreshForSchoolPush(notif, ref.invalidate);
+      // Bola "parolni unutdim" dedi — ochiq "Kirish ma'lumotlari" yangilanadi.
+      refreshForCredentialsPush(notif, ref.invalidate);
     }
     ..onMessageTap = (notif) {
       // Tray'dan bosilgan push ham ro'yxatga tushsin — aks holda fonda
@@ -38,6 +41,7 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
       // bo'yicha dedup bor, bg handler pending'i bilan takrorlanmaydi.
       ref.read(notificationsProvider.notifier).addFromFcm(notif);
       refreshForSchoolPush(notif, ref.invalidate);
+      refreshForCredentialsPush(notif, ref.invalidate);
       final router = ref.read(routerProvider);
       // Chat xabari (ovozli `voice` / video `video` / matn) bosilsa —
       // to'g'ridan-to'g'ri o'sha bola bilan chatga kiradi.
