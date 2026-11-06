@@ -89,8 +89,8 @@ void main() {
       expect(find.text('Ona tili'), findsWidgets);
       expect(find.text('Kutubxona'), findsOneWidget);
       expect(find.text('Olimpiada'), findsOneWidget);
-      // Tafakkur va oflayn to'plam 7-bosqichgacha ko'rsatilmaydi.
-      expect(find.text('Tafakkur'), findsNothing);
+      // 7-bosqich: Tafakkur (U16) yo'li ko'rinadi.
+      expect(find.text('Tafakkur'), findsOneWidget);
     });
 
     testWidgets('tugallanmagan mashq «Davom ettirish» kartasida', (
