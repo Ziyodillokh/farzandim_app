@@ -23,6 +23,7 @@ class FakeKirishRepository implements KirishRepository {
 
   LoginResult? loginResult;
   KirishException? loginError;
+  KirishException? setupError;
   LinkStatus linkResult;
   KirishException? linkError;
 
@@ -70,6 +71,7 @@ class FakeKirishRepository implements KirishRepository {
     required DeviceDescriptor device,
   }) async {
     setups.add(newPassword);
+    if (setupError != null) throw setupError!;
     return session();
   }
 

@@ -27,10 +27,15 @@ import 'fake_kirish.dart';
   return (ApiKirishRepository(authed: dio(), public: dio()), requests);
 }
 
-Matcher _throwsKirish(KirishError error, {Duration? retryAfter}) => throwsA(
+Matcher _throwsKirish(
+  KirishError error, {
+  Duration? retryAfter,
+  PasswordIssue? passwordIssue,
+}) => throwsA(
   isA<KirishException>()
       .having((e) => e.error, 'error', error)
-      .having((e) => e.retryAfter, 'retryAfter', retryAfter),
+      .having((e) => e.retryAfter, 'retryAfter', retryAfter)
+      .having((e) => e.passwordIssue, 'passwordIssue', passwordIssue),
 );
 
 void main() {
@@ -136,25 +141,54 @@ void main() {
       await expectLater(call(offline), _throwsKirish(KirishError.network));
     });
 
-    test('sozlash: 401 — token eskirgan, 400 — zaif parol', () async {
-      Future<void> call(ApiKirishRepository api) => api.completeSetup(
-        setupToken: 't',
-        newPassword: 'Kitob2026',
-        device: kTestDevice,
-      );
-      await expectLater(
-        call(_repo((_) => (401, {'code': 'SETUP_TOKEN_INVALID'})).$1),
-        _throwsKirish(KirishError.setupExpired),
-      );
-      await expectLater(
-        call(
-          _repo(
-            (_) => (400, {'code': 'WEAK_PASSWORD', 'reason': 'TOO_COMMON'}),
-          ).$1,
-        ),
-        _throwsKirish(KirishError.validation),
-      );
-    });
+    test(
+      'sozlash: 401 — token eskirgan, 400 WEAK_PASSWORD — sababi bilan',
+      () async {
+        Future<void> call(ApiKirishRepository api) => api.completeSetup(
+          setupToken: 't',
+          newPassword: 'Kitob2026',
+          device: kTestDevice,
+        );
+        await expectLater(
+          call(_repo((_) => (401, {'code': 'SETUP_TOKEN_INVALID'})).$1),
+          _throwsKirish(KirishError.setupExpired),
+        );
+        for (final (reason, issue) in const [
+          ('TOO_COMMON', PasswordIssue.tooCommon),
+          ('SAME_AS_CURRENT', PasswordIssue.sameAsCurrent),
+          ('TOO_LONG', PasswordIssue.tooLong),
+          ('SAME_AS_LOGIN', PasswordIssue.sameAsLogin),
+          ('NEEDS_LETTER', PasswordIssue.needsLetter),
+          // Yangi (noma'lum) sabab — baribir zaif parol, umumiy matn.
+          ('SOMETHING_NEW', null),
+        ]) {
+          await expectLater(
+            call(
+              _repo(
+                (_) => (400, {'code': 'WEAK_PASSWORD', 'reason': reason}),
+              ).$1,
+            ),
+            _throwsKirish(KirishError.weakPassword, passwordIssue: issue),
+            reason: reason,
+          );
+        }
+        // Boshqa 400 (DTO tekshiruvi) — «zaif parol» emas.
+        await expectLater(
+          call(
+            _repo(
+              (_) => (
+                400,
+                {
+                  'statusCode': 400,
+                  'message': ['newPassword must be a string'],
+                },
+              ),
+            ).$1,
+          ),
+          _throwsKirish(KirishError.validation),
+        );
+      },
+    );
   });
 
   group('tiklash', () {

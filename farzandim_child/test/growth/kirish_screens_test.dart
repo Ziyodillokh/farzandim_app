@@ -30,6 +30,7 @@ Future<
     FakeKirishRepository repo,
     AccountRegistry registry,
     FakeOwnerPairing pairing,
+    GoRouter router,
   })
 >
 _pump(
@@ -43,7 +44,7 @@ _pump(
   final r = repo ?? FakeKirishRepository();
   final reg = registry ?? AccountRegistry(MemoryAccountStore());
   final pairing = FakeOwnerPairing(paired: ownerPaired);
-  await pumpG5App(
+  final router = await pumpG5App(
     tester,
     routes: [...buildGrowthV5Routes(), GoRouteSplash.route],
     initialLocation: location,
@@ -55,7 +56,35 @@ _pump(
       ...kirishOverrides(repo: r, registry: reg, deviceKey: deviceKey),
     ],
   );
-  return (repo: r, registry: reg, pairing: pairing);
+  return (repo: r, registry: reg, pairing: pairing, router: router);
+}
+
+/// A09 ni vaqtinchalik parol bilan kirilgandek ochadi (A02 dan keyingi holat).
+Future<FakeKirishRepository> _openSetup(WidgetTester tester) async {
+  final env = await _pump(tester, GrowthV5Routes.kirishLogin);
+  unawaited(
+    env.router.push(
+      GrowthV5Routes.kirishSetup,
+      extra: const SetupArgs(
+        setupToken: 'setup-1',
+        login: 'jasur.k07',
+        childName: 'Jasur',
+      ),
+    ),
+  );
+  await settleG5(tester);
+  expect(find.byType(KirishSetupScreen), findsOneWidget);
+  return env.repo;
+}
+
+/// A09: yangi parolni ikki marta yozib, «Davom etish».
+Future<void> _submitPassword(WidgetTester tester, String password) async {
+  await tester.enterText(find.byType(TextField).first, password);
+  // Kuch ko'rsatkichi qatori keyingi kadrda maydonlar orasiga qo'shiladi.
+  await tester.pump();
+  await tester.enterText(find.byType(TextField).last, password);
+  await tester.tap(find.text('Davom etish'));
+  await settleG5(tester);
 }
 
 /// Splash o'rniga oddiy belgi (yo'naltirishni tekshirish uchun).
@@ -82,6 +111,49 @@ void main() {
       expect(passwordStrength(''), 0);
       expect(passwordStrength('abc12345'), 2);
       expect(passwordStrength('Abc12345xyz!'), 3);
+    });
+
+    test(
+      'parol siyosati server bilan bir xil (Unicode harf, 64 belgi, 72 bayt)',
+      () {
+        // Har qanday alifbo harfi — server `\p{L}`.
+        expect(passwordIssue('Парол1234'), isNull);
+        expect(isStrongEnough('Парольчик1'), isTrue);
+        expect(passwordStrength('парол1234'), 2);
+        expect(passwordIssue('12345678'), PasswordIssue.needsLetter);
+        expect(passwordIssue('abcdefgh'), PasswordIssue.needsDigit);
+        expect(passwordIssue('Abcde12'), PasswordIssue.tooShort);
+        // Uzunlik — Unicode belgilar soni (emoji UTF-16 da 2 birlik).
+        expect(passwordIssue('a1${'\u{1F600}' * 5}'), PasswordIssue.tooShort);
+        expect(
+          passwordIssue('AZIZA.K24', login: 'aziza.k24'),
+          PasswordIssue.sameAsLogin,
+        );
+        // 64 belgi.
+        expect(passwordIssue('${'a' * 63}1'), isNull);
+        expect(passwordIssue('${'a' * 64}1'), PasswordIssue.tooLong);
+        // 72 bayt (bcrypt): kirill harfi 2 bayt — 64 belgidan kam bo'lsa ham.
+        expect(passwordIssue('${'ш' * 35}1'), isNull);
+        expect(passwordIssue('${'ш' * 36}1'), PasswordIssue.tooLong);
+      },
+    );
+
+    test('server sababi → PasswordIssue', () {
+      expect(PasswordIssue.fromWire('TOO_SHORT'), PasswordIssue.tooShort);
+      expect(PasswordIssue.fromWire('TOO_LONG'), PasswordIssue.tooLong);
+      expect(PasswordIssue.fromWire('NEEDS_LETTER'), PasswordIssue.needsLetter);
+      expect(PasswordIssue.fromWire('NEEDS_DIGIT'), PasswordIssue.needsDigit);
+      expect(
+        PasswordIssue.fromWire('SAME_AS_LOGIN'),
+        PasswordIssue.sameAsLogin,
+      );
+      expect(PasswordIssue.fromWire('TOO_COMMON'), PasswordIssue.tooCommon);
+      expect(
+        PasswordIssue.fromWire('SAME_AS_CURRENT'),
+        PasswordIssue.sameAsCurrent,
+      );
+      expect(PasswordIssue.fromWire('SOMETHING_NEW'), isNull);
+      expect(PasswordIssue.fromWire(null), isNull);
     });
 
     test('ulanish holati: maktab nomi faqat tasdiqlangach', () {
@@ -277,6 +349,64 @@ void main() {
       await guestTokenStorage('child-9').readAccessToken(),
       'access-child-9',
     );
+  });
+
+  group('A09: parol qoidalari', () {
+    testWidgets('kirillcha parol o\'tadi; uzun va login — so\'rovsiz', (
+      tester,
+    ) async {
+      final repo = await _openSetup(tester);
+
+      // 37 belgi, lekin 73 bayt.
+      await _submitPassword(tester, '${'ш' * 36}1');
+      expect(
+        find.text('Parol juda uzun — qisqaroq parol tanla'),
+        findsOneWidget,
+      );
+      await _submitPassword(tester, 'JASUR.K07');
+      expect(find.text('Parol login bilan bir xil boʻlmasin'), findsOneWidget);
+      expect(repo.setups, isEmpty);
+
+      await _submitPassword(tester, 'Парол1234');
+      expect(repo.setups, ['Парол1234']);
+    });
+
+    testWidgets('server WEAK_PASSWORD sababi aniq matn bilan', (tester) async {
+      final repo = await _openSetup(tester);
+      const weak = 'Kamida 8 belgi, harf va raqam boʻlsin';
+      for (final (issue, text) in const [
+        (
+          PasswordIssue.sameAsCurrent,
+          'Yangi parol vaqtinchalik parol bilan bir xil boʻlmasin',
+        ),
+        (
+          PasswordIssue.tooCommon,
+          'Bu parolni koʻpchilik ishlatadi — boshqasini tanla',
+        ),
+        (PasswordIssue.tooLong, 'Parol juda uzun — qisqaroq parol tanla'),
+        (PasswordIssue.sameAsLogin, 'Parol login bilan bir xil boʻlmasin'),
+        (PasswordIssue.needsDigit, weak),
+        (null, weak),
+      ]) {
+        repo.setupError = KirishException(
+          KirishError.weakPassword,
+          passwordIssue: issue,
+        );
+        await _submitPassword(tester, 'Kitob2026');
+        expect(find.text(text), findsOneWidget, reason: '$issue');
+      }
+      expect(find.text('Saqlanmadi. Qayta urinib koʻr.'), findsNothing);
+    });
+
+    testWidgets('boshqa 400 — «zaif parol» emas, umumiy xato', (tester) async {
+      final repo = await _openSetup(tester);
+      repo.setupError = const KirishException(KirishError.validation);
+
+      await _submitPassword(tester, 'Kitob2026');
+
+      expect(find.text('Saqlanmadi. Qayta urinib koʻr.'), findsOneWidget);
+      expect(find.text('Kamida 8 belgi, harf va raqam boʻlsin'), findsNothing);
+    });
   });
 
   testWidgets('A02: asosiy qurilma — bola qurilma egasi bo\'ladi → A06', (

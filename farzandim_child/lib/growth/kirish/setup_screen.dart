@@ -52,14 +52,16 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
 
   Future<void> _submit() async {
     final password = _password.text;
-    final weak = !isStrongEnough(password, login: widget.args.login);
+    final issue = passwordIssue(password, login: widget.args.login);
     final mismatch = password != _repeat.text;
     setState(() {
-      _passwordError = weak ? 'g5.kirish.setup.weak'.tr() : null;
-      _repeatError = !weak && mismatch ? 'g5.kirish.setup.mismatch'.tr() : null;
+      _passwordError = issue == null ? null : _issueText(issue);
+      _repeatError = issue == null && mismatch
+          ? 'g5.kirish.setup.mismatch'.tr()
+          : null;
       _error = null;
     });
-    if (weak || mismatch) return;
+    if (issue != null || mismatch) return;
     setState(() => _busy = true);
     try {
       final device = await ref.read(deviceDescriptorProvider.future);
@@ -85,8 +87,8 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
       setState(() {
         _busy = false;
         switch (e.error) {
-          case KirishError.validation:
-            _passwordError = 'g5.kirish.setup.weak'.tr();
+          case KirishError.weakPassword:
+            _passwordError = _issueText(e.passwordIssue);
           case KirishError.setupExpired:
             _error = 'g5.kirish.setup.expired'.tr();
           case KirishError.network:
@@ -235,6 +237,16 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
     );
   }
 }
+
+/// Parol muammosi → maydon ostidagi matn. Qisqa, harfsiz, raqamsiz va noma'lum
+/// sabab — umumiy qoida matni.
+String _issueText(PasswordIssue? issue) => switch (issue) {
+  PasswordIssue.sameAsCurrent => 'g5.kirish.setup.sameAsCurrent',
+  PasswordIssue.tooCommon => 'g5.kirish.setup.tooCommon',
+  PasswordIssue.tooLong => 'g5.kirish.setup.tooLong',
+  PasswordIssue.sameAsLogin => 'g5.kirish.setup.sameAsLogin',
+  _ => 'g5.kirish.setup.weak',
+}.tr();
 
 class _Rule extends StatelessWidget {
   const _Rule(this.icon, this.hue, this.labelKey);

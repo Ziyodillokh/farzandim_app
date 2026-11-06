@@ -2,38 +2,90 @@
 // sozlash, akkauntni tiklash so'rovi va maktabga 6 xonali kod bilan ulanish
 // (docs/KIRISH-AUTH-API.md, docs/KIRISH-SCHOOL-API.md).
 
+import 'dart:convert';
+
 import 'package:farzandim_child/features/school/domain/school_json.dart';
 
 /// Login formati (server bilan bir xil): kichik lotin harfi bilan boshlanadi.
 final kLoginPattern = RegExp(r'^[a-z][a-z0-9._]{3,23}$');
 
-/// Bola paroli: 8–64 belgi, kamida bitta harf va bitta raqam.
+/// Bola paroli (server siyosati bilan bir xil): 8–64 belgi va UTF-8 da ko'pi
+/// bilan 72 bayt (bcrypt ortig'ini kesib tashlaydi), kamida bitta harf
+/// (istalgan alifbo) va bitta raqam.
 const kPasswordMin = 8;
 const kPasswordMax = 64;
+const kPasswordMaxBytes = 72;
 
 /// Maktab kodi — 6 ta raqam (boshida nol bo'lishi mumkin).
 const kSchoolCodeLength = 6;
 
+/// «Uzun» parol uchun kuch belgisi chegarasi.
+const _strongLength = 12;
+
+/// Harf — istalgan alifbo (server `\p{L}`); raqam — faqat 0–9 (server `\d`).
+final _letter = RegExp(r'\p{L}', unicode: true);
+final _digit = RegExp(r'\d');
+final _lower = RegExp(r'\p{Ll}', unicode: true);
+final _upper = RegExp(r'\p{Lu}', unicode: true);
+final _symbol = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+
+/// Parol siyosati buzilishi — server `WEAK_PASSWORD.reason` bilan bir xil.
+enum PasswordIssue {
+  tooShort,
+  tooLong,
+  needsLetter,
+  needsDigit,
+  sameAsLogin,
+
+  /// Keng tarqalgan parol (faqat server tekshiradi).
+  tooCommon,
+
+  /// Yangi parol joriy / vaqtinchalik parolning o'zi (faqat server tekshiradi).
+  sameAsCurrent;
+
+  /// Server `reason` qiymati; noma'lumi — `null`.
+  static PasswordIssue? fromWire(Object? reason) => switch (reason) {
+    'TOO_SHORT' => tooShort,
+    'TOO_LONG' => tooLong,
+    'NEEDS_LETTER' => needsLetter,
+    'NEEDS_DIGIT' => needsDigit,
+    'SAME_AS_LOGIN' => sameAsLogin,
+    'TOO_COMMON' => tooCommon,
+    'SAME_AS_CURRENT' => sameAsCurrent,
+    _ => null,
+  };
+}
+
+/// Ilovada tekshirsa bo'ladigan birinchi muammo (server tartibida); `null` —
+/// qoidaga mos. Uzunlik — Unicode belgilar soni (server kabi).
+PasswordIssue? passwordIssue(String password, {String? login}) {
+  final length = password.runes.length;
+  if (length < kPasswordMin) return PasswordIssue.tooShort;
+  if (length > kPasswordMax ||
+      utf8.encode(password).length > kPasswordMaxBytes) {
+    return PasswordIssue.tooLong;
+  }
+  if (!_letter.hasMatch(password)) return PasswordIssue.needsLetter;
+  if (!_digit.hasMatch(password)) return PasswordIssue.needsDigit;
+  if (login != null && password.toLowerCase() == login.toLowerCase()) {
+    return PasswordIssue.sameAsLogin;
+  }
+  return null;
+}
+
 bool isStrongEnough(String password, {String? login}) =>
-    password.length >= kPasswordMin &&
-    password.length <= kPasswordMax &&
-    RegExp('[A-Za-z]').hasMatch(password) &&
-    RegExp(r'\d').hasMatch(password) &&
-    password.toLowerCase() != login?.toLowerCase();
+    passwordIssue(password, login: login) == null;
 
 /// Parol kuchi (A09 belgisi uchun): 0 — juda kuchsiz … 3 — kuchli.
 int passwordStrength(String password) {
   if (password.isEmpty) return 0;
+  final length = password.runes.length;
   var score = 0;
-  if (password.length >= kPasswordMin) score++;
-  if (RegExp('[A-Za-z]').hasMatch(password) &&
-      RegExp(r'\d').hasMatch(password)) {
-    score++;
-  }
-  if (password.length >= 12 ||
-      RegExp(r'[^A-Za-z0-9]').hasMatch(password) ||
-      (RegExp('[a-z]').hasMatch(password) &&
-          RegExp('[A-Z]').hasMatch(password))) {
+  if (length >= kPasswordMin) score++;
+  if (_letter.hasMatch(password) && _digit.hasMatch(password)) score++;
+  if (length >= _strongLength ||
+      _symbol.hasMatch(password) ||
+      (_lower.hasMatch(password) && _upper.hasMatch(password))) {
     score++;
   }
   return score;
@@ -133,7 +185,11 @@ enum KirishError {
   /// Bola allaqachon boshqa o'quvchiga ulangan.
   alreadyEnrolled,
 
-  /// Ma'lumot noto'g'ri (masalan parol qoidaga mos emas).
+  /// Yangi parol siyosatga mos emas (`400 WEAK_PASSWORD`); sababi —
+  /// [KirishException.passwordIssue].
+  weakPassword,
+
+  /// Ma'lumot noto'g'ri (boshqa 400 / 422).
   validation,
 
   /// Sozlash havolasi eskirgan — qaytadan kirish kerak.
@@ -144,10 +200,13 @@ enum KirishError {
 }
 
 class KirishException implements Exception {
-  const KirishException(this.error, {this.retryAfter});
+  const KirishException(this.error, {this.retryAfter, this.passwordIssue});
 
   final KirishError error;
   final Duration? retryAfter;
+
+  /// [KirishError.weakPassword] sababi (server noma'lum sabab bersa — `null`).
+  final PasswordIssue? passwordIssue;
 
   @override
   String toString() => 'KirishException($error)';
