@@ -3,13 +3,13 @@
 // ─────────────────────────────────────────────────────────────────────
 //
 // Endpoint'lar (`/api/children/:childId`, faqat bolaning ota-onasi):
-//   GET  /credentials                       → holat yoki null
-//   POST /credentials {login?}              → 201 {login, temporaryPassword,
-//        (birinchi berish)                     issuedAt}
-//   POST /credentials {signOutDevices}      → xuddi shu (mavjud bo'lsa —
-//        (parolni yangilash)                   YANGILASH; parol yangilanadi)
-//   GET  /recovery-requests                 → ochiq "parolni unutdim" so'rovlari
-//   POST /recovery-requests/:id/reject      → so'rovni rad etish
+//   GET  /credentials                  → holat yoki null
+//   POST /credentials                  → 201 {login, temporaryPassword, issuedAt}
+//        birinchi berish: {login?, signOutDevices: false}
+//        yangilash:       {signOutDevices}
+//        (login allaqachon bor bo'lsa har qanday POST YANGILASH hisoblanadi)
+//   GET  /recovery-requests            → ochiq "parolni unutdim" so'rovlari
+//   POST /recovery-requests/:id/reject → so'rovni rad etish
 //
 // Har xato `CredentialsFailure`ga aylanadi (404 `code`siz → `unavailable`).
 // Login so'rovdan OLDIN backend qoidasi bilan tekshiriladi (keraksiz 400
@@ -44,6 +44,11 @@ class ChildCredentialsRepository {
   /// Birinchi marta login va parol berish. [login] — ixtiyoriy; bo'sh
   /// yoki berilmasa backend o'zi tanlaydi. Yaroqsiz login so'rovsiz rad
   /// etiladi; band login — 409 (`loginTaken`).
+  ///
+  /// `signOutDevices: false` HAR DOIM aniq yuboriladi: ekran eskirgan bo'lsa
+  /// (login allaqachon berilgan, yoki so'rov qayta yuborilgan) backend bu
+  /// so'rovni "yangilash" deb qabul qiladi, uning standart qiymati esa `true` —
+  /// bolaning ulangan (nazorat) telefoni tizimdan chiqib ketardi.
   Future<IssuedCredentials> issueCredentials(String childId, {String? login}) =>
       guardCredentialsCall('issue', () async {
         final custom = ChildLogin.normalize(login ?? '');
@@ -52,7 +57,10 @@ class ChildCredentialsRepository {
         }
         final res = await _dio.post<Object?>(
           _path(childId, 'credentials'),
-          data: <String, dynamic>{if (custom.isNotEmpty) 'login': custom},
+          data: <String, dynamic>{
+            if (custom.isNotEmpty) 'login': custom,
+            'signOutDevices': false,
+          },
         );
         return _issued(res.data);
       });

@@ -103,18 +103,48 @@ class ChildCredentialsActions {
     return result;
   }
 
+  /// So'rovni bajaradi. `try` ichida FAQAT so'rovning o'zi: muvaffaqiyatdan
+  /// keyingi yangilash nima bo'lsa ham vaqtinchalik parolni yo'qotmasligi
+  /// kerak. Faqat `Exception` ushlanadi — dastur xatosi (`Error`) yashirilmaydi
+  /// (chaqiruvchi varaq uni ushlab, qotib qolmaydi).
   Future<CredentialsResult<T>> _run<T>(
     String childId,
     Future<T> Function() action,
   ) async {
+    final T data;
     try {
-      final data = await action();
+      data = await action();
+    } on Exception catch (error) {
+      final failure = CredentialsFailure.fromError(error);
+      if (_mayHaveChanged(failure)) {
+        _ref.invalidate(childCredentialsProvider(childId));
+      }
+      return CredentialsResult.failure(failure);
+    }
+    _refreshAfterSuccess(childId);
+    return CredentialsResult.success(data);
+  }
+
+  /// Yaroqsiz yoki band login (400/409) — serverda hech narsa o'zgarmagan.
+  /// Boshqa xatodan keyin (tarmoq uzilishi, 5xx, boshqa qurilma allaqachon
+  /// login bergan...) so'rov bajarilgan bo'lishi mumkin: ekran holatni qayta
+  /// o'qiydi.
+  static bool _mayHaveChanged(CredentialsFailure failure) =>
+      switch (failure.kind) {
+        CredentialsFailureKind.validation ||
+        CredentialsFailureKind.loginTaken => false,
+        _ => true,
+      };
+
+  /// Muvaffaqiyatdan keyin ekran holati va so'rovlar ro'yxati qayta o'qiladi.
+  /// Bu qadam xato bersa ham natija (parol) qaytadi — u BIR MARTA beriladi.
+  void _refreshAfterSuccess(String childId) {
+    try {
       _ref
         ..invalidate(childCredentialsProvider(childId))
         ..invalidate(childRecoveryRequestsProvider(childId));
-      return CredentialsResult.success(data);
     } on Object catch (error) {
-      return CredentialsResult.failure(CredentialsFailure.fromError(error));
+      debugPrint('[credentials] refresh: ${error.runtimeType}');
     }
   }
 }
@@ -123,13 +153,17 @@ final childCredentialsActionsProvider = Provider<ChildCredentialsActions>(
   ChildCredentialsActions.new,
 );
 
-/// Matnni tizimning "Ulashish" oynasi orqali yuboradi. Provayder sifatida
-/// beriladi — testlarda platforma kanalisiz almashtiriladi.
-typedef ShareText = Future<void> Function(String text, {String? subject});
+/// Matnni tizimning "Ulashish" oynasi orqali yuboradi. `true` — foydalanuvchi
+/// biror ilovani tanladi; oyna yopilsa yoki natija noma'lum bo'lsa — `false`
+/// (parol yuborilgan deb hisoblanmaydi). Provayder sifatida beriladi —
+/// testlarda platforma kanalisiz almashtiriladi.
+typedef ShareText = Future<bool> Function(String text, {String? subject});
 
 final shareTextProvider = Provider<ShareText>(
-  (ref) =>
-      (text, {subject}) async => Share.share(text, subject: subject),
+  (ref) => (text, {subject}) async {
+    final result = await Share.share(text, subject: subject);
+    return result.status == ShareResultStatus.success;
+  },
 );
 
 /// Bolaning "parolni unutdim" push'i kelganda (ilova ochiq) shu bolaning

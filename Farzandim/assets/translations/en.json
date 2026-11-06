@@ -2184,14 +2184,15 @@
       "copied": "Copied",
       "warnTitle": "The password is shown only once",
       "warnBody": "You won't be able to see it again after closing this window. If you take a screenshot, delete it once you've sent the password.",
-      "signedOutNote": "Your child's phone was signed out. To connect it again, open \"My children\", pick your child and tap \"Reconnect child\".",
+      "signedOutNote": "Your child's other devices will be signed out. If the phone you connected gets signed out too, open \"My children\", pick your child and tap \"Reconnect child\" to connect it again.",
       "done": "Done",
       "confirmTitle": "Did you save the password?",
       "confirmBody": "It won't be shown again after you close this window. If needed, you can create a new one.",
       "confirmStay": "Back",
       "confirmClose": "Close",
       "shareSubject": "Parvoz — sign-in details",
-      "shareMessage": "Hi {name}! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in."
+      "shareMessage": "Hi {name}! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in.",
+      "shareMessageNoName": "Hi! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in."
     },
     "recovery": {
       "title": "Password recovery requests",

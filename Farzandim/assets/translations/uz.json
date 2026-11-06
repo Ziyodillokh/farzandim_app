@@ -2184,14 +2184,15 @@
       "copied": "Nusxalandi",
       "warnTitle": "Parol faqat bir marta ko'rsatiladi",
       "warnBody": "Bu oyna yopilgach uni qayta ko'ra olmaysiz. Skrinshot olsangiz, bolaga yuborgach o'chirib tashlang.",
-      "signedOutNote": "Bolaning telefoni tizimdan chiqdi. Uni qayta ulash uchun «Bolalarim» bo'limida bolani tanlab, «Bolani qayta ulash» ni bosing.",
+      "signedOutNote": "Bolaning boshqa qurilmalari tizimdan chiqariladi. Siz ulagan telefon ham chiqib qolsa, uni qayta ulash uchun «Bolalarim» bo'limida bolani tanlab, «Bolani qayta ulash» ni bosing.",
       "done": "Tayyor",
       "confirmTitle": "Parolni saqlab oldingizmi?",
       "confirmBody": "Oyna yopilgach parol qayta ko'rsatilmaydi. Kerak bo'lsa, yangi parol yaratasiz.",
       "confirmStay": "Orqaga",
       "confirmClose": "Yopish",
       "shareSubject": "Parvoz — kirish ma'lumotlari",
-      "shareMessage": "Salom, {name}! Parvoz ilovasiga shu ma'lumotlar bilan kir:\n\nLogin: {login}\nVaqtinchalik parol: {password}\n\nBirinchi kirishda o'z parolingni o'rnatasan."
+      "shareMessage": "Salom, {name}! Parvoz ilovasiga shu ma'lumotlar bilan kir:\n\nLogin: {login}\nVaqtinchalik parol: {password}\n\nBirinchi kirishda o'z parolingni o'rnatasan.",
+      "shareMessageNoName": "Salom! Parvoz ilovasiga shu ma'lumotlar bilan kir:\n\nLogin: {login}\nVaqtinchalik parol: {password}\n\nBirinchi kirishda o'z parolingni o'rnatasan."
     },
     "recovery": {
       "title": "Parol tiklash so'rovlari",

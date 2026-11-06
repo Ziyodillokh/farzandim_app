@@ -74,7 +74,19 @@ class _ResetCredentialsSheetState extends ConsumerState<ResetCredentialsSheet> {
       _busy = true;
       _error = null;
     });
-    final result = await actions.reset(widget.childId, signOutDevices: signOut);
+    final CredentialsResult<IssuedCredentials> result;
+    try {
+      result = await actions.reset(widget.childId, signOutDevices: signOut);
+    } on Object {
+      // Kutilmagan dastur xatosi: varaq band holatda qotib qolmasin.
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'errors.generic'.tr();
+        });
+      }
+      rethrow;
+    }
     if (!mounted) return;
     final issued = result.data;
     if (issued != null) {
@@ -157,6 +169,7 @@ class _SignOutRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
     return Semantics(
+      container: true,
       toggled: value,
       label: 'childCredentials.reset.signOut'.tr(),
       onTap: onChanged == null ? null : () => onChanged(!value),

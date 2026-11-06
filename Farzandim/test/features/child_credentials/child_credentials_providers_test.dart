@@ -24,6 +24,9 @@ class _FakeRepository extends ChildCredentialsRepository {
   /// Berilsa, yozuv amallari shuni otadi.
   CredentialsFailure? failure;
 
+  /// Berilsa, `issueCredentials` dastur xatosini (`Error`) otadi.
+  Error? crash;
+
   ChildCredentials? stored = const ChildCredentials(
     login: 'aziza.k24',
     issuedBy: CredentialsIssuer.parent,
@@ -61,6 +64,7 @@ class _FakeRepository extends ChildCredentialsRepository {
     String? login,
   }) async {
     calls.add('issue:$childId:${login ?? '-'}');
+    if (crash case final error?) throw error;
     final error = failure;
     if (error != null) throw error;
     return IssuedCredentials(
@@ -206,6 +210,56 @@ void main() {
 
       expect(result.failure!.kind, CredentialsFailureKind.network);
       expect(container.read(childrenRefreshTickProvider), before);
+    });
+
+    test(
+      'login yaroqsiz yoki band — server holati o`zgarmagan, qayta o`qilmaydi',
+      () async {
+        listenBoth('kid-1');
+        await container.read(childCredentialsProvider('kid-1').future);
+
+        for (final kind in [
+          CredentialsFailureKind.validation,
+          CredentialsFailureKind.loginTaken,
+        ]) {
+          repo.failure = CredentialsFailure(kind);
+          final result = await actions().issue('kid-1', login: 'aziza.k24');
+          expect(result.failure!.kind, kind);
+        }
+
+        expect(repo.credentialFetches, 1);
+      },
+    );
+
+    test('boshqa xatolarda holat qayta o`qiladi', () async {
+      // So'rov serverda bajarilgan bo'lishi mumkin (javob yo'qolgan): ekran
+      // holatni qayta o'qiydi.
+      listenBoth('kid-1');
+      await container.read(childCredentialsProvider('kid-1').future);
+      var expected = 1;
+
+      for (final kind in [
+        CredentialsFailureKind.network,
+        CredentialsFailureKind.server,
+        CredentialsFailureKind.tooManyAttempts,
+        CredentialsFailureKind.notFound,
+        CredentialsFailureKind.forbidden,
+        CredentialsFailureKind.sessionExpired,
+        CredentialsFailureKind.unknown,
+      ]) {
+        repo.failure = CredentialsFailure(kind);
+        final result = await actions().issue('kid-1');
+        expect(result.failure!.kind, kind);
+        await container.read(childCredentialsProvider('kid-1').future);
+        expected++;
+        expect(repo.credentialFetches, expected, reason: kind.name);
+      }
+    });
+
+    test('dastur xatosi (Error) yashirilmaydi: chaqiruvchiga yetadi', () async {
+      repo.crash = StateError('kutilmagan');
+
+      await expectLater(actions().issue('kid-1'), throwsStateError);
     });
 
     test('Dio xatosi ham CredentialsFailure bo`lib qaytadi', () async {

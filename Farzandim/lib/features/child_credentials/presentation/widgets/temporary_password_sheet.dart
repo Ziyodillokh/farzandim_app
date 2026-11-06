@@ -9,29 +9,36 @@
 //     ko'rsatib bo'lmaydi — kerak bo'lsa yangi parol yaratiladi);
 //   - ekran suratiga (skrinshot) TO'SIQ yo'q, lekin ogohlantirish bor;
 //   - tasodifan yopilmasin: fon/tortish yopmaydi, orqaga/"Tayyor" esa
-//     nusxalanmagan/yuborilmagan bo'lsa avval so'raydi.
+//     parol saqlanmagan bo'lsa avval so'raydi. "Saqlangan" = PAROL (yoki
+//     parol bor matn) nusxalandi, yoki ulashish oynasida ilova tanlandi;
+//     faqat login nusxalansa yoki ulashish oynasi yopilsa/xato bo'lsa — yo'q;
+//   - nusxalangan parol ~90 s dan keyin buferdan tozalanadi
+//     (`SecretClipboard`), varaq yopilganda emas — ota-ona yopib, boshqa
+//     ilovaga o'tib qo'ya oladi.
 
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/child_credentials/data/models/issued_credentials.dart';
+import 'package:farzandim/features/child_credentials/data/secret_clipboard.dart';
 import 'package:farzandim/features/child_credentials/presentation/providers/child_credentials_providers.dart';
 import 'package:farzandim/features/child_credentials/presentation/widgets/credentials_ui.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_sheet.dart';
 import 'package:farzandim/shared/widgets/app_toast.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solar_icons/solar_icons.dart';
 
-/// Varaqni ochadi; yopilganda tugaydi. [signedOutDevices] — yangilashda
-/// "boshqa qurilmalardan chiqarish" yoqilgan edi: qayta ulash eslatmasi
-/// ko'rsatiladi.
+/// Varaqni ochadi; yopilganda tugaydi. [shareName] — bolaga yuboriladigan
+/// matndagi HAQIQIY ism (noma'lum bo'lsa `null`: matn ismsiz).
+/// [signedOutDevices] — yangilashda "boshqa qurilmalardan chiqarish" yoqilgan
+/// edi: qayta ulash eslatmasi ko'rsatiladi.
 Future<void> showTemporaryPasswordSheet(
   BuildContext context, {
   required String childName,
   required IssuedCredentials issued,
+  String? shareName,
   bool signedOutDevices = false,
 }) {
   return showCredentialsSheet<void>(
@@ -39,6 +46,7 @@ Future<void> showTemporaryPasswordSheet(
     dismissible: false,
     builder: (_) => TemporaryPasswordSheet(
       childName: childName,
+      shareName: shareName,
       issued: issued,
       signedOutDevices: signedOutDevices,
     ),
@@ -49,11 +57,17 @@ class TemporaryPasswordSheet extends ConsumerStatefulWidget {
   const TemporaryPasswordSheet({
     required this.childName,
     required this.issued,
+    this.shareName,
     this.signedOutDevices = false,
     super.key,
   });
 
+  /// Sarlavhada ko'rsatiladigan nom (bola yuklanmagan bo'lsa umumiy "Bola").
   final String childName;
+
+  /// Bolaga yuboriladigan matndagi haqiqiy ism; `null` — ism yo'q. Umumiy
+  /// "Bola" so'zi bolaning o'ziga yuboriladigan xabarga tushmasin.
+  final String? shareName;
   final IssuedCredentials issued;
   final bool signedOutDevices;
 
@@ -64,30 +78,66 @@ class TemporaryPasswordSheet extends ConsumerStatefulWidget {
 
 class _TemporaryPasswordSheetState
     extends ConsumerState<TemporaryPasswordSheet> {
-  /// Nusxalangan yoki ulashishga uzatilgan — yopishda so'ramaymiz.
+  /// PAROL saqlandi (nusxalandi yoki ulashish oynasida ilova tanlandi) —
+  /// yopishda so'ramaymiz. Faqat login nusxalansa `true` bo'lmaydi.
   bool _saved = false;
 
-  String get _shareText => 'childCredentials.reveal.shareMessage'.tr(
-    namedArgs: {
-      'name': widget.childName,
-      'login': widget.issued.login,
-      'password': widget.issued.temporaryPassword,
-    },
-  );
+  /// Bolaga yuboriladigan matn. Ism noma'lum bo'lsa — ismsiz variant.
+  String get _shareText {
+    final login = widget.issued.login;
+    final password = widget.issued.temporaryPassword;
+    final name = widget.shareName;
+    if (name == null) {
+      return 'childCredentials.reveal.shareMessageNoName'.tr(
+        namedArgs: {'login': login, 'password': password},
+      );
+    }
+    return 'childCredentials.reveal.shareMessage'.tr(
+      namedArgs: {'name': name, 'login': login, 'password': password},
+    );
+  }
 
-  Future<void> _copy(String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
+  /// Login maxfiy emas: oddiy nusxalash, "saqlandi" bo'lmaydi.
+  Future<void> _copyLogin() async {
+    final clipboard = ref.read(secretClipboardProvider);
+    try {
+      await clipboard.copy(widget.issued.login);
+    } on Exception {
+      _showCopyFailed();
+      return;
+    }
+    if (!mounted) return;
+    AppToast.success(context, 'childCredentials.reveal.copied'.tr());
+  }
+
+  /// Parol (yoki parol bor matn) nusxalandi: saqlandi, bufer ~90 s dan
+  /// keyin tozalanadi. Nusxalab bo'lmasa (platforma xatosi) — saqlangan
+  /// hisoblanmaydi va xabar chiqadi.
+  Future<void> _copySecret(String text) async {
+    final clipboard = ref.read(secretClipboardProvider);
+    try {
+      await clipboard.copySecret(text);
+    } on Exception {
+      _showCopyFailed();
+      return;
+    }
     if (!mounted) return;
     setState(() => _saved = true);
     AppToast.success(context, 'childCredentials.reveal.copied'.tr());
   }
 
+  void _showCopyFailed() {
+    if (mounted) AppToast.error(context, 'errors.generic'.tr());
+  }
+
   Future<void> _share() async {
     final share = ref.read(shareTextProvider);
+    final text = _shareText;
     final subject = 'childCredentials.reveal.shareSubject'.tr();
-    setState(() => _saved = true);
     try {
-      await share(_shareText, subject: subject);
+      final shared = await share(text, subject: subject);
+      // Oyna yopilsa yoki natija noma'lum bo'lsa — yuborilgan hisoblanmaydi.
+      if (shared && mounted) setState(() => _saved = true);
     } on Object {
       // Ulashish oynasi ochilmadi (platforma yo'q) — nusxalash qoladi.
       if (mounted) AppToast.error(context, 'errors.generic'.tr());
@@ -134,7 +184,7 @@ class _TemporaryPasswordSheetState
                   value: issued.login,
                   copyKey: const ValueKey('reveal-copy-login'),
                   copyLabel: 'childCredentials.reveal.copyLogin'.tr(),
-                  onCopy: () => _copy(issued.login),
+                  onCopy: () => unawaited(_copyLogin()),
                 ),
                 const Divider(height: 24, color: CredStyle.cardBorder),
                 _SecretField(
@@ -142,7 +192,8 @@ class _TemporaryPasswordSheetState
                   value: issued.temporaryPassword,
                   copyKey: const ValueKey('reveal-copy-password'),
                   copyLabel: 'childCredentials.reveal.copyPassword'.tr(),
-                  onCopy: () => _copy(issued.temporaryPassword),
+                  onCopy: () =>
+                      unawaited(_copySecret(issued.temporaryPassword)),
                   large: true,
                 ),
               ],
@@ -174,7 +225,7 @@ class _TemporaryPasswordSheetState
               size: 20,
               color: Colors.white,
             ),
-            onPressed: () => unawaited(_copy(_shareText)),
+            onPressed: () => unawaited(_copySecret(_shareText)),
           ),
           const SizedBox(height: 4),
           SchoolTextButton(
@@ -233,6 +284,7 @@ class _SecretField extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Semantics(
+          container: true,
           button: true,
           label: copyLabel,
           onTap: onCopy,

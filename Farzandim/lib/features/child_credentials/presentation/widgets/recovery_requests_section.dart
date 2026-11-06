@@ -60,7 +60,14 @@ class _RecoveryRequestsSectionState
     if (!confirmed || !mounted) return;
     final actions = ref.read(childCredentialsActionsProvider);
     setState(() => _rejectingId = request.id);
-    final result = await actions.rejectRecovery(widget.childId, request.id);
+    final CredentialsResult<void> result;
+    try {
+      result = await actions.rejectRecovery(widget.childId, request.id);
+    } on Object {
+      // Kutilmagan dastur xatosi: tugma band holatda qotib qolmasin.
+      if (mounted) setState(() => _rejectingId = null);
+      rethrow;
+    }
     if (!mounted) return;
     setState(() => _rejectingId = null);
     if (result.isSuccess) {
@@ -226,14 +233,28 @@ class _LoadError extends StatelessWidget {
                 style: CredStyle.pop(13, c: CredStyle.dim),
               ),
             ),
-            GestureDetector(
+            // Bosiladigan joy kamida 48x48 dp, tugma sifatida o'qiladi.
+            Semantics(
+              container: true,
+              button: true,
               onTap: onRetry,
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  'common.retry'.tr(),
-                  style: CredStyle.pop(14, w: FontWeight.w600),
+              label: 'common.retry'.tr(),
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: const ValueKey('recovery-retry'),
+                onTap: onRetry,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    'common.retry'.tr(),
+                    style: CredStyle.pop(14, w: FontWeight.w600),
+                  ),
                 ),
               ),
             ),

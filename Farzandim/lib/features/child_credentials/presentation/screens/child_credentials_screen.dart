@@ -58,6 +58,7 @@ class ChildCredentialsScreen extends ConsumerWidget {
           childId: childId,
           child: child,
           name: name,
+          shareName: _realName(child),
           credentials: async.valueOrNull,
         ),
       );
@@ -69,11 +70,16 @@ class ChildCredentialsScreen extends ConsumerWidget {
     return SchoolScaffold(title: 'childCredentials.title'.tr(), body: body);
   }
 
-  /// Bola yuklanmagan (push'dan sovuq start) yoki ismi bo'sh — "Bola".
-  static String _displayName(Child? child) {
+  /// Bolaning haqiqiy ismi; bola yuklanmagan (push'dan sovuq start) yoki
+  /// ismi bo'sh bo'lsa `null`.
+  static String? _realName(Child? child) {
     final name = child?.name.trim() ?? '';
-    return name.isEmpty ? 'childCredentials.fallbackChildName'.tr() : name;
+    return name.isEmpty ? null : name;
   }
+
+  /// Ekranda ko'rsatiladigan ism: haqiqiy ism yoki umumiy "Bola".
+  static String _displayName(Child? child) =>
+      _realName(child) ?? 'childCredentials.fallbackChildName'.tr();
 
   void _reload(WidgetRef ref) {
     ref
@@ -104,16 +110,27 @@ class _Content extends StatelessWidget {
     required this.childId,
     required this.child,
     required this.name,
+    required this.shareName,
     required this.credentials,
   });
 
   final String childId;
   final Child? child;
+
+  /// Ekrandagi nom (bola yuklanmagan bo'lsa umumiy "Bola").
   final String name;
+
+  /// Bolaga yuboriladigan matndagi haqiqiy ism (noma'lum bo'lsa `null`).
+  final String? shareName;
   final ChildCredentials? credentials;
 
   void _issue(BuildContext context) => unawaited(
-    runIssueCredentialsFlow(context, childId: childId, childName: name),
+    runIssueCredentialsFlow(
+      context,
+      childId: childId,
+      childName: name,
+      shareName: shareName,
+    ),
   );
 
   void _reset(BuildContext context, {bool fromRecovery = false}) => unawaited(
@@ -121,6 +138,7 @@ class _Content extends StatelessWidget {
       context,
       childId: childId,
       childName: name,
+      shareName: shareName,
       fromRecovery: fromRecovery,
     ),
   );

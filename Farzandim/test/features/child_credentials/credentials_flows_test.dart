@@ -12,6 +12,7 @@ import 'package:farzandim/features/child_credentials/presentation/widgets/reset_
 import 'package:farzandim/shared/widgets/app_switch.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'credentials_test_harness.dart';
@@ -465,10 +466,14 @@ void main() {
   group('parol varag`i', () {
     Future<CredentialsHarness> openReveal(
       WidgetTester tester, {
-      bool signedOut = false,
+      bool withChild = true,
     }) async {
       final repo = FakeCredentialsRepository(stored: pendingCredentials());
-      final harness = await pumpCredentialsScreen(tester, repo);
+      final harness = await pumpCredentialsScreen(
+        tester,
+        repo,
+        withChild: withChild,
+      );
       await tapText(tester, t('childCredentials.card.reset'));
       await _submitReset(tester);
       expect(_revealTitle, findsOneWidget);
@@ -547,6 +552,14 @@ void main() {
       expect(find.text(t('errors.generic')), findsOneWidget);
       expect(find.text(_password), findsOneWidget);
       await drainToasts(tester);
+
+      // Ulashish bo'lmadi — parol saqlangan hisoblanmaydi: yopishda so'raydi.
+      await tapText(tester, t('childCredentials.reveal.done'));
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsOneWidget,
+      );
+      expect(find.text(_password), findsOneWidget);
     });
 
     testWidgets('nusxalangach "Tayyor" tasdiqsiz yopadi', (tester) async {
@@ -632,6 +645,254 @@ void main() {
           reason: '${element.provider}',
         );
       }
+    });
+
+    testWidgets('faqat login nusxalansa — yopishda tasdiq so`raydi', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester);
+
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-login')));
+      await tester.pump();
+      await drainToasts(tester);
+      expect(harness.clipboard, ['aziza.k24']);
+
+      await tapText(tester, t('childCredentials.reveal.done'));
+
+      // Login saqlandi, parol esa yo'q: bir martalik parol yo'qolmasin.
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsOneWidget,
+      );
+      expect(_revealTitle, findsOneWidget);
+      expect(find.text(_password), findsOneWidget);
+
+      // Orqaga tugmasi ham xuddi shunday.
+      await tapInDialog(tester, t('childCredentials.reveal.confirmStay'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('login, so`ng parol nusxalansa — endi tasdiqsiz yopiladi', (
+      tester,
+    ) async {
+      await openReveal(tester);
+
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-login')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-password')));
+      await tester.pump();
+      await drainToasts(tester);
+      await tapText(tester, t('childCredentials.reveal.done'));
+
+      expect(_revealTitle, findsNothing);
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('"Matnni nusxalash" (parol bor matn) saqlangan hisoblanadi', (
+      tester,
+    ) async {
+      await openReveal(tester);
+
+      await tester.ensureVisible(
+        find.text(t('childCredentials.reveal.copyAll')),
+      );
+      await tester.tap(find.text(t('childCredentials.reveal.copyAll')));
+      await tester.pump();
+      await drainToasts(tester);
+      await tapText(tester, t('childCredentials.reveal.done'));
+
+      expect(_revealTitle, findsNothing);
+    });
+
+    testWidgets('ulashish oynasi yopilsa (ilova tanlanmasa) — saqlanmagan', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester);
+      harness.shareResult = false;
+
+      await tester.ensureVisible(find.text(t('childCredentials.reveal.share')));
+      await tester.tap(find.text(t('childCredentials.reveal.share')));
+      await tester.pump();
+      await tester.pump();
+      expect(harness.shared, hasLength(1));
+
+      await tapText(tester, t('childCredentials.reveal.done'));
+
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsOneWidget,
+      );
+      expect(find.text(_password), findsOneWidget);
+    });
+
+    testWidgets('nusxalab bo`lmasa: xabar, saqlangan hisoblanmaydi', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester);
+      harness.clipboardError = PlatformException(code: 'unavailable');
+
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-password')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(t('errors.generic')), findsOneWidget);
+      expect(harness.clipboard, isEmpty);
+      await drainToasts(tester);
+
+      await tapText(tester, t('childCredentials.reveal.done'));
+      expect(
+        find.text(t('childCredentials.reveal.confirmTitle')),
+        findsOneWidget,
+      );
+      expect(find.text(_password), findsOneWidget);
+    });
+
+    testWidgets('bola ismi noma`lum: yuboriladigan matnda "Bola" yo`q', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester, withChild: false);
+      final fallback = t('childCredentials.fallbackChildName');
+      // Sarlavhada umumiy nom bor.
+      expect(
+        find.text(t('childCredentials.reveal.subtitle', {'name': fallback})),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.text(t('childCredentials.reveal.share')));
+      await tester.tap(find.text(t('childCredentials.reveal.share')));
+      await tester.pump();
+      await tester.pump();
+
+      // Lekin bolaga ketadigan matn ismsiz.
+      final text = harness.shared.single.text;
+      expect(
+        text,
+        t('childCredentials.reveal.shareMessageNoName', {
+          'login': 'aziza.k24',
+          'password': _password,
+        }),
+      );
+      expect(text, isNot(contains(fallback)));
+      expect(text, contains(_password));
+    });
+
+    testWidgets('"Matnni nusxalash" ham ismsiz matnni nusxalaydi', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester, withChild: false);
+
+      await tester.ensureVisible(
+        find.text(t('childCredentials.reveal.copyAll')),
+      );
+      await tester.tap(find.text(t('childCredentials.reveal.copyAll')));
+      await tester.pump();
+
+      expect(
+        harness.clipboard.single,
+        t('childCredentials.reveal.shareMessageNoName', {
+          'login': 'aziza.k24',
+          'password': _password,
+        }),
+      );
+      await drainToasts(tester);
+    });
+  });
+
+  group('nusxalangan parol buferdan tozalanadi', () {
+    Future<CredentialsHarness> openReveal(WidgetTester tester) async {
+      final repo = FakeCredentialsRepository(stored: pendingCredentials());
+      final harness = await pumpCredentialsScreen(tester, repo);
+      await tapText(tester, t('childCredentials.card.reset'));
+      await _submitReset(tester);
+      return harness;
+    }
+
+    /// Fake vaqtni oldinga suradi va tozalash mikrovazifalari tugashini kutadi.
+    Future<void> elapse(WidgetTester tester, Duration duration) async {
+      await tester.pump(duration);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> copyPassword(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-password')));
+      await tester.pump();
+    }
+
+    testWidgets('~90 s dan keyin, hamon shu matn turgan bo`lsa', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester);
+
+      await copyPassword(tester);
+      expect(harness.currentClipboard, _password);
+
+      await elapse(tester, const Duration(seconds: 89));
+      expect(harness.currentClipboard, _password);
+
+      await elapse(tester, const Duration(seconds: 2));
+      expect(harness.currentClipboard, isEmpty);
+    });
+
+    testWidgets('boshqa narsa nusxalangan bo`lsa tegilmaydi', (tester) async {
+      final harness = await openReveal(tester);
+
+      await copyPassword(tester);
+      // Ota-ona keyin boshqa matn nusxaladi.
+      harness.clipboard.add('boshqa matn');
+      await elapse(tester, const Duration(seconds: 95));
+
+      expect(harness.currentClipboard, 'boshqa matn');
+    });
+
+    testWidgets('varaq yopilganda tozalanmaydi — faqat vaqt tugagach', (
+      tester,
+    ) async {
+      final harness = await openReveal(tester);
+
+      await copyPassword(tester);
+      await tapText(tester, t('childCredentials.reveal.done'));
+      expect(_revealTitle, findsNothing);
+      // Yopib, boshqa ilovaga o'tib yopishtirishi mumkin: bufer hali to'la.
+      expect(harness.currentClipboard, _password);
+      await elapse(tester, const Duration(seconds: 60));
+      expect(harness.currentClipboard, _password);
+
+      await elapse(tester, const Duration(seconds: 31));
+      expect(harness.currentClipboard, isEmpty);
+    });
+
+    testWidgets('login nusxalansa bufer tozalanmaydi', (tester) async {
+      final harness = await openReveal(tester);
+
+      await tester.tap(find.byKey(const ValueKey('reveal-copy-login')));
+      await tester.pump();
+      await elapse(tester, const Duration(minutes: 5));
+
+      expect(harness.currentClipboard, 'aziza.k24');
+    });
+
+    testWidgets('yangi nusxa tozalash vaqtini qayta boshlaydi', (tester) async {
+      final harness = await openReveal(tester);
+
+      await copyPassword(tester);
+      await elapse(tester, const Duration(seconds: 60));
+      await copyPassword(tester);
+
+      // Birinchi nusxadan 100 s o'tdi, ikkinchisidan 40 s: hali turibdi.
+      await elapse(tester, const Duration(seconds: 40));
+      expect(harness.currentClipboard, _password);
+
+      await elapse(tester, const Duration(seconds: 51));
+      expect(harness.currentClipboard, isEmpty);
     });
   });
 }

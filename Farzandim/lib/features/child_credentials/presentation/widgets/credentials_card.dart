@@ -61,6 +61,7 @@ class CredentialsCard extends StatelessWidget {
                 ),
               ),
               Semantics(
+                container: true,
                 button: true,
                 label: 'childCredentials.card.copyLogin'.tr(),
                 onTap: onCopyLogin,

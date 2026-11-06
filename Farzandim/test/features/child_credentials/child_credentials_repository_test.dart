@@ -70,12 +70,14 @@ void main() {
   });
 
   group('POST /credentials — birinchi berish', () {
-    test('loginsiz: bo`sh tana, parol qaytadi', () async {
+    test('loginsiz: signOutDevices=false, parol qaytadi', () async {
       reply = const FakeReply(201, _issued);
       final issued = await repo.issueCredentials('kid-1');
       expect(last().method, 'POST');
       expect(last().path, '/children/kid-1/credentials');
-      expect(last().data, <String, dynamic>{});
+      // Aniq `false`: eskirgan ekran "berish"ni yuborsa ham backend uni
+      // "yangilash" deb qabul qilib, ulangan telefonni chiqarib yubormasin.
+      expect(last().data, {'signOutDevices': false});
       expect(issued.login, 'aziza.k24');
       expect(issued.temporaryPassword, 'k7m2xq9p');
     });
@@ -83,13 +85,13 @@ void main() {
     test('o`z logini: kichik harfga o`tkazilib yuboriladi', () async {
       reply = const FakeReply(201, _issued);
       await repo.issueCredentials('kid-1', login: '  Aziza.K24 ');
-      expect(last().data, {'login': 'aziza.k24'});
+      expect(last().data, {'login': 'aziza.k24', 'signOutDevices': false});
     });
 
     test('bo`sh login yuborilmaydi', () async {
       reply = const FakeReply(201, _issued);
       await repo.issueCredentials('kid-1', login: '   ');
-      expect(last().data, <String, dynamic>{});
+      expect(last().data, {'signOutDevices': false});
     });
 
     test('yaroqsiz login tarmoqqa chiqmaydi', () async {

@@ -430,6 +430,35 @@ void main() {
       expect(find.text(t('childCredentials.recovery.restore')), findsOneWidget);
     });
 
+    testWidgets('"Qayta urinish" kamida 48x48 dp va tugma sifatida o`qiladi', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final repo =
+          FakeCredentialsRepository(
+              stored: pendingCredentials(),
+              recovery: [openRecovery()],
+            )
+            ..recoveryError = const CredentialsFailure(
+              CredentialsFailureKind.server,
+            );
+      await pumpCredentialsScreen(tester, repo);
+
+      final retry = find.byKey(const ValueKey('recovery-retry'));
+      final size = tester.getSize(retry);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(retry),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          label: t('common.retry'),
+        ),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('so`rovlar bo`limi backend`da yo`q — jimgina yashiriladi', (
       tester,
     ) async {

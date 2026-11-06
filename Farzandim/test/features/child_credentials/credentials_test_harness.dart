@@ -57,14 +57,24 @@ class CredentialsHarness {
   final WidgetTester tester;
   final FakeCredentialsRepository repo;
 
-  /// Clipboard'ga yozilgan matnlar (tartib bilan).
+  /// Clipboard'ga yozilgan matnlar (tartib bilan); oxirgisi — hozirgi bufer.
   final List<String> clipboard = [];
+
+  /// Buferda hozir turgan matn (yozilmagan bo'lsa `null`).
+  String? get currentClipboard => clipboard.isEmpty ? null : clipboard.last;
 
   /// "Ulashish" oynasiga berilgan matnlar.
   final List<({String text, String? subject})> shared = [];
 
   /// Berilsa, "Ulashish" shuni otadi (platforma yo'q holati).
   Exception? shareError;
+
+  /// Berilsa, buferga yozish shu platforma xatosi bilan yiqiladi.
+  PlatformException? clipboardError;
+
+  /// "Ulashish" oynasi natijasi: `true` — ilova tanlandi, `false` — oyna
+  /// yopildi yoki natija noma'lum.
+  bool shareResult = true;
 
   ProviderContainer get container =>
       ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -91,9 +101,14 @@ Future<CredentialsHarness> pumpCredentialsScreen(
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
     (call) async {
-      if (call.method == 'Clipboard.setData') {
-        final args = call.arguments as Map<Object?, Object?>;
-        harness.clipboard.add(args['text']! as String);
+      switch (call.method) {
+        case 'Clipboard.setData':
+          if (harness.clipboardError case final error?) throw error;
+          final args = call.arguments as Map<Object?, Object?>;
+          harness.clipboard.add(args['text']! as String);
+        case 'Clipboard.getData':
+          final text = harness.currentClipboard;
+          return text == null ? null : <String, Object?>{'text': text};
       }
       return null;
     },
@@ -131,6 +146,7 @@ Future<CredentialsHarness> pumpCredentialsScreen(
         shareTextProvider.overrideWithValue((text, {subject}) async {
           harness.shared.add((text: text, subject: subject));
           if (harness.shareError case final error?) throw error;
+          return harness.shareResult;
         }),
       ],
       child: MaterialApp.router(routerConfig: router),

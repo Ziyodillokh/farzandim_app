@@ -12,11 +12,13 @@ import 'package:farzandim/features/child_credentials/presentation/widgets/reset_
 import 'package:farzandim/features/child_credentials/presentation/widgets/temporary_password_sheet.dart';
 import 'package:flutter/widgets.dart';
 
-/// Birinchi marta login va parol berish.
+/// Birinchi marta login va parol berish. [shareName] — bolaga yuboriladigan
+/// matndagi haqiqiy ism (bola yuklanmagan bo'lsa `null`).
 Future<void> runIssueCredentialsFlow(
   BuildContext context, {
   required String childId,
   required String childName,
+  String? shareName,
 }) async {
   final issued = await showIssueCredentialsSheet(
     context,
@@ -27,15 +29,18 @@ Future<void> runIssueCredentialsFlow(
   await showTemporaryPasswordSheet(
     context,
     childName: childName,
+    shareName: shareName,
     issued: issued,
   );
 }
 
-/// Parolni yangilash ([fromRecovery] — bolaning so'rovidan: "tiklash").
+/// Parolni yangilash ([fromRecovery] — bolaning so'rovidan: "tiklash");
+/// [shareName] yuqoridagidek.
 Future<void> runResetCredentialsFlow(
   BuildContext context, {
   required String childId,
   required String childName,
+  String? shareName,
   bool fromRecovery = false,
 }) async {
   final outcome = await showResetCredentialsSheet(
@@ -48,6 +53,7 @@ Future<void> runResetCredentialsFlow(
   await showTemporaryPasswordSheet(
     context,
     childName: childName,
+    shareName: shareName,
     issued: outcome.issued,
     signedOutDevices: outcome.signedOutDevices,
   );
