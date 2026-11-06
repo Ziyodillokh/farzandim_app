@@ -4,6 +4,7 @@
 //   FLUTTER_ROOT=/opt/homebrew/share/flutter flutter test tool/screenshots/v5_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/kit.png \
 //     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | me | k_login ...
+//                                          # all — hammasi bitta jarayonda (SHOT_OUT — papka)
 //     --dart-define=SHOT_SCROLL=0          # ixtiyoriy: pastga siljitish (px)
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_TEXT_SCALE=1.0
 //     --dart-define=SHOT_WIDTH=390 --dart-define=SHOT_HEIGHT=844 --dart-define=SHOT_SCALE=2
@@ -46,7 +47,10 @@ import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
 
 const _out = String.fromEnvironment('SHOT_OUT', defaultValue: 'build/v5.png');
-const _page = String.fromEnvironment('SHOT_PAGE', defaultValue: 'kit');
+const _envPage = String.fromEnvironment('SHOT_PAGE', defaultValue: 'kit');
+
+/// Joriy ekran (`SHOT_PAGE=all` da har test o'zinikini qo'yadi).
+var _page = _envPage;
 const _scroll = int.fromEnvironment('SHOT_SCROLL');
 const _locale = String.fromEnvironment('SHOT_LOCALE', defaultValue: 'uz');
 const _width = int.fromEnvironment('SHOT_WIDTH', defaultValue: 390);
@@ -122,8 +126,97 @@ String _location(String page) => switch (page) {
   _ => GrowthV5Routes.kit,
 };
 
+const _allPages = [
+  'a1',
+  'article',
+  'attendance',
+  'audiobook',
+  'b1',
+  'codes',
+  'f_extra',
+  'f_family',
+  'f_sos',
+  'history',
+  'k_accounts',
+  'k_closed',
+  'k_code',
+  'k_code_error',
+  'k_confirmed',
+  'k_correction',
+  'k_locked',
+  'k_login',
+  'k_login_error',
+  'k_login_locked',
+  'k_profile',
+  'k_recovery',
+  'k_recovery_done',
+  'k_recovery_status',
+  'k_review',
+  'k_setup',
+  'k_welcome',
+  'kids_result',
+  'kids_today',
+  'kids_wrong',
+  'learn',
+  'library',
+  'map',
+  'me',
+  'me_don',
+  'me_growth',
+  'me_help',
+  'me_level',
+  'me_notify',
+  'me_perms',
+  'me_privacy',
+  'me_settings',
+  'notices',
+  'p1',
+  'practice',
+  'practice_result',
+  'practice_selected',
+  'practice_wrong',
+  'q_careers',
+  'q_goal',
+  'q_interests',
+  'q_lesson',
+  'q_safety',
+  'r1',
+  'r2',
+  'school',
+  'submit',
+  't1',
+  't4',
+  'task',
+  'task_written',
+  'tasks',
+  'timetable',
+  'today',
+  'today_setup',
+  'topic',
+  'voice',
+  'voice_chat',
+  'voice_compose',
+  'voice_help',
+  'voice_intro',
+  'voice_list',
+  'voice_pending',
+  'voice_personal',
+  'voice_q',
+  'voice_status',
+  'w1',
+];
+
 void main() {
-  testWidgets('v5 screenshot', (tester) async {
+  const pages = _envPage == 'all' ? _allPages : [_envPage];
+  for (final page in pages) {
+    _shot(page);
+  }
+}
+
+void _shot(String page) {
+  final out = _envPage == 'all' ? '$_out/${page}_$_locale.png' : _out;
+  testWidgets('v5 screenshot $page', (tester) async {
+    _page = page;
     // flutter_test soyalarni xiralashtirmasdan chizadi (golden barqarorligi uchun);
     // qurilmadagidek ko'rinishi uchun bu yerda yoqamiz va oxirida qaytaramiz.
     debugDisableShadows = false;
@@ -277,13 +370,13 @@ void main() {
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await render.toImage(pixelRatio: dpr);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File(_out)
+      File(out)
         ..createSync(recursive: true)
         ..writeAsBytesSync(bytes!.buffer.asUint8List());
     });
     // Test tugashidan oldin qaytariladi (aks holda flutter_test xato beradi).
     debugDisableShadows = true;
-    expect(File(_out).existsSync(), isTrue);
+    expect(File(out).existsSync(), isTrue);
   });
 }
 

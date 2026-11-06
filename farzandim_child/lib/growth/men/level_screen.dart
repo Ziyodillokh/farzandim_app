@@ -121,16 +121,32 @@ class MeLevelScreen extends ConsumerWidget {
           ),
           GSection(
             title: 'g5.men.level.badges'.tr(),
-            child: GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: .78,
+            // Qatorlar balandligi matnga moslashadi (ru/en va katta shriftda
+            // qat'iy nisbatli grid toshib ketardi).
+            child: Column(
               children: [
-                for (final id in kBadgeCatalog)
-                  _Badge(id: id, earned: earned.contains(id)),
+                for (var i = 0; i < kBadgeCatalog.length; i += _badgesPerRow)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var j = i; j < i + _badgesPerRow; j++) ...[
+                            if (j > i) const SizedBox(width: 10),
+                            Expanded(
+                              child: j < kBadgeCatalog.length
+                                  ? _Badge(
+                                      id: kBadgeCatalog[j],
+                                      earned: earned.contains(kBadgeCatalog[j]),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -139,6 +155,8 @@ class MeLevelScreen extends ConsumerWidget {
     );
   }
 }
+
+const _badgesPerRow = 3;
 
 class _How extends StatelessWidget {
   const _How(this.icon, this.hue, this.labelKey);
