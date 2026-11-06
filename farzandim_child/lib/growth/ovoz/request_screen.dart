@@ -468,10 +468,19 @@ class _ServerViewState extends ConsumerState<_ServerView> {
           state: GStepState.now,
           stateLabel: 'g5.voice.status.now'.tr(),
         ),
-      GStepItem(
-        title: 'g5.voice.status.reply'.tr(),
-        subtitle: 'g5.voice.status.replyNone'.tr(),
-      ),
+      // Eski murojaatda yozishma matni berilmaydi — javob vaqti baribir ko'rinadi.
+      if (r.repliedAt != null)
+        GStepItem(
+          title: 'g5.voice.status.replied'.tr(),
+          subtitle: _at(r.repliedAt!),
+          state: GStepState.done,
+          stateLabel: 'g5.voice.status.done'.tr(),
+        )
+      else
+        GStepItem(
+          title: 'g5.voice.status.reply'.tr(),
+          subtitle: 'g5.voice.status.replyNone'.tr(),
+        ),
       if (r.resolvedAt != null)
         GStepItem(
           title: 'g5.voice.status.closed'.tr(),
