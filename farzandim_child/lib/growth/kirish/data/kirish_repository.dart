@@ -238,6 +238,8 @@ class ApiKirishRepository implements KirishRepository {
         429 when code == 'LOCKED' => KirishError.locked,
         429 => KirishError.rateLimited,
         404 when code == 'CODE_INVALID' => KirishError.codeInvalid,
+        // Tiklash holati: noto'g'ri id / token yoki o'chirilgan so'rov.
+        404 when code == 'NOT_FOUND' => KirishError.notFound,
         409 when code == 'ALREADY_ENROLLED' => KirishError.alreadyEnrolled,
         // Faqat parol siyosati — boshqa 400 «zaif parol» emas.
         400 when code == 'WEAK_PASSWORD' => KirishError.weakPassword,

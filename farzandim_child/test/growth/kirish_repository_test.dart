@@ -223,6 +223,23 @@ void main() {
       expect(status.signedOutAt, isNull);
     });
 
+    test('holat: 404 NOT_FOUND — so\'rov endi faol emas', () async {
+      final (api, _) = _repo(
+        (_) => (
+          404,
+          {
+            'statusCode': 404,
+            'code': 'NOT_FOUND',
+            'message': 'Request not found',
+          },
+        ),
+      );
+      await expectLater(
+        api.recoveryStatus(FakeKirishRepository.recoveryTicket),
+        _throwsKirish(KirishError.notFound),
+      );
+    });
+
     test('limit — rateLimited', () async {
       final (api, _) = _repo((_) => (429, {'code': 'RATE_LIMITED'}));
       await expectLater(

@@ -31,10 +31,16 @@ class FakeKirishRepository implements KirishRepository {
   Completer<void>? linkGate;
   LinkStatus status;
   RecoveryStatus? recovery;
+  KirishException? recoveryError;
+  KirishException? statusError;
   KirishException? correctionError;
 
   final logins = <String>[];
   final setups = <String>[];
+  final recoveries = <String>[];
+
+  /// Tiklash holati necha marta so'ralgani (A04).
+  var statusChecks = 0;
   final codes = <String>[];
   final corrections = <String>[];
   final profiles = <({int? age, String gender, EducationLanguage language})>[];
@@ -75,24 +81,39 @@ class FakeKirishRepository implements KirishRepository {
     return session();
   }
 
-  @override
-  Future<RecoveryTicket> requestRecovery({
-    required String login,
-    required RecoveryChannel channel,
-  }) async => RecoveryTicket(
+  /// Soxta server bergan tiklash chiptasi (kanal so'rovdagidek).
+  static final recoveryTicket = RecoveryTicket(
     requestId: 'rq-1',
     pollToken: 'poll-1',
-    channel: channel,
+    channel: RecoveryChannel.parent,
     createdAt: DateTime(2026, 11, 5, 9, 41),
   );
 
   @override
-  Future<RecoveryStatus> recoveryStatus(RecoveryTicket ticket) async =>
-      recovery ??
-      RecoveryStatus(
-        state: RecoveryState.received,
-        createdAt: DateTime(2026, 11, 5, 9, 41),
-      );
+  Future<RecoveryTicket> requestRecovery({
+    required String login,
+    required RecoveryChannel channel,
+  }) async {
+    recoveries.add(login);
+    if (recoveryError != null) throw recoveryError!;
+    return RecoveryTicket(
+      requestId: recoveryTicket.requestId,
+      pollToken: recoveryTicket.pollToken,
+      channel: channel,
+      createdAt: recoveryTicket.createdAt,
+    );
+  }
+
+  @override
+  Future<RecoveryStatus> recoveryStatus(RecoveryTicket ticket) async {
+    statusChecks++;
+    if (statusError != null) throw statusError!;
+    return recovery ??
+        RecoveryStatus(
+          state: RecoveryState.received,
+          createdAt: DateTime(2026, 11, 5, 9, 41),
+        );
+  }
 
   @override
   Future<String?> parentIdOf(String childId) async => 'parent-1';

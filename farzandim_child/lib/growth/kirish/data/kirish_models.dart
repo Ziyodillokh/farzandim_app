@@ -182,6 +182,10 @@ enum KirishError {
   /// Maktab kodi ishlamadi (xato, muddati o'tgan yoki band).
   codeInvalid,
 
+  /// Tiklash so'rovi topilmadi (`404 NOT_FOUND`): chipta yaroqsiz yoki
+  /// so'rov o'chirilgan (30 kundan keyin) — endi faol emas.
+  notFound,
+
   /// Bola allaqachon boshqa o'quvchiga ulangan.
   alreadyEnrolled,
 
@@ -251,6 +255,16 @@ class RecoveryTicket {
     'channel': channel == RecoveryChannel.school ? 'SCHOOL' : 'PARENT',
     'createdAt': createdAt.toIso8601String(),
   };
+
+  /// Bir xil so'rov (holat provayderi kaliti sifatida ishlatiladi).
+  @override
+  bool operator ==(Object other) =>
+      other is RecoveryTicket &&
+      other.requestId == requestId &&
+      other.pollToken == pollToken;
+
+  @override
+  int get hashCode => Object.hash(requestId, pollToken);
 }
 
 enum RecoveryState { received, restored, rejected }
