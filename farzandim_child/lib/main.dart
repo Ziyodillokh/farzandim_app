@@ -11,6 +11,8 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
 import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
+import 'package:farzandim_child/growth/men/lock/app_lock.dart';
+import 'package:farzandim_child/growth/men/lock/lock_gate.dart';
 import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:farzandim_child/core/offline/offline_buffer.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
@@ -142,6 +144,8 @@ Future<void> main() async {
 
   // v5: qurilmadagi akkauntlar (A10) — ildiz faol akkaunt bilan quriladi.
   await AccountRegistry.instance.load();
+  // Ilova qulfi: kod bo'lsa — birinchi kadrdanoq qulf ekrani.
+  await AppLock.instance.load();
 
   runApp(
     EasyLocalization(
@@ -285,9 +289,12 @@ class ChildApp extends ConsumerWidget {
       // remount). go_router sahifalarni cache qilgani uchun oddiy rebuild
       // yetmaydi: locale key'da bo'lmasa til almashganda eski tilda qolib,
       // bir "refresh" talab qilardi. Route stack saqlanadi.
-      builder: (context, child) => KeyedSubtree(
-        key: ValueKey(context.locale.languageCode),
-        child: G5TextScale(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AppLockGate(
+        lock: AppLock.instance,
+        child: KeyedSubtree(
+          key: ValueKey(context.locale.languageCode),
+          child: G5TextScale(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       // easy_localization delegate va supportedLocales —
       // `EasyLocalization` widget'idan keladi (yuqorida wrap qilingan).

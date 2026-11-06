@@ -45,6 +45,12 @@ abstract interface class DeviceKey {
 
   /// Tasdiqlash oynasi; `true` — bola tasdiqladi.
   Future<bool> confirm(String reason);
+
+  /// Telefonda ekran qulfi bor (kod, chizma yoki biometrik).
+  Future<bool> isDeviceSecure();
+
+  /// Telefonning o'z qulfi bilan tasdiqlash (biometrik yoki ekran kodi).
+  Future<bool> confirmDevice(String reason);
 }
 
 class LocalAuthDeviceKey implements DeviceKey {
@@ -76,6 +82,27 @@ class LocalAuthDeviceKey implements DeviceKey {
       );
     } on Object catch (e) {
       debugPrint('[kirish] biometrik tasdiq: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> isDeviceSecure() async {
+    if (kIsWeb) return false;
+    try {
+      return await _auth.isDeviceSupported();
+    } on Object catch (e) {
+      debugPrint('[kirish] telefon qulfi holati: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> confirmDevice(String reason) async {
+    try {
+      return await _auth.authenticate(localizedReason: reason);
+    } on Object catch (e) {
+      debugPrint('[kirish] telefon qulfi tasdig\'i: ${e.runtimeType}');
       return false;
     }
   }

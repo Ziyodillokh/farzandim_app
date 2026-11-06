@@ -1,6 +1,7 @@
 // Growth v5 ekran testlari uchun provider almashtirishlar: tarmoqsiz o'qish
 // manbai, juftlangan bola, DON/seriya, maktab va Kelajak.
 
+import 'package:farzandim_child/growth/men/lock/app_lock.dart';
 import 'package:farzandim_child/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:farzandim_child/features/kelajak/presentation/providers/kelajak_providers.dart';
 import 'package:farzandim_child/features/learning/presentation/providers/learning_providers.dart';
@@ -46,6 +47,7 @@ List<Override> g5Overrides({
   schoolRepositoryProvider.overrideWithValue(school ?? FakeSchoolRepository()),
   schoolAccountProvider.overrideWithValue(schoolAccount),
   kelajakAvailableProvider.overrideWith((ref) => false),
+  appLockProvider.overrideWithValue(AppLock(MemoryLockStore())),
 ];
 
 class FakeG5Pairing extends StateNotifier<AppPairingState>
@@ -62,4 +64,16 @@ class FakeG5Pairing extends StateNotifier<AppPairingState>
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Ilova qulfi xotirasi (testda — xotirada).
+class MemoryLockStore implements LockStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String? value) async =>
+      value == null ? values.remove(key) : values[key] = value;
 }

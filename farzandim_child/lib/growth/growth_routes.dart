@@ -45,6 +45,7 @@ import 'package:farzandim_child/growth/men/level_screen.dart';
 import 'package:farzandim_child/growth/men/me_screen.dart';
 import 'package:farzandim_child/growth/men/notifications_screen.dart';
 import 'package:farzandim_child/growth/men/permissions_screen.dart';
+import 'package:farzandim_child/growth/men/lock/lock_settings_screen.dart';
 import 'package:farzandim_child/growth/men/password_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/all_subjects_screen.dart';
 import 'package:farzandim_child/growth/men/privacy_screen.dart';
@@ -148,6 +149,7 @@ abstract final class GrowthV5Routes {
   static const meHelp = '/men/sozlamalar/yordam';
   static const mePrivacy = '/men/sozlamalar/maxfiylik';
   static const mePassword = '/men/sozlamalar/parol';
+  static const meLock = '/men/qulf';
 
   /// U17–U19 · Olimpiada, U16 · Tafakkur.
   static const olympiads = '/oqish/olimpiada';
@@ -361,6 +363,10 @@ List<RouteBase> buildGrowthV5Routes() => [
     path: GrowthV5Routes.allSubjects,
     pageBuilder: (context, state) =>
         slidePage(state, const AllSubjectsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meLock,
+    pageBuilder: (context, state) => slidePage(state, const MeLockScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.mePassword,

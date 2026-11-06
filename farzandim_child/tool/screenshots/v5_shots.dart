@@ -21,6 +21,8 @@ import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/login_screen.dart';
+import 'package:farzandim_child/growth/men/lock/app_lock.dart';
+import 'package:farzandim_child/growth/men/lock/lock_gate.dart';
 import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
 import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
@@ -123,12 +125,17 @@ String _location(String page) => switch (page) {
   'f_family' => GrowthV5Routes.family,
   'f_sos' => GrowthV5Routes.familySos,
   'subjects' => GrowthV5Routes.allSubjects,
+  'lock' => GrowthV5Routes.today,
+  'me_lock' || 'me_lock_on' => GrowthV5Routes.meLock,
   'me_password' => GrowthV5Routes.mePassword,
   'f_extra' => GrowthV5Routes.familyExtraTime,
   _ => GrowthV5Routes.kit,
 };
 
 const _allPages = [
+  'lock',
+  'me_lock',
+  'me_lock_on',
   'subjects',
   'me_password',
   'a1',
@@ -244,11 +251,17 @@ void _shot(String page) {
     FlutterSecureStorage.setMockInitialValues({});
     final registry = AccountRegistry(MemoryAccountStore());
     final kirishRepo = _kirishRepo();
+    final lock = AppLock(MemoryLockStore());
     GoogleFonts.config.allowRuntimeFetching = false;
     await tester.runAsync(() async {
       await preloadG5Fonts();
       await EasyLocalization.ensureInitialized();
       await _seedAccounts(registry);
+      if (_page == 'me_lock_on' || _page == 'lock') {
+        await lock.setPin('2580');
+        await lock.setBiometrics(true);
+      }
+      if (_page == 'lock') await lock.load();
     });
 
     final boundary = GlobalKey();
@@ -280,7 +293,8 @@ void _shot(String page) {
             ...kirishOverrides(
               repo: kirishRepo,
               registry: registry,
-              deviceKey: FakeDeviceKey(),
+              // Qulf ekranida barmoq izi oynasi «bekor qilinadi».
+              deviceKey: FakeDeviceKey(allow: _page != 'lock'),
             ),
             recoveryTicketStoreProvider.overrideWithValue(
               MemoryAccountStore()
@@ -321,6 +335,8 @@ void _shot(String page) {
                 learning: learning,
               ),
             ),
+            // g5Overrides'dagi bo'sh qulfdan keyin — shu ustun.
+            appLockProvider.overrideWithValue(lock),
           ];
         }(),
         child: Builder(
@@ -331,6 +347,10 @@ void _shot(String page) {
             supportedLocales: context.supportedLocales,
             localizationsDelegates: context.localizationDelegates,
             routerConfig: router,
+            builder: (context, child) => AppLockGate(
+              lock: lock,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),

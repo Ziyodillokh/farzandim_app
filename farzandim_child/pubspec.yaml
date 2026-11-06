@@ -47,6 +47,8 @@ dependencies:
   # flutter_secure_storage — JWT access/refresh tokenlarini xavfsiz
   # saqlash (KeyStore Android, Keychain iOS).
   flutter_secure_storage: ^9.2.2
+  # Ilova qulfi: PIN xeshi (SHA-256).
+  crypto: ^3.0.7
 
   # Lokalizatsiya — uz/ru/en (Sprint 4.3). Parent App allaqachon
   # 3 tilda — Child App'ni ham moslashtirish (regional bolalar

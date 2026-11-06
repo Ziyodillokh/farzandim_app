@@ -87,6 +87,10 @@ abstract final class GrowthLinks {
   static void allSubjects(BuildContext context) =>
       _push(context, GrowthV5Routes.allSubjects);
 
+  /// I10 · Ilova qulfi (PIN-kod).
+  static void meLock(BuildContext context) =>
+      _push(context, GrowthV5Routes.meLock);
+
   /// I04b · Parolni almashtirish.
   static void mePassword(BuildContext context) =>
       _push(context, GrowthV5Routes.mePassword);

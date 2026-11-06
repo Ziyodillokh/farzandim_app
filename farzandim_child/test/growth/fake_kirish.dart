@@ -197,6 +197,19 @@ class FakeDeviceKey implements DeviceKey {
     asked++;
     return allow;
   }
+
+  /// Telefonda ekran qulfi bor.
+  bool secure = true;
+  var deviceAsked = 0;
+
+  @override
+  Future<bool> isDeviceSecure() async => secure;
+
+  @override
+  Future<bool> confirmDevice(String reason) async {
+    deviceAsked++;
+    return allow;
+  }
 }
 
 /// Qurilma egasi hali yo'q (yangi o'rnatish) — `restoreFromRecovery` yoziladi.

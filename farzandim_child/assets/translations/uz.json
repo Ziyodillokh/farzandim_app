@@ -3015,6 +3015,59 @@
       "later": "Keyinroq",
       "update": "Ilovaning yangi versiyasi bor ({version}).",
       "updateAction": "Yangilash"
+    },
+    "lock": {
+      "title": "PIN-kodni kirit",
+      "subtitle": "Parvoz qulflangan",
+      "entered": "PIN-kod: {total} tadan {n} ta raqam kiritildi",
+      "delete": "Oʻchirish",
+      "wrong": "Notoʻgʻri PIN-kod",
+      "blockedSeconds": "Urinishlar koʻp. {n} soniyadan keyin qayta urin.",
+      "blockedMinutes": "Urinishlar koʻp. {n} daqiqadan keyin qayta urin.",
+      "biometric": "Barmoq izi bilan ochish",
+      "biometricReason": "Parvozʼni ochish",
+      "forgot": "PIN-kodni unutdim",
+      "forgotReason": "PIN-kodni oʻchirish uchun telefon qulfini tasdiqla",
+      "forgotDone": "PIN-kod oʻchirildi. Yangisini Men › Ilova qulfi boʻlimida qoʻyish mumkin.",
+      "forgotNoLock": "Telefoningda ekran qulfi yoʻq. Telefon sozlamalarida ekran qulfini (PIN yoki barmoq izi) yoq, soʻng shu tugmani qayta bos.",
+      "hub": {
+        "title": "Ilova qulfi",
+        "on": "Yoqilgan · PIN-kod",
+        "off": "Oʻchiq — PIN-kod qoʻyish"
+      },
+      "auto": {
+        "immediately": "Darhol",
+        "oneMinute": "1 daqiqadan keyin",
+        "fiveMinutes": "5 daqiqadan keyin"
+      },
+      "settings": {
+        "title": "Ilova qulfi",
+        "heroTitle": "Parvozʼni PIN-kod bilan yop",
+        "heroBody": "4 xonali kod qoʻy — ilovani faqat sen ochasan. Telefoning boshqa birovning qoʻlida boʻlsa ham maʼlumotlaring yopiq turadi.",
+        "point1": "Ilova ochilganda kod soʻraladi",
+        "point2": "Barmoq izi bilan ham ochsa boʻladi",
+        "point3": "Unutsang — telefon qulfi bilan tiklaysan",
+        "noDeviceLock": "Telefoningda ekran qulfi yoʻq — PIN-kodni unutsang, tiklash uchun uni yoqish kerak boʻladi.",
+        "setUp": "PIN-kod qoʻyish",
+        "turnOff": "Qulfni oʻchirish",
+        "onTitle": "Ilova qulfi yoqilgan",
+        "onBody": "Ilova 4 xonali PIN-kod bilan ochiladi",
+        "options": "Sozlamalar",
+        "biometric": "Barmoq izi bilan ochish",
+        "biometricUnavailable": "Telefoningda barmoq izi sozlanmagan",
+        "autoLock": "Avtomatik qulflash",
+        "autoLockHint": "Ilovadan chiqib ketganingdan keyin qachon qulflansin",
+        "change": "PIN-kodni oʻzgartirish",
+        "currentTitle": "Joriy PIN-kod",
+        "newTitle": "Yangi PIN-kod",
+        "newHint": "Eslab qoladigan 4 ta raqam tanla",
+        "repeatTitle": "PIN-kodni takrorla",
+        "repeatHint": "Xuddi shu 4 raqamni yana kirit",
+        "mismatch": "Kodlar mos kelmadi — qaytadan kirit",
+        "setDone": "PIN-kod qoʻyildi",
+        "changeDone": "PIN-kod oʻzgartirildi",
+        "offDone": "Ilova qulfi oʻchirildi"
+      }
     }
   }
 }

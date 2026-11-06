@@ -180,3 +180,4 @@ chatsCircle
 dna
 globeHemisphereEast
 laptop
+backspace

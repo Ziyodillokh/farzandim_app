@@ -10,6 +10,7 @@ import 'package:farzandim_child/features/school/presentation/providers/school_pr
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:farzandim_child/growth/men/data/men_models.dart';
+import 'package:farzandim_child/growth/men/lock/app_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -157,6 +158,21 @@ class MeScreen extends ConsumerWidget {
                       namedArgs: {'count': '${permissions.enabledCount}'},
                     ),
               onTap: () => GrowthLinks.mePermissions(context),
+            ),
+            ListenableBuilder(
+              listenable: ref.watch(appLockProvider),
+              builder: (context, _) => GListItem(
+                leading: const GTile(
+                  icon: GIcons.lockKey,
+                  hue: GHue.blue,
+                  size: 40,
+                ),
+                title: 'g5.lock.hub.title'.tr(),
+                subtitle: ref.read(appLockProvider).isEnabled
+                    ? 'g5.lock.hub.on'.tr()
+                    : 'g5.lock.hub.off'.tr(),
+                onTap: () => GrowthLinks.meLock(context),
+              ),
             ),
             GListItem(
               leading: const GTile(

@@ -3022,6 +3022,59 @@
       "later": "Later",
       "update": "A new version of the app is available ({version}).",
       "updateAction": "Update"
+    },
+    "lock": {
+      "title": "Enter your PIN",
+      "subtitle": "Parvoz is locked",
+      "entered": "PIN: {n} of {total} digits entered",
+      "delete": "Delete",
+      "wrong": "Wrong PIN",
+      "blockedSeconds": "Too many attempts. Try again in {n} s.",
+      "blockedMinutes": "Too many attempts. Try again in {n} min.",
+      "biometric": "Unlock with fingerprint",
+      "biometricReason": "Unlock Parvoz",
+      "forgot": "I forgot my PIN",
+      "forgotReason": "Confirm your phone lock to remove the PIN",
+      "forgotDone": "PIN removed. You can set a new one in Me › App lock.",
+      "forgotNoLock": "Your phone has no screen lock. Turn one on in phone settings (PIN or fingerprint), then tap this button again.",
+      "hub": {
+        "title": "App lock",
+        "on": "On · PIN",
+        "off": "Off — set a PIN"
+      },
+      "auto": {
+        "immediately": "Immediately",
+        "oneMinute": "After 1 minute",
+        "fiveMinutes": "After 5 minutes"
+      },
+      "settings": {
+        "title": "App lock",
+        "heroTitle": "Lock Parvoz with a PIN",
+        "heroBody": "Set a 4-digit code so only you can open the app. Even if someone else has your phone, your data stays closed.",
+        "point1": "The code is asked when the app opens",
+        "point2": "You can also unlock with your fingerprint",
+        "point3": "Forgot it? Restore it with your phone lock",
+        "noDeviceLock": "Your phone has no screen lock — if you forget the PIN, you’ll need to turn one on to restore it.",
+        "setUp": "Set a PIN",
+        "turnOff": "Turn off the lock",
+        "onTitle": "App lock is on",
+        "onBody": "The app opens with a 4-digit PIN",
+        "options": "Settings",
+        "biometric": "Unlock with fingerprint",
+        "biometricUnavailable": "No fingerprint is set up on your phone",
+        "autoLock": "Auto-lock",
+        "autoLockHint": "When to lock after you leave the app",
+        "change": "Change PIN",
+        "currentTitle": "Current PIN",
+        "newTitle": "New PIN",
+        "newHint": "Pick 4 digits you’ll remember",
+        "repeatTitle": "Repeat the PIN",
+        "repeatHint": "Enter the same 4 digits again",
+        "mismatch": "The codes don’t match — enter again",
+        "setDone": "PIN set",
+        "changeDone": "PIN changed",
+        "offDone": "App lock turned off"
+      }
     }
   }
 }
