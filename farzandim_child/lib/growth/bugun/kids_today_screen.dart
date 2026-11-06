@@ -7,6 +7,7 @@ import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/features/learning/presentation/providers/learning_providers.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
+import 'package:farzandim_child/growth/bugun/widgets/setup_reminders.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_header.dart';
 import 'package:farzandim_child/growth/common/learning_rules.dart';
 import 'package:farzandim_child/growth/common/subject_look.dart';
@@ -72,7 +73,10 @@ class KidsTodayView extends ConsumerWidget {
           ),
         ],
       ),
-      children: [_GameCard(plan: plan)],
+      children: [
+        const SetupReminders(),
+        _GameCard(plan: plan),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:farzandim_child/features/learning/presentation/providers/learnin
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim_child/growth/bugun/kids_today_screen.dart';
 import 'package:farzandim_child/growth/bugun/widgets/mission_card.dart';
+import 'package:farzandim_child/growth/bugun/widgets/setup_reminders.dart';
 import 'package:farzandim_child/growth/common/learning_rules.dart';
 import 'package:farzandim_child/growth/bugun/widgets/stats_strip.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_header.dart';
@@ -38,7 +39,12 @@ class TodayScreen extends ConsumerWidget {
     return GScreen(
       top: TodayHeader(now: now),
       onRefresh: () => _refresh(ref),
-      children: const [StatsStrip(), MissionCard(), TodayTiles()],
+      children: const [
+        SetupReminders(),
+        StatsStrip(),
+        MissionCard(),
+        TodayTiles(),
+      ],
     );
   }
 }

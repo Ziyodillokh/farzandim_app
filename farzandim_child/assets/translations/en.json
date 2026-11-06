@@ -2996,6 +2996,15 @@
       "progress": "{n}/{total}",
       "right": "Correct!",
       "wrong": "Correct answer: {answer}."
+    },
+    "setup": {
+      "screenTime": "Screen Time is off — your parents’ limits don’t work on this iPhone.",
+      "screenTimeAction": "Turn on Screen Time",
+      "location": "Location isn’t set to “Always” — the app can’t work while closed.",
+      "openSettings": "Open settings",
+      "later": "Later",
+      "update": "A new version of the app is available ({version}).",
+      "updateAction": "Update"
     }
   }
 }

@@ -2989,6 +2989,15 @@
       "progress": "{n}/{total}",
       "right": "Toʻgʻri!",
       "wrong": "Toʻgʻri javob: {answer}."
+    },
+    "setup": {
+      "screenTime": "Ekran vaqti oʻchiq — ota-onangiz qoʻygan cheklovlar bu iPhoneʼda ishlamayapti.",
+      "screenTimeAction": "Ekran vaqtini yoqish",
+      "location": "Joylashuv «Har doim» emas — ilova yopiq paytda ishlamaydi.",
+      "openSettings": "Sozlamalarni ochish",
+      "later": "Keyinroq",
+      "update": "Ilovaning yangi versiyasi bor ({version}).",
+      "updateAction": "Yangilash"
     }
   }
 }
