@@ -2,24 +2,17 @@
 // AppRouter — go_router konfiguratsiyasi
 // ─────────────────────────────────────────────────────────────────────
 //
-// Initial route: /splash. SplashScreen consent+til+pairing+permissions
-// tekshirib to'g'ri ekranga yo'naltiradi.
+// Initial route: /splash. SplashScreen rozilik, kirish (Growth v5) va
+// ruxsatlarni tekshirib to'g'ri ekranga yo'naltiradi.
 //
-// Asosiy ekranlar:
-//   /splash           — startup tekshiruvi
-//   /welcome          — til tanlash (yangi foydalanuvchi birinchi ekrani)
-//   /pairing          — 5 raqamli kod kiritish
-//   /permission-setup — sistema-darajadagi 4 ta perm
-//   /dashboard        — paired + barcha permissions yoqilgach
-//
-// Redirect mantiqi:
-//   - Pair bo'lmagan + himoyalangan ekran → /pairing
-//   - Pair bo'lgan + /welcome|/pairing'da → /splash (re-route)
+// Asosiy ekranlar — `buildGrowthV5Routes()` (Bugun / O'qish / Maktab / Men,
+// kirish oqimi). Bu yerda faqat v5 hali ishlatadigan eski ekranlar
+// (juftlash, ruxsatlar, ovozli chat, video pleyer, ...) va eski manzillardan
+// v5 ekvivalentiga yo'naltirishlar (`_legacyRedirects`) qoladi.
 //
 // Pairing state o'zgarganda router redirect qayta ishga tushadi
 // (`refreshListenable` orqali).
 
-import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
 import 'package:farzandim_child/core/routing/growth_routes.dart';
 import 'package:farzandim_child/core/routing/iq_routes.dart';
@@ -28,42 +21,14 @@ import 'package:farzandim_child/core/routing/route_pages.dart';
 import 'package:farzandim_child/core/routing/school_routes.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
-import 'package:farzandim_child/features/learning/presentation/screens/learning_setup_screen.dart';
 import 'package:farzandim_child/features/consent/presentation/providers/consent_provider.dart';
 import 'package:farzandim_child/features/consent/presentation/screens/consent_screen.dart';
 import 'package:farzandim_child/features/account/presentation/screens/account_edit_screen.dart';
-import 'package:farzandim_child/features/library/presentation/screens/library_screen.dart';
-import 'package:farzandim_child/features/settings/presentation/screens/settings_screen.dart';
 import 'package:farzandim_child/features/permissions/presentation/screens/ios_permission_setup_screen.dart';
 import 'package:farzandim_child/features/permissions/presentation/screens/permission_setup_screen.dart';
 import 'package:farzandim_child/features/screen_time/presentation/screens/screen_time_screen.dart';
 import 'package:farzandim_child/features/splash/presentation/screens/splash_screen.dart';
-import 'package:farzandim_child/features/statistics/presentation/screens/daily_share_screen.dart';
-import 'package:farzandim_child/features/statistics/presentation/screens/statistics_screen.dart';
-import 'package:farzandim_child/features/statistics/presentation/screens/steps_detail_screen.dart';
-import 'package:farzandim_child/features/statistics/presentation/screens/streak_detail_screen.dart';
-import 'package:farzandim_child/features/audiobooks/data/models/audiobook_series.dart';
-import 'package:farzandim_child/features/audiobooks/presentation/screens/audiobook_detail_screen.dart';
-import 'package:farzandim_child/features/audiobooks/presentation/screens/audio_player_screen.dart';
-import 'package:farzandim_child/features/articles/data/models/article_model.dart';
-import 'package:farzandim_child/features/articles/presentation/screens/article_view_screen.dart';
-import 'package:farzandim_child/features/articles/presentation/screens/articles_feed_screen.dart';
-import 'package:farzandim_child/features/contests/data/repositories/certificate_repository.dart';
-import 'package:farzandim_child/features/contests/presentation/screens/certificate_screen.dart';
-import 'package:farzandim_child/features/books/data/models/book_model.dart';
-import 'package:farzandim_child/features/books/presentation/screens/books_feed_screen.dart';
-import 'package:farzandim_child/features/books/presentation/screens/pdf_viewer_screen.dart';
-import 'package:farzandim_child/features/gamification/presentation/screens/profile_screen.dart';
-import 'package:farzandim_child/features/notifications/presentation/screens/notifications_screen.dart';
-import 'package:farzandim_child/features/analytics/presentation/screens/analytics_screen.dart';
-import 'package:farzandim_child/features/contests/data/models/contest_model.dart';
-import 'package:farzandim_child/features/contests/presentation/screens/contest_quiz_screen.dart';
-import 'package:farzandim_child/features/contests/presentation/screens/liked_tests_screen.dart';
-import 'package:farzandim_child/features/contests/presentation/screens/liked_questions_screen.dart';
 import 'package:farzandim_child/features/don_history/presentation/screens/don_history_screen.dart';
-import 'package:farzandim_child/features/ranking/presentation/screens/ranking_screen.dart';
-import 'package:farzandim_child/features/schedules/presentation/screens/schedules_screen.dart';
-import 'package:farzandim_child/features/dashboard/presentation/screens/child_dashboard_screen.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/features/pairing/presentation/screens/pair_waiting_screen.dart';
 import 'package:farzandim_child/features/pairing/presentation/screens/pairing_screen.dart';
@@ -72,17 +37,39 @@ import 'package:farzandim_child/features/videos/data/models/video_model.dart';
 import 'package:farzandim_child/features/videos/presentation/screens/classic_video_player_screen.dart';
 import 'package:farzandim_child/features/videos/presentation/screens/reels_player_screen.dart';
 import 'package:farzandim_child/features/videos/presentation/screens/youtube_player_screen.dart';
-import 'package:farzandim_child/features/videos/presentation/screens/video_engagement_screens.dart';
 import 'package:farzandim_child/features/videos/data/repositories/video_engagement_repository.dart';
-import 'package:farzandim_child/features/video_message/presentation/screens/video_preview_screen.dart';
-import 'package:farzandim_child/features/video_message/presentation/screens/video_recording_screen.dart';
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
-import 'package:farzandim_child/features/voice_message/presentation/screens/chats_list_screen.dart';
 import 'package:farzandim_child/features/voice_message/presentation/screens/voice_chat_screen.dart';
-import 'package:farzandim_child/features/onboarding/presentation/screens/language_select_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+/// Eski (v4) manzillar → Growth v5 ekvivalenti. Serverdagi bildirishnoma
+/// havolalari (`relatedRoute`, `deepLink`) va eski push'lar shu manzillarni
+/// yuborishi mumkin — "sahifa topilmadi" o'rniga mos bo'limga tushadi.
+const _legacyRedirects = <String, String>{
+  '/dashboard': GrowthV5Routes.today,
+  '/welcome': '/splash',
+  '/onboarding': '/splash',
+  '/statistics': GrowthV5Routes.meGrowth,
+  '/streak-detail': GrowthV5Routes.meGrowth,
+  '/steps-detail': GrowthV5Routes.meGrowth,
+  '/daily-share': GrowthV5Routes.meGrowth,
+  '/analytics': GrowthV5Routes.meGrowth,
+  '/progress': GrowthV5Routes.meGrowth,
+  '/profile': GrowthV5Routes.me,
+  '/ranking': GrowthV5Routes.meLevel,
+  '/settings': GrowthV5Routes.meSettings,
+  '/notifications': GrowthV5Routes.notifications,
+  '/content': GrowthV5Routes.library,
+  '/videos': GrowthV5Routes.library,
+  '/audiobooks': GrowthV5Routes.library,
+  '/books': GrowthV5Routes.library,
+  '/articles': GrowthV5Routes.library,
+  '/contests': GrowthV5Routes.olympiads,
+  '/chats': GrowthV5Routes.family,
+  '/schedules': GrowthV5Routes.today,
+};
 
 /// `/video-player` uchun wrapper — ochilgan videoni "Ko'rish tarixi"ga yozadi,
 /// so'ng havola turiga qarab kerakli player'ni ochadi (YouTube / reels /
@@ -227,44 +214,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
 
-      // Eski bosh sahifa manzili — yangi karkas (Bugun).
-      if (loc == '/dashboard') {
-        return GrowthV5Routes.today;
-      }
-
-      // Content library (audiokitoblar/videolar/konkurslar/reyting/analytics)
-      // hozircha mock data — `kEnableContentLibrary` `false` paytda
-      // /dashboard'ga qaytariladi (deep-link himoyasi).
-      if (!kEnableContentLibrary) {
-        final contentPaths = {
-          '/analytics',
-          '/videos',
-          '/video-player',
-          '/watch-history',
-          '/liked-videos',
-          '/audiobooks',
-          '/audiobook-detail',
-          '/audio-player',
-          ...growthContentPaths,
-          '/contest-quiz',
-          '/liked-tests',
-          '/liked-questions',
-          '/ranking',
-          '/don-history',
-        };
-        if (contentPaths.contains(loc)) {
-          return '/dashboard';
-        }
-      }
-
-      // Ilovalar statistikasi (UsageStats) — faqat Android. iOS'da bu ekran
-      // bo'sh/soxta bo'lardi (deep-link himoyasi).
-      if (!PlatformCapabilities.hasAppUsageStats && loc == '/analytics') {
-        return '/dashboard';
-      }
       // Ekran vaqti (Family Controls) — faqat iOS.
       if (!PlatformCapabilities.isIOS && loc == '/screen-time') {
-        return '/dashboard';
+        return GrowthV5Routes.today;
       }
 
       return null;
@@ -274,16 +226,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       // Ota-ona roziligi (Google Play talabi) — ma'lumot yig'ishdan oldin.
       GoRoute(path: '/consent', builder: (_, __) => const ConsentScreen()),
-      GoRoute(
-        path: '/welcome',
-        builder: (_, __) => const LanguageSelectScreen(),
-      ),
-      // Onboarding (sinf → fanlar → qiziqishlar) — pair'dan keyin Splash
-      // bir marta yo'naltiradi (`onboarding_seen_v1`).
-      GoRoute(
-        path: '/onboarding',
-        builder: (_, __) => const LearningSetupScreen(isOnboarding: true),
-      ),
       GoRoute(path: '/pairing', builder: (_, __) => const PairingScreen()),
       GoRoute(
         path: '/pair-waiting',
@@ -291,202 +233,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // QR kod orqali qayta ulanish — pairing_screen'dan ochiladi.
       GoRoute(path: '/qr-scan', builder: (_, __) => const QrScannerScreen()),
-      GoRoute(
-        path: '/dashboard',
-        pageBuilder: (context, state) =>
-            tabPage(state, const ChildDashboardScreen()),
-      ),
+      for (final MapEntry(key: from, value: to) in _legacyRedirects.entries)
+        GoRoute(path: from, redirect: (_, __) => to),
+      // Yosh/sinfni tuzatish (Kelajak va IQ ekranlaridan).
       GoRoute(
         path: '/account-edit',
         pageBuilder: (context, state) =>
             slidePage(state, const AccountEditScreen()),
       ),
       GoRoute(
-        path: '/settings',
-        pageBuilder: (context, state) =>
-            slidePage(state, const SettingsScreen()),
-      ),
-      GoRoute(
-        path: '/profile',
-        pageBuilder: (context, state) => tabPage(state, const ProfileScreen()),
-      ),
-      GoRoute(
-        path: '/notifications',
-        pageBuilder: (context, state) =>
-            slidePage(state, const NotificationsScreen()),
-      ),
-      // Sprint 4.4.40: "Hammasini ko'rish" tugmasi tap → bola statistika
-      // ekrani (Date navigator + ScreenTimeChart + barcha ilovalar).
-      GoRoute(
-        path: '/analytics',
-        pageBuilder: (context, state) =>
-            slidePage(state, const AnalyticsScreen()),
-      ),
-      // Dashboard'dagi stat chiplar (streak/qadam/DON) → Statistika sahifasi.
-      GoRoute(
-        path: '/statistics',
-        pageBuilder: (context, state) =>
-            tabPage(state, const StatisticsScreen()),
-      ),
-      // "Kunlik rivojlanish" kartasi → streak + medallar batafsil.
-      GoRoute(
-        path: '/streak-detail',
-        pageBuilder: (context, state) =>
-            slidePage(state, const StreakDetailScreen()),
-      ),
-      // "Kunlik qadamlar" kartasi → qadam batafsil.
-      GoRoute(
-        path: '/steps-detail',
-        pageBuilder: (context, state) =>
-            slidePage(state, const StepsDetailScreen()),
-      ),
-      // Kunlik rivojlanishni ulashish (qadam/DON/streak kartochka → share).
-      GoRoute(
-        path: '/daily-share',
-        pageBuilder: (context, state) =>
-            slidePage(state, const DailyShareScreen()),
-      ),
-      GoRoute(
-        path: '/videos',
-        pageBuilder: (context, state) =>
-            tabPage(state, const LibraryScreen(initialTab: LibraryTab.videos)),
-      ),
-      GoRoute(
         path: '/video-player',
         builder: (context, state) =>
             _VideoPlayerRoute(video: state.extra! as VideoModel),
-      ),
-      GoRoute(
-        path: '/watch-history',
-        pageBuilder: (context, state) =>
-            slidePage(state, const WatchHistoryScreen()),
-      ),
-      GoRoute(
-        path: '/liked-videos',
-        pageBuilder: (context, state) =>
-            slidePage(state, const LikedVideosScreen()),
-      ),
-      GoRoute(
-        path: '/audiobooks',
-        pageBuilder: (context, state) => tabPage(
-          state,
-          const LibraryScreen(initialTab: LibraryTab.audiobooks),
-        ),
-      ),
-      // Content hub — audiokitoblar + kitoblar + konkurslar bitta ekranda.
-      // Bottom nav endi shu yagona tabga olib boradi (avval 2 ta alohida edi).
-      GoRoute(
-        path: '/content',
-        pageBuilder: (context, state) => tabPage(state, const LibraryScreen()),
-      ),
-      GoRoute(
-        path: '/audiobook-detail',
-        pageBuilder: (context, state) => slidePage(
-          state,
-          AudiobookDetailScreen(series: state.extra! as AudiobookSeries),
-        ),
-      ),
-      GoRoute(
-        path: '/audio-player',
-        pageBuilder: (context, state) =>
-            slidePage(state, const AudioPlayerScreen()),
-      ),
-      // Sprint 5.x — Books feature
-      GoRoute(
-        path: '/books',
-        pageBuilder: (context, state) =>
-            slidePage(state, const BooksFeedScreen()),
-      ),
-      GoRoute(
-        path: '/books/pdf',
-        builder: (context, state) {
-          final book = state.extra as BookModel;
-          return PdfViewerScreen(book: book);
-        },
-      ),
-      // #48 — Maqolalar (foydali bilimlar)
-      GoRoute(
-        path: '/articles',
-        pageBuilder: (context, state) =>
-            slidePage(state, const ArticlesFeedScreen()),
-      ),
-      GoRoute(
-        path: '/articles/view',
-        builder: (context, state) {
-          final article = state.extra as ArticleModel;
-          return ArticleViewScreen(article: article);
-        },
       ),
       ...growthRoutes,
       ...schoolRoutes,
       ...kelajakRoutes,
       ...iqRoutes,
       GoRoute(
-        path: '/liked-tests',
-        pageBuilder: (context, state) =>
-            slidePage(state, const LikedTestsScreen()),
-      ),
-      GoRoute(
-        path: '/liked-questions',
-        pageBuilder: (context, state) =>
-            slidePage(state, const LikedQuestionsScreen()),
-      ),
-      // #56 — Sertifikat (g'olib uchun)
-      GoRoute(
-        path: '/certificate',
-        builder: (context, state) {
-          final data = state.extra as CertificateData;
-          return CertificateScreen(data: data);
-        },
-      ),
-      GoRoute(
-        path: '/contest-quiz',
-        builder: (context, state) {
-          final contest = state.extra as ContestModel;
-          return ContestQuizScreen(contest: contest);
-        },
-      ),
-      GoRoute(
-        path: '/ranking',
-        pageBuilder: (context, state) =>
-            slidePage(state, const RankingScreen()),
-      ),
-      GoRoute(
         path: '/don-history',
         pageBuilder: (context, state) =>
             slidePage(state, const DonHistoryScreen()),
       ),
       GoRoute(
-        path: '/video-recording',
-        builder: (context, state) {
-          // Banner query param orqali yuboradi; test tugmasi extra orqali.
-          final requestId =
-              state.uri.queryParameters['requestId'] ??
-              (state.extra as String?);
-          return VideoRecordingScreen(requestId: requestId);
-        },
-      ),
-      GoRoute(
-        path: '/video-preview',
-        builder: (context, state) {
-          final args = state.extra as VideoPreviewArgs;
-          return VideoPreviewScreen(args: args);
-        },
-      ),
-      GoRoute(
-        path: '/chats',
-        pageBuilder: (context, state) =>
-            slidePage(state, const ChatsListScreen()),
-      ),
-      GoRoute(
         path: '/voice-chat',
         pageBuilder: (context, state) =>
             slidePage(state, const VoiceChatScreen()),
-      ),
-      GoRoute(
-        path: '/schedules',
-        pageBuilder: (context, state) =>
-            slidePage(state, const SchedulesScreen()),
       ),
       GoRoute(
         path: '/screen-time',

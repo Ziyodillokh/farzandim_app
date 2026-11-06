@@ -1,22 +1,17 @@
-// Maktab sahifalari marshrutlari: "Maktabim", davomat QR'i, psixologik
-// test, "Bola ovozi" so'rovnomasi va psixologga murojaatlar.
+// Eski maktab marshrutlaridan v5 hali ishlatadiganlari: davomat QR'i va
+// psixologik test. "Maktabim", so'rovnoma va murojaatlar v5 "Bola ovozi"
+// ekranlariga yo'naltiriladi.
 
 import 'package:farzandim_child/core/routing/route_pages.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/features/school/presentation/school_navigation.dart';
-import 'package:farzandim_child/features/school/presentation/screens/care_request_screen.dart';
-import 'package:farzandim_child/features/school/presentation/screens/care_requests_screen.dart';
-import 'package:farzandim_child/features/school/presentation/screens/care_survey_screen.dart';
 import 'package:farzandim_child/features/school/presentation/screens/psych_test_screen.dart';
 import 'package:farzandim_child/features/school/presentation/screens/school_check_in_screen.dart';
-import 'package:farzandim_child/features/school/presentation/screens/school_hub_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 final schoolRoutes = <RouteBase>[
-  GoRoute(
-    path: SchoolRoutes.hub,
-    pageBuilder: (context, state) => slidePage(state, const SchoolHubScreen()),
-  ),
+  GoRoute(path: SchoolRoutes.hub, redirect: (_, __) => GrowthV5Routes.school),
   GoRoute(
     path: SchoolRoutes.checkIn,
     // To'liq ekran (kamera) — yopish tugmasi bilan.
@@ -41,16 +36,14 @@ final schoolRoutes = <RouteBase>[
   ),
   GoRoute(
     path: SchoolRoutes.survey,
-    pageBuilder: (context, state) => slidePage(state, const CareSurveyScreen()),
+    redirect: (_, __) => GrowthV5Routes.voiceSurvey,
   ),
   GoRoute(
     path: SchoolRoutes.newRequest,
-    pageBuilder: (context, state) =>
-        slidePage(state, const CareRequestScreen()),
+    redirect: (_, __) => GrowthV5Routes.voiceCompose,
   ),
   GoRoute(
     path: SchoolRoutes.requests,
-    pageBuilder: (context, state) =>
-        slidePage(state, const CareRequestsScreen()),
+    redirect: (_, __) => GrowthV5Routes.voiceRequests,
   ),
 ];

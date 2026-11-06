@@ -1,10 +1,8 @@
-// Rivojlanish — natija darajalari, foiz va tavsiya mantig'i.
+// Rivojlanish — natija darajalari va foiz.
 
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/features/learning/domain/localized_text.dart';
 import 'package:farzandim_child/features/learning/domain/progress_models.dart';
-import 'package:farzandim_child/features/learning/presentation/providers/progress_providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TestResult _result(int correct, int total) => TestResult(
@@ -35,31 +33,5 @@ void main() {
   test('foiz yaxlitlanadi', () {
     expect(_result(9, 10).percent, 90);
     expect(_result(2, 3).percent, 67);
-  });
-
-  test('tavsiya — eng past natijali fan', () {
-    final container = ProviderContainer(
-      overrides: [
-        subjectScoresProvider.overrideWithValue(const [
-          SubjectScore(subject: Subject.math, percent: 92),
-          SubjectScore(subject: Subject.english, percent: 65),
-          SubjectScore(subject: Subject.native, percent: 78),
-        ]),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final tip = container.read(progressRecommendationProvider);
-    expect(tip?.subject, Subject.english);
-    expect(tip?.testCount, 10);
-  });
-
-  test('fan natijasi bo\'lmasa tavsiya yo\'q', () {
-    final container = ProviderContainer(
-      overrides: [subjectScoresProvider.overrideWithValue(const [])],
-    );
-    addTearDown(container.dispose);
-
-    expect(container.read(progressRecommendationProvider), isNull);
   });
 }

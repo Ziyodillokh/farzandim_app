@@ -1,6 +1,5 @@
 // Daily Learning modellari + bosh sahifa raqam formati.
 
-import 'package:farzandim_child/features/dashboard/presentation/widgets/home/home_stat_cards.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,12 +36,5 @@ void main() {
   test('har bir fanning tarjima kaliti subjects.<nom>', () {
     expect(Subject.math.labelKey, 'subjects.math');
     expect(Subject.native.labelKey, 'subjects.native');
-  });
-
-  test('raqamlar minglik bo\'shliq bilan', () {
-    expect(formatHomeNumber(0), '0');
-    expect(formatHomeNumber(436), '436');
-    expect(formatHomeNumber(1250), '1 250');
-    expect(formatHomeNumber(1234567), '1 234 567');
   });
 }

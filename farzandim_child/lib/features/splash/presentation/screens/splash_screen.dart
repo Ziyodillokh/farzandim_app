@@ -87,24 +87,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final v5 = await _decideV5(prefs, parentUid, childId);
     if (v5 != null) return v5;
 
-    final isPaired =
-        parentUid != null &&
-        childId != null &&
-        !await ref.read(tokenStorageProvider).isSessionDefinitelyMissing();
-
-    // 3. Til — faqat YANGI foydalanuvchi (hali pair emas va til tanlanmagan).
-    //    Mavjud (pair bo'lgan) foydalanuvchi til sahifasini qayta ko'rmaydi.
-    final languagePicked = prefs.getBool(kLanguagePickedKey) ?? false;
-    if (!isPaired && !languagePicked) return '/welcome';
-
-    // 4. Pair bo'lmagan → kod kiritish.
-    if (!isPaired) return '/pairing';
-
-    // 3. Onboarding (qiziqishlar) — faqat pair'dan keyin, bir marta.
-    final onboardingSeen = prefs.getBool(kOnboardingSeenKey) ?? false;
-    if (!onboardingSeen) return '/onboarding';
-
-    // 4. Web preview — permission/UsageStats yo'q.
+    // Qurilma egasi kirgan (v5 qarori `null`): ruxsatlar sozlamasi va bosh
+    // sahifa.
+    // Web preview — permission/UsageStats yo'q.
     if (kIsWeb) return '/dashboard';
 
     if (PlatformCapabilities.isIOS) {
@@ -112,7 +97,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return introSeen ? '/dashboard' : '/permission-setup';
     }
 
-    // 5. 5 ta sistema ruxsati — PARALLEL (avval ketma-ket await edi, ~0.3-0.6s
+    // 5 ta sistema ruxsati — PARALLEL (avval ketma-ket await edi, ~0.3-0.6s
     //    startup'ni sekinlashtirardi). Notification — Play Monitoring-siyosati
     //    "doimiy ko'rinadigan bildirishnoma" talabi uchun majburiy (Android 12-
     //    da POST_NOTIFICATIONS avtomatik granted, gate'ga ta'sir qilmaydi).
