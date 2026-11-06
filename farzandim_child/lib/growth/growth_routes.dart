@@ -17,6 +17,14 @@ import 'package:farzandim_child/growth/maktab/school_screen.dart';
 import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
 import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
 import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
+import 'package:farzandim_child/growth/ovoz/compose_screen.dart';
+import 'package:farzandim_child/growth/ovoz/help_screen.dart';
+import 'package:farzandim_child/growth/ovoz/personal_survey_screen.dart';
+import 'package:farzandim_child/growth/ovoz/request_screen.dart';
+import 'package:farzandim_child/growth/ovoz/requests_screen.dart';
+import 'package:farzandim_child/growth/ovoz/survey_intro_screen.dart';
+import 'package:farzandim_child/growth/ovoz/survey_screen.dart';
+import 'package:farzandim_child/growth/ovoz/voice_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/attempts_screen.dart';
 import 'package:farzandim_child/growth/oqish/attempts/result_detail_screen.dart';
 import 'package:farzandim_child/growth/oqish/learn/learn_screen.dart';
@@ -73,6 +81,18 @@ abstract final class GrowthV5Routes {
   static const attendanceHistory = '/maktab/davomat/tarix';
   static const notices = '/maktab/elonlar';
   static const timetable = '/maktab/jadval';
+
+  /// H · Bola ovozi.
+  static const voice = '/maktab/ovoz';
+  static const voiceSurvey = '/maktab/ovoz/sorov';
+  static const voiceSurveyRun = '/maktab/ovoz/sorov/savollar';
+  static const voiceHelp = '/maktab/ovoz/yordam';
+  static const voiceCompose = '/maktab/ovoz/yordam/yangi';
+  static const voiceRequests = '/maktab/ovoz/murojaatlar';
+  static String voiceRequest(String id) =>
+      '/maktab/ovoz/murojaat/${Uri.encodeComponent(id)}';
+  static String voicePersonal(String id) =>
+      '/maktab/ovoz/shaxsiy/${Uri.encodeComponent(id)}';
 
   /// U09 · Urinishlar tarixi.
   static const attempts = '/oqish/urinishlar';
@@ -169,6 +189,48 @@ List<RouteBase> buildGrowthV5Routes() => [
   GoRoute(
     path: GrowthV5Routes.timetable,
     pageBuilder: (context, state) => slidePage(state, const TimetableScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voice,
+    pageBuilder: (context, state) => slidePage(state, const VoiceScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voiceSurvey,
+    pageBuilder: (context, state) =>
+        slidePage(state, const VoiceSurveyIntroScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voiceSurveyRun,
+    pageBuilder: (context, state) =>
+        sessionPage(state, const VoiceSurveyScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voiceHelp,
+    pageBuilder: (context, state) => slidePage(state, const VoiceHelpScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voiceCompose,
+    pageBuilder: (context, state) =>
+        sessionPage(state, const VoiceComposeScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.voiceRequests,
+    pageBuilder: (context, state) =>
+        slidePage(state, const VoiceRequestsScreen()),
+  ),
+  GoRoute(
+    path: '/maktab/ovoz/murojaat/:id',
+    pageBuilder: (context, state) => slidePage(
+      state,
+      VoiceRequestScreen(requestId: state.pathParameters['id']!),
+    ),
+  ),
+  GoRoute(
+    path: '/maktab/ovoz/shaxsiy/:id',
+    pageBuilder: (context, state) => sessionPage(
+      state,
+      VoicePersonalScreen(assignmentId: state.pathParameters['id']!),
+    ),
   ),
   GoRoute(
     path: GrowthV5Routes.library,

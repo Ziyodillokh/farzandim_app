@@ -88,13 +88,56 @@ abstract final class GrowthLinks {
   static void timetable(BuildContext context) =>
       _push(context, GrowthV5Routes.timetable);
 
-  /// H01 · Bola ovozi (3-bosqichgacha: mavjud anonim so'rov ekrani).
+  /// H01 · Bola ovozi.
   static void studentVoice(BuildContext context) =>
-      _push(context, SchoolRoutes.survey);
+      _push(context, GrowthV5Routes.voice);
 
-  /// H04 · Psixologga yozish (3-bosqichgacha: mavjud murojaat ekrani).
+  /// H04 · Shaxsiy yordam (psixologga yozish).
   static void psychologist(BuildContext context) =>
-      _push(context, SchoolRoutes.newRequest);
+      _push(context, GrowthV5Routes.voiceHelp);
+
+  /// H02 · Anonim so'rovga taklif.
+  static void voiceSurvey(BuildContext context) =>
+      _push(context, GrowthV5Routes.voiceSurvey);
+
+  /// H03 · Anonim so'rov savollari (taklif ekrani o'rnida ochiladi).
+  static void voiceSurveyRun(BuildContext context) {
+    HapticFeedback.selectionClick();
+    context.pushReplacement(GrowthV5Routes.voiceSurveyRun);
+  }
+
+  /// H05 · Yangi shaxsiy murojaat.
+  static void voiceCompose(BuildContext context) =>
+      _push(context, GrowthV5Routes.voiceCompose);
+
+  /// H06 · Murojaatlarim.
+  static void voiceRequests(BuildContext context) =>
+      _push(context, GrowthV5Routes.voiceRequests);
+
+  /// H07/H08 · Murojaat holati va yozishma ([replace] — yuborilgan shakl o'rnida).
+  static void voiceRequest(
+    BuildContext context,
+    String id, {
+    bool replace = false,
+  }) {
+    HapticFeedback.selectionClick();
+    final location = GrowthV5Routes.voiceRequest(id);
+    if (replace) {
+      context.pushReplacement(location);
+    } else {
+      context.push(location);
+    }
+  }
+
+  /// H10 · Mutaxassis tayinlagan shaxsiy so'rov (vaqtli yoki xotira savolli
+  /// test — mavjud test ekranida).
+  static void voicePersonal(
+    BuildContext context,
+    String assignmentId, {
+    bool legacy = false,
+  }) => legacy
+      ? openPsychTest(context, assignmentId)
+      : _push(context, GrowthV5Routes.voicePersonal(assignmentId));
 
   /// U09 · Urinishlar tarixi.
   static void attempts(BuildContext context) =>

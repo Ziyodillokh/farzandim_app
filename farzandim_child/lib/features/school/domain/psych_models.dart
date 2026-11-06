@@ -43,6 +43,9 @@ class PsychAssignmentSummary {
     required this.itemCount,
     this.timeLimitMin,
     this.closesAt,
+    this.isPersonal = false,
+    this.assignedByName,
+    this.estimatedMinutes,
   });
 
   static PsychAssignmentSummary? tryFromJson(Object? json) {
@@ -59,6 +62,11 @@ class PsychAssignmentSummary {
       itemCount: itemCount < 0 ? 0 : itemCount,
       timeLimitMin: _timeLimit(json['timeLimitMin']),
       closesAt: jsonInstant(json['closesAt']),
+      isPersonal: json['personal'] == true,
+      assignedByName: json['assignedBy'] is Map
+          ? jsonNonEmpty((json['assignedBy'] as Map)['name'])
+          : null,
+      estimatedMinutes: _timeLimit(json['estimatedMinutes']),
     );
   }
 
@@ -74,6 +82,16 @@ class PsychAssignmentSummary {
 
   /// Yopilish lahzasi (UTC).
   final DateTime? closesAt;
+
+  /// Mutaxassis aynan shu bolaga tayinlagan (shaxsiy so'rov, H10) — sinfga
+  /// tayinlangan testdan farqli.
+  final bool isPersonal;
+
+  /// Tayinlagan mutaxassis («Dilnoza opa»).
+  final String? assignedByName;
+
+  /// Taxminiy vaqt (daqiqa).
+  final int? estimatedMinutes;
 }
 
 /// Javob varianti.

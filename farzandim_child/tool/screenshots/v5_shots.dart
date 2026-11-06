@@ -30,6 +30,7 @@ import '../../test/features/school/fake_school_repository.dart';
 import '../../test/growth/fake_library.dart';
 import '../../test/growth/fake_school_v5.dart';
 import '../../test/growth/fake_topics_repository.dart';
+import '../../test/growth/fake_voice.dart';
 import '../../test/growth/g5_overrides.dart';
 import '../../test/growth/g5_test_app.dart' show preloadG5Fonts;
 
@@ -65,6 +66,16 @@ String _location(String page) => switch (page) {
   'notices' => GrowthV5Routes.notices,
   'timetable' => GrowthV5Routes.timetable,
   'submit' => GrowthV5Routes.homeworkSubmit('w1'),
+  'voice' => GrowthV5Routes.voice,
+  'voice_intro' => GrowthV5Routes.voiceSurvey,
+  'voice_q' => GrowthV5Routes.voiceSurveyRun,
+  'voice_help' => GrowthV5Routes.voiceHelp,
+  'voice_compose' => GrowthV5Routes.voiceCompose,
+  'voice_list' => GrowthV5Routes.voiceRequests,
+  'voice_status' => GrowthV5Routes.voiceRequest('r2'),
+  'voice_pending' => GrowthV5Routes.voiceRequest('local-1'),
+  'voice_chat' => GrowthV5Routes.voiceRequest('r1'),
+  'voice_personal' => GrowthV5Routes.voicePersonal('p1'),
   'me' => GrowthV5Routes.me,
   _ => GrowthV5Routes.kit,
 };
@@ -115,12 +126,25 @@ void main() {
                 day: kSchoolDay(),
               ),
             ),
+            ...voiceOverrides(
+              FakeVoiceRepository(
+                survey: kVoiceSurvey(),
+                contact: kVoiceContact,
+                requests: kVoiceRequests,
+                details: kVoiceDetails,
+              ),
+              store: MemoryOutboxStore()
+                ..values['g5_voice_outbox_v1_child-1'] =
+                    '[{"id":"local-1","message":"Yordam kerak","urgent":true,"createdAt":"2026-11-05T09:20:00.000"}]',
+            ),
             ...g5Overrides(
               learning: learning,
               unread: 2,
               school: FakeSchoolRepository(
                 today: kSchoolToday,
                 assignments: kSchoolTasks,
+                psychAssignments: const [kPersonalSummary],
+                psychTests: const [kPersonalTest],
                 clock: () => kG5Now,
               ),
               schoolAccount: 'child-1',

@@ -10,6 +10,10 @@ import 'package:farzandim_child/features/app_restrictions/presentation/providers
 import 'package:farzandim_child/features/location/presentation/widgets/location_enable_modal.dart';
 import 'package:farzandim_child/features/notifications/data/repositories/backend_fcm_repository.dart';
 import 'package:farzandim_child/features/notifications/data/services/fcm_service.dart';
+import 'package:farzandim_child/features/school/presentation/school_navigation.dart';
+import 'package:farzandim_child/core/feature_flags.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/ovoz/data/voice_repository.dart';
 import 'package:farzandim_child/shared/widgets/app_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +91,26 @@ String? _deepLinkToRoute(String link) {
 
 /// Chat xabari (ovozli/video/matn — backend `type:'voice'`) push BOSILGANDA —
 /// ota-ona bilan chat ekraniga kiradi (bola bitta ota-ona bilan chatlashadi).
+/// `CARE_MESSAGE` — psixologdan javob (matnsiz push). Bosilsa o'sha murojaat
+/// yozishmasi ochiladi; ilova ochiq bo'lsa ro'yxat/yozishma yangilanadi.
+void _handleCareMessage(Ref ref, RemoteMessage message, {required bool tap}) {
+  if (message.data['type'] != 'CARE_MESSAGE') return;
+  ref
+    ..invalidate(voiceRequestsProvider)
+    ..invalidate(voiceRequestProvider);
+  if (!tap) return;
+  final id = (message.data['requestId'] as String?)?.trim();
+  final router = ref.read(routerProvider);
+  if (!kGrowthV5) {
+    router.go(SchoolRoutes.requests);
+    return;
+  }
+  router.go(GrowthV5Routes.school);
+  if (id != null && id.isNotEmpty) {
+    unawaited(router.push(GrowthV5Routes.voiceRequest(id)));
+  }
+}
+
 void _handleChatTap(Ref ref, RemoteMessage message) {
   final type = message.data['type'];
   if (type != 'voice' && type != 'video') return;
@@ -142,6 +166,7 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
     _handleUnlockDecision(ref, msg);
     _handleRestrictionsSync(ref, msg);
     _handleLocationRequest(ref, msg);
+    _handleCareMessage(ref, msg, tap: false);
   };
   service.onMessageTap = (msg) {
     _handleUnlockDecision(ref, msg);
@@ -150,6 +175,7 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
     _handleChatTap(ref, msg);
     _handleDeepLink(ref, msg);
     _handleLocationRequest(ref, msg);
+    _handleCareMessage(ref, msg, tap: true);
   };
   await service.init();
 });
