@@ -105,9 +105,12 @@ class GOuterShadow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (shadows.isEmpty) return child;
+    // Tuzilma doim bir xil: halqa paydo bo'lganda bola qayta yaratilmaydi
+    // (aks holda fokus olgan matn maydoni klaviatura ulanishini yo'qotadi).
     return CustomPaint(
-      painter: _OuterShadowPainter(borderRadius, shadows),
+      painter: shadows.isEmpty
+          ? null
+          : _OuterShadowPainter(borderRadius, shadows),
       child: child,
     );
   }

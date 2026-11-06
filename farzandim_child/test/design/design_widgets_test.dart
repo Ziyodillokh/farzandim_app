@@ -205,4 +205,37 @@ void main() {
       expect(last.bottom, lessThanOrEqualTo(dockTop));
     },
   );
+
+  testWidgets('GTextField fokus halqasi chiqqanda ham matn kiritiladi', (
+    tester,
+  ) async {
+    final login = TextEditingController();
+    final password = TextEditingController();
+    addTearDown(login.dispose);
+    addTearDown(password.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              GTextField(label: 'Login', controller: login),
+              GTextField(
+                label: 'Parol',
+                controller: password,
+                obscure: true,
+                showLabel: 'Ko\'rsatish',
+                hideLabel: 'Yashirish',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+    await tester.enterText(find.byType(TextField).last, 'parol1234');
+
+    expect(login.text, 'aziza.k24');
+    expect(password.text, 'parol1234');
+  });
 }
