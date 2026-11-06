@@ -165,6 +165,7 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
                   autofillHints: const [AutofillHints.username],
                   error: _invalid ? '' : null,
                 ),
+                const SizedBox(height: GSpace.gap),
                 GTextField(
                   label: 'g5.kirish.login.password'.tr(),
                   controller: _password,

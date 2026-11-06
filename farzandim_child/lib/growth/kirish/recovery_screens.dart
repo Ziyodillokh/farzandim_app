@@ -171,9 +171,14 @@ class KirishRecoveryStatusScreen extends ConsumerWidget {
     final status = async.valueOrNull;
     final restored = status?.state == RecoveryState.restored;
     final rejected = status?.state == RecoveryState.rejected;
-    final waitingSub = ticket?.channel == RecoveryChannel.school
-        ? 'g5.kirish.recoveryStatus.waitingSchool'.tr()
-        : 'g5.kirish.recoveryStatus.waitingParent'.tr();
+    final channel = status?.channel ?? ticket?.channel;
+    final school = channel == RecoveryChannel.school;
+    final waitingSub = switch ((restored, school)) {
+      (true, true) => 'g5.kirish.recoveryStatus.reviewedSchool',
+      (true, false) => 'g5.kirish.recoveryStatus.reviewedParent',
+      (false, true) => 'g5.kirish.recoveryStatus.waitingSchool',
+      (false, false) => 'g5.kirish.recoveryStatus.waitingParent',
+    }.tr();
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
@@ -211,7 +216,11 @@ class KirishRecoveryStatusScreen extends ConsumerWidget {
                     )
                   else ...[
                     GStepItem(
-                      title: 'g5.kirish.recoveryStatus.waiting'.tr(),
+                      title:
+                          (restored
+                                  ? 'g5.kirish.recoveryStatus.reviewed'
+                                  : 'g5.kirish.recoveryStatus.waiting')
+                              .tr(),
                       subtitle: waitingSub,
                       state: restored ? GStepState.done : GStepState.now,
                       stateLabel:

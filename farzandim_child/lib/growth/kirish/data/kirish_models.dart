@@ -195,6 +195,7 @@ class RecoveryStatus {
   const RecoveryStatus({
     required this.state,
     required this.createdAt,
+    this.channel,
     this.restoredAt,
     this.signedOutAt,
   });
@@ -210,6 +211,11 @@ class RecoveryStatus {
         _ => RecoveryState.received,
       },
       createdAt: createdAt,
+      channel: switch (json['channel']) {
+        'SCHOOL' => RecoveryChannel.school,
+        'PARENT' => RecoveryChannel.parent,
+        _ => null,
+      },
       restoredAt: jsonInstant(json['restoredAt']),
       signedOutAt: jsonInstant(json['signedOutAt']),
     );
@@ -217,6 +223,10 @@ class RecoveryStatus {
 
   final RecoveryState state;
   final DateTime createdAt;
+
+  /// Kim tiklaydi — server maktab o'rniga ota-onaga o'tkazgan bo'lishi mumkin
+  /// (bola maktabga bog'lanmagan bo'lsa); chiptadagidan ustun.
+  final RecoveryChannel? channel;
   final DateTime? restoredAt;
   final DateTime? signedOutAt;
 }

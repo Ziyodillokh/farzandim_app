@@ -92,6 +92,8 @@ class GTextField extends StatefulWidget {
   final FocusNode? focusNode;
   final String? hint;
   final String? helper;
+
+  /// Xato matni; bo'sh satr — faqat qizil halqa (matn boshqa maydonda).
   final String? error;
   final bool obscure;
   final bool multiline;
@@ -222,7 +224,7 @@ class _GTextFieldState extends State<GTextField> {
                 )
               : field,
         ),
-        if (hasError) ...[
+        if (hasError && widget.error!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,

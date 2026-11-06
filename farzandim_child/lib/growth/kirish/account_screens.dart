@@ -135,9 +135,7 @@ class KirishClosedScreen extends ConsumerWidget {
               ),
             ),
             Text(
-              (reason == SessionClosedReason.recovered
-                      ? 'g5.kirish.closed.recovered'
-                      : 'g5.kirish.closed.permissions')
+              'g5.kirish.closed.${(reason ?? SessionClosedReason.other).name}'
                   .tr(),
               textAlign: TextAlign.center,
               style: GText.body,

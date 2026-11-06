@@ -119,6 +119,40 @@ void main() {
       expect((ok! as LoginOk).session.role, DeviceRole.main);
     });
 
+    test('sessiya yopilish sababi: server kodi → A12 matni', () {
+      expect(closedReasonFromWire('RECOVERED'), SessionClosedReason.recovered);
+      expect(
+        closedReasonFromWire('PERMISSIONS_CHANGED'),
+        SessionClosedReason.permissions,
+      );
+      expect(
+        closedReasonFromWire('SIGNED_IN_ELSEWHERE'),
+        SessionClosedReason.signedInElsewhere,
+      );
+      expect(closedReasonFromWire('SIGNED_OUT'), SessionClosedReason.signedOut);
+      expect(closedReasonFromWire(null), SessionClosedReason.other);
+      expect(closedReasonFromWire('NEW_CODE'), SessionClosedReason.other);
+    });
+
+    test('tiklash holati: server kanali chiptadagidan ustun', () {
+      final status = RecoveryStatus.tryFromJson({
+        'status': 'RECEIVED',
+        'channel': 'PARENT',
+        'createdAt': '2026-11-09T09:00:00.000Z',
+        'restoredAt': null,
+        'signedOutAt': null,
+      });
+      expect(status?.state, RecoveryState.received);
+      expect(status?.channel, RecoveryChannel.parent);
+      expect(
+        RecoveryStatus.tryFromJson({
+          'status': 'RESTORED',
+          'createdAt': '2026-11-09T09:00:00.000Z',
+        })?.channel,
+        isNull,
+      );
+    });
+
     test(
       'akkauntlar: mehmondan chiqish tokenlarni o\'chiradi, egasi qoladi',
       () async {

@@ -127,12 +127,23 @@ class SecureAccountStore implements AccountStore {
 }
 
 /// Sessiya nima uchun yopildi (A12 matni).
-enum SessionClosedReason { recovered, permissions }
+enum SessionClosedReason {
+  recovered,
+  permissions,
+  signedInElsewhere,
+  signedOut,
+  other,
+}
 
-SessionClosedReason closedReasonFromWire(String? reason) =>
-    reason == 'RECOVERED'
-    ? SessionClosedReason.recovered
-    : SessionClosedReason.permissions;
+/// Server sababi (`SESSION_REVOKED.reason`, `session:closed.reason`,
+/// `child:unpaired.reason`) → A12 matni. Noma'lumi — umumiy matn.
+SessionClosedReason closedReasonFromWire(String? reason) => switch (reason) {
+  'RECOVERED' => SessionClosedReason.recovered,
+  'PERMISSIONS_CHANGED' => SessionClosedReason.permissions,
+  'SIGNED_IN_ELSEWHERE' => SessionClosedReason.signedInElsewhere,
+  'SIGNED_OUT' => SessionClosedReason.signedOut,
+  _ => SessionClosedReason.other,
+};
 
 class AccountRegistry extends ChangeNotifier {
   AccountRegistry(this._store, {TokenStorage Function(String)? guestTokens})

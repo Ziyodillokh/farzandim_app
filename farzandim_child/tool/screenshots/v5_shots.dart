@@ -3,17 +3,23 @@
 //
 //   FLUTTER_ROOT=/opt/homebrew/share/flutter flutter test tool/screenshots/v5_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/kit.png \
-//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | me
+//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | me | k_login ...
 //     --dart-define=SHOT_SCROLL=0          # ixtiyoriy: pastga siljitish (px)
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_TEXT_SCALE=1.0
 //     --dart-define=SHOT_WIDTH=390 --dart-define=SHOT_HEIGHT=844 --dart-define=SHOT_SCALE=2
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/login_screen.dart';
+import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_models.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
 import '../../test/features/school/fake_school_repository.dart';
+import '../../test/growth/fake_kirish.dart';
 import '../../test/growth/fake_library.dart';
 import '../../test/growth/fake_men.dart';
 import '../../test/growth/fake_school_v5.dart';
@@ -86,6 +93,21 @@ String _location(String page) => switch (page) {
   'me_notify' => GrowthV5Routes.meNotifications,
   'me_help' => GrowthV5Routes.meHelp,
   'me_privacy' => GrowthV5Routes.mePrivacy,
+  'k_welcome' => GrowthV5Routes.kirish,
+  'k_login' ||
+  'k_login_error' ||
+  'k_login_locked' ||
+  'k_setup' => GrowthV5Routes.kirishLogin,
+  'k_recovery' => GrowthV5Routes.kirishRecovery,
+  'k_recovery_status' ||
+  'k_recovery_done' => GrowthV5Routes.kirishRecoveryStatus,
+  'k_profile' => GrowthV5Routes.kirishProfile,
+  'k_code' || 'k_code_error' => GrowthV5Routes.kirishCode,
+  'k_locked' => GrowthV5Routes.kirishLocked,
+  'k_review' || 'k_confirmed' => GrowthV5Routes.kirishStatus,
+  'k_correction' => GrowthV5Routes.kirishCorrection,
+  'k_accounts' => GrowthV5Routes.kirishAccounts,
+  'k_closed' => GrowthV5Routes.kirishClosed,
   _ => GrowthV5Routes.kit,
 };
 
@@ -103,11 +125,19 @@ void main() {
     );
     addTearDown(tester.view.reset);
     // ignore: invalid_use_of_visible_for_testing_member
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      if (_page == 'k_locked')
+        'g5_school_code_lock_until_v1': DateTime.now()
+            .add(const Duration(minutes: 12))
+            .toIso8601String(),
+    });
+    final registry = AccountRegistry(MemoryAccountStore());
+    final kirishRepo = _kirishRepo();
     GoogleFonts.config.allowRuntimeFetching = false;
     await tester.runAsync(() async {
       await preloadG5Fonts();
       await EasyLocalization.ensureInitialized();
+      await _seedAccounts(registry);
     });
 
     final boundary = GlobalKey();
@@ -136,6 +166,22 @@ void main() {
               ),
             ),
             ...menOverrides(kFakeMen()),
+            ...kirishOverrides(
+              repo: kirishRepo,
+              registry: registry,
+              deviceKey: FakeDeviceKey(),
+            ),
+            recoveryTicketStoreProvider.overrideWithValue(
+              MemoryAccountStore()
+                ..values['g5_recovery_ticket_v1'] = jsonEncode(
+                  RecoveryTicket(
+                    requestId: 'rq-1',
+                    pollToken: 'poll-1',
+                    channel: RecoveryChannel.parent,
+                    createdAt: kG5Now.subtract(const Duration(minutes: 20)),
+                  ).toJson(),
+                ),
+            ),
             ...voiceOverrides(
               FakeVoiceRepository(
                 survey: kVoiceSurvey(),
@@ -188,6 +234,21 @@ void main() {
       await GoogleFonts.pendingFonts();
     });
     await tester.pump(const Duration(milliseconds: 400));
+    if (_page == 'k_setup') {
+      unawaited(
+        router.push(
+          GrowthV5Routes.kirishSetup,
+          extra: const SetupArgs(
+            setupToken: 'setup-1',
+            login: 'jasur.k07',
+            childName: 'Jasur Karimov',
+          ),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
     await _act(tester);
     if (_scroll > 0) {
       await tester.drag(
@@ -242,8 +303,28 @@ Future<void> _act(WidgetTester tester) async {
     }
   }
 
+  Future<void> type(Finder f, String text) async {
+    await tester.enterText(f, text);
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
   const letters = ['A', 'B', 'C', 'D'];
   switch (_page) {
+    case 'k_login_error' || 'k_login_locked':
+      await type(find.byType(TextField).first, 'aziza.k24');
+      await type(find.byType(TextField).last, 'xato1234');
+      await tap(find.text('Kirish'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 300));
+    case 'k_setup':
+      await type(find.byType(TextField).first, 'yangiParol7');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 300));
+    case 'k_code_error':
+      await type(find.byType(TextField).first, '047215');
+      await tester.pump(const Duration(milliseconds: 300));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 300));
     case 'practice_selected':
       await tap(find.text('B'));
     case 'practice_wrong':
@@ -266,6 +347,73 @@ Future<void> _act(WidgetTester tester) async {
         await tap(find.text('Tekshirish'));
         await tap(find.text(i == 9 ? 'Natijani koʻrish' : 'Keyingi savol'));
       }
+  }
+}
+
+/// Kirish ekranlari uchun soxta server holati.
+FakeKirishRepository _kirishRepo() => FakeKirishRepository(
+  loginError: switch (_page) {
+    'k_login_error' => const KirishException(KirishError.invalidCredentials),
+    'k_login_locked' => const KirishException(
+      KirishError.locked,
+      retryAfter: Duration(minutes: 14),
+    ),
+    _ => null,
+  },
+  linkError: _page == 'k_code_error'
+      ? const KirishException(KirishError.codeInvalid)
+      : null,
+  status: switch (_page) {
+    'k_review' => const LinkStatus(
+      student: StudentLinkState.underReview,
+      parent: ParentLinkState.pending,
+    ),
+    'k_confirmed' => const LinkStatus(
+      student: StudentLinkState.confirmed,
+      parent: ParentLinkState.confirmed,
+      schoolName: '45-maktab',
+      className: '6-B',
+    ),
+    _ => LinkStatus.none,
+  },
+  recovery: _page == 'k_recovery_done'
+      ? RecoveryStatus(
+          state: RecoveryState.restored,
+          createdAt: kG5Now.subtract(const Duration(minutes: 20)),
+          restoredAt: kG5Now.subtract(const Duration(minutes: 5)),
+          signedOutAt: kG5Now.subtract(const Duration(minutes: 5)),
+        )
+      : RecoveryStatus(
+          state: RecoveryState.received,
+          createdAt: kG5Now.subtract(const Duration(minutes: 20)),
+        ),
+);
+
+/// A10/A12 uchun qurilmadagi akkauntlar.
+Future<void> _seedAccounts(AccountRegistry registry) async {
+  switch (_page) {
+    case 'k_accounts':
+      await registry.upsert(
+        const DeviceAccount(
+          childId: 'child-1',
+          name: 'Aziza Karimova',
+          owner: true,
+          className: '6-B',
+        ),
+      );
+      await registry.upsert(
+        const DeviceAccount(
+          childId: 'child-9',
+          name: 'Jasur Karimov',
+          owner: false,
+          login: 'jasur.k07',
+          className: '4-A',
+          deviceKey: true,
+          sessionId: 'sid-9',
+        ),
+      );
+    case 'k_closed':
+      await registry.ownerClosed(notice: SessionClosedReason.recovered);
   }
 }
 
