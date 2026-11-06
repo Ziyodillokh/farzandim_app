@@ -216,6 +216,7 @@ class _KirishCorrectionScreenState
   /// Qayta yuborishda ikkinchi so'rov ochilmasin — bir xil id.
   final _requestId = newRequestId();
   var _state = _SendState.idle;
+  var _tooMany = false;
 
   @override
   void dispose() {
@@ -231,8 +232,12 @@ class _KirishCorrectionScreenState
           .requestCorrection(note: _note.text, clientRequestId: _requestId);
       ref.invalidate(linkStatusProvider);
       if (mounted) setState(() => _state = _SendState.received);
-    } on KirishException {
-      if (mounted) setState(() => _state = _SendState.failed);
+    } on KirishException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _state = _SendState.failed;
+        _tooMany = e.error == KirishError.rateLimited;
+      });
     }
   }
 
@@ -293,9 +298,11 @@ class _KirishCorrectionScreenState
             ),
           if (_state == _SendState.failed)
             GNote(
-              text: 'g5.kirish.correction.failed'.tr(),
+              text: _tooMany
+                  ? 'g5.kirish.correction.tooMany'.tr()
+                  : 'g5.kirish.correction.failed'.tr(),
               kind: GNoteKind.warn,
-              icon: GIcons.wifiSlash,
+              icon: _tooMany ? GIcons.hourglassMedium : GIcons.wifiSlash,
             ),
         ],
       ),

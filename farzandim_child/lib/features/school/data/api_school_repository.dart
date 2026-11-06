@@ -176,7 +176,8 @@ class ApiSchoolRepository implements SchoolRepository {
     final data = response.data;
     final code = data is Map ? data['code'] : null;
     return switch (code) {
-      'NOT_ENROLLED' => SchoolErrorCode.notEnrolled,
+      // UNDER_REVIEW: tuzatish so'rovi ochiq — maktab ma'lumoti vaqtincha yopiq.
+      'NOT_ENROLLED' || 'UNDER_REVIEW' => SchoolErrorCode.notEnrolled,
       'KIOSK_TOKEN_INVALID' => SchoolErrorCode.kioskInvalid,
       'KIOSK_TOKEN_EXPIRED' => SchoolErrorCode.kioskExpired,
       'OUTSIDE_SCHOOL_HOURS' => SchoolErrorCode.outsideHours,

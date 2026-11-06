@@ -96,6 +96,7 @@ class _KirishSchoolCodeScreenState
         _error = switch (e.error) {
           KirishError.codeInvalid => 'g5.kirish.code.invalid'.tr(),
           KirishError.network => 'g5.kirish.code.network'.tr(),
+          KirishError.rateLimited => 'g5.kirish.code.tooMany'.tr(),
           _ => 'g5.kirish.code.invalid'.tr(),
         };
       });

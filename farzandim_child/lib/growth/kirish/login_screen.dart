@@ -112,7 +112,8 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
         _invalid = e.error == KirishError.invalidCredentials;
         _error = switch (e.error) {
           KirishError.invalidCredentials => 'g5.kirish.login.invalid'.tr(),
-          KirishError.locked => _lockedText(e.retryAfter),
+          KirishError.locked ||
+          KirishError.rateLimited => _lockedText(e.retryAfter),
           KirishError.network => 'g5.kirish.login.network'.tr(),
           _ => 'g5.kirish.login.failed'.tr(),
         };

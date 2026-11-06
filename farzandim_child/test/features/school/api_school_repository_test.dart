@@ -262,6 +262,8 @@ void main() {
       (400, {'code': 'KIOSK_TOKEN_EXPIRED'}, SchoolErrorCode.kioskExpired),
       (403, {'code': 'NOT_ENROLLED'}, SchoolErrorCode.notEnrolled),
       (404, {'code': 'NOT_ENROLLED'}, SchoolErrorCode.notEnrolled),
+      // Tuzatish so'rovi ochiq (K2) — maktab ma'lumoti vaqtincha yopiq.
+      (404, {'code': 'UNDER_REVIEW'}, SchoolErrorCode.notEnrolled),
       (400, {'code': 'OUTSIDE_SCHOOL_HOURS'}, SchoolErrorCode.outsideHours),
       (404, {'code': 'SURVEY_NOT_FOUND'}, SchoolErrorCode.surveyNotFound),
       (409, {'code': 'ALREADY_ANSWERED'}, SchoolErrorCode.alreadyAnswered),

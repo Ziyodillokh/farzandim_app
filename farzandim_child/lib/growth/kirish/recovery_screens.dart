@@ -87,9 +87,12 @@ class _KirishRecoveryScreenState extends ConsumerState<KirishRecoveryScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.error == KirishError.network
-            ? 'g5.kirish.recovery.network'.tr()
-            : 'g5.kirish.login.failed'.tr();
+        _error = switch (e.error) {
+          KirishError.network => 'g5.kirish.recovery.network'.tr(),
+          KirishError.locked ||
+          KirishError.rateLimited => 'g5.kirish.recovery.tooMany'.tr(),
+          _ => 'g5.kirish.login.failed'.tr(),
+        };
       });
     }
   }

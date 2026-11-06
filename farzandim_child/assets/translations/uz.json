@@ -2608,7 +2608,8 @@
         "note": "Shaxsing tekshiriladi va aynan sening akkaunting tiklanadi. Yangi akkaunt ochilmaydi.",
         "submit": "Tiklashni soʻrash",
         "network": "Internet yoʻq — soʻrov yuborilmadi",
-        "retry": "Qayta urinish"
+        "retry": "Qayta urinish",
+        "tooMany": "Soʻrovlar soni tugadi. Keyinroq qayta urin yoki ota-onang bilan gaplash."
       },
       "recoveryStatus": {
         "title": "Tiklash holati",
@@ -2661,7 +2662,8 @@
         "invalid": "Kod ishlamadi. Tekshirib, qayta kirit",
         "network": "Yuborilmadi",
         "retry": "Qayta urinish",
-        "already": "Sen allaqachon maktabga ulangansan."
+        "already": "Sen allaqachon maktabga ulangansan.",
+        "tooMany": "Juda koʻp soʻrov. Birozdan keyin qayta urin."
       },
       "locked": {
         "title": "Urinishlar vaqtincha cheklandi",
@@ -2703,7 +2705,8 @@
         "receivedBody": "Maktab masʼuli koʻrib chiqadi.",
         "failed": "Yuborilmadi",
         "retry": "Qayta urinish",
-        "back": "Holatga qaytish"
+        "back": "Holatga qaytish",
+        "tooMany": "Bugun juda koʻp soʻrov yuborilgan. Ertaga qayta urin."
       },
       "accounts": {
         "title": "Kim kiryapti?",

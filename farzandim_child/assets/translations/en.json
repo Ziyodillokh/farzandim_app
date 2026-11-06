@@ -2615,7 +2615,8 @@
         "note": "We check who you are and restore exactly your account. No new account is created.",
         "submit": "Ask to recover",
         "network": "No internet — request not sent",
-        "retry": "Try again"
+        "retry": "Try again",
+        "tooMany": "Request limit reached. Try later or talk to your parent."
       },
       "recoveryStatus": {
         "title": "Recovery status",
@@ -2668,7 +2669,8 @@
         "invalid": "The code didn't work. Check it and try again",
         "network": "Not sent",
         "retry": "Try again",
-        "already": "You're already connected to a school."
+        "already": "You're already connected to a school.",
+        "tooMany": "Too many requests. Try again a bit later."
       },
       "locked": {
         "title": "Attempts are paused",
@@ -2710,7 +2712,8 @@
         "receivedBody": "A school admin will review it.",
         "failed": "Not sent",
         "retry": "Try again",
-        "back": "Back to status"
+        "back": "Back to status",
+        "tooMany": "Too many requests today. Try again tomorrow."
       },
       "accounts": {
         "title": "Who's signing in?",

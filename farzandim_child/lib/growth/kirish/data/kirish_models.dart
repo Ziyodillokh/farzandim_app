@@ -121,6 +121,9 @@ enum KirishError {
   /// Juda ko'p urinish — [KirishException.retryAfter] dan keyin.
   locked,
 
+  /// So'rovlar chegarasi (IP / kunlik limit) — blok emas, keyinroq urinish.
+  rateLimited,
+
   /// Maktab kodi ishlamadi (xato, muddati o'tgan yoki band).
   codeInvalid,
 

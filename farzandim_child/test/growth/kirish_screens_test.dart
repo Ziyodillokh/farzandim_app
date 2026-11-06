@@ -351,6 +351,31 @@ void main() {
     expect(find.text('Urinishlar vaqtincha cheklandi'), findsOneWidget);
   });
 
+  testWidgets('A05: so\'rovlar chegarasi — A11 emas, keyinroq urinish', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository(
+      linkError: const KirishException(KirishError.rateLimited),
+    );
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishCode,
+      repo: repo,
+      ownerPaired: true,
+    );
+
+    await tester.enterText(find.byType(TextField).first, '047215');
+    await tester.pump();
+    await settleG5(tester);
+
+    expect(find.byType(KirishLockedScreen), findsNothing);
+    expect(
+      find.text('Juda koʻp soʻrov. Birozdan keyin qayta urin.'),
+      findsOneWidget,
+    );
+    expect(await codeLockUntil(), isNull);
+  });
+
   testWidgets('A07: tekshiruvda — maktab nomi yo\'q; tasdiqlangach — bor', (
     tester,
   ) async {
