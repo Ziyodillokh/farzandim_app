@@ -1,0 +1,122 @@
+// ─────────────────────────────────────────────────────────────────────
+// child_credentials_providers — kirish ma'lumotlari holati va amallari
+// ─────────────────────────────────────────────────────────────────────
+//
+// Holat (login, kim bergan, birinchi kirish, oxirgi kirish) va ochiq
+// "parolni unutdim" so'rovlari — ekran ochiq turganda tirik (`autoDispose`).
+// Vaqtinchalik parol bu yerda SAQLANMAYDI: `issue`/`reset` uni faqat
+// natijada qaytaradi, ekran uni ochiq "parol varag'i"ga beradi.
+
+import 'package:farzandim/features/child_credentials/data/child_credentials_repository.dart';
+import 'package:farzandim/features/child_credentials/data/credentials_failure.dart';
+import 'package:farzandim/features/child_credentials/data/models/child_credentials.dart';
+import 'package:farzandim/features/child_credentials/data/models/issued_credentials.dart';
+import 'package:farzandim/features/child_credentials/data/models/recovery_request.dart';
+import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Bolaning kirish ma'lumotlari; hali berilmagan → `null`. Xato →
+/// [CredentialsFailure] (ekran tarjima qilingan xabar va "Qayta urinish"
+/// ko'rsatadi).
+final childCredentialsProvider = FutureProvider.autoDispose
+    .family<ChildCredentials?, String>(
+      (ref, childId) => ref
+          .watch(childCredentialsRepositoryProvider)
+          .fetchCredentials(childId),
+    );
+
+/// Hal bo'lmagan "parolni unutdim" so'rovlari (yangisi birinchi). Yopilgan
+/// (tiklangan/rad etilgan) so'rovlar server bergan taqdirda ham chiqmaydi.
+final childRecoveryRequestsProvider = FutureProvider.autoDispose
+    .family<List<RecoveryRequest>, String>((ref, childId) async {
+      final all = await ref
+          .watch(childCredentialsRepositoryProvider)
+          .fetchRecoveryRequests(childId);
+      return List.unmodifiable(all.where((request) => request.isOpen));
+    });
+
+/// Amal natijasi: muvaffaqiyat ([data]) yoki tipli xato ([failure]).
+@immutable
+class CredentialsResult<T> {
+  const CredentialsResult.success([this.data]) : failure = null;
+
+  const CredentialsResult.failure(CredentialsFailure this.failure)
+    : data = null;
+
+  final T? data;
+  final CredentialsFailure? failure;
+
+  bool get isSuccess => failure == null;
+}
+
+/// Kirish ma'lumotlari amallari: berish, yangilash, so'rovni rad etish.
+/// Muvaffaqiyatda ekrandagi holat va so'rovlar ro'yxati qayta o'qiladi.
+class ChildCredentialsActions {
+  ChildCredentialsActions(this._ref);
+
+  final Ref _ref;
+
+  ChildCredentialsRepository get _repo =>
+      _ref.read(childCredentialsRepositoryProvider);
+
+  /// Birinchi marta login va parol berish ([login] ixtiyoriy).
+  Future<CredentialsResult<IssuedCredentials>> issue(
+    String childId, {
+    String? login,
+  }) => _run(childId, () => _repo.issueCredentials(childId, login: login));
+
+  /// Yangi vaqtinchalik parol. [signOutDevices] yoqilgan bo'lsa, bolaning
+  /// ulangan telefoni ham tizimdan chiqadi — bolalar ro'yxati tezroq
+  /// yangilanadi (ulanish holati o'zgaradi).
+  Future<CredentialsResult<IssuedCredentials>> reset(
+    String childId, {
+    required bool signOutDevices,
+  }) async {
+    final result = await _run(
+      childId,
+      () => _repo.resetCredentials(childId, signOutDevices: signOutDevices),
+    );
+    if (result.isSuccess && signOutDevices) {
+      _ref.read(childrenRefreshTickProvider.notifier).state++;
+    }
+    return result;
+  }
+
+  /// "Parolni unutdim" so'rovini rad etish. Xatodan keyin (tarmoqdan
+  /// tashqari) ro'yxat qayta o'qiladi — so'rov allaqachon hal bo'lgan
+  /// bo'lishi mumkin.
+  Future<CredentialsResult<void>> rejectRecovery(
+    String childId,
+    String requestId,
+  ) async {
+    final result = await _run(
+      childId,
+      () => _repo.rejectRecoveryRequest(childId, requestId),
+    );
+    final failure = result.failure;
+    if (failure != null && failure.kind != CredentialsFailureKind.network) {
+      _ref.invalidate(childRecoveryRequestsProvider(childId));
+    }
+    return result;
+  }
+
+  Future<CredentialsResult<T>> _run<T>(
+    String childId,
+    Future<T> Function() action,
+  ) async {
+    try {
+      final data = await action();
+      _ref
+        ..invalidate(childCredentialsProvider(childId))
+        ..invalidate(childRecoveryRequestsProvider(childId));
+      return CredentialsResult.success(data);
+    } on Object catch (error) {
+      return CredentialsResult.failure(CredentialsFailure.fromError(error));
+    }
+  }
+}
+
+final childCredentialsActionsProvider = Provider<ChildCredentialsActions>(
+  ChildCredentialsActions.new,
+);

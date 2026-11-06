@@ -1,14 +1,17 @@
 // Tarjima fayllari (uz/ru/en) bir xil kalitlarga ega bo'lishi shart:
 // yetishmagan kalit ekranda xom "school.errors.x" matni bo'lib chiqadi.
 // Barcha qiymatlar bo'sh bo'lmagan satr va `{name}` o'rin-bosarlari uchala
-// tilda bir xil. Maktab (`school.*`), Growth (`growth.*`) va Kelajak
-// (`kelajak.*`) guruhlari alohida ham tekshiriladi. Maktab to'lov
+// tilda bir xil. Maktab (`school.*`), Growth (`growth.*`), Kelajak
+// (`kelajak.*`) va bolaning kirish ma'lumotlari (`childCredentials.*`)
+// guruhlari alohida ham tekshiriladi. Maktab to'lov
 // matnlarida "qarz" so'zi yo'q; Kelajak matnlarida qat'iy kasb hukmi va
 // "100%" yo'q.
 
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:farzandim/features/child_credentials/data/child_login.dart';
+import 'package:farzandim/features/child_credentials/data/credentials_failure.dart';
 import 'package:farzandim/features/growth/data/models/learning_subject.dart';
 import 'package:farzandim/features/growth/presentation/growth_view_models.dart';
 import 'package:farzandim/features/kelajak/presentation/widgets/kelajak_support_card.dart';
@@ -130,6 +133,8 @@ void main() {
     'kelajak.progress.',
     'kelajak.empty.',
     'kelajak.age.',
+    'childCredentials.errors.',
+    'childCredentials.login.',
   ]) {
     test('$group guruhi uchala tilda mavjud', () {
       for (final lang in _languages) {
@@ -153,6 +158,7 @@ void main() {
         'lib/features/school',
         'lib/features/growth',
         'lib/features/kelajak',
+        'lib/features/child_credentials',
       ])
         ...Directory(dir)
             .listSync(recursive: true)
@@ -199,6 +205,17 @@ void main() {
       'kelajak.age.outOfRangeTitle',
       'kelajak.age.outOfRangeBody',
       'kelajak.age.outOfRangeAction',
+    ];
+    for (final key in keys) {
+      expect(reference.containsKey(key), isTrue, reason: key);
+    }
+  });
+
+  test('kirish ma`lumotlari xatolari va login qoidalari kalitlari bor', () {
+    final keys = [
+      for (final kind in CredentialsFailureKind.values)
+        CredentialsFailure(kind).messageKey,
+      for (final issue in ChildLoginIssue.values) issue.messageKey,
     ];
     for (final key in keys) {
       expect(reference.containsKey(key), isTrue, reason: key);

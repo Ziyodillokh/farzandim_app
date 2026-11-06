@@ -2106,5 +2106,23 @@
       "VERBAL": "Words",
       "LOGIC": "Logic"
     }
+  },
+  "childCredentials": {
+    "login": {
+      "tooShort": "The login must be at least 4 characters.",
+      "tooLong": "The login can be at most 24 characters.",
+      "badStart": "The login must start with a lowercase Latin letter.",
+      "badChars": "Only lowercase Latin letters, digits, a dot and an underscore (_) are allowed.",
+      "invalidFormat": "That login didn't work. Enter another one or leave the field empty."
+    },
+    "errors": {
+      "loginTaken": "This login is taken. Enter another one or leave the field empty.",
+      "validation": "Please check the details and try again.",
+      "notFound": "Child not found. Refresh the list.",
+      "unavailable": "This section isn't available yet. Please try again later.",
+      "tooMany": "Too many attempts. Wait a little and try again.",
+      "server": "A temporary server problem. Please try again shortly.",
+      "noPassword": "Couldn't get the password. Please try again."
+    }
   }
 }

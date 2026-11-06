@@ -2106,5 +2106,23 @@
       "VERBAL": "So'zlar",
       "LOGIC": "Mantiq"
     }
+  },
+  "childCredentials": {
+    "login": {
+      "tooShort": "Login kamida 4 ta belgidan iborat bo'lsin.",
+      "tooLong": "Login ko'pi bilan 24 ta belgidan iborat bo'lsin.",
+      "badStart": "Login kichik lotin harfidan boshlanishi kerak.",
+      "badChars": "Faqat kichik lotin harflari, raqamlar, nuqta va pastki chiziq (_) mumkin.",
+      "invalidFormat": "Login mos kelmadi. Boshqa login yozing yoki maydonni bo'sh qoldiring."
+    },
+    "errors": {
+      "loginTaken": "Bu login band. Boshqa login yozing yoki maydonni bo'sh qoldiring.",
+      "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
+      "notFound": "Bola topilmadi. Ro'yxatni yangilab ko'ring.",
+      "unavailable": "Bu bo'lim hozircha mavjud emas. Keyinroq qayta urinib ko'ring.",
+      "tooMany": "Urinishlar juda ko'p bo'ldi. Biroz kutib, qaytadan urinib ko'ring.",
+      "server": "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring.",
+      "noPassword": "Parolni olib bo'lmadi. Qayta urinib ko'ring."
+    }
   }
 }
