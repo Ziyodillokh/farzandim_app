@@ -50,6 +50,10 @@ class KirishLinkStatusScreen extends ConsumerWidget {
         'g5.kirish.status.pending'.tr(),
         GChipKind.info,
       ),
+      ParentLinkState.underReview => (
+        'g5.kirish.status.underReview'.tr(),
+        GChipKind.info,
+      ),
       ParentLinkState.expired => (
         'g5.kirish.status.expired'.tr(),
         GChipKind.warn,
@@ -149,9 +153,12 @@ class KirishLinkStatusScreen extends ConsumerWidget {
               hue: GHue.rose,
               title: 'g5.kirish.status.parent'.tr(),
               chip: parentChip,
-              body: status.parent == ParentLinkState.confirmed
-                  ? null
-                  : 'g5.kirish.status.parentBody'.tr(),
+              body: switch (status.parent) {
+                ParentLinkState.confirmed => null,
+                ParentLinkState.underReview =>
+                  'g5.kirish.status.parentReviewBody'.tr(),
+                _ => 'g5.kirish.status.parentBody'.tr(),
+              },
             ),
           ],
         ],

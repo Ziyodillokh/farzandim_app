@@ -2572,7 +2572,8 @@
         "lockedSoon": "Juda koʻp urinish. Birozdan keyin qayta urin.",
         "network": "Internet yoʻq — qayta urinib koʻr.",
         "failed": "Kirib boʻlmadi. Qayta urinib koʻr.",
-        "keyReason": "Parvoz kabinetingga kirish"
+        "keyReason": "Parvoz kabinetingga kirish",
+        "tempExpired": "Vaqtinchalik parol muddati oʻtgan. Ota-onang yoki maktabdan yangisini soʻra."
       },
       "setup": {
         "title": "Kabinetingni sozlaymiz",
@@ -2691,7 +2692,8 @@
         "toSchool": "Maktabga oʻtish",
         "fix": "Tuzatish soʻrash",
         "practice": "Shaxsiy mashqni boshlash",
-        "close": "Yopish"
+        "close": "Yopish",
+        "parentReviewBody": "Ota-onang kodni kiritdi. Maktab uni tekshirmoqda."
       },
       "correction": {
         "title": "Maʼlumotni tekshirish",

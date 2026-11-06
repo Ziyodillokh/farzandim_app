@@ -115,6 +115,7 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
           KirishError.locked ||
           KirishError.rateLimited => _lockedText(e.retryAfter),
           KirishError.network => 'g5.kirish.login.network'.tr(),
+          KirishError.tempExpired => 'g5.kirish.login.tempExpired'.tr(),
           _ => 'g5.kirish.login.failed'.tr(),
         };
       });

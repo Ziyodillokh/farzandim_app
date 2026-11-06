@@ -98,6 +98,11 @@ void main() {
         call(_repo((_) => (401, {'code': 'INVALID_CREDENTIALS'})).$1),
         _throwsKirish(KirishError.invalidCredentials),
       );
+      // Vaqtinchalik parol to'g'ri, lekin 14 kunlik muddati o'tgan.
+      await expectLater(
+        call(_repo((_) => (401, {'code': 'TEMP_PASSWORD_EXPIRED'})).$1),
+        _throwsKirish(KirishError.tempExpired),
+      );
       await expectLater(
         call(
           _repo((_) => (429, {'code': 'LOCKED', 'retryAfterSeconds': 900})).$1,

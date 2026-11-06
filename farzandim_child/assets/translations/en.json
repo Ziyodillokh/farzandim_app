@@ -2579,7 +2579,8 @@
         "lockedSoon": "Too many attempts. Try again a bit later.",
         "network": "No internet — try again.",
         "failed": "Couldn't sign in. Try again.",
-        "keyReason": "Sign in to Parvoz"
+        "keyReason": "Sign in to Parvoz",
+        "tempExpired": "Your temporary password has expired. Ask your parent or school for a new one."
       },
       "setup": {
         "title": "Let's set up your space",
@@ -2698,7 +2699,8 @@
         "toSchool": "Go to school",
         "fix": "Ask for a fix",
         "practice": "Start my practice",
-        "close": "Close"
+        "close": "Close",
+        "parentReviewBody": "Your parent entered the code. The school is checking it."
       },
       "correction": {
         "title": "Check my details",

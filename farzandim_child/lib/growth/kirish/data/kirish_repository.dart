@@ -234,6 +234,7 @@ class ApiKirishRepository implements KirishRepository {
         switch (e.response?.statusCode) {
           null => KirishError.network,
           401 when setup => KirishError.setupExpired,
+          401 when code == 'TEMP_PASSWORD_EXPIRED' => KirishError.tempExpired,
           401 => KirishError.invalidCredentials,
           429 when code == 'LOCKED' => KirishError.locked,
           429 => KirishError.rateLimited,

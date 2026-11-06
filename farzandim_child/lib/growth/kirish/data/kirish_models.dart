@@ -124,6 +124,9 @@ enum KirishError {
   /// So'rovlar chegarasi (IP / kunlik limit) — blok emas, keyinroq urinish.
   rateLimited,
 
+  /// Vaqtinchalik parol to'g'ri, lekin muddati (14 kun) o'tgan.
+  tempExpired,
+
   /// Maktab kodi ishlamadi (xato, muddati o'tgan yoki band).
   codeInvalid,
 
@@ -238,7 +241,7 @@ class RecoveryStatus {
 enum StudentLinkState { none, underReview, confirmed, correction }
 
 /// Ota-ona sloti holati (A07).
-enum ParentLinkState { none, pending, confirmed, expired }
+enum ParentLinkState { none, pending, underReview, confirmed, expired }
 
 /// `GET /child/school/link-status`.
 class LinkStatus {
@@ -270,6 +273,8 @@ class LinkStatus {
       student: state,
       parent: switch (parent is Map ? parent['status'] : null) {
         'PENDING' => ParentLinkState.pending,
+        // Ota-ona kod kiritdi, telefoni maktabda yo'q — xodim tekshiradi.
+        'UNDER_REVIEW' => ParentLinkState.underReview,
         'CONFIRMED' => ParentLinkState.confirmed,
         'EXPIRED' => ParentLinkState.expired,
         _ => ParentLinkState.none,

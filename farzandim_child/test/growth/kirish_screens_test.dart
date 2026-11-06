@@ -97,6 +97,14 @@ void main() {
       });
       expect(ok.schoolName, '24-maktab');
       expect(ok.parent, ParentLinkState.confirmed);
+      // Ota-ona kiritdi, telefoni maktabda yo'q — xodim tekshiradi.
+      expect(
+        LinkStatus.fromJson({
+          'student': {'status': 'UNDER_REVIEW'},
+          'parent': {'status': 'UNDER_REVIEW'},
+        }).parent,
+        ParentLinkState.underReview,
+      );
     });
 
     test('kirish natijasi: sozlash yoki sessiya (asosiy qurilma)', () {
