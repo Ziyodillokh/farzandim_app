@@ -45,6 +45,8 @@ import 'package:farzandim_child/growth/men/level_screen.dart';
 import 'package:farzandim_child/growth/men/me_screen.dart';
 import 'package:farzandim_child/growth/men/notifications_screen.dart';
 import 'package:farzandim_child/growth/men/permissions_screen.dart';
+import 'package:farzandim_child/growth/men/password_screen.dart';
+import 'package:farzandim_child/growth/oqish/learn/all_subjects_screen.dart';
 import 'package:farzandim_child/growth/men/privacy_screen.dart';
 import 'package:farzandim_child/growth/men/settings_screen.dart';
 import 'package:farzandim_child/growth/ovoz/compose_screen.dart';
@@ -145,6 +147,7 @@ abstract final class GrowthV5Routes {
   static const meNotifications = '/men/sozlamalar/bildirishnomalar';
   static const meHelp = '/men/sozlamalar/yordam';
   static const mePrivacy = '/men/sozlamalar/maxfiylik';
+  static const mePassword = '/men/sozlamalar/parol';
 
   /// U17–U19 · Olimpiada, U16 · Tafakkur.
   static const olympiads = '/oqish/olimpiada';
@@ -189,6 +192,9 @@ abstract final class GrowthV5Routes {
   /// U08 (tarixdan) · Saqlangan natija.
   static String result(String id) => '/oqish/natija/${Uri.encodeComponent(id)}';
   static const resultPattern = '/oqish/natija/:resultId';
+
+  /// U01b · Barcha fanlar.
+  static const allSubjects = '/oqish/fanlar';
 
   /// U02 · Fanning bilim xaritasi.
   static String subjectMap(Subject subject) => '/oqish/fan/${subject.name}';
@@ -350,6 +356,15 @@ List<RouteBase> buildGrowthV5Routes() => [
       state,
       OfflinePracticeScreen(subject: state.pathParameters['subject']!),
     ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.allSubjects,
+    pageBuilder: (context, state) =>
+        slidePage(state, const AllSubjectsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.mePassword,
+    pageBuilder: (context, state) => slidePage(state, const MePasswordScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.thinking,

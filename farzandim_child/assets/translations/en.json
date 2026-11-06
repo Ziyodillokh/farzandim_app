@@ -1862,7 +1862,10 @@
       "thinking": "Thinking",
       "thinkingBody": "Pattern, number and logic tasks",
       "offline": "Offline",
-      "offlineBody": "Practise without internet"
+      "offlineBody": "Practise without internet",
+      "allSubjects": "All subjects",
+      "allSubjectsSubtitle": "Grade {grade} · {count} subjects",
+      "mySubject": "My subject"
     },
     "topics": {
       "subtitle": "Grade {grade} · {count} topics",
@@ -2466,7 +2469,8 @@
         "account": "Account",
         "switchAccount": "Switch account",
         "logout": "Log out",
-        "soon": "Coming soon"
+        "soon": "Coming soon",
+        "password": "Change password"
       },
       "permissions": {
         "title": "My permissions",
@@ -2556,6 +2560,19 @@
         "failed": "Not sent. Try again.",
         "unavailable": "This isn't available yet.",
         "permissions": "Permissions"
+      },
+      "password": {
+        "title": "Change password",
+        "intro": "With a new password, sign-ins on other devices are closed. This phone stays signed in.",
+        "current": "Current password",
+        "enterCurrent": "Enter your current password",
+        "wrongCurrent": "The current password is wrong",
+        "save": "Save",
+        "done": "Password changed. Use the new password on other devices.",
+        "back": "Back to settings",
+        "noLogin": "Your account doesn’t have a login and password yet — your parents give them in the Parvoz app, or your school does.",
+        "tooMany": "Too many attempts. Try again a bit later.",
+        "failed": "The password wasn’t changed. Try again."
       }
     },
     "kirish": {

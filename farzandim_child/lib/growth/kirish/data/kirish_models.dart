@@ -211,6 +211,9 @@ enum KirishError {
   /// Sozlash havolasi eskirgan — qaytadan kirish kerak.
   setupExpired,
 
+  /// Akkauntga login berilmagan (oila kodi bilan ulangan) — parol yo'q.
+  noCredential,
+
   network,
   unknown,
 }

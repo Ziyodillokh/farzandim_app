@@ -5,29 +5,34 @@ import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/learning/domain/subject.dart';
 
 extension SubjectLook on Subject {
+  /// Har fanga o'z ikoni (globus — faqat geografiya, til fanlari alohida).
   GIconData get gIcon => switch (this) {
     Subject.math => GIcons.mathOperations,
-    Subject.native => GIcons.textAa,
-    Subject.english => GIcons.globeHemisphereWest,
-    Subject.russian => GIcons.translate,
+    Subject.native => GIcons.bookOpenText,
+    Subject.english => GIcons.translate,
+    Subject.russian => GIcons.chatsCircle,
     Subject.history => GIcons.scroll,
-    Subject.biology => GIcons.plant,
-    Subject.geography => GIcons.mapTrifold,
+    Subject.biology => GIcons.dna,
+    Subject.geography => GIcons.globeHemisphereEast,
     Subject.physics => GIcons.atom,
     Subject.chemistry => GIcons.flask,
-    Subject.informatics => GIcons.cpu,
+    Subject.informatics => GIcons.laptop,
   };
 
+  /// Plita rangi. 8 rang 10 fanga: har sinfning asosiy 6 talik to'rida
+  /// ranglar takrorlanmaydi; takrorlanadiganlar (fizika/geografiya, rus
+  /// tili/tarix) faqat «Barcha fanlar»da yonma-yon chiqadi va ikoni bilan
+  /// ajraladi.
   GHue get gHue => switch (this) {
     Subject.math => GHue.blue,
     Subject.native => GHue.green,
     Subject.english => GHue.orange,
     Subject.russian => GHue.rose,
-    Subject.history => GHue.gold,
+    Subject.history => GHue.rose,
     Subject.biology => GHue.teal,
     Subject.geography => GHue.sky,
-    Subject.physics => GHue.blue,
-    Subject.chemistry => GHue.rose,
+    Subject.physics => GHue.sky,
+    Subject.chemistry => GHue.gold,
     Subject.informatics => GHue.slate,
   };
 

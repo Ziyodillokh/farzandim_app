@@ -122,11 +122,15 @@ String _location(String page) => switch (page) {
   'q_lesson' => GrowthV5Routes.kelajakLesson('codes'),
   'f_family' => GrowthV5Routes.family,
   'f_sos' => GrowthV5Routes.familySos,
+  'subjects' => GrowthV5Routes.allSubjects,
+  'me_password' => GrowthV5Routes.mePassword,
   'f_extra' => GrowthV5Routes.familyExtraTime,
   _ => GrowthV5Routes.kit,
 };
 
 const _allPages = [
+  'subjects',
+  'me_password',
   'a1',
   'article',
   'attendance',

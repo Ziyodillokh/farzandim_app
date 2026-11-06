@@ -83,6 +83,14 @@ abstract final class GrowthLinks {
   static void subjectMap(BuildContext context, Subject subject) =>
       _push(context, GrowthV5Routes.subjectMap(subject));
 
+  /// U01b · Barcha fanlar.
+  static void allSubjects(BuildContext context) =>
+      _push(context, GrowthV5Routes.allSubjects);
+
+  /// I04b · Parolni almashtirish.
+  static void mePassword(BuildContext context) =>
+      _push(context, GrowthV5Routes.mePassword);
+
   /// U03 · Mavzu va mashq rejasi.
   static void topic(BuildContext context, Subject subject, String topicId) =>
       _push(context, GrowthV5Routes.topic(subject, topicId));

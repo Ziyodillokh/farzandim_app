@@ -181,6 +181,15 @@ class MeSettingsScreen extends ConsumerWidget {
               children: [
                 GListItem(
                   leading: const GTile(
+                    icon: GIcons.password,
+                    hue: GHue.teal,
+                    size: 40,
+                  ),
+                  title: 'g5.men.settings.password'.tr(),
+                  onTap: () => GrowthLinks.mePassword(context),
+                ),
+                GListItem(
+                  leading: const GTile(
                     icon: GIcons.userSwitch,
                     hue: GHue.slate,
                     size: 40,

@@ -87,10 +87,32 @@ void main() {
       expect(find.text('BUGUNGI MASHQ'), findsOneWidget);
       expect(find.text('Matematika'), findsWidgets);
       expect(find.text('Ona tili'), findsWidgets);
-      expect(find.text('Kutubxona'), findsOneWidget);
+      // 6 ta fan: tanlangan ikkitasi + sinfdagi asosiy fanlar tartibda.
+      for (final label in ['Ingliz tili', 'Fizika', 'Biologiya', 'Tarix']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Geografiya'), findsNothing);
       expect(find.text('Olimpiada'), findsOneWidget);
-      // 7-bosqich: Tafakkur (U16) yo'li ko'rinadi.
       expect(find.text('Tafakkur'), findsOneWidget);
+      // Kutubxona va oflayn — vaqtincha yashirin.
+      expect(find.text('Kutubxona'), findsNothing);
+      expect(find.text('Oflayn'), findsNothing);
+    });
+
+    testWidgets('«Barcha fanlar» sinfdagi hamma fanni ko\'rsatadi', (
+      tester,
+    ) async {
+      await _pump(tester, GrowthV5Routes.learn);
+      await tester.tap(find.text('Barcha fanlar'));
+      await settleG5(tester);
+
+      expect(find.text('6-sinf · 9 ta fan'), findsOneWidget);
+      for (final label in ['Geografiya', 'Informatika', 'Rus tili']) {
+        await tester.scrollUntilVisible(find.text(label), 200);
+        expect(find.text(label), findsOneWidget);
+      }
+      // Kimyo 7-sinfdan.
+      expect(find.text('Kimyo'), findsNothing);
     });
 
     testWidgets('tugallanmagan mashq «Davom ettirish» kartasida', (

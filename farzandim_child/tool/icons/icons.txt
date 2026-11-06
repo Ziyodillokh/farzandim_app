@@ -176,3 +176,7 @@ xCircle
 star
 crown
 bellSlash
+chatsCircle
+dna
+globeHemisphereEast
+laptop

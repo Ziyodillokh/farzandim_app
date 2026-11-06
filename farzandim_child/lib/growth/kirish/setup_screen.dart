@@ -58,7 +58,7 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
     final issue = passwordIssue(password, login: widget.args.login);
     final mismatch = password != _repeat.text;
     setState(() {
-      _passwordError = issue == null ? null : _issueText(issue);
+      _passwordError = issue == null ? null : passwordIssueText(issue);
       _repeatError = issue == null && mismatch
           ? 'g5.kirish.setup.mismatch'.tr()
           : null;
@@ -100,7 +100,7 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
         _busy = false;
         switch (e.error) {
           case KirishError.weakPassword:
-            _passwordError = _issueText(e.passwordIssue);
+            _passwordError = passwordIssueText(e.passwordIssue);
           case KirishError.setupExpired:
             _error = 'g5.kirish.setup.expired'.tr();
           case KirishError.network:
@@ -263,7 +263,7 @@ class _KirishSetupScreenState extends ConsumerState<KirishSetupScreen> {
 
 /// Parol muammosi → maydon ostidagi matn. Qisqa, harfsiz, raqamsiz va noma'lum
 /// sabab — umumiy qoida matni.
-String _issueText(PasswordIssue? issue) => switch (issue) {
+String passwordIssueText(PasswordIssue? issue) => switch (issue) {
   PasswordIssue.sameAsCurrent => 'g5.kirish.setup.sameAsCurrent',
   PasswordIssue.tooCommon => 'g5.kirish.setup.tooCommon',
   PasswordIssue.tooLong => 'g5.kirish.setup.tooLong',

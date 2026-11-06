@@ -81,6 +81,10 @@ abstract interface class KirishRepository {
     required EducationLanguage language,
   });
 
+  /// Parolni almashtirish; serverda boshqa login sessiyalar yopiladi.
+  /// Login berilmagan akkaunt (oila kodi) — [KirishError.noCredential].
+  Future<void> changePassword({required String current, required String next});
+
   /// Shu qurilmadagi sessiyani yopish (faqat login sessiyasi).
   Future<void> logout();
 }
@@ -228,6 +232,17 @@ class ApiKirishRepository implements KirishRepository {
   });
 
   @override
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) => _guard(() async {
+    await _authed.post<Object?>(
+      '/auth/child/password',
+      data: {'currentPassword': current, 'newPassword': next},
+    );
+  });
+
+  @override
   Future<void> logout() => _guard(() async {
     await _authed.post<Object?>('/auth/logout');
   });
@@ -253,9 +268,12 @@ class ApiKirishRepository implements KirishRepository {
         404 when code == 'CODE_INVALID' => KirishError.codeInvalid,
         // Tiklash holati: noto'g'ri id / token yoki o'chirilgan so'rov.
         404 when code == 'NOT_FOUND' => KirishError.notFound,
+        404 when code == 'NO_CREDENTIAL' => KirishError.noCredential,
         409 when code == 'ALREADY_ENROLLED' => KirishError.alreadyEnrolled,
         // Faqat parol siyosati — boshqa 400 «zaif parol» emas.
         400 when code == 'WEAK_PASSWORD' => KirishError.weakPassword,
+        // Parolni almashtirish: joriy parol noto'g'ri.
+        400 when code == 'WRONG_PASSWORD' => KirishError.invalidCredentials,
         400 || 422 => KirishError.validation,
         _ => KirishError.unknown,
       };

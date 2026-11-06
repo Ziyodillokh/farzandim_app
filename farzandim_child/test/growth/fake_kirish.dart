@@ -35,6 +35,10 @@ class FakeKirishRepository implements KirishRepository {
   KirishException? recoveryError;
   KirishException? statusError;
   KirishException? correctionError;
+  KirishException? passwordError;
+
+  /// Muvaffaqiyatli parol almashtirishlar: (joriy, yangi).
+  final passwordChanges = <(String, String)>[];
 
   final logins = <String>[];
   final setups = <String>[];
@@ -147,6 +151,16 @@ class FakeKirishRepository implements KirishRepository {
     required String gender,
     required EducationLanguage language,
   }) async => profiles.add((age: age, gender: gender, language: language));
+
+  @override
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) async {
+    final error = passwordError;
+    if (error != null) throw error;
+    passwordChanges.add((current, next));
+  }
 
   @override
   Future<void> logout() async => loggedOut = true;

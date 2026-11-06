@@ -1,6 +1,7 @@
-// U01 · O'qish markazi: tugallanmagan mashq (yoki bugungi mashq), fanlar
-// (har biri o'z bilim xaritasini ochadi), kutubxona va olimpiada yo'llari.
-// Tafakkur va oflayn to'plam 7-bosqichda qo'shiladi — ungacha kartasi yo'q.
+// U01 · O'qish markazi: tugallanmagan mashq (yoki bugungi mashq), 6 ta fan
+// (har biri o'z bilim xaritasini ochadi; «Barcha fanlar» — sinfdagi hammasi),
+// tafakkur va olimpiada yo'llari. Kutubxona va oflayn to'plam kartalari
+// egasining qarori bilan vaqtincha yashirilgan (`_kShowLibraryAndOffline`).
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
@@ -9,6 +10,7 @@ import 'package:farzandim_child/features/learning/presentation/providers/learnin
 import 'package:farzandim_child/growth/bugun/widgets/mission_card.dart';
 import 'package:farzandim_child/growth/common/subject_look.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
+import 'package:farzandim_child/growth/oqish/learn/subject_lists.dart';
 import 'package:farzandim_child/growth/oqish/practice/unfinished_practice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -190,14 +192,11 @@ class _SubjectsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subjects = profile.subjects;
-    final mapSubject = subjects.isEmpty ? null : subjects.first;
+    final subjects = featuredSubjects(profile);
     return GSection(
       title: 'g5.learn.subjects'.tr(),
-      actionLabel: mapSubject == null ? null : 'g5.learn.knowledgeMap'.tr(),
-      onAction: mapSubject == null
-          ? null
-          : () => GrowthLinks.subjectMap(context, mapSubject),
+      actionLabel: 'g5.learn.allSubjects'.tr(),
+      onAction: () => GrowthLinks.allSubjects(context),
       child: GGlass(
         padding: const EdgeInsets.all(8),
         child: LayoutBuilder(
@@ -252,73 +251,67 @@ class _SubjectsSection extends StatelessWidget {
   }
 }
 
+/// Kutubxona va oflayn to'plam kartalari — vaqtincha yashirin (egasi,
+/// 2026-11-07). Ekranlar va marshrutlar joyida; qaytarish uchun `true`.
+const _kShowLibraryAndOffline = false;
+
 class _Paths extends StatelessWidget {
   const _Paths();
 
   @override
   Widget build(BuildContext context) {
+    final thinking = _PathCard(
+      icon: GIcons.brain,
+      hue: GHue.gold,
+      title: 'g5.learn.thinking'.tr(),
+      body: 'g5.learn.thinkingBody'.tr(),
+      onTap: () => GrowthLinks.thinking(context),
+    );
+    final olympiad = _PathCard(
+      icon: GIcons.trophy,
+      hue: GHue.orange,
+      title: 'g5.learn.olympiad'.tr(),
+      body: 'g5.learn.olympiadBody'.tr(),
+      onTap: () => GrowthLinks.olympiads(context),
+    );
+    if (!_kShowLibraryAndOffline) return _pair(thinking, olympiad);
     return Column(
       children: [
-        _row(context),
+        _pair(
+          _PathCard(
+            icon: GIcons.books,
+            hue: GHue.sky,
+            title: 'g5.learn.library'.tr(),
+            body: 'g5.learn.libraryBody'.tr(),
+            onTap: () => GrowthLinks.library(context),
+          ),
+          olympiad,
+        ),
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _PathCard(
-                  icon: GIcons.brain,
-                  hue: GHue.gold,
-                  title: 'g5.learn.thinking'.tr(),
-                  body: 'g5.learn.thinkingBody'.tr(),
-                  onTap: () => GrowthLinks.thinking(context),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PathCard(
-                  icon: GIcons.downloadSimple,
-                  hue: GHue.sky,
-                  title: 'g5.learn.offline'.tr(),
-                  body: 'g5.learn.offlineBody'.tr(),
-                  onTap: () => GrowthLinks.offline(context),
-                ),
-              ),
-            ],
+        _pair(
+          thinking,
+          _PathCard(
+            icon: GIcons.downloadSimple,
+            hue: GHue.sky,
+            title: 'g5.learn.offline'.tr(),
+            body: 'g5.learn.offlineBody'.tr(),
+            onTap: () => GrowthLinks.offline(context),
           ),
         ),
       ],
     );
   }
 
-  Widget _row(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _PathCard(
-              icon: GIcons.books,
-              hue: GHue.sky,
-              title: 'g5.learn.library'.tr(),
-              body: 'g5.learn.libraryBody'.tr(),
-              onTap: () => GrowthLinks.library(context),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _PathCard(
-              icon: GIcons.trophy,
-              hue: GHue.orange,
-              title: 'g5.learn.olympiad'.tr(),
-              body: 'g5.learn.olympiadBody'.tr(),
-              onTap: () => GrowthLinks.olympiads(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _pair(Widget left, Widget right) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 12),
+        Expanded(child: right),
+      ],
+    ),
+  );
 }
 
 class _PathCard extends StatelessWidget {

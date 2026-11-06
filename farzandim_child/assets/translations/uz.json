@@ -1855,7 +1855,10 @@
       "thinking": "Tafakkur",
       "thinkingBody": "Qonuniyat, son va mantiq topshiriqlari",
       "offline": "Oflayn",
-      "offlineBody": "Internetsiz mashq qil"
+      "offlineBody": "Internetsiz mashq qil",
+      "allSubjects": "Barcha fanlar",
+      "allSubjectsSubtitle": "{grade}-sinf · {count} ta fan",
+      "mySubject": "Mening fanim"
     },
     "topics": {
       "subtitle": "{grade}-sinf · {count} ta mavzu",
@@ -2459,7 +2462,8 @@
         "account": "Akkaunt",
         "switchAccount": "Akkauntni almashtirish",
         "logout": "Akkauntdan chiqish",
-        "soon": "Tez orada"
+        "soon": "Tez orada",
+        "password": "Parolni oʻzgartirish"
       },
       "permissions": {
         "title": "Mening ruxsatlarim",
@@ -2549,6 +2553,19 @@
         "failed": "Yuborilmadi. Qayta urinib koʻr.",
         "unavailable": "Bu imkoniyat hozircha mavjud emas.",
         "permissions": "Ruxsatlar"
+      },
+      "password": {
+        "title": "Parolni oʻzgartirish",
+        "intro": "Yangi parol bilan boshqa qurilmalardagi kirishlar yopiladi. Bu telefon ochiq qoladi.",
+        "current": "Joriy parol",
+        "enterCurrent": "Joriy parolni kirit",
+        "wrongCurrent": "Joriy parol notoʻgʻri",
+        "save": "Saqlash",
+        "done": "Parol oʻzgartirildi. Boshqa qurilmalarda yangi parol bilan kir.",
+        "back": "Sozlamalarga qaytish",
+        "noLogin": "Sening akkauntingda hali login va parol yoʻq — ularni ota-onang Parvoz ilovasida yoki maktabing beradi.",
+        "tooMany": "Urinishlar koʻp boʻldi. Birozdan keyin qayta urin.",
+        "failed": "Parol oʻzgarmadi. Qayta urinib koʻr."
       }
     },
     "kirish": {
