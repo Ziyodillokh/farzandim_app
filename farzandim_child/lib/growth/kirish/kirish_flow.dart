@@ -87,6 +87,8 @@ Future<SessionPlacement> placeSessionWith({
     login: login,
     deviceKey: deviceKey,
     sessionId: session.sessionId,
+    parentId: session.parentId,
+    userId: session.userId,
   );
 
   if (ownerChildId == session.childId) {
@@ -108,6 +110,7 @@ Future<SessionPlacement> placeSessionWith({
         parentUid: parentUid,
         childId: session.childId,
         childName: session.childName,
+        currentUserId: session.userId,
       );
     }
     await registry.upsert(ownerAccount, activate: true);
@@ -136,6 +139,7 @@ Future<SessionPlacement> placeSessionWith({
       parentUid: parentUid,
       childId: session.childId,
       childName: session.childName,
+      currentUserId: session.userId,
     );
     await registry.upsert(ownerAccount, activate: true);
     return guestBefore == null
@@ -155,6 +159,8 @@ Future<SessionPlacement> placeSessionWith({
       login: login,
       deviceKey: deviceKey,
       sessionId: session.sessionId,
+      parentId: session.parentId,
+      userId: session.userId,
     ),
     activate: true,
   );

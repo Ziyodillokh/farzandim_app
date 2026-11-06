@@ -215,9 +215,11 @@ class GuestPairingNotifier extends StateNotifier<AppPairingState>
     : super(
         AppPairingState(
           status: PairingStatus.paired,
-          parentUid: '',
+          // Yozishmalar (SOS, oila) mehmonning o'z ota-onasiga boradi.
+          parentUid: account.parentId ?? '',
           childId: account.childId,
           childName: account.name,
+          currentUserId: account.userId,
         ),
       ) {
     final scope = guestTokenScope(account.childId);

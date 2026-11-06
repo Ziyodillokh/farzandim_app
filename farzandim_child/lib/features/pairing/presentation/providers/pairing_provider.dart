@@ -241,17 +241,23 @@ class PairingNotifier extends StateNotifier<AppPairingState> {
     required String parentUid,
     required String childId,
     required String childName,
+    String? currentUserId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('parentUid', parentUid);
     await prefs.setString('childId', childId);
     await prefs.setString('childName', childName);
+    // Login bilan kirgan ega (v5): yozishmalarda yo'nalish darhol to'g'ri.
+    if (currentUserId != null) {
+      await prefs.setString('currentUserId', currentUserId);
+    }
 
     state = state.copyWith(
       status: PairingStatus.paired,
       parentUid: parentUid,
       childId: childId,
       childName: childName,
+      currentUserId: currentUserId,
     );
 
     final deviceInfoService = _ref.read(deviceInfoServiceProvider);

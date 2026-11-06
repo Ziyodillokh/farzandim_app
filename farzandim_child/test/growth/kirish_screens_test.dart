@@ -125,6 +125,15 @@ void main() {
         'child': {'id': 'c', 'name': 'Aziza'},
       });
       expect((ok! as LoginOk).session.role, DeviceRole.main);
+      final withIds = ChildSession.tryFromJson({
+        'status': 'OK',
+        'accessToken': 'a',
+        'refreshToken': 'r',
+        'child': {'id': 'c', 'name': 'Aziza', 'parentId': 'p1'},
+        'user': {'id': 'u1'},
+      });
+      expect(withIds?.parentId, 'p1');
+      expect(withIds?.userId, 'u1');
     });
 
     test('sessiya yopilish sababi: server kodi → A12 matni', () {

@@ -52,6 +52,7 @@ class ChildSession {
     required this.role,
     this.sessionId,
     this.parentId,
+    this.userId,
   });
 
   static ChildSession? tryFromJson(Object? json) {
@@ -68,6 +69,9 @@ class ChildSession {
       childName: child is Map ? jsonText(child['name']) : '',
       sessionId: jsonNonEmpty(json['sessionId']),
       parentId: child is Map ? jsonNonEmpty(child['parentId']) : null,
+      userId: json['user'] is Map
+          ? jsonNonEmpty((json['user'] as Map)['id'])
+          : null,
       role: json['deviceRole'] == 'MAIN'
           ? DeviceRole.main
           : DeviceRole.secondary,
@@ -83,6 +87,9 @@ class ChildSession {
 
   /// Bolaning ota-onasi (server `child.parentId`; eski javoblarda yo'q).
   final String? parentId;
+
+  /// Bolaning foydalanuvchi id'si (`user.id`) — yozishmalarda yo'nalish.
+  final String? userId;
 }
 
 /// Kirish natijasi: tayyor sessiya yoki birinchi sozlash (A09) kerak.

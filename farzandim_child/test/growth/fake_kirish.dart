@@ -179,6 +179,7 @@ class FakeOwnerPairing extends StateNotifier<AppPairingState>
     required String parentUid,
     required String childId,
     required String childName,
+    String? currentUserId,
   }) async {
     restored.add(childId);
     // Haqiqiy PairingNotifier kabi juftlash sozlamalarini yozadi.

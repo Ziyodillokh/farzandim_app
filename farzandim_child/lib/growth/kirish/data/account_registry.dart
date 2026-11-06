@@ -27,6 +27,8 @@ class DeviceAccount {
     this.deviceKey = false,
     this.sessionId,
     this.lastUsedAt,
+    this.parentId,
+    this.userId,
   });
 
   static DeviceAccount? tryFromJson(Object? json) {
@@ -47,6 +49,8 @@ class DeviceAccount {
           ? json['sessionId'] as String
           : null,
       lastUsedAt: DateTime.tryParse('${json['lastUsedAt']}'),
+      parentId: json['parentId'] is String ? json['parentId'] as String : null,
+      userId: json['userId'] is String ? json['userId'] as String : null,
     );
   }
 
@@ -67,6 +71,11 @@ class DeviceAccount {
   final String? sessionId;
   final DateTime? lastUsedAt;
 
+  /// Bolaning ota-onasi va foydalanuvchi id'si — mehmon akkauntda
+  /// yozishmalar (SOS, oila) shu ota-onaga boradi.
+  final String? parentId;
+  final String? userId;
+
   DeviceAccount copyWith({
     String? name,
     bool? owner,
@@ -75,6 +84,8 @@ class DeviceAccount {
     bool? deviceKey,
     String? sessionId,
     DateTime? lastUsedAt,
+    String? parentId,
+    String? userId,
   }) => DeviceAccount(
     childId: childId,
     name: name ?? this.name,
@@ -84,6 +95,8 @@ class DeviceAccount {
     deviceKey: deviceKey ?? this.deviceKey,
     sessionId: sessionId ?? this.sessionId,
     lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+    parentId: parentId ?? this.parentId,
+    userId: userId ?? this.userId,
   );
 
   Map<String, Object> toJson() => {
@@ -95,6 +108,8 @@ class DeviceAccount {
     'deviceKey': deviceKey,
     'sessionId': ?sessionId,
     'lastUsedAt': ?lastUsedAt?.toIso8601String(),
+    'parentId': ?parentId,
+    'userId': ?userId,
   };
 }
 
@@ -232,6 +247,8 @@ class AccountRegistry extends ChangeNotifier {
       deviceKey: account.deviceKey || (existing?.deviceKey ?? false),
       sessionId: account.sessionId ?? existing?.sessionId,
       lastUsedAt: DateTime.now(),
+      parentId: account.parentId ?? existing?.parentId,
+      userId: account.userId ?? existing?.userId,
     );
     _accounts = [
       for (final a in _accounts)
@@ -260,6 +277,8 @@ class AccountRegistry extends ChangeNotifier {
                 deviceKey: enabled,
                 sessionId: a.sessionId,
                 lastUsedAt: a.lastUsedAt,
+                parentId: a.parentId,
+                userId: a.userId,
               )
             : a,
     ];
