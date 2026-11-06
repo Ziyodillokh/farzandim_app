@@ -111,6 +111,20 @@ void _handleCareMessage(Ref ref, RemoteMessage message, {required bool tap}) {
   }
 }
 
+/// Maktab push'lari (matnsiz): ertangi topshiriq va maktab e'loni — v5 da
+/// tegishli ekran ochiladi.
+void _handleSchoolTap(Ref ref, RemoteMessage message) {
+  if (!kGrowthV5) return;
+  final location = switch (message.data['type']) {
+    'HOMEWORK_DUE' => GrowthV5Routes.schoolTasks,
+    'SCHOOL_ANNOUNCEMENT' => GrowthV5Routes.notices,
+    _ => null,
+  };
+  if (location == null) return;
+  final router = ref.read(routerProvider)..go(GrowthV5Routes.school);
+  unawaited(router.push(location));
+}
+
 void _handleChatTap(Ref ref, RemoteMessage message) {
   final type = message.data['type'];
   if (type != 'voice' && type != 'video') return;
@@ -176,6 +190,7 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
     _handleDeepLink(ref, msg);
     _handleLocationRequest(ref, msg);
     _handleCareMessage(ref, msg, tap: true);
+    _handleSchoolTap(ref, msg);
   };
   await service.init();
 });
