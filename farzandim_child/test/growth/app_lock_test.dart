@@ -126,6 +126,9 @@ void main() {
       );
       await settleG5(tester);
       expect(find.text('PIN-kodni kirit'), findsOneWidget);
+      // Panel ekran o'rtasida (chapga surilmaydi).
+      final center = tester.getCenter(find.bySemanticsLabel('5').last).dx;
+      expect(center, moreOrLessEquals(390 / 2, epsilon: 1));
 
       await _type(tester, '1111');
       expect(find.text('Notoʻgʻri PIN-kod'), findsOneWidget);

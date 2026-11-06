@@ -182,7 +182,12 @@ class _LockScreenState extends ConsumerState<LockScreen>
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  // Ekran bo'ylab to'liq kenglik: aks holda ustun eng keng
+                  // bolasigacha torayib chapga yopishadi.
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth,
+                    minHeight: constraints.maxHeight,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,

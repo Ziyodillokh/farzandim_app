@@ -126,7 +126,7 @@ String _location(String page) => switch (page) {
   'f_sos' => GrowthV5Routes.familySos,
   'subjects' => GrowthV5Routes.allSubjects,
   'lock' => GrowthV5Routes.today,
-  'me_lock' || 'me_lock_on' => GrowthV5Routes.meLock,
+  'me_lock' || 'me_lock_on' || 'me_lock_entry' => GrowthV5Routes.meLock,
   'me_password' => GrowthV5Routes.mePassword,
   'f_extra' => GrowthV5Routes.familyExtraTime,
   _ => GrowthV5Routes.kit,
@@ -136,6 +136,7 @@ const _allPages = [
   'lock',
   'me_lock',
   'me_lock_on',
+  'me_lock_entry',
   'subjects',
   'me_password',
   'a1',
@@ -440,6 +441,12 @@ Future<void> _act(WidgetTester tester) async {
   }
 
   const letters = ['A', 'B', 'C', 'D'];
+  if (_page == 'me_lock_entry') {
+    await tap(find.text('PIN-kod qoʻyish'));
+    await tester.tap(find.bySemanticsLabel('2').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    return;
+  }
   switch (_page) {
     case 'k_login_error' || 'k_login_locked':
       await type(find.byType(TextField).first, 'aziza.k24');
