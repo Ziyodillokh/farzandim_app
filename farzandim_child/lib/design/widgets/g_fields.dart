@@ -257,6 +257,9 @@ Future<String?> readClipboardDigits(int maxLength) async {
   return digits.length > maxLength ? digits.substring(0, maxLength) : digits;
 }
 
+/// O'chirilgan kod maydoni kataklarining shaffofligi.
+const _disabledCellsOpacity = .5;
+
 /// N xonali kod (maktab kodi — 6). Bitta yashirin maydon + ko'rinadigan kataklar:
 /// klaviatura, avtomatik to'ldirish va uzoq bosib joylashtirish ishlaydi.
 class GCodeField extends StatefulWidget {
@@ -268,6 +271,7 @@ class GCodeField extends StatefulWidget {
     this.onChanged,
     this.onCompleted,
     this.error = false,
+    this.enabled = true,
     this.autofocus = false,
   });
 
@@ -279,6 +283,10 @@ class GCodeField extends StatefulWidget {
   /// Kod to'liq kiritilganda bir marta chaqiriladi (qiymat o'zgarmasa takrorlanmaydi).
   final ValueChanged<String>? onCompleted;
   final bool error;
+
+  /// `false` — faqat o'qiladi (masalan so'rov ketayotganda): kiritish va
+  /// joylashtirish ishlamaydi, kataklar xiralashadi.
+  final bool enabled;
   final bool autofocus;
 
   @override
@@ -324,8 +332,10 @@ class _GCodeFieldState extends State<GCodeField> {
   }
 
   Future<void> _paste() async {
+    if (!widget.enabled) return;
     final digits = await readClipboardDigits(widget.length);
-    if (digits == null || !mounted) return;
+    // Bufer o'qilguncha maydon o'chirilgan bo'lishi mumkin.
+    if (digits == null || !mounted || !widget.enabled) return;
     _controller.value = TextEditingValue(
       text: digits,
       selection: TextSelection.collapsed(offset: digits.length),
@@ -345,16 +355,19 @@ class _GCodeFieldState extends State<GCodeField> {
   @override
   Widget build(BuildContext context) {
     final text = _controller.text;
+    final enabled = widget.enabled;
     return Semantics(
       label: widget.semanticLabel,
       value: text.split('').join(' '),
       textField: true,
-      onTap: _focus.requestFocus,
+      enabled: enabled,
+      readOnly: !enabled,
+      onTap: enabled ? _focus.requestFocus : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: _focus.requestFocus,
-        onLongPress: _paste,
+        onTap: enabled ? _focus.requestFocus : null,
+        onLongPress: enabled ? _paste : null,
         child: Stack(
           children: [
             ExcludeSemantics(
@@ -365,6 +378,7 @@ class _GCodeFieldState extends State<GCodeField> {
                   child: TextField(
                     controller: _controller,
                     focusNode: _focus,
+                    readOnly: !enabled,
                     autofocus: widget.autofocus,
                     keyboardType: TextInputType.number,
                     keyboardAppearance: Brightness.dark,
@@ -383,13 +397,17 @@ class _GCodeFieldState extends State<GCodeField> {
               ),
             ),
             ExcludeSemantics(
-              child: Row(
-                children: [
-                  for (var i = 0; i < widget.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    Expanded(child: _cell(i, text)),
+              child: AnimatedOpacity(
+                opacity: enabled ? 1 : _disabledCellsOpacity,
+                duration: const Duration(milliseconds: 140),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < widget.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(child: _cell(i, text)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ],
@@ -401,6 +419,7 @@ class _GCodeFieldState extends State<GCodeField> {
   Widget _cell(int index, String text) {
     final full = text.length == widget.length;
     final focused =
+        widget.enabled &&
         _focus.hasFocus &&
         (index == text.length || (full && index == widget.length - 1));
     return _FieldShell(

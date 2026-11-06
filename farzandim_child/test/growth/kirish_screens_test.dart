@@ -2,10 +2,14 @@
 // kodi, ulanish holati, tuzatish, akkaunt tanlash va sessiya yopildi
 // (soxta manbalar, tarmoqsiz).
 
+import 'dart:async';
+
 import 'package:farzandim_child/core/auth/token_storage.dart';
+import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/link_screens.dart';
 import 'package:farzandim_child/growth/kirish/login_screen.dart';
 import 'package:farzandim_child/growth/kirish/profile_screen.dart';
 import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
@@ -357,6 +361,42 @@ void main() {
     await settleG5(tester);
     expect(find.byType(KirishLockedScreen), findsOneWidget);
     expect(find.text('Urinishlar vaqtincha cheklandi'), findsOneWidget);
+  });
+
+  testWidgets('A05: so\'rov ketayotganda kod ikkinchi marta yuborilmaydi', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final repo = FakeKirishRepository(
+      linkResult: const LinkStatus(
+        student: StudentLinkState.underReview,
+        parent: ParentLinkState.pending,
+      ),
+    )..linkGate = gate;
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishCode,
+      repo: repo,
+      ownerPaired: true,
+    );
+
+    await tester.enterText(find.byType(TextField).first, '047215');
+    await tester.pump();
+    expect(repo.codes, ['047215']);
+    // So'rov yo'lda: maydon faqat o'qiladi.
+    final field = tester.widget<GCodeField>(find.byType(GCodeField));
+    expect(field.enabled, isFalse);
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+
+    // Kod yana «to'ldi» (masalan avtomatik to'ldirish) — yangi so'rov yo'q.
+    field.onCompleted!('047215');
+    await tester.pump();
+    expect(repo.codes, ['047215']);
+
+    gate.complete();
+    await settleG5(tester);
+    expect(repo.codes, ['047215']);
+    expect(find.byType(KirishLinkStatusScreen), findsOneWidget);
   });
 
   testWidgets('A05: so\'rovlar chegarasi — A11 emas, keyinroq urinish', (

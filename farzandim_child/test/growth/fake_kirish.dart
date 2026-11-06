@@ -1,5 +1,7 @@
 // Kirish (A01–A12) testlari va skrinshotlari uchun soxta manbalar.
 
+import 'dart:async';
+
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
@@ -23,6 +25,9 @@ class FakeKirishRepository implements KirishRepository {
   KirishException? loginError;
   LinkStatus linkResult;
   KirishException? linkError;
+
+  /// Berilsa — maktab kodi so'rovi shu tugaguncha «yo'lda» turadi.
+  Completer<void>? linkGate;
   LinkStatus status;
   RecoveryStatus? recovery;
   KirishException? correctionError;
@@ -93,6 +98,7 @@ class FakeKirishRepository implements KirishRepository {
   @override
   Future<LinkStatus> linkSchool(String code) async {
     codes.add(code);
+    await linkGate?.future;
     if (linkError != null) throw linkError!;
     status = linkResult;
     return linkResult;

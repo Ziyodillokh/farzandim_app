@@ -67,6 +67,9 @@ class _KirishSchoolCodeScreenState
   }
 
   Future<void> _submit() async {
+    // Kod to'lishi (yoki avtomatik to'ldirish) so'rov ketayotganda ham
+    // chaqirishi mumkin — ikkinchi so'rov urinish hisobini yeydi.
+    if (_busy) return;
     final code = _code.text;
     if (code.length != kSchoolCodeLength) {
       setState(() => _error = 'g5.kirish.code.invalid'.tr());
@@ -145,6 +148,7 @@ class _KirishSchoolCodeScreenState
             length: kSchoolCodeLength,
             controller: _code,
             error: _error != null,
+            enabled: !_busy,
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
