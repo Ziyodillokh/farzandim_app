@@ -2741,6 +2741,163 @@
         "logout": "Chiqish",
         "stay": "Qolish"
       }
+    },
+    "kelajak": {
+      "interests": {
+        "title": "Qiziqishlarim",
+        "subjects": "Yoqtirgan fanlarim",
+        "map": "Qiziqishlar xaritasi",
+        "refresh": "Yangilash",
+        "mapEmpty": "Kunning savollariga javob bersang, qiziqishlaring xaritasi shu yerda paydo boʻladi.",
+        "answered": "{count} ta savolga javob berding",
+        "note": "Bu faqat yoʻnalish, baho emas. Har chorakda yangilab tur.",
+        "careers": "Kasblarni oʻrganish",
+        "recommended": "Senga mos: {field}"
+      },
+      "careers": {
+        "title": "Kasblarni oʻrganish",
+        "goal": "Maqsad tanlash",
+        "forYou": "Senga mos",
+        "subjects": "Qaysi fanlar kerak?",
+        "try": "Sinab koʻrish: {subject}",
+        "other": "Boshqa sohalar",
+        "note": "Bu faqat tavsiya — istalgan sohani tanlashing mumkin.",
+        "engineering": {
+          "title": "Muhandislik",
+          "does": "Koʻprik, robot va qurilmalarni loyihalaydi.",
+          "subjects": "Matematika va fizika",
+          "tryIt": "Qogʻozdan koʻprik yasab, kitob koʻtarishini sinab koʻr."
+        },
+        "medicine": {
+          "title": "Tibbiyot",
+          "does": "Odamlarni davolaydi va sogʻligʻini asraydi.",
+          "subjects": "Biologiya va kimyo",
+          "tryIt": "Bir hafta necha soat uxlaganingni yozib bor va xulosa chiqar."
+        },
+        "design": {
+          "title": "Dizayn",
+          "does": "Narsalar va ilovalarni chiroyli va qulay qiladi.",
+          "subjects": "Tasviriy sanʼat va geometriya",
+          "tryIt": "Sevimli ilovangga yangi belgi (ikonka) chizib koʻr."
+        },
+        "teaching": {
+          "title": "Taʼlim",
+          "does": "Boshqalarga yangi narsalarni oʻrgatadi.",
+          "subjects": "Ona tili va oʻzi oʻrgatadigan fan",
+          "tryIt": "Ukangga yoki dugonangga bitta mavzuni 5 daqiqada tushuntirib koʻr."
+        },
+        "business": {
+          "title": "Biznes",
+          "does": "Gʻoyani loyihaga aylantiradi va jamoani boshqaradi.",
+          "subjects": "Matematika va iqtisodiyot asoslari",
+          "tryIt": "Kichik savdo rejasini tuz: nima sotasan, narxi qancha, foydasi qancha?"
+        },
+        "it": {
+          "title": "Dasturlash",
+          "does": "Ilovalar, oʻyinlar va saytlar yaratadi.",
+          "subjects": "Informatika va matematika",
+          "tryIt": "Ertalabki ishlaringni qadam-baqadam algoritm qilib yozib chiq."
+        }
+      },
+      "goal": {
+        "title": "Haftalik maqsad",
+        "save": "Maqsadni saqlash",
+        "start": "Hozir boshlash",
+        "done": "{done}/{target} bajarildi",
+        "review": "Koʻrib chiqish: {date}",
+        "behind": "Ortda qolsang, hech gap yoʻq — maqsadni kichraytirsang ham boʻladi.",
+        "change": "Oʻzgartirish",
+        "howOften": "Haftasiga necha marta?",
+        "subject": "Qaysi fan?",
+        "anySubject": "Istalgan fan",
+        "anyTitle": "Bu hafta {count} ta mashq",
+        "subjectTitle": "Bu hafta {count} ta mashq: {subject}"
+      },
+      "safety": {
+        "title": "Xavfsizlik bilimi",
+        "progress": "{done}/{total} dars",
+        "noDon": "Darslar baholanadi, lekin DON berilmaydi.",
+        "done": "Bajarildi",
+        "current": "Joriy",
+        "new": "Yangi",
+        "finish": "Yakunlash",
+        "check": "Tekshirish",
+        "pickAll": "Barcha xavfsiz javoblarni tanla",
+        "unsafe": "Bitta javob xavfli boʻlishi mumkin. Yana bir oʻylab koʻr.",
+        "worried": "Xavotirdasanmi? Oilangga yoz",
+        "stranger": {
+          "title": "Begona odam yozsa",
+          "question": "Notanish odam senga yozib, rasmingni soʻrasa, nima qilasan?",
+          "ignore": "Javob bermayman",
+          "tellParent": "Ota-onamga koʻrsataman",
+          "address": "Manzilimni aytaman",
+          "explain": "Toʻgʻri! Notanish odamga javob bermaslik va ota-onangga koʻrsatish — eng xavfsiz yoʻl."
+        },
+        "help": {
+          "title": "Yordam soʻrash",
+          "question": "Seni kimdir xafa qilsa yoki qoʻrqitsa, nima qilasan?",
+          "trusted": "Ishonchli kattaga aytaman",
+          "sos": "SOS tugmasini bosaman",
+          "silent": "Hech kimga aytmayman",
+          "explain": "Toʻgʻri! Yordam soʻrash — kuchlilik belgisi. Ishonchli katta va SOS doim yoningda."
+        },
+        "codes": {
+          "title": "Kodlar va parollar",
+          "question": "Begona odam maktab kodini soʻrasa, nima qilasan?",
+          "keep": "Kodni bermayman",
+          "tellAdult": "Ishonchli kattaga aytaman",
+          "give": "Kodni aytaman",
+          "explain": "Toʻgʻri! Ikkalasi ham xavfsiz. Kodni faqat ota-onang va maktab biladi."
+        },
+        "photos": {
+          "title": "Rasmlar va shaxsiy maʼlumot",
+          "question": "Kimdir sendan oʻzingning yoki uyingning rasmini soʻrasa, nima qilasan?",
+          "askParent": "Avval ota-onamdan soʻrayman",
+          "noPrivate": "Shaxsiy rasmni yubormayman",
+          "send": "Soʻragan odamga yuboraman",
+          "explain": "Toʻgʻri! Shaxsiy rasm va maʼlumot faqat ota-onang ruxsati bilan yuboriladi."
+        }
+      }
+    },
+    "oila": {
+      "title": "Oila va aloqa",
+      "parent": "Ota-onam",
+      "sosHint": "Xavf tugʻilsa — oilangga darhol xabar",
+      "noFamily": "Avval oila aʼzosi tasdiqlanishi kerak. Hozircha yaqin kattaga ayt.",
+      "approved": "Tasdiqlangan oila aʼzosi",
+      "write": "Xabar yozish",
+      "screenTime": "Ekran vaqti",
+      "onlyApproved": "Bu yerda faqat tasdiqlangan oila aʼzolari koʻrinadi.",
+      "sos": {
+        "title": "SOS yordami",
+        "send": "Oilamga SOS yuborish",
+        "again": "Qayta yuborish",
+        "hold": "3 soniya bosib tur",
+        "notSent": "Hali yuborilmadi",
+        "failed": "Yuborilmadi",
+        "delivered": "Xabar yetkazildi",
+        "accepted": "{name} qabul qildi",
+        "failedHint": "Internet yoʻq boʻlishi mumkin. Qayta urin yoki yaqin kattadan yordam soʻra.",
+        "noAnswer": "Hali hech kim qabul qilmadi. Qayta yubor yoki yaqin kattaga ayt.",
+        "what": "Kimga: {name}. Joylashuving ham yuboriladi (ruxsat yoqilgan boʻlsa)."
+      },
+      "extra": {
+        "ask": "Qoʻshimcha vaqt soʻrash",
+        "noMode": "Hozir faol rejim yoʻq",
+        "minutes": "{n} daqiqa",
+        "waiting": "Javob kutilmoqda · {name}",
+        "cancel": "Soʻrovni bekor qilish",
+        "granted": "+{n} daqiqa berildi",
+        "denied": "Hozir emas — ota-onang rad etdi.",
+        "howMuch": "Qancha vaqt kerak?",
+        "reason": "Sabab (ixtiyoriy)",
+        "reasonHint": "Masalan: uy vazifasi uchun",
+        "network": "Internet yoʻq — qayta urinib koʻr.",
+        "decided": "Ota-onang allaqachon javob berdi.",
+        "failed": "Yuborilmadi. Qayta urinib koʻr.",
+        "note": "Sen soʻraysan — ota-onang hal qiladi. Cheklovni chetlab oʻtib boʻlmaydi.",
+        "iosNote": "iPhoneʼda vaqt faqat shu qurilmada hisoblanadi; soʻrov ota-onangga boradi."
+      }
     }
   }
 }

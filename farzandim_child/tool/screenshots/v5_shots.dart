@@ -27,6 +27,7 @@ import 'package:farzandim_child/growth/oqish/topics/topic_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -110,6 +111,14 @@ String _location(String page) => switch (page) {
   'k_correction' => GrowthV5Routes.kirishCorrection,
   'k_accounts' => GrowthV5Routes.kirishAccounts,
   'k_closed' => GrowthV5Routes.kirishClosed,
+  'q_interests' => GrowthV5Routes.kelajakInterests,
+  'q_careers' => GrowthV5Routes.kelajakCareers,
+  'q_goal' => GrowthV5Routes.kelajakGoal,
+  'q_safety' => GrowthV5Routes.kelajakSafety,
+  'q_lesson' => GrowthV5Routes.kelajakLesson('codes'),
+  'f_family' => GrowthV5Routes.family,
+  'f_sos' => GrowthV5Routes.familySos,
+  'f_extra' => GrowthV5Routes.familyExtraTime,
   _ => GrowthV5Routes.kit,
 };
 
@@ -134,6 +143,8 @@ void main() {
             .add(const Duration(minutes: 12))
             .toIso8601String(),
     });
+    // ignore: invalid_use_of_visible_for_testing_member
+    FlutterSecureStorage.setMockInitialValues({});
     final registry = AccountRegistry(MemoryAccountStore());
     final kirishRepo = _kirishRepo();
     GoogleFonts.config.allowRuntimeFetching = false;

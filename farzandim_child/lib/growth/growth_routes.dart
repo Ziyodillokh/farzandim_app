@@ -17,6 +17,14 @@ import 'package:farzandim_child/growth/maktab/school_screen.dart';
 import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
 import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
 import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
+import 'package:farzandim_child/growth/kelajak/careers_screen.dart';
+import 'package:farzandim_child/growth/kelajak/interests_screen.dart';
+import 'package:farzandim_child/growth/kelajak/kelajak_data.dart';
+import 'package:farzandim_child/growth/kelajak/safety_screens.dart';
+import 'package:farzandim_child/growth/kelajak/weekly_goal_screen.dart';
+import 'package:farzandim_child/growth/oila/extra_time_screen.dart';
+import 'package:farzandim_child/growth/oila/family_screen.dart';
+import 'package:farzandim_child/growth/oila/sos_screen.dart';
 import 'package:farzandim_child/growth/kirish/account_screens.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/link_screens.dart';
@@ -133,6 +141,19 @@ abstract final class GrowthV5Routes {
   static const meNotifications = '/men/sozlamalar/bildirishnomalar';
   static const meHelp = '/men/sozlamalar/yordam';
   static const mePrivacy = '/men/sozlamalar/maxfiylik';
+
+  /// K · Qiziqishlar va kelajak.
+  static const kelajakInterests = '/qiziqish';
+  static const kelajakCareers = '/qiziqish/kasblar';
+  static const kelajakGoal = '/qiziqish/maqsad';
+  static const kelajakSafety = '/qiziqish/xavfsizlik';
+  static String kelajakLesson(String lesson) =>
+      '/qiziqish/xavfsizlik/${Uri.encodeComponent(lesson)}';
+
+  /// F · Oila.
+  static const family = '/oila';
+  static const familySos = '/oila/sos';
+  static const familyExtraTime = '/oila/vaqt';
 
   /// H · Bola ovozi.
   static const voice = '/maktab/ovoz';
@@ -276,6 +297,55 @@ List<RouteBase> buildGrowthV5Routes() => [
   GoRoute(
     path: GrowthV5Routes.mePrivacy,
     pageBuilder: (context, state) => slidePage(state, const MePrivacyScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kelajakInterests,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KelajakInterestsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kelajakCareers,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KelajakCareersScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kelajakGoal,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      KelajakWeeklyGoalScreen(
+        suggested: state.extra is Subject ? state.extra! as Subject : null,
+      ),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kelajakSafety,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KelajakSafetyListScreen()),
+  ),
+  GoRoute(
+    path: '${GrowthV5Routes.kelajakSafety}/:lesson',
+    redirect: (context, state) =>
+        SafetyLesson.values.any((l) => l.name == state.pathParameters['lesson'])
+        ? null
+        : GrowthV5Routes.kelajakSafety,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      KelajakSafetyLessonScreen(
+        lesson: SafetyLesson.values.byName(state.pathParameters['lesson']!),
+      ),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.family,
+    pageBuilder: (context, state) => slidePage(state, const FamilyScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.familySos,
+    pageBuilder: (context, state) => slidePage(state, const SosScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.familyExtraTime,
+    pageBuilder: (context, state) => slidePage(state, const ExtraTimeScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.kirish,

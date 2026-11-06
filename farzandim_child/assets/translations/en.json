@@ -2748,6 +2748,163 @@
         "logout": "Sign out",
         "stay": "Stay"
       }
+    },
+    "kelajak": {
+      "interests": {
+        "title": "My interests",
+        "subjects": "Favourite subjects",
+        "map": "Interest map",
+        "refresh": "Refresh",
+        "mapEmpty": "Answer the questions of the day and your interest map will appear here.",
+        "answered": "You answered {count} questions",
+        "note": "This is a direction, not a grade. Refresh it every term.",
+        "careers": "Explore careers",
+        "recommended": "A good fit: {field}"
+      },
+      "careers": {
+        "title": "Explore careers",
+        "goal": "Pick a goal",
+        "forYou": "A good fit",
+        "subjects": "Which subjects matter?",
+        "try": "Try it: {subject}",
+        "other": "Other fields",
+        "note": "This is only a suggestion — you can pick any field.",
+        "engineering": {
+          "title": "Engineering",
+          "does": "Designs bridges, robots and devices.",
+          "subjects": "Maths and physics",
+          "tryIt": "Build a paper bridge and test whether it can hold a book."
+        },
+        "medicine": {
+          "title": "Medicine",
+          "does": "Treats people and keeps them healthy.",
+          "subjects": "Biology and chemistry",
+          "tryIt": "Track how many hours you sleep for a week and draw a conclusion."
+        },
+        "design": {
+          "title": "Design",
+          "does": "Makes things and apps beautiful and easy to use.",
+          "subjects": "Art and geometry",
+          "tryIt": "Draw a new icon for your favourite app."
+        },
+        "teaching": {
+          "title": "Teaching",
+          "does": "Helps others learn new things.",
+          "subjects": "Native language and the subject they teach",
+          "tryIt": "Explain one topic to a sibling or friend in 5 minutes."
+        },
+        "business": {
+          "title": "Business",
+          "does": "Turns ideas into projects and leads a team.",
+          "subjects": "Maths and economics basics",
+          "tryIt": "Make a small sales plan: what you sell, the price and the profit."
+        },
+        "it": {
+          "title": "Programming",
+          "does": "Creates apps, games and websites.",
+          "subjects": "Computer science and maths",
+          "tryIt": "Write your morning routine as a step-by-step algorithm."
+        }
+      },
+      "goal": {
+        "title": "Weekly goal",
+        "save": "Save goal",
+        "start": "Start now",
+        "done": "{done}/{target} done",
+        "review": "Review: {date}",
+        "behind": "Falling behind is okay — you can make the goal smaller.",
+        "change": "Change",
+        "howOften": "How many times a week?",
+        "subject": "Which subject?",
+        "anySubject": "Any subject",
+        "anyTitle": "{count} practices this week",
+        "subjectTitle": "{count} practices this week: {subject}"
+      },
+      "safety": {
+        "title": "Staying safe",
+        "progress": "{done}/{total} lessons",
+        "noDon": "Lessons are checked, but they don’t give DON.",
+        "done": "Done",
+        "current": "Current",
+        "new": "New",
+        "finish": "Finish",
+        "check": "Check",
+        "pickAll": "Pick all the safe answers",
+        "unsafe": "One answer may not be safe. Think again.",
+        "worried": "Worried? Message your family",
+        "stranger": {
+          "title": "If a stranger writes",
+          "question": "A stranger messages you and asks for your photo. What do you do?",
+          "ignore": "I don’t reply",
+          "tellParent": "I show my parents",
+          "address": "I tell my address",
+          "explain": "Right! Not replying and showing your parents is the safest way."
+        },
+        "help": {
+          "title": "Asking for help",
+          "question": "If someone hurts or scares you, what do you do?",
+          "trusted": "I tell a trusted adult",
+          "sos": "I press the SOS button",
+          "silent": "I tell nobody",
+          "explain": "Right! Asking for help is a sign of strength. A trusted adult and SOS are always there."
+        },
+        "codes": {
+          "title": "Codes and passwords",
+          "question": "A stranger asks for your school code. What do you do?",
+          "keep": "I don’t give the code",
+          "tellAdult": "I tell a trusted adult",
+          "give": "I tell the code",
+          "explain": "Right! Both are safe. Only your parents and school know the code."
+        },
+        "photos": {
+          "title": "Photos and personal info",
+          "question": "Someone asks for a photo of you or your home. What do you do?",
+          "askParent": "I ask my parents first",
+          "noPrivate": "I don’t send private photos",
+          "send": "I send it to them",
+          "explain": "Right! Private photos and info are shared only with your parents’ permission."
+        }
+      }
+    },
+    "oila": {
+      "title": "Family",
+      "parent": "My parent",
+      "sosHint": "If you’re in danger, tell your family right away",
+      "noFamily": "A family member must be approved first. For now, tell an adult near you.",
+      "approved": "Approved family member",
+      "write": "Write a message",
+      "screenTime": "Screen time",
+      "onlyApproved": "Only approved family members appear here.",
+      "sos": {
+        "title": "SOS help",
+        "send": "Send SOS to my family",
+        "again": "Send again",
+        "hold": "Hold for 3 seconds",
+        "notSent": "Not sent yet",
+        "failed": "Not sent",
+        "delivered": "Message delivered",
+        "accepted": "{name} accepted",
+        "failedHint": "There may be no internet. Try again or ask an adult nearby for help.",
+        "noAnswer": "Nobody has accepted yet. Send again or tell an adult nearby.",
+        "what": "To: {name}. Your location is sent too (if allowed)."
+      },
+      "extra": {
+        "ask": "Ask for extra time",
+        "noMode": "No active mode right now",
+        "minutes": "{n} minutes",
+        "waiting": "Waiting for an answer · {name}",
+        "cancel": "Cancel request",
+        "granted": "+{n} minutes granted",
+        "denied": "Not now — your parent said no.",
+        "howMuch": "How much time do you need?",
+        "reason": "Reason (optional)",
+        "reasonHint": "For example: for homework",
+        "network": "No internet — try again.",
+        "decided": "Your parent has already answered.",
+        "failed": "Not sent. Try again.",
+        "note": "You ask — your parents decide. Limits can’t be bypassed.",
+        "iosNote": "On iPhone time is counted only on this device; the request goes to your parents."
+      }
     }
   }
 }

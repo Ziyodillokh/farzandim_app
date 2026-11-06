@@ -18,8 +18,9 @@ abstract final class GrowthLinks {
   static void notifications(BuildContext context) =>
       _push(context, GrowthV5Routes.notifications);
 
-  /// F03 · SOS (6-bosqichgacha: SOS tugmasi bor yozishmalar ekrani).
-  static void sos(BuildContext context) => _push(context, '/chats');
+  /// F03 · SOS yordami.
+  static void sos(BuildContext context) =>
+      _push(context, GrowthV5Routes.familySos);
 
   /// I06 · Daraja va nishonlar.
   static void level(BuildContext context) =>
@@ -53,11 +54,13 @@ abstract final class GrowthLinks {
   static void mePrivacy(BuildContext context) =>
       _push(context, GrowthV5Routes.mePrivacy);
 
-  /// K01 · Qiziqishlarim (6-bosqichgacha: Kelajak bo'limi).
-  static void interests(BuildContext context) => openKelajakHub(context);
+  /// K01 · Qiziqishlarim.
+  static void interests(BuildContext context) =>
+      _push(context, GrowthV5Routes.kelajakInterests);
 
-  /// F01 · Oila (6-bosqichgacha: oila yozishmalari).
-  static void family(BuildContext context) => _push(context, '/chats');
+  /// F01 · Oila va aloqa.
+  static void family(BuildContext context) =>
+      _push(context, GrowthV5Routes.family);
 
   /// M01 · Maktab tabi.
   static void schoolTab(BuildContext context) =>
