@@ -1860,7 +1860,9 @@
       "olympiadBody": "Competitions and results",
       "progressA11y": "{answered} of {total} answered",
       "thinking": "Thinking",
-      "thinkingBody": "Pattern, number and logic tasks"
+      "thinkingBody": "Pattern, number and logic tasks",
+      "offline": "Offline",
+      "offlineBody": "Practise without internet"
     },
     "topics": {
       "subtitle": "Grade {grade} · {count} topics",
@@ -2966,6 +2968,34 @@
         "verbal": "When you meet a new word, find one with a similar meaning.",
         "logic": "Before choosing, explain to yourself “why?”."
       }
+    },
+    "offline": {
+      "title": "Offline pack",
+      "weekly": "This week’s practice",
+      "none": "No pack downloaded yet. Download it while you have internet.",
+      "range": "{from}–{to} · v{v}",
+      "saved": "Saved on device",
+      "download": "Download",
+      "downloadFailed": "Download stopped. Check the internet and try again.",
+      "expired": "The pack has expired — download a new one.",
+      "questions": "{n} questions",
+      "queue": "Waiting to send",
+      "retry": "Try again",
+      "waiting": "Waiting",
+      "rejected": "Not accepted (the pack had expired)",
+      "accepted": "Accepted",
+      "acceptedDon": "Accepted · +{don} DON",
+      "note": "Results are sent automatically when you’re online. DON is given only once.",
+      "mode": "Offline practice",
+      "backToPack": "Back to the pack",
+      "check": "Check",
+      "next": "Next question",
+      "finish": "See result",
+      "result": "{correct} of {total} correct",
+      "queued": "Result saved on the device — it will be sent when you’re online.",
+      "progress": "{n}/{total}",
+      "right": "Correct!",
+      "wrong": "Correct answer: {answer}."
     }
   }
 }

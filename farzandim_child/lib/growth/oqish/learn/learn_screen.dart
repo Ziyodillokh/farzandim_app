@@ -275,7 +275,15 @@ class _Paths extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(child: SizedBox()),
+              Expanded(
+                child: _PathCard(
+                  icon: GIcons.downloadSimple,
+                  hue: GHue.sky,
+                  title: 'g5.learn.offline'.tr(),
+                  body: 'g5.learn.offlineBody'.tr(),
+                  onTap: () => GrowthLinks.offline(context),
+                ),
+              ),
             ],
           ),
         ),

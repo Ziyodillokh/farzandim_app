@@ -25,6 +25,7 @@ import 'package:farzandim_child/growth/kelajak/weekly_goal_screen.dart';
 import 'package:farzandim_child/growth/oila/extra_time_screen.dart';
 import 'package:farzandim_child/growth/oila/family_screen.dart';
 import 'package:farzandim_child/growth/oila/sos_screen.dart';
+import 'package:farzandim_child/growth/oflayn/offline_screens.dart';
 import 'package:farzandim_child/growth/olimpiada/olympiad_data.dart';
 import 'package:farzandim_child/growth/olimpiada/olympiad_screens.dart';
 import 'package:farzandim_child/growth/tafakkur/thinking_result_screen.dart';
@@ -151,6 +152,11 @@ abstract final class GrowthV5Routes {
       '/oqish/olimpiada/${Uri.encodeComponent(id)}';
   static const olympiadDone = '/oqish/olimpiada-topshirildi';
   static const thinking = '/oqish/tafakkur';
+
+  /// U10 · Oflayn to'plam.
+  static const offline = '/oqish/oflayn';
+  static String offlinePractice(String subject) =>
+      '/oqish/oflayn/${Uri.encodeComponent(subject)}';
 
   /// K · Qiziqishlar va kelajak.
   static const kelajakInterests = '/qiziqish';
@@ -332,6 +338,18 @@ List<RouteBase> buildGrowthV5Routes() => [
         OlympiadDoneScreen(olympiad: olympiad, receipt: receipt),
       );
     },
+  ),
+  GoRoute(
+    path: GrowthV5Routes.offline,
+    pageBuilder: (context, state) =>
+        slidePage(state, const OfflinePackScreen()),
+  ),
+  GoRoute(
+    path: '${GrowthV5Routes.offline}/:subject',
+    pageBuilder: (context, state) => slidePage(
+      state,
+      OfflinePracticeScreen(subject: state.pathParameters['subject']!),
+    ),
   ),
   GoRoute(
     path: GrowthV5Routes.thinking,

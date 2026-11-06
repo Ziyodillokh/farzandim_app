@@ -1853,7 +1853,9 @@
       "olympiadBody": "Musobaqalar va natijalar",
       "progressA11y": "{total} tadan {answered} ta javob berilgan",
       "thinking": "Tafakkur",
-      "thinkingBody": "Qonuniyat, son va mantiq topshiriqlari"
+      "thinkingBody": "Qonuniyat, son va mantiq topshiriqlari",
+      "offline": "Oflayn",
+      "offlineBody": "Internetsiz mashq qil"
     },
     "topics": {
       "subtitle": "{grade}-sinf · {count} ta mavzu",
@@ -2959,6 +2961,34 @@
         "verbal": "Yangi soʻzni oʻqiganingda maʼnosi yaqin soʻzni top.",
         "logic": "Javobni tanlashdan oldin «nega?» deb oʻzingga tushuntir."
       }
+    },
+    "offline": {
+      "title": "Oflayn toʻplam",
+      "weekly": "Haftalik mashqlar",
+      "none": "Toʻplam hali yuklanmagan. Internet bor paytda yuklab ol.",
+      "range": "{from}–{to} · v{v}",
+      "saved": "Qurilmada saqlandi",
+      "download": "Yuklab olish",
+      "downloadFailed": "Yuklash toʻxtadi. Internetni tekshirib, qayta urin.",
+      "expired": "Toʻplam muddati tugadi — yangisini yuklab ol.",
+      "questions": "{n} ta savol",
+      "queue": "Yuborish kutilmoqda",
+      "retry": "Qayta urinish",
+      "waiting": "Kutilmoqda",
+      "rejected": "Qabul qilinmadi (toʻplam muddati oʻtgan)",
+      "accepted": "Qabul qilindi",
+      "acceptedDon": "Qabul qilindi · +{don} DON",
+      "note": "Internet boʻlganda natijalar oʻzi yuboriladi. DON faqat bir marta beriladi.",
+      "mode": "Oflayn mashq",
+      "backToPack": "Toʻplamga qaytish",
+      "check": "Tekshirish",
+      "next": "Keyingi savol",
+      "finish": "Natijani koʻrish",
+      "result": "{total} tadan {correct} ta toʻgʻri",
+      "queued": "Natija qurilmada saqlandi — internet qaytganda yuboriladi.",
+      "progress": "{n}/{total}",
+      "right": "Toʻgʻri!",
+      "wrong": "Toʻgʻri javob: {answer}."
     }
   }
 }

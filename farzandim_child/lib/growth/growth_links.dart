@@ -205,6 +205,10 @@ abstract final class GrowthLinks {
   static void olympiads(BuildContext context) =>
       _push(context, GrowthV5Routes.olympiads);
 
+  /// U10 · Oflayn to'plam.
+  static void offline(BuildContext context) =>
+      _push(context, GrowthV5Routes.offline);
+
   /// U16 · Tafakkur natijasi (U15 topshiriqlari mavjud testda).
   static void thinking(BuildContext context) =>
       _push(context, GrowthV5Routes.thinking);
