@@ -26,6 +26,7 @@
 // keyin har doim /dashboard.
 
 import 'package:farzandim_child/core/auth/token_storage.dart';
+import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
 import 'package:farzandim_child/core/theme/app_colors.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/usage_stats_service.dart';
@@ -34,6 +35,10 @@ import 'package:farzandim_child/features/onboarding/presentation/screens/languag
 import 'package:farzandim_child/features/onboarding/data/onboarding_prefs.dart';
 import 'package:farzandim_child/features/permissions/presentation/screens/ios_permission_setup_screen.dart'
     show kPermissionIntroSeenKey;
+import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
+import 'package:farzandim_child/growth/kirish/kirish_flow.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,6 +83,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     //    deb hisoblaymiz; PairingNotifier eski ma'lumotni o'zi tozalaydi.
     final parentUid = prefs.getString('parentUid');
     final childId = prefs.getString('childId');
+    // v5: mehmon akkaunt, A12, akkaunt tanlash va kirish ekranlari.
+    if (kGrowthV5) {
+      final v5 = await _decideV5(prefs, parentUid, childId);
+      if (v5 != null) return v5;
+    }
+
     final isPaired =
         parentUid != null &&
         childId != null &&
@@ -117,6 +128,54 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     ]);
     final allGranted = checks.every((granted) => granted);
     return allGranted ? '/dashboard' : '/permission-setup';
+  }
+
+  /// Growth v5 kirish qarorlari. `null` — odatiy (qurilma egasi) oqim davom
+  /// etadi: ruxsatlar sozlamasi va bosh sahifa.
+  Future<String?> _decideV5(
+    SharedPreferences prefs,
+    String? parentUid,
+    String? childId,
+  ) async {
+    final registry = ref.read(accountRegistryProvider);
+    final guest = registry.activeGuest;
+    if (guest != null) {
+      // Mehmon akkaunt (ildiz shu bola bilan qurilgan): nazorat ekranlari yo'q.
+      if (await ref.read(tokenStorageProvider).isSessionDefinitelyMissing()) {
+        await registry.signOutGuest(guest.childId);
+        return GrowthV5Routes.kirishLogin;
+      }
+      return await isProfileDone(guest.childId)
+          ? '/dashboard'
+          : GrowthV5Routes.kirishProfile;
+    }
+    final ownerPaired =
+        parentUid != null &&
+        childId != null &&
+        !await ref.read(tokenStorageProvider).isSessionDefinitelyMissing();
+    if (!ownerPaired) {
+      if (registry.closedNotice != null) return GrowthV5Routes.kirishClosed;
+      if (registry.accounts.isNotEmpty) return GrowthV5Routes.kirishAccounts;
+      final picked = prefs.getBool(kLanguagePickedKey) ?? false;
+      return picked ? GrowthV5Routes.kirishLogin : GrowthV5Routes.kirish;
+    }
+    // Qurilma egasi A10 ro'yxatida ko'rinsin.
+    final owner = registry.owner;
+    if (owner == null || owner.childId != childId) {
+      await registry.upsert(
+        DeviceAccount(
+          childId: childId,
+          name: prefs.getString('childName') ?? '',
+          owner: true,
+        ),
+        activate: true,
+      );
+    }
+    final onboardingSeen = prefs.getBool(kOnboardingSeenKey) ?? false;
+    if (!onboardingSeen && !await isProfileDone(childId)) {
+      return GrowthV5Routes.kirishProfile;
+    }
+    return null;
   }
 
   @override

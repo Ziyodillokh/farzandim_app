@@ -19,6 +19,7 @@
         android:name="isMonitoringTool"
         android:value="child_monitoring"/>
 
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!-- ⚠️ READ_EXTERNAL_STORAGE'ni API 32 bilan CHEGARALAYMIZ (2026-08-18).

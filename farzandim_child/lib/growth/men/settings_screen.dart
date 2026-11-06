@@ -5,7 +5,11 @@
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
+import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,8 +49,49 @@ class MeSettingsScreen extends ConsumerWidget {
     await context.setLocale(Locale(picked));
   }
 
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final guest = ref.read(accountRegistryProvider).activeGuest;
+    if (guest == null) return;
+    final leave = await showGSheet<bool>(
+      context,
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('g5.kirish.account.logoutTitle'.tr(), style: GText.h2),
+          ),
+          const SizedBox(height: 6),
+          Text('g5.kirish.account.logoutBody'.tr(), style: GText.body),
+          const SizedBox(height: 16),
+          GButton(
+            label: 'g5.kirish.account.stay'.tr(),
+            onPressed: () => Navigator.of(sheetContext).pop(false),
+          ),
+          const SizedBox(height: 10),
+          GButton(
+            label: 'g5.kirish.account.logout'.tr(),
+            kind: GButtonKind.ghost,
+            size: GButtonSize.second,
+            onPressed: () => Navigator.of(sheetContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (leave != true) return;
+    try {
+      await ref.read(kirishRepositoryProvider).logout();
+    } on Object {
+      // Server javob bermasa ham shu qurilmadan chiqiladi (tokenlar o'chadi).
+    }
+    await ref.read(accountRegistryProvider).signOutGuest(guest.childId);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final guest = kGrowthV5
+        ? ref.watch(accountRegistryProvider).activeGuest
+        : null;
     final size = ref.watch(g5TextSizeProvider).valueOrNull ?? G5TextSize.normal;
     final device = ref.watch(thisDeviceNameProvider).valueOrNull;
     return Scaffold(
@@ -144,7 +189,10 @@ class MeSettingsScreen extends ConsumerWidget {
                     size: 40,
                   ),
                   title: 'g5.men.settings.switchAccount'.tr(),
-                  subtitle: 'g5.men.settings.soon'.tr(),
+                  subtitle: kGrowthV5 ? null : 'g5.men.settings.soon'.tr(),
+                  onTap: kGrowthV5
+                      ? () => context.push(GrowthV5Routes.kirishAccounts)
+                      : null,
                 ),
                 GListItem(
                   leading: const GTile(
@@ -153,7 +201,12 @@ class MeSettingsScreen extends ConsumerWidget {
                     size: 40,
                   ),
                   title: 'g5.men.settings.logout'.tr(),
-                  subtitle: 'g5.men.settings.soon'.tr(),
+                  // Qurilma egasi chiqa olmaydi — ota-ona nazorati shu
+                  // qurilmada (chiqish uchun ota-ona qurilmani uzadi).
+                  subtitle: guest == null
+                      ? 'g5.kirish.account.ownerLogout'.tr()
+                      : null,
+                  onTap: guest == null ? null : () => _logout(context, ref),
                 ),
               ],
             ),

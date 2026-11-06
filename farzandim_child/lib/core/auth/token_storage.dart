@@ -68,39 +68,47 @@ class _SharedPrefsBackend implements _Backend {
 }
 
 class TokenStorage {
+  /// [keyPrefix] — Growth v5 da qurilma egasi bo'lmagan qo'shimcha akkaunt
+  /// tokenlari alohida kalitlarda (`acct_<childId>_jwt_…`). Bo'sh prefiks —
+  /// qurilma egasining (juftlangan bola) odatiy kalitlari: fon isolate'i va
+  /// native xizmatlar faqat shularni o'qiydi.
   // ignore: library_private_types_in_public_api
-  TokenStorage({_Backend? backend})
+  TokenStorage({_Backend? backend, this.keyPrefix = ''})
     : _backend =
           backend ?? (kIsWeb ? _SharedPrefsBackend() : _SecureStorageBackend());
 
   final _Backend _backend;
+  final String keyPrefix;
 
   static const _kAccessToken = 'jwt_access_token';
   static const _kRefreshToken = 'jwt_refresh_token';
+
+  String get _access => '$keyPrefix$_kAccessToken';
+  String get _refresh => '$keyPrefix$_kRefreshToken';
 
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
   }) async {
     await Future.wait([
-      _backend.write(_kAccessToken, accessToken),
-      _backend.write(_kRefreshToken, refreshToken),
+      _backend.write(_access, accessToken),
+      _backend.write(_refresh, refreshToken),
     ]);
   }
 
-  Future<String?> readAccessToken() => _backend.read(_kAccessToken);
-  Future<String?> readRefreshToken() => _backend.read(_kRefreshToken);
+  Future<String?> readAccessToken() => _backend.read(_access);
+  Future<String?> readRefreshToken() => _backend.read(_refresh);
 
   Future<void> updateAccessToken(String newAccessToken) =>
-      _backend.write(_kAccessToken, newAccessToken);
+      _backend.write(_access, newAccessToken);
 
   Future<void> updateRefreshToken(String newRefreshToken) =>
-      _backend.write(_kRefreshToken, newRefreshToken);
+      _backend.write(_refresh, newRefreshToken);
 
   Future<void> clear() async {
     await Future.wait([
-      _backend.delete(_kAccessToken),
-      _backend.delete(_kRefreshToken),
+      _backend.delete(_access),
+      _backend.delete(_refresh),
     ]);
   }
 

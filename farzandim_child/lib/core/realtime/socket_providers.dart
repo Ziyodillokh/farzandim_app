@@ -10,10 +10,14 @@
 
 import 'dart:async';
 
+import 'package:farzandim_child/core/auth/session_events.dart';
+import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/realtime/socket_client.dart';
 import 'package:farzandim_child/features/app_restrictions/presentation/providers/restrictions_sync_provider.dart';
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -94,11 +98,51 @@ final socketLifecycleProvider = Provider<void>((ref) {
     // ekraniga qaytarish — eski telefon foydalanuvchi profili bilan
     // ishlashda davom etmaydi.
     subs.add(
-      client.eventStream('child:unpaired').listen((_) {
+      client.eventStream('child:unpaired').listen((payload) {
         debugPrint('SocketLifecycle (Child): child:unpaired — local unpair');
+        if (kGrowthV5) {
+          // v5: «Bu qurilmada chiqildi» (A12) — sabab bilan.
+          final reason = payload is Map ? payload['reason'] : null;
+          unawaited(
+            ref
+                .read(accountRegistryProvider)
+                .ownerClosed(
+                  notice: closedReasonFromWire(
+                    reason is String ? reason : null,
+                  ),
+                ),
+          );
+        }
         unawaited(ref.read(pairingStateProvider.notifier).unpair());
       }),
     );
+
+    // Login sessiyasi yopildi (tiklash, boshqa qurilmada kirish, ruxsat
+    // o'zgarishi) — faqat shu qurilmaning sessiyasi bo'lsa.
+    if (kGrowthV5) {
+      subs.add(
+        client.eventStream('session:closed').listen((payload) {
+          if (payload is! Map) return;
+          final ids = payload['sessionIds'];
+          final reason = payload['reason'];
+          final registry = ref.read(accountRegistryProvider);
+          final mine = registry.active?.sessionId;
+          if (mine == null || ids is! List || !ids.contains(mine)) return;
+          debugPrint('SocketLifecycle (Child): session:closed — this device');
+          final account = registry.active!;
+          if (account.owner) {
+            unawaited(
+              registry.ownerClosed(
+                notice: closedReasonFromWire(reason is String ? reason : null),
+              ),
+            );
+            unawaited(ref.read(pairingStateProvider.notifier).unpair());
+          } else {
+            SessionEvents.notifyRevoked(reason is String ? reason : null);
+          }
+        }),
+      );
+    }
   }
 
   // O'ZINING room'iga qo'shilish — avval HECH QAERDA chaqirilmagan edi

@@ -2553,6 +2553,184 @@
         "unavailable": "This isn't available yet.",
         "permissions": "Permissions"
       }
+    },
+    "kirish": {
+      "welcome": {
+        "title": "Welcome!",
+        "subtitle": "This is your personal space.",
+        "language": "Language",
+        "start": "Start"
+      },
+      "login": {
+        "title": "Sign in",
+        "login": "Login",
+        "loginHint": "e.g. aziza.k24",
+        "password": "Password",
+        "show": "Show password",
+        "hide": "Hide password",
+        "submit": "Sign in",
+        "who": "Your school or parents give you a login and password.",
+        "deviceKey": "Sign in with key",
+        "cantLogin": "I can't sign in",
+        "familyCode": "My parents gave me a code",
+        "invalid": "Wrong login or password",
+        "retry": "Try again",
+        "locked": "Too many attempts. Try again after {time}.",
+        "lockedSoon": "Too many attempts. Try again a bit later.",
+        "network": "No internet — try again.",
+        "failed": "Couldn't sign in. Try again.",
+        "keyReason": "Sign in to Parvoz"
+      },
+      "setup": {
+        "title": "Let's set up your space",
+        "rule1": "This is your space",
+        "rule2": "Never tell anyone your password",
+        "rule3": "Parents and school see only what's allowed",
+        "newPassword": "New password",
+        "repeat": "Repeat password",
+        "hint": "At least 8 characters: letters and numbers",
+        "strength": {
+          "0": "Too short",
+          "1": "Weak",
+          "2": "Good",
+          "3": "Strong"
+        },
+        "mismatch": "Passwords don't match",
+        "weak": "At least 8 characters with letters and numbers",
+        "key": "Add a key",
+        "keyBody": "Next time you'll sign in with your fingerprint or face.",
+        "keyAdded": "Key added — next time you'll sign in with it",
+        "keyUnavailable": "Fingerprint or face sign-in isn't set up on this phone.",
+        "continue": "Continue",
+        "expired": "Time's up — sign in again.",
+        "failed": "Not saved. Try again."
+      },
+      "recovery": {
+        "title": "Recover account",
+        "login": "Write your login",
+        "parent": "With my parents",
+        "parentBody": "Your parents confirm in the Parvoz Parents app.",
+        "school": "Through my school",
+        "schoolBody": "Your class teacher or a school admin confirms.",
+        "note": "We check who you are and restore exactly your account. No new account is created.",
+        "submit": "Ask to recover",
+        "network": "No internet — request not sent",
+        "retry": "Try again"
+      },
+      "recoveryStatus": {
+        "title": "Recovery status",
+        "received": "Request received",
+        "waiting": "Waiting for check",
+        "waitingParent": "Your parent needs to confirm",
+        "waitingSchool": "Your school is checking",
+        "restored": "Account restored",
+        "restoredBody": "Get the new temporary password from your parents or school.",
+        "signedOut": "Signed out of the old device",
+        "rejected": "Check failed — contact your school",
+        "back": "Back to sign in",
+        "close": "Close",
+        "refresh": "Refresh",
+        "done": "Done",
+        "now": "Now"
+      },
+      "profile": {
+        "title": "What grade are you in?",
+        "unknown": "I don't know yet",
+        "age": "Age",
+        "ageAuto": "Age is set from your grade. Change it if it's wrong.",
+        "ageLess": "Decrease age",
+        "ageMore": "Increase age",
+        "gender": "Gender",
+        "boy": "Boy",
+        "girl": "Girl",
+        "language": "Language of study",
+        "langs": {
+          "uz": "Uzbek",
+          "ru": "Russian",
+          "kaa": "Karakalpak"
+        },
+        "note": "We'll match your practice to your grade. School confirmation is separate.",
+        "pickGender": "Choose your gender",
+        "continue": "Continue",
+        "grade": "Grade {n}",
+        "failed": "Not saved. Try again."
+      },
+      "code": {
+        "title": "Connect to school",
+        "prompt": "Enter the 6-digit code from your school.",
+        "paste": "Paste code",
+        "note": "Your parents enter the same code in the Parvoz Parents app.",
+        "submit": "Send for check",
+        "later": "Later",
+        "invalid": "The code didn't work. Check it and try again",
+        "network": "Not sent",
+        "retry": "Try again",
+        "already": "You're already connected to a school."
+      },
+      "locked": {
+        "title": "Attempts are paused",
+        "until": "You can try again after {time}",
+        "body": "For safety, code entry is paused for 15 minutes.",
+        "advice": "Ask your school for a new code",
+        "adviceBody": "Your class teacher or a school admin can give a new code.",
+        "practice": "Go to my practice",
+        "retry": "Enter the code again"
+      },
+      "status": {
+        "title": "Connection status",
+        "student": "Student",
+        "parent": "Parent",
+        "underReview": "Being checked",
+        "confirmed": "Confirmed",
+        "correction": "Fix requested",
+        "pending": "Pending",
+        "expired": "Expired",
+        "none": "Not connected",
+        "check": "Is this right?",
+        "reviewBody": "The school section opens after your school or parent confirms.",
+        "parentBody": "Your parents enter this code in the Parvoz Parents app. It works for 24 hours.",
+        "correctionBody": "The school section stays closed until the check is done.",
+        "toSchool": "Go to school",
+        "fix": "Ask for a fix",
+        "practice": "Start my practice",
+        "close": "Close"
+      },
+      "correction": {
+        "title": "Check my details",
+        "reason": "Wrong school or class",
+        "note": "Note",
+        "noteHint": "For example: I'm in class 6-V",
+        "warning": "The school section stays closed until the check is done.",
+        "submit": "Send request",
+        "sending": "Sending",
+        "received": "Received",
+        "receivedBody": "A school admin will review it.",
+        "failed": "Not sent",
+        "retry": "Try again",
+        "back": "Back to status"
+      },
+      "accounts": {
+        "title": "Who's signing in?",
+        "other": "Sign in with another account",
+        "withKey": "With key",
+        "thisDevice": "Device owner",
+        "note": "Each account's data is kept separately.",
+        "keyReason": "Sign in to {name}"
+      },
+      "closed": {
+        "title": "Signed out on this device",
+        "recovered": "Your account was restored on another device. For safety you were signed out here.",
+        "permissions": "Permissions changed — please sign in again",
+        "wiped": "Your personal data was removed from this device.",
+        "again": "Sign in again"
+      },
+      "account": {
+        "ownerLogout": "This device is managed by your parents — ask them to sign you out.",
+        "logoutTitle": "Sign out?",
+        "logoutBody": "Your account closes on this device. You'll sign in again with your login and password.",
+        "logout": "Sign out",
+        "stay": "Stay"
+      }
     }
   }
 }

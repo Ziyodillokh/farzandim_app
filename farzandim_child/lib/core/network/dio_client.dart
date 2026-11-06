@@ -180,7 +180,14 @@ class _RefreshInterceptor extends Interceptor {
         // UI'ga xabar beramiz — ilova "ulangan, lekin ishlamaydi" holatida
         // qolmasin, bola qayta ulanish ekraniga qaytsin.
         await tokenStorage.clear();
-        SessionEvents.notifyRevoked();
+        final body = e.response?.data;
+        SessionEvents.notifyRevoked(
+          body is Map &&
+                  body['code'] == 'SESSION_REVOKED' &&
+                  body['reason'] is String
+              ? body['reason'] as String
+              : null,
+        );
       }
       completer.complete(null);
       return null;

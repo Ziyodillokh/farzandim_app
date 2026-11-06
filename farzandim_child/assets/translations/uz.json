@@ -2546,6 +2546,184 @@
         "unavailable": "Bu imkoniyat hozircha mavjud emas.",
         "permissions": "Ruxsatlar"
       }
+    },
+    "kirish": {
+      "welcome": {
+        "title": "Xush kelibsan!",
+        "subtitle": "Bu sening shaxsiy kabineting.",
+        "language": "Til",
+        "start": "Boshlash"
+      },
+      "login": {
+        "title": "Kabinetga kirish",
+        "login": "Login",
+        "loginHint": "masalan, aziza.k24",
+        "password": "Parol",
+        "show": "Parolni koʻrsatish",
+        "hide": "Parolni yashirish",
+        "submit": "Kirish",
+        "who": "Login va parolni maktab yoki ota-onang beradi.",
+        "deviceKey": "Kalit bilan kirish",
+        "cantLogin": "Kira olmayapman",
+        "familyCode": "Ota-onam kod berdi",
+        "invalid": "Login yoki parol notoʻgʻri",
+        "retry": "Qayta urinish",
+        "locked": "Juda koʻp urinish. {time} dan keyin qayta urin.",
+        "lockedSoon": "Juda koʻp urinish. Birozdan keyin qayta urin.",
+        "network": "Internet yoʻq — qayta urinib koʻr.",
+        "failed": "Kirib boʻlmadi. Qayta urinib koʻr.",
+        "keyReason": "Parvoz kabinetingga kirish"
+      },
+      "setup": {
+        "title": "Kabinetingni sozlaymiz",
+        "rule1": "Bu sening kabineting",
+        "rule2": "Parolingni hech kimga aytma",
+        "rule3": "Ota-onang va maktab faqat ruxsat etilganini koʻradi",
+        "newPassword": "Yangi parol",
+        "repeat": "Parolni takrorla",
+        "hint": "Kamida 8 belgi: harf va raqam",
+        "strength": {
+          "0": "Juda qisqa",
+          "1": "Kuchsiz",
+          "2": "Yaxshi",
+          "3": "Kuchli"
+        },
+        "mismatch": "Parollar bir xil emas",
+        "weak": "Kamida 8 belgi, harf va raqam boʻlsin",
+        "key": "Kalit qoʻshish",
+        "keyBody": "Keyingi safar barmoq izi yoki yuz bilan kirasan.",
+        "keyAdded": "Kalit qoʻshildi — keyingi safar shu bilan kirasan",
+        "keyUnavailable": "Bu telefonda barmoq izi yoki yuz bilan kirish sozlanmagan.",
+        "continue": "Davom etish",
+        "expired": "Vaqt tugadi — qaytadan kir.",
+        "failed": "Saqlanmadi. Qayta urinib koʻr."
+      },
+      "recovery": {
+        "title": "Akkauntni tiklash",
+        "login": "Loginingni yoz",
+        "parent": "Ota-ona yordamida",
+        "parentBody": "Ota-onang Parvoz Parents ilovasida tasdiqlaydi.",
+        "school": "Maktab orqali",
+        "schoolBody": "Sinf rahbaring yoki maktab masʼuli tasdiqlaydi.",
+        "note": "Shaxsing tekshiriladi va aynan sening akkaunting tiklanadi. Yangi akkaunt ochilmaydi.",
+        "submit": "Tiklashni soʻrash",
+        "network": "Internet yoʻq — soʻrov yuborilmadi",
+        "retry": "Qayta urinish"
+      },
+      "recoveryStatus": {
+        "title": "Tiklash holati",
+        "received": "Soʻrov qabul qilindi",
+        "waiting": "Tekshiruv kutilmoqda",
+        "waitingParent": "Ota-onang tasdiqlashi kerak",
+        "waitingSchool": "Maktab tekshiradi",
+        "restored": "Akkaunt tiklandi",
+        "restoredBody": "Yangi vaqtinchalik parolni ota-onangdan yoki maktabdan ol.",
+        "signedOut": "Eski qurilmadan chiqildi",
+        "rejected": "Tekshiruvdan oʻtmadi — maktab bilan bogʻlan",
+        "back": "Kirishga qaytish",
+        "close": "Yopish",
+        "refresh": "Yangilash",
+        "done": "Bajarildi",
+        "now": "Hozir"
+      },
+      "profile": {
+        "title": "Nechanchi sinfda oʻqiysan?",
+        "unknown": "Bilmayman, keyinroq",
+        "age": "Yosh",
+        "ageAuto": "Yosh sinfga qarab qoʻyildi. Xato boʻlsa, oʻzgartir.",
+        "ageLess": "Yoshni kamaytirish",
+        "ageMore": "Yoshni oshirish",
+        "gender": "Jins",
+        "boy": "Oʻgʻil",
+        "girl": "Qiz",
+        "language": "Taʼlim tili",
+        "langs": {
+          "uz": "Oʻzbek",
+          "ru": "Rus",
+          "kaa": "Qoraqalpoq"
+        },
+        "note": "Shaxsiy mashqlarni sinfingga moslaymiz. Maktab tasdigʻi alohida.",
+        "pickGender": "Jinsingni tanla",
+        "continue": "Davom etish",
+        "grade": "{n}-sinf",
+        "failed": "Saqlanmadi. Qayta urinib koʻr."
+      },
+      "code": {
+        "title": "Maktabga ulanish",
+        "prompt": "Maktab bergan 6 xonali kodni kirit.",
+        "paste": "Kodni joylashtirish",
+        "note": "Ota-onang ham shu kodni Parvoz Parents ilovasida kiritadi.",
+        "submit": "Tekshiruvga yuborish",
+        "later": "Keyinroq",
+        "invalid": "Kod ishlamadi. Tekshirib, qayta kirit",
+        "network": "Yuborilmadi",
+        "retry": "Qayta urinish",
+        "already": "Sen allaqachon maktabga ulangansan."
+      },
+      "locked": {
+        "title": "Urinishlar vaqtincha cheklandi",
+        "until": "{time} dan keyin qayta urinish mumkin",
+        "body": "Xavfsizlik uchun kod kiritish 15 daqiqaga toʻxtatildi.",
+        "advice": "Maktabdan yangi kod soʻra",
+        "adviceBody": "Sinf rahbari yoki maktab masʼuli yangi kod beradi.",
+        "practice": "Shaxsiy mashqqa oʻtish",
+        "retry": "Kodni qayta kiritish"
+      },
+      "status": {
+        "title": "Ulanish holati",
+        "student": "Oʻquvchi",
+        "parent": "Ota-ona",
+        "underReview": "Tekshiruvda",
+        "confirmed": "Tasdiqlandi",
+        "correction": "Tuzatish soʻralgan",
+        "pending": "Kutilmoqda",
+        "expired": "Muddati oʻtdi",
+        "none": "Ulanmagan",
+        "check": "Toʻgʻrimi?",
+        "reviewBody": "Maktab yoki ota-onang tasdiqlagach maktab boʻlimi ochiladi.",
+        "parentBody": "Ota-onang shu kodni Parvoz Parents ilovasida kiritadi. Kod 24 soat amal qiladi.",
+        "correctionBody": "Tekshiruv tugaguncha maktab boʻlimi yopiq turadi.",
+        "toSchool": "Maktabga oʻtish",
+        "fix": "Tuzatish soʻrash",
+        "practice": "Shaxsiy mashqni boshlash",
+        "close": "Yopish"
+      },
+      "correction": {
+        "title": "Maʼlumotni tekshirish",
+        "reason": "Maktab yoki sinf xato",
+        "note": "Izoh",
+        "noteHint": "Masalan: Men 6-V sinfdaman",
+        "warning": "Tekshiruv tugaguncha maktab boʻlimi yopiq turadi.",
+        "submit": "Soʻrov yuborish",
+        "sending": "Yuborilmoqda",
+        "received": "Qabul qilindi",
+        "receivedBody": "Maktab masʼuli koʻrib chiqadi.",
+        "failed": "Yuborilmadi",
+        "retry": "Qayta urinish",
+        "back": "Holatga qaytish"
+      },
+      "accounts": {
+        "title": "Kim kiryapti?",
+        "other": "Boshqa akkaunt bilan kirish",
+        "withKey": "Kalit bilan",
+        "thisDevice": "Bu qurilma egasi",
+        "note": "Har bir akkaunt maʼlumoti alohida saqlanadi.",
+        "keyReason": "{name} akkauntiga kirish"
+      },
+      "closed": {
+        "title": "Bu qurilmada chiqildi",
+        "recovered": "Akkaunting boshqa qurilmada tiklandi. Xavfsizlik uchun bu yerda chiqildi.",
+        "permissions": "Ruxsatlar oʻzgardi — qayta kirish kerak",
+        "wiped": "Shaxsiy maʼlumotlaring bu qurilmadan oʻchirildi.",
+        "again": "Qayta kirish"
+      },
+      "account": {
+        "ownerLogout": "Bu qurilma ota-onang nazoratida — chiqish uchun ota-onangdan soʻra.",
+        "logoutTitle": "Akkauntdan chiqasanmi?",
+        "logoutBody": "Bu qurilmada akkaunting yopiladi. Keyin login va parol bilan qayta kirasan.",
+        "logout": "Chiqish",
+        "stay": "Qolish"
+      }
     }
   }
 }

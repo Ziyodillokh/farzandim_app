@@ -20,5 +20,12 @@ abstract final class SessionEvents {
   /// Sessiya bekor qilinganda hodisa.
   static Stream<void> get revoked => _revoked.stream;
 
-  static void notifyRevoked() => _revoked.add(null);
+  /// Oxirgi bekor qilish sababi (server `SESSION_REVOKED.reason` yoki WS
+  /// `session:closed.reason`: RECOVERED | PERMISSIONS_CHANGED | …), bo'lmasa `null`.
+  static String? lastReason;
+
+  static void notifyRevoked([String? reason]) {
+    lastReason = reason;
+    _revoked.add(null);
+  }
 }

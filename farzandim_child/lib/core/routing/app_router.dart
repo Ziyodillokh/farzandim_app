@@ -27,6 +27,7 @@ import 'package:farzandim_child/core/routing/kelajak_routes.dart';
 import 'package:farzandim_child/core/routing/route_pages.dart';
 import 'package:farzandim_child/core/routing/school_routes.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
 import 'package:farzandim_child/features/learning/presentation/screens/learning_setup_screen.dart';
 import 'package:farzandim_child/features/consent/presentation/providers/consent_provider.dart';
 import 'package:farzandim_child/features/consent/presentation/screens/consent_screen.dart';
@@ -145,6 +146,13 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Til almashganda cache'langan ekranlar (Profil badge'lari va h.k.) QAYTA
   // quriladi — aks holda eski tilda qolib, refresh/navigatsiya talab qilardi.
   ref.listen(localeRefreshProvider, (_, __) => refresh.value++);
+  // v5: akkauntlar ro'yxati (A12 belgisi, akkaunt almashishi) o'zgarganda.
+  if (kGrowthV5) {
+    final registry = ref.read(accountRegistryProvider);
+    void onAccounts() => refresh.value++;
+    registry.addListener(onAccounts);
+    ref.onDispose(() => registry.removeListener(onAccounts));
+  }
 
   return GoRouter(
     initialLocation: '/splash',
@@ -175,7 +183,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // holatda "QR kod orqali ulash" tugmasi shu ekranga olib boradi.
       // Agar publicPaths'da bo'lmasa, router uni darhol /pairing ga
       // qaytaradi va tugma "ishlamayotgandek" ko'rinadi (bug edi).
-      const publicPaths = {
+      const legacyPublicPaths = {
         '/splash',
         '/consent',
         '/pairing',
@@ -184,6 +192,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/onboarding',
         '/welcome',
       };
+      final publicPaths = kGrowthV5
+          ? {...legacyPublicPaths, ...GrowthV5Routes.kirishPublic}
+          : legacyPublicPaths;
 
       // ── Ota-ona roziligi (Google Play MAJBURIY) ────────────────────────
       // Bola ma'lumoti (joylashuv, ilova ishlatilishi) yig'ilishidan OLDIN
@@ -192,7 +203,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // qilib "sakrash" bo'ladi. Til tanlash (/welcome) rozilikdan oldin
       // ochiq — foydalanuvchi matnni o'z tilida o'qiy olishi uchun.
       final consent = ref.read(consentStateProvider);
-      const preConsentPaths = {'/splash', '/consent', '/welcome'};
+      final preConsentPaths = {
+        '/splash',
+        '/consent',
+        '/welcome',
+        // v5 A01 — til tanlash rozilikdan oldin (matnni o'z tilida o'qish).
+        if (kGrowthV5) GrowthV5Routes.kirish,
+      };
       if (consent == ConsentState.notGiven && !preConsentPaths.contains(loc)) {
         return '/consent';
       }
@@ -202,8 +219,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
 
-      // Pairing yo'q va himoyalangan ekran → /pairing
+      // Pairing yo'q va himoyalangan ekran → /pairing (v5: kirish — A01,
+      // sessiya yopilgan bo'lsa A12).
       if (!isPaired && !publicPaths.contains(loc)) {
+        if (kGrowthV5) {
+          final closed =
+              pairing.isSessionEnded ||
+              ref.read(accountRegistryProvider).closedNotice != null;
+          return closed ? GrowthV5Routes.kirishClosed : GrowthV5Routes.kirish;
+        }
         return '/pairing';
       }
 

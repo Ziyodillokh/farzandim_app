@@ -32,11 +32,14 @@ List<Override> g5Overrides({
   FakeSchoolRepository? school,
   String? schoolAccount,
   TopicsRepository? topics,
+  PairingNotifier Function()? pairing,
 }) => [
   if (topics != null) topicsRepositoryProvider.overrideWithValue(topics),
   learningRepositoryProvider.overrideWithValue(learning),
   learningClockProvider.overrideWithValue(() => kG5Now),
-  pairingStateProvider.overrideWith((ref) => FakeG5Pairing(childName)),
+  pairingStateProvider.overrideWith(
+    (ref) => pairing?.call() ?? FakeG5Pairing(childName),
+  ),
   backendGamificationProvider.overrideWith((ref) => Stream.value(gamification)),
   gamificationProfileProvider.overrideWith((ref) => const Stream.empty()),
   unreadNotificationsCountProvider.overrideWithValue(AsyncData(unread)),

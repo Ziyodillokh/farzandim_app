@@ -17,6 +17,14 @@ import 'package:farzandim_child/growth/maktab/school_screen.dart';
 import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
 import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
 import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
+import 'package:farzandim_child/growth/kirish/account_screens.dart';
+import 'package:farzandim_child/growth/kirish/link_screens.dart';
+import 'package:farzandim_child/growth/kirish/login_screen.dart';
+import 'package:farzandim_child/growth/kirish/profile_screen.dart';
+import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
+import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
+import 'package:farzandim_child/growth/kirish/setup_screen.dart';
+import 'package:farzandim_child/growth/kirish/welcome_screen.dart';
 import 'package:farzandim_child/growth/men/don_history_screen.dart';
 import 'package:farzandim_child/growth/men/growth_screen.dart';
 import 'package:farzandim_child/growth/men/help_screen.dart';
@@ -89,6 +97,31 @@ abstract final class GrowthV5Routes {
   static const attendanceHistory = '/maktab/davomat/tarix';
   static const notices = '/maktab/elonlar';
   static const timetable = '/maktab/jadval';
+
+  /// A · Kirish va ulanish.
+  static const kirish = '/kirish';
+  static const kirishLogin = '/kirish/login';
+  static const kirishSetup = '/kirish/sozlash';
+  static const kirishRecovery = '/kirish/tiklash';
+  static const kirishRecoveryStatus = '/kirish/tiklash/holat';
+  static const kirishAccounts = '/kirish/akkauntlar';
+  static const kirishClosed = '/kirish/chiqildi';
+  static const kirishProfile = '/kirish/sinf';
+  static const kirishCode = '/kirish/maktab-kodi';
+  static const kirishLocked = '/kirish/cheklandi';
+  static const kirishStatus = '/kirish/ulanish';
+  static const kirishCorrection = '/kirish/tuzatish';
+
+  /// Tokensiz ochiladigan kirish ekranlari (router himoyasidan tashqari).
+  static const kirishPublic = {
+    kirish,
+    kirishLogin,
+    kirishSetup,
+    kirishRecovery,
+    kirishRecoveryStatus,
+    kirishAccounts,
+    kirishClosed,
+  };
 
   /// I · Men.
   static const meGrowth = '/men/osish';
@@ -242,6 +275,69 @@ List<RouteBase> buildGrowthV5Routes() => [
   GoRoute(
     path: GrowthV5Routes.mePrivacy,
     pageBuilder: (context, state) => slidePage(state, const MePrivacyScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirish,
+    pageBuilder: (context, state) =>
+        tabPage(state, const KirishWelcomeScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishLogin,
+    pageBuilder: (context, state) => slidePage(
+      state,
+      KirishLoginScreen(initialLogin: state.uri.queryParameters['login']),
+    ),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishSetup,
+    redirect: (context, state) =>
+        state.extra is SetupArgs ? null : GrowthV5Routes.kirishLogin,
+    pageBuilder: (context, state) =>
+        slidePage(state, KirishSetupScreen(args: state.extra! as SetupArgs)),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishRecovery,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishRecoveryScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishRecoveryStatus,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishRecoveryStatusScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishAccounts,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishAccountsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishClosed,
+    pageBuilder: (context, state) => tabPage(state, const KirishClosedScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishProfile,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishProfileScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishCode,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishSchoolCodeScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishLocked,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishLockedScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishStatus,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishLinkStatusScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.kirishCorrection,
+    pageBuilder: (context, state) =>
+        slidePage(state, const KirishCorrectionScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.voice,

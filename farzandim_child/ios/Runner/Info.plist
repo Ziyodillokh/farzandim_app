@@ -79,6 +79,8 @@
 		<string>Parvoz shares your location with your parents even when the app is closed, so they know you are safe and get alerts when you arrive at or leave saved places.</string>
 		<key>NSLocationAlwaysUsageDescription</key>
 		<string>Parvoz shares your location with your parents even when the app is closed, so they know you are safe.</string>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Parvoz kabinetingga tez va xavfsiz kirish uchun Face ID ishlatiladi.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>Parvoz uses the camera to scan your parent's pairing QR code and your school's attendance QR code, and to send photo and video messages to your parents.</string>
 		<key>NSMicrophoneUsageDescription</key>

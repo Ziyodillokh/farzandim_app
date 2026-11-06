@@ -1,0 +1,463 @@
+// A01–A12 · Kirish: login/parol, birinchi sozlash, tiklash, profil, maktab
+// kodi, ulanish holati, tuzatish, akkaunt tanlash va sessiya yopildi
+// (soxta manbalar, tarmoqsiz).
+
+import 'package:farzandim_child/core/auth/token_storage.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/login_screen.dart';
+import 'package:farzandim_child/growth/kirish/profile_screen.dart';
+import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
+import 'package:farzandim_child/growth/kirish/setup_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../features/learning/fake_learning_repository.dart';
+import 'fake_kirish.dart';
+import 'g5_overrides.dart';
+import 'g5_test_app.dart';
+
+Future<
+  ({
+    FakeKirishRepository repo,
+    AccountRegistry registry,
+    FakeOwnerPairing pairing,
+  })
+>
+_pump(
+  WidgetTester tester,
+  String location, {
+  FakeKirishRepository? repo,
+  AccountRegistry? registry,
+  FakeDeviceKey? deviceKey,
+  bool ownerPaired = false,
+}) async {
+  final r = repo ?? FakeKirishRepository();
+  final reg = registry ?? AccountRegistry(MemoryAccountStore());
+  final pairing = FakeOwnerPairing(paired: ownerPaired);
+  await pumpG5App(
+    tester,
+    routes: [...buildGrowthV5Routes(), GoRouteSplash.route],
+    initialLocation: location,
+    overrides: [
+      ...g5Overrides(
+        learning: FakeLearningRepository(clock: () => kG5Now),
+        pairing: () => pairing,
+      ),
+      ...kirishOverrides(repo: r, registry: reg, deviceKey: deviceKey),
+    ],
+  );
+  return (repo: r, registry: reg, pairing: pairing);
+}
+
+/// Splash o'rniga oddiy belgi (yo'naltirishni tekshirish uchun).
+abstract final class GoRouteSplash {
+  static final route = GoRoute(
+    path: '/splash',
+    builder: (_, _) => const Scaffold(body: Text('SPLASH')),
+  );
+}
+
+void main() {
+  setUpAll(setUpG5WidgetTests);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  group('modellar', () {
+    test('parol qoidasi va kuchi', () {
+      expect(isStrongEnough('abc12345'), isTrue);
+      expect(isStrongEnough('abcdefgh'), isFalse);
+      expect(isStrongEnough('1234567'), isFalse);
+      expect(isStrongEnough('aziza.k24', login: 'aziza.k24'), isFalse);
+      expect(passwordStrength(''), 0);
+      expect(passwordStrength('abc12345'), 2);
+      expect(passwordStrength('Abc12345xyz!'), 3);
+    });
+
+    test('ulanish holati: maktab nomi faqat tasdiqlangach', () {
+      final review = LinkStatus.fromJson({
+        'student': {'status': 'UNDER_REVIEW', 'schoolName': '24-maktab'},
+        'parent': {'status': 'PENDING'},
+      });
+      expect(review.student, StudentLinkState.underReview);
+      expect(review.schoolName, isNull);
+      final ok = LinkStatus.fromJson({
+        'student': {
+          'status': 'CONFIRMED',
+          'schoolName': '24-maktab',
+          'className': '6-B',
+        },
+        'parent': {'status': 'CONFIRMED'},
+      });
+      expect(ok.schoolName, '24-maktab');
+      expect(ok.parent, ParentLinkState.confirmed);
+    });
+
+    test('kirish natijasi: sozlash yoki sessiya (asosiy qurilma)', () {
+      expect(
+        LoginResult.tryFromJson({
+          'status': 'SETUP_REQUIRED',
+          'setupToken': 't',
+          'child': {'id': 'c', 'name': 'Aziza'},
+        }),
+        isA<LoginNeedsSetup>(),
+      );
+      final ok = LoginResult.tryFromJson({
+        'status': 'OK',
+        'accessToken': 'a',
+        'refreshToken': 'r',
+        'sessionId': 's',
+        'deviceRole': 'MAIN',
+        'child': {'id': 'c', 'name': 'Aziza'},
+      });
+      expect((ok! as LoginOk).session.role, DeviceRole.main);
+    });
+
+    test(
+      'akkauntlar: mehmondan chiqish tokenlarni o\'chiradi, egasi qoladi',
+      () async {
+        final store = MemoryAccountStore();
+        final reg = AccountRegistry(store);
+        await reg.upsert(
+          const DeviceAccount(childId: 'o', name: 'Aziza', owner: true),
+          activate: true,
+        );
+        await reg.upsert(
+          const DeviceAccount(childId: 'g', name: 'Jasur', owner: false),
+          activate: true,
+        );
+        expect(reg.activeGuest?.childId, 'g');
+        await guestTokenStorage(
+          'g',
+        ).saveTokens(accessToken: 'a', refreshToken: 'r');
+        await reg.signOutGuest('g', notice: SessionClosedReason.recovered);
+        expect(reg.activeGuest, isNull);
+        expect(reg.active?.childId, 'o');
+        expect(reg.closedNotice, SessionClosedReason.recovered);
+        expect(await guestTokenStorage('g').readRefreshToken(), isNull);
+
+        final reloaded = AccountRegistry(store);
+        await reloaded.load();
+        expect(reloaded.accounts.single.childId, 'o');
+      },
+    );
+  });
+
+  testWidgets('A01: til va «Boshlash» → A02', (tester) async {
+    await _pump(tester, GrowthV5Routes.kirish);
+
+    expect(find.text('Xush kelibsan!'), findsOneWidget);
+    expect(find.text('Русский'), findsOneWidget);
+    await tester.tap(find.text('Boshlash'));
+    await settleG5(tester);
+    expect(find.byType(KirishLoginScreen), findsOneWidget);
+  });
+
+  testWidgets(
+    'A02: noto\'g\'ri parol — boshqa akkaunt haqida hech narsa yo\'q',
+    (tester) async {
+      final repo = FakeKirishRepository(
+        loginError: const KirishException(KirishError.invalidCredentials),
+      );
+      await _pump(tester, GrowthV5Routes.kirishLogin, repo: repo);
+
+      await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+      await tester.enterText(find.byType(TextField).last, 'xato1234');
+      await tester.tap(find.text('Kirish'));
+      await settleG5(tester);
+
+      expect(repo.logins.single, 'aziza.k24');
+      expect(find.text('Login yoki parol notoʻgʻri'), findsOneWidget);
+    },
+  );
+
+  testWidgets('A02: 5 xatodan keyin — vaqt bilan cheklov', (tester) async {
+    final repo = FakeKirishRepository(
+      loginError: const KirishException(
+        KirishError.locked,
+        retryAfter: Duration(minutes: 15),
+      ),
+    );
+    await _pump(tester, GrowthV5Routes.kirishLogin, repo: repo);
+
+    await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+    await tester.enterText(find.byType(TextField).last, 'xato1234');
+    await tester.tap(find.text('Kirish'));
+    await settleG5(tester);
+
+    expect(find.textContaining('Juda koʻp urinish'), findsOneWidget);
+  });
+
+  testWidgets('A02 → A09: birinchi kirishda yangi parol; mehmon akkaunt', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository(
+      loginResult: const LoginNeedsSetup(
+        setupToken: 'setup-1',
+        childName: 'Jasur',
+      ),
+    );
+    final env = await _pump(tester, GrowthV5Routes.kirishLogin, repo: repo);
+
+    await tester.enterText(find.byType(TextField).first, 'jasur.k07');
+    await tester.enterText(find.byType(TextField).last, 'vaqtin12');
+    await tester.tap(find.text('Kirish'));
+    await settleG5(tester);
+    expect(find.byType(KirishSetupScreen), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'yangiParol7');
+    // Kuch ko'rsatkichi qatori keyingi kadrda maydonlar orasiga qo'shiladi.
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'boshqaParol7');
+    await tester.tap(find.text('Davom etish'));
+    await settleG5(tester);
+    expect(find.text('Parollar bir xil emas'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'yangiParol7');
+    await tester.tap(find.text('Davom etish'));
+    await settleG5(tester);
+
+    expect(repo.setups.single, 'yangiParol7');
+    // Qurilmada egasi yo'q, lekin server SECONDARY dedi → mehmon akkaunt.
+    expect(env.registry.activeGuest?.childId, 'child-9');
+    expect(env.registry.activeGuest?.login, 'jasur.k07');
+    expect(
+      await guestTokenStorage('child-9').readAccessToken(),
+      'access-child-9',
+    );
+  });
+
+  testWidgets('A02: asosiy qurilma — bola qurilma egasi bo\'ladi → A06', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository(
+      loginResult: LoginOk(
+        FakeKirishRepository.session(childId: 'child-7', role: DeviceRole.main),
+      ),
+    );
+    final env = await _pump(tester, GrowthV5Routes.kirishLogin, repo: repo);
+
+    await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+    await tester.enterText(find.byType(TextField).last, 'parol1234');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Kirish'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settleG5(tester);
+
+    expect(env.pairing.restored, ['child-7']);
+    expect(env.registry.owner?.childId, 'child-7');
+    expect(await TokenStorage().readAccessToken(), 'access-child-7');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('childId'), 'child-7');
+    expect(find.byType(KirishProfileScreen), findsOneWidget);
+  });
+
+  testWidgets('A06: jins tanlanmaguncha yopiq; sinf → yosh; saqlanadi → A05', (
+    tester,
+  ) async {
+    final env = await _pump(
+      tester,
+      GrowthV5Routes.kirishProfile,
+      ownerPaired: true,
+    );
+
+    expect(find.text('Jinsingni tanla'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('6-sinf'));
+    await tester.pump();
+    expect(find.text('12'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Qiz'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Qiz'));
+    await tester.pump();
+    await tester.tap(find.text('Davom etish'));
+    await settleG5(tester);
+
+    final saved = env.repo.profiles.single;
+    expect(saved.age, 12);
+    expect(saved.gender, 'female');
+    expect(saved.language, EducationLanguage.uz);
+    expect(find.byType(KirishSchoolCodeScreen), findsOneWidget);
+  });
+
+  testWidgets('A05: kod xato — nom aytilmaydi; cheklov → A11', (tester) async {
+    final repo = FakeKirishRepository(
+      linkError: const KirishException(KirishError.codeInvalid),
+    );
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishCode,
+      repo: repo,
+      ownerPaired: true,
+    );
+
+    await tester.enterText(find.byType(TextField).first, '047215');
+    await tester.pump();
+    await settleG5(tester);
+    expect(repo.codes.single, '047215');
+    expect(find.text('Kod ishlamadi. Tekshirib, qayta kirit'), findsOneWidget);
+
+    repo.linkError = const KirishException(
+      KirishError.locked,
+      retryAfter: Duration(minutes: 15),
+    );
+    await tester.enterText(find.byType(TextField).first, '111111');
+    await tester.pump();
+    await settleG5(tester);
+    expect(find.byType(KirishLockedScreen), findsOneWidget);
+    expect(find.text('Urinishlar vaqtincha cheklandi'), findsOneWidget);
+  });
+
+  testWidgets('A07: tekshiruvda — maktab nomi yo\'q; tasdiqlangach — bor', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository(
+      status: const LinkStatus(
+        student: StudentLinkState.underReview,
+        parent: ParentLinkState.pending,
+      ),
+    );
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishStatus,
+      repo: repo,
+      ownerPaired: true,
+    );
+    expect(find.text('Tekshiruvda'), findsOneWidget);
+    expect(find.textContaining('24-maktab'), findsNothing);
+    expect(find.text('Shaxsiy mashqni boshlash'), findsOneWidget);
+  });
+
+  testWidgets('A07: tasdiqlangan — «To\'g\'rimi?» va maktabga o\'tish', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository(
+      status: const LinkStatus(
+        student: StudentLinkState.confirmed,
+        parent: ParentLinkState.confirmed,
+        schoolName: '24-maktab',
+        className: '6-B',
+      ),
+    );
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishStatus,
+      repo: repo,
+      ownerPaired: true,
+    );
+    expect(find.textContaining('24-maktab · 6-B'), findsOneWidget);
+    expect(find.text('Maktabga oʻtish'), findsOneWidget);
+    expect(find.text('Tuzatish soʻrash'), findsOneWidget);
+  });
+
+  testWidgets('A08: xato bo\'lsa qayta yuborishda o\'sha so\'rov id', (
+    tester,
+  ) async {
+    final repo = FakeKirishRepository()
+      ..correctionError = const KirishException(KirishError.network);
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishCorrection,
+      repo: repo,
+      ownerPaired: true,
+    );
+
+    await tester.tap(find.text('Soʻrov yuborish'));
+    await settleG5(tester);
+    expect(find.text('Yuborilmadi'), findsOneWidget);
+
+    repo.correctionError = null;
+    await tester.tap(find.text('Qayta urinish'));
+    await settleG5(tester);
+    expect(repo.corrections.toSet(), hasLength(1));
+    expect(find.textContaining('Qabul qilindi'), findsOneWidget);
+  });
+
+  testWidgets('A03 → A04: so\'rov qabul qilindi, tekshiruv kutilmoqda', (
+    tester,
+  ) async {
+    await _pump(tester, GrowthV5Routes.kirishRecovery);
+
+    await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+    await tester.tap(find.text('Maktab orqali'));
+    await tester.pump();
+    await tester.tap(find.text('Tiklashni soʻrash'));
+    await settleG5(tester);
+
+    expect(find.text('Soʻrov qabul qilindi'), findsOneWidget);
+    expect(find.text('Tekshiruv kutilmoqda'), findsOneWidget);
+    expect(find.text('Maktab tekshiradi'), findsOneWidget);
+  });
+
+  testWidgets('A10: kalitli mehmon akkaunt barmoq izi bilan ochiladi', (
+    tester,
+  ) async {
+    final reg = AccountRegistry(MemoryAccountStore());
+    await reg.upsert(
+      const DeviceAccount(
+        childId: 'child-1',
+        name: 'Aziza Karimova',
+        owner: true,
+      ),
+      activate: true,
+    );
+    await reg.upsert(
+      const DeviceAccount(
+        childId: 'child-2',
+        name: 'Jasur Karimov',
+        owner: false,
+        deviceKey: true,
+        login: 'jasur.k07',
+      ),
+    );
+    await reg.activate('child-1');
+    final key = FakeDeviceKey();
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishAccounts,
+      registry: reg,
+      deviceKey: key,
+      ownerPaired: true,
+    );
+    await tester.runAsync(
+      () => guestTokenStorage(
+        'child-2',
+      ).saveTokens(accessToken: 'a', refreshToken: 'r'),
+    );
+
+    expect(find.text('Kim kiryapti?'), findsOneWidget);
+    expect(find.text('Kalit bilan'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Jasur Karimov'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await settleG5(tester);
+
+    expect(key.asked, 1);
+    expect(reg.activeGuest?.childId, 'child-2');
+  });
+
+  testWidgets('A12: sabab bilan; «Qayta kirish» → A02', (tester) async {
+    final reg = AccountRegistry(MemoryAccountStore());
+    await reg.ownerClosed(notice: SessionClosedReason.recovered);
+    final env = await _pump(tester, GrowthV5Routes.kirishClosed, registry: reg);
+
+    expect(find.text('Bu qurilmada chiqildi'), findsOneWidget);
+    expect(find.textContaining('boshqa qurilmada tiklandi'), findsOneWidget);
+    await tester.tap(find.text('Qayta kirish'));
+    await settleG5(tester);
+
+    expect(reg.closedNotice, isNull);
+    expect(env.pairing.sessionNoticeCleared, isTrue);
+    expect(find.byType(KirishLoginScreen), findsOneWidget);
+  });
+}

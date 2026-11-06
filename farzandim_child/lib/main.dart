@@ -10,6 +10,8 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/core/feature_flags.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
 import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:farzandim_child/core/offline/offline_buffer.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
@@ -139,13 +141,21 @@ Future<void> main() async {
   // Offline buffer — internet qaytganda eski qoldiqlarni flush qiladi.
   OfflineBuffer().start();
 
+  // v5: qurilmadagi akkauntlar (A10) — ildiz faol akkaunt bilan quriladi.
+  if (kGrowthV5) await AccountRegistry.instance.load();
+
   runApp(
     EasyLocalization(
       supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
       path: 'assets/translations',
       fallbackLocale: const Locale('uz'),
       startLocale: const Locale('uz'),
-      child: const ProviderScope(child: ChildApp()),
+      child: kGrowthV5
+          ? AccountScope(
+              registry: AccountRegistry.instance,
+              child: const ChildApp(),
+            )
+          : const ProviderScope(child: ChildApp()),
     ),
   );
 }

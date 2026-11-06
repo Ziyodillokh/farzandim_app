@@ -1,0 +1,212 @@
+// Kirish (A01–A12) testlari va skrinshotlari uchun soxta manbalar.
+
+import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
+import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
+import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_device.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class FakeKirishRepository implements KirishRepository {
+  FakeKirishRepository({
+    this.loginResult,
+    this.loginError,
+    this.linkResult = LinkStatus.none,
+    this.linkError,
+    this.status = LinkStatus.none,
+    this.recovery,
+  });
+
+  LoginResult? loginResult;
+  KirishException? loginError;
+  LinkStatus linkResult;
+  KirishException? linkError;
+  LinkStatus status;
+  RecoveryStatus? recovery;
+  KirishException? correctionError;
+
+  final logins = <String>[];
+  final setups = <String>[];
+  final codes = <String>[];
+  final corrections = <String>[];
+  final profiles = <({int? age, String gender, EducationLanguage language})>[];
+  var loggedOut = false;
+
+  static ChildSession session({
+    String childId = 'child-9',
+    String name = 'Jasur Karimov',
+    DeviceRole role = DeviceRole.secondary,
+  }) => ChildSession(
+    accessToken: 'access-$childId',
+    refreshToken: 'refresh-$childId',
+    childId: childId,
+    childName: name,
+    sessionId: 'sid-$childId',
+    role: role,
+  );
+
+  @override
+  Future<LoginResult> login({
+    required String login,
+    required String password,
+    required DeviceDescriptor device,
+  }) async {
+    logins.add(login);
+    if (loginError != null) throw loginError!;
+    return loginResult ?? LoginOk(session());
+  }
+
+  @override
+  Future<ChildSession> completeSetup({
+    required String setupToken,
+    required String newPassword,
+    required DeviceDescriptor device,
+  }) async {
+    setups.add(newPassword);
+    return session();
+  }
+
+  @override
+  Future<RecoveryTicket> requestRecovery({
+    required String login,
+    required RecoveryChannel channel,
+  }) async => RecoveryTicket(
+    requestId: 'rq-1',
+    pollToken: 'poll-1',
+    channel: channel,
+    createdAt: DateTime(2026, 11, 5, 9, 41),
+  );
+
+  @override
+  Future<RecoveryStatus> recoveryStatus(RecoveryTicket ticket) async =>
+      recovery ??
+      RecoveryStatus(
+        state: RecoveryState.received,
+        createdAt: DateTime(2026, 11, 5, 9, 41),
+      );
+
+  @override
+  Future<String?> parentIdOf(String childId) async => 'parent-1';
+
+  @override
+  Future<LinkStatus> linkSchool(String code) async {
+    codes.add(code);
+    if (linkError != null) throw linkError!;
+    status = linkResult;
+    return linkResult;
+  }
+
+  @override
+  Future<LinkStatus> linkStatus() async => status;
+
+  @override
+  Future<void> requestCorrection({
+    required String note,
+    required String clientRequestId,
+  }) async {
+    corrections.add(clientRequestId);
+    if (correctionError != null) throw correctionError!;
+  }
+
+  @override
+  Future<void> saveProfile({
+    required int? age,
+    required String gender,
+    required EducationLanguage language,
+  }) async => profiles.add((age: age, gender: gender, language: language));
+
+  @override
+  Future<void> logout() async => loggedOut = true;
+}
+
+class MemoryAccountStore implements AccountStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String? value) async {
+    if (value == null) {
+      values.remove(key);
+    } else {
+      values[key] = value;
+    }
+  }
+}
+
+class FakeDeviceKey implements DeviceKey {
+  FakeDeviceKey({this.available = true, this.allow = true});
+
+  bool available;
+  bool allow;
+  var asked = 0;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> confirm(String reason) async {
+    asked++;
+    return allow;
+  }
+}
+
+/// Qurilma egasi hali yo'q (yangi o'rnatish) — `restoreFromRecovery` yoziladi.
+class FakeOwnerPairing extends StateNotifier<AppPairingState>
+    implements PairingNotifier {
+  FakeOwnerPairing({bool paired = false})
+    : super(
+        paired
+            ? const AppPairingState(
+                status: PairingStatus.paired,
+                parentUid: 'parent-1',
+                childId: 'child-1',
+                childName: 'Aziza Karimova',
+              )
+            : const AppPairingState(),
+      );
+
+  final restored = <String>[];
+  var sessionNoticeCleared = false;
+
+  @override
+  Future<void> restoreFromRecovery({
+    required String parentUid,
+    required String childId,
+    required String childName,
+  }) async {
+    restored.add(childId);
+    state = AppPairingState(
+      status: PairingStatus.paired,
+      parentUid: parentUid,
+      childId: childId,
+      childName: childName,
+    );
+  }
+
+  @override
+  void clearSessionEndedNotice() => sessionNoticeCleared = true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+const kTestDevice = DeviceDescriptor(
+  id: 'install-1',
+  platform: 'android',
+  model: 'Galaxy A15',
+);
+
+List<Override> kirishOverrides({
+  required FakeKirishRepository repo,
+  required AccountRegistry registry,
+  FakeDeviceKey? deviceKey,
+}) => [
+  kirishRepositoryProvider.overrideWithValue(repo),
+  accountRegistryProvider.overrideWithValue(registry),
+  deviceDescriptorProvider.overrideWith((ref) async => kTestDevice),
+  deviceKeyProvider.overrideWithValue(deviceKey ?? FakeDeviceKey()),
+];
