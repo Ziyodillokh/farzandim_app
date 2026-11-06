@@ -97,7 +97,7 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
-        'g5_unfinished_practice_v1':
+        'g5_unfinished_practice_v1@child-1':
             '{"subject":"math","answered":4,"total":10,"outcomes":[true,true,false,true],"day":"2026-11-05","topic":"Foizlar"}',
       });
       await _pump(tester, GrowthV5Routes.learn);
@@ -107,9 +107,25 @@ void main() {
       expect(find.text('Davom ettirish'), findsOneWidget);
     });
 
+    testWidgets('boshqa akkauntning tugallanmagan mashqi ko\'rinmaydi', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        // Eski qurilma-umumiy kalit va shu qurilmadagi boshqa bola.
+        'g5_unfinished_practice_v1':
+            '{"subject":"math","answered":4,"total":10,"outcomes":[],"day":"2026-11-05","topic":"Foizlar"}',
+        'g5_unfinished_practice_v1@child-2':
+            '{"subject":"math","answered":4,"total":10,"outcomes":[],"day":"2026-11-05","topic":"Foizlar"}',
+      });
+      await _pump(tester, GrowthV5Routes.learn);
+
+      expect(find.text('TUGALLANMAGAN MASHQ'), findsNothing);
+      expect(find.text('BUGUNGI MASHQ'), findsOneWidget);
+    });
+
     testWidgets('kechagi tugallanmagan mashq ko\'rsatilmaydi', (tester) async {
       SharedPreferences.setMockInitialValues({
-        'g5_unfinished_practice_v1':
+        'g5_unfinished_practice_v1@child-1':
             '{"subject":"math","answered":4,"total":10,"outcomes":[],"day":"2026-11-04","topic":""}',
       });
       await _pump(tester, GrowthV5Routes.learn);

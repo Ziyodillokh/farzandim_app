@@ -2574,7 +2574,6 @@
         "cantLogin": "I can't sign in",
         "familyCode": "My parents gave me a code",
         "invalid": "Wrong login or password",
-        "retry": "Try again",
         "locked": "Too many attempts. Try again after {time}.",
         "lockedSoon": "Too many attempts. Try again a bit later.",
         "network": "No internet — try again.",
@@ -2598,6 +2597,10 @@
         },
         "mismatch": "Passwords don't match",
         "weak": "At least 8 characters with letters and numbers",
+        "tooLong": "That password is too long — pick a shorter one",
+        "tooCommon": "That password is too common — pick another one",
+        "sameAsLogin": "Your password can't be the same as your login",
+        "sameAsCurrent": "The new password can't be the temporary one",
         "key": "Add a key",
         "keyBody": "Next time you'll sign in with your fingerprint or face.",
         "keyAdded": "Key added — next time you'll sign in with it",
@@ -2636,7 +2639,9 @@
         "close": "Close",
         "refresh": "Refresh",
         "done": "Done",
-        "now": "Now"
+        "now": "Now",
+        "inactive": "This request is no longer active. Send a new one if you need to.",
+        "newRequest": "Send a new request"
       },
       "profile": {
         "title": "What grade are you in?",
@@ -2664,14 +2669,12 @@
       "code": {
         "title": "Connect to school",
         "prompt": "Enter the 6-digit code from your school.",
-        "paste": "Paste code",
         "note": "Your parents enter the same code in the Parvoz Parents app.",
         "submit": "Send for check",
         "later": "Later",
         "invalid": "The code didn't work. Check it and try again",
         "network": "Not sent",
         "retry": "Try again",
-        "already": "You're already connected to a school.",
         "tooMany": "Too many requests. Try again a bit later."
       },
       "locked": {

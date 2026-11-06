@@ -1,13 +1,19 @@
 // Kutubxona yordamchilari: oxirgi tinglangan audiokitob («Davom ettirish»),
 // maqola o'qish vaqti, maqola xatcho'plari va matn o'lchami (qurilmada).
+// Oxirgi audiokitob va xatcho'plar — shaxsiy, har bir akkauntniki alohida;
+// matn o'lchami — qurilma sozlamasi.
 
 import 'package:farzandim_child/features/articles/data/models/article_model.dart';
+import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Asos kalitlar — akkauntga bog'lanadi ([accountKey]).
 const _lastAudiobookKey = 'g5_last_audiobook_v1';
 const _articleBookmarksKey = 'g5_article_bookmarks_v1';
+
+/// Qurilma sozlamasi (shaxsiy ma'lumot emas).
 const _articleTextScaleKey = 'g5_article_text_scale_v1';
 
 /// Audiopleer joyni shu kalit bilan saqlaydi (`audio_player_provider.dart`).
@@ -38,11 +44,17 @@ final lastAudiobookProvider =
     );
 
 class LastAudiobookNotifier extends AsyncNotifier<LastAudiobook?> {
+  /// Joriy akkaunt kaliti (`null` — hech kim kirmagan).
+  String? _key;
+
   @override
   Future<LastAudiobook?> build() async {
+    _key = ref.watch(currentAccountKeyProvider(_lastAudiobookKey));
+    final key = _key;
+    if (key == null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final id = prefs.getString(_lastAudiobookKey);
+      final id = prefs.getString(key);
       if (id == null || id.isEmpty) return null;
       final seconds = prefs.getInt(audiobookPositionKey(id)) ?? 0;
       return LastAudiobook(
@@ -56,9 +68,11 @@ class LastAudiobookNotifier extends AsyncNotifier<LastAudiobook?> {
   }
 
   Future<void> remember(String id) async {
+    final key = _key;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_lastAudiobookKey, id);
+      await prefs.setString(key, id);
     } on Object catch (e) {
       debugPrint('[library] oxirgi audiokitob saqlanmadi: $e');
     }
@@ -73,13 +87,17 @@ final articleBookmarksProvider =
     );
 
 class ArticleBookmarksNotifier extends AsyncNotifier<Set<String>> {
+  /// Joriy akkaunt kaliti (`null` — hech kim kirmagan).
+  String? _key;
+
   @override
   Future<Set<String>> build() async {
+    _key = ref.watch(currentAccountKeyProvider(_articleBookmarksKey));
+    final key = _key;
+    if (key == null) return const {};
     try {
       final prefs = await SharedPreferences.getInstance();
-      return Set.unmodifiable(
-        prefs.getStringList(_articleBookmarksKey) ?? const <String>[],
-      );
+      return Set.unmodifiable(prefs.getStringList(key) ?? const <String>[]);
     } on Object catch (e) {
       debugPrint('[library] xatcho\'plar o\'qilmadi: $e');
       return const {};
@@ -92,9 +110,11 @@ class ArticleBookmarksNotifier extends AsyncNotifier<Set<String>> {
         ? ({...current}..remove(id))
         : {...current, id};
     state = AsyncData(Set.unmodifiable(next));
+    final key = _key;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_articleBookmarksKey, next.toList());
+      await prefs.setStringList(key, next.toList());
     } on Object catch (e) {
       debugPrint('[library] xatcho\'p saqlanmadi: $e');
     }

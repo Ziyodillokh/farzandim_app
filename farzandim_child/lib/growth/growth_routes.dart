@@ -18,6 +18,7 @@ import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
 import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
 import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
 import 'package:farzandim_child/growth/kirish/account_screens.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/link_screens.dart';
 import 'package:farzandim_child/growth/kirish/login_screen.dart';
 import 'package:farzandim_child/growth/kirish/profile_screen.dart';
@@ -302,8 +303,16 @@ List<RouteBase> buildGrowthV5Routes() => [
   ),
   GoRoute(
     path: GrowthV5Routes.kirishRecoveryStatus,
-    pageBuilder: (context, state) =>
-        slidePage(state, const KirishRecoveryStatusScreen()),
+    // A03 chiptani `extra` bilan uzatadi (qurilmaga saqlanmagan bo'lsa ham).
+    pageBuilder: (context, state) => slidePage(
+      state,
+      KirishRecoveryStatusScreen(
+        ticket: switch (state.extra) {
+          final RecoveryTicket ticket => ticket,
+          _ => null,
+        },
+      ),
+    ),
   ),
   GoRoute(
     path: GrowthV5Routes.kirishAccounts,

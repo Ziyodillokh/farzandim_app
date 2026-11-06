@@ -2,15 +2,22 @@
 // kodi, ulanish holati, tuzatish, akkaunt tanlash va sessiya yopildi
 // (soxta manbalar, tarmoqsiz).
 
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:farzandim_child/core/auth/token_storage.dart';
+import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/link_screens.dart';
 import 'package:farzandim_child/growth/kirish/login_screen.dart';
 import 'package:farzandim_child/growth/kirish/profile_screen.dart';
+import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
 import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
 import 'package:farzandim_child/growth/kirish/setup_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +33,7 @@ Future<
     FakeKirishRepository repo,
     AccountRegistry registry,
     FakeOwnerPairing pairing,
+    GoRouter router,
   })
 >
 _pump(
@@ -35,11 +43,12 @@ _pump(
   AccountRegistry? registry,
   FakeDeviceKey? deviceKey,
   bool ownerPaired = false,
+  List<Override> overrides = const [],
 }) async {
   final r = repo ?? FakeKirishRepository();
   final reg = registry ?? AccountRegistry(MemoryAccountStore());
   final pairing = FakeOwnerPairing(paired: ownerPaired);
-  await pumpG5App(
+  final router = await pumpG5App(
     tester,
     routes: [...buildGrowthV5Routes(), GoRouteSplash.route],
     initialLocation: location,
@@ -49,9 +58,82 @@ _pump(
         pairing: () => pairing,
       ),
       ...kirishOverrides(repo: r, registry: reg, deviceKey: deviceKey),
+      ...overrides,
     ],
   );
-  return (repo: r, registry: reg, pairing: pairing);
+  return (repo: r, registry: reg, pairing: pairing, router: router);
+}
+
+const _ticketKey = 'g5_recovery_ticket_v1';
+
+/// A04 ni qurilmada saqlangan chipta bilan ochadi. Ekran ilova chizilgandan
+/// keyin ochiladi — so'rash taymeri soxta vaqtda (`tester.pump`) yuradi.
+Future<({FakeKirishRepository repo, MemoryAccountStore store})>
+_openRecoveryStatus(WidgetTester tester, {FakeKirishRepository? repo}) async {
+  final r = repo ?? FakeKirishRepository();
+  final store = MemoryAccountStore()
+    ..values[_ticketKey] = jsonEncode(
+      FakeKirishRepository.recoveryTicket.toJson(),
+    );
+  final env = await _pump(
+    tester,
+    GrowthV5Routes.kirishLogin,
+    repo: r,
+    overrides: [recoveryTicketStoreProvider.overrideWithValue(store)],
+  );
+  unawaited(env.router.push(GrowthV5Routes.kirishRecoveryStatus));
+  await settleG5(tester);
+  expect(find.byType(KirishRecoveryStatusScreen), findsOneWidget);
+  return (repo: r, store: store);
+}
+
+/// Ilova holatini ketma-ket o'zgartiradi (AppLifecycleListener tartibi).
+Future<void> _lifecycle(
+  WidgetTester tester,
+  List<AppLifecycleState> states,
+) async {
+  for (final state in states) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pump();
+}
+
+/// Yozib bo'lmaydigan ombor (Keychain / Keystore xatosi).
+class _BrokenTicketStore implements AccountStore {
+  @override
+  Future<String?> read(String key) async => null;
+
+  @override
+  Future<void> write(String key, String? value) async =>
+      throw StateError('keystore');
+}
+
+/// A09 ni vaqtinchalik parol bilan kirilgandek ochadi (A02 dan keyingi holat).
+Future<FakeKirishRepository> _openSetup(WidgetTester tester) async {
+  final env = await _pump(tester, GrowthV5Routes.kirishLogin);
+  unawaited(
+    env.router.push(
+      GrowthV5Routes.kirishSetup,
+      extra: const SetupArgs(
+        setupToken: 'setup-1',
+        login: 'jasur.k07',
+        childName: 'Jasur',
+      ),
+    ),
+  );
+  await settleG5(tester);
+  expect(find.byType(KirishSetupScreen), findsOneWidget);
+  return env.repo;
+}
+
+/// A09: yangi parolni ikki marta yozib, «Davom etish».
+Future<void> _submitPassword(WidgetTester tester, String password) async {
+  await tester.enterText(find.byType(TextField).first, password);
+  // Kuch ko'rsatkichi qatori keyingi kadrda maydonlar orasiga qo'shiladi.
+  await tester.pump();
+  await tester.enterText(find.byType(TextField).last, password);
+  await tester.tap(find.text('Davom etish'));
+  await settleG5(tester);
 }
 
 /// Splash o'rniga oddiy belgi (yo'naltirishni tekshirish uchun).
@@ -78,6 +160,49 @@ void main() {
       expect(passwordStrength(''), 0);
       expect(passwordStrength('abc12345'), 2);
       expect(passwordStrength('Abc12345xyz!'), 3);
+    });
+
+    test(
+      'parol siyosati server bilan bir xil (Unicode harf, 64 belgi, 72 bayt)',
+      () {
+        // Har qanday alifbo harfi — server `\p{L}`.
+        expect(passwordIssue('Парол1234'), isNull);
+        expect(isStrongEnough('Парольчик1'), isTrue);
+        expect(passwordStrength('парол1234'), 2);
+        expect(passwordIssue('12345678'), PasswordIssue.needsLetter);
+        expect(passwordIssue('abcdefgh'), PasswordIssue.needsDigit);
+        expect(passwordIssue('Abcde12'), PasswordIssue.tooShort);
+        // Uzunlik — Unicode belgilar soni (emoji UTF-16 da 2 birlik).
+        expect(passwordIssue('a1${'\u{1F600}' * 5}'), PasswordIssue.tooShort);
+        expect(
+          passwordIssue('AZIZA.K24', login: 'aziza.k24'),
+          PasswordIssue.sameAsLogin,
+        );
+        // 64 belgi.
+        expect(passwordIssue('${'a' * 63}1'), isNull);
+        expect(passwordIssue('${'a' * 64}1'), PasswordIssue.tooLong);
+        // 72 bayt (bcrypt): kirill harfi 2 bayt — 64 belgidan kam bo'lsa ham.
+        expect(passwordIssue('${'ш' * 35}1'), isNull);
+        expect(passwordIssue('${'ш' * 36}1'), PasswordIssue.tooLong);
+      },
+    );
+
+    test('server sababi → PasswordIssue', () {
+      expect(PasswordIssue.fromWire('TOO_SHORT'), PasswordIssue.tooShort);
+      expect(PasswordIssue.fromWire('TOO_LONG'), PasswordIssue.tooLong);
+      expect(PasswordIssue.fromWire('NEEDS_LETTER'), PasswordIssue.needsLetter);
+      expect(PasswordIssue.fromWire('NEEDS_DIGIT'), PasswordIssue.needsDigit);
+      expect(
+        PasswordIssue.fromWire('SAME_AS_LOGIN'),
+        PasswordIssue.sameAsLogin,
+      );
+      expect(PasswordIssue.fromWire('TOO_COMMON'), PasswordIssue.tooCommon);
+      expect(
+        PasswordIssue.fromWire('SAME_AS_CURRENT'),
+        PasswordIssue.sameAsCurrent,
+      );
+      expect(PasswordIssue.fromWire('SOMETHING_NEW'), isNull);
+      expect(PasswordIssue.fromWire(null), isNull);
     });
 
     test('ulanish holati: maktab nomi faqat tasdiqlangach', () {
@@ -167,6 +292,51 @@ void main() {
           'createdAt': '2026-11-09T09:00:00.000Z',
         })?.channel,
         isNull,
+      );
+    });
+
+    test('hasPendingRecoveryTicket: chipta saqlangan bo\'lsa true', () async {
+      final store = MemoryAccountStore();
+      expect(await hasPendingRecoveryTicket(store: store), isFalse);
+
+      store.values[_ticketKey] = jsonEncode(
+        FakeKirishRepository.recoveryTicket.toJson(),
+      );
+      expect(await hasPendingRecoveryTicket(store: store), isTrue);
+
+      // Buzilgan yozuv — chipta yo'q hisoblanadi (yiqilmaydi).
+      store.values[_ticketKey] = '{buzilgan';
+      expect(await hasPendingRecoveryTicket(store: store), isFalse);
+      expect(
+        await hasPendingRecoveryTicket(store: _BrokenTicketStore()),
+        isFalse,
+      );
+
+      // Odatiy ombor — secure storage.
+      FlutterSecureStorage.setMockInitialValues({
+        _ticketKey: jsonEncode(FakeKirishRepository.recoveryTicket.toJson()),
+      });
+      expect(await hasPendingRecoveryTicket(), isTrue);
+    });
+
+    test('tiklash chiptasi: bir xil so\'rov — teng (holat kaliti)', () {
+      final a = FakeKirishRepository.recoveryTicket;
+      final b = RecoveryTicket(
+        requestId: a.requestId,
+        pollToken: a.pollToken,
+        channel: RecoveryChannel.school,
+        createdAt: DateTime(2026, 11, 6),
+      );
+      expect(b, a);
+      expect(b.hashCode, a.hashCode);
+      expect(
+        RecoveryTicket(
+          requestId: a.requestId,
+          pollToken: 'boshqa',
+          channel: a.channel,
+          createdAt: a.createdAt,
+        ),
+        isNot(a),
       );
     });
 
@@ -284,6 +454,64 @@ void main() {
     );
   });
 
+  group('A09: parol qoidalari', () {
+    testWidgets('kirillcha parol o\'tadi; uzun va login — so\'rovsiz', (
+      tester,
+    ) async {
+      final repo = await _openSetup(tester);
+
+      // 37 belgi, lekin 73 bayt.
+      await _submitPassword(tester, '${'ш' * 36}1');
+      expect(
+        find.text('Parol juda uzun — qisqaroq parol tanla'),
+        findsOneWidget,
+      );
+      await _submitPassword(tester, 'JASUR.K07');
+      expect(find.text('Parol login bilan bir xil boʻlmasin'), findsOneWidget);
+      expect(repo.setups, isEmpty);
+
+      await _submitPassword(tester, 'Парол1234');
+      expect(repo.setups, ['Парол1234']);
+    });
+
+    testWidgets('server WEAK_PASSWORD sababi aniq matn bilan', (tester) async {
+      final repo = await _openSetup(tester);
+      const weak = 'Kamida 8 belgi, harf va raqam boʻlsin';
+      for (final (issue, text) in const [
+        (
+          PasswordIssue.sameAsCurrent,
+          'Yangi parol vaqtinchalik parol bilan bir xil boʻlmasin',
+        ),
+        (
+          PasswordIssue.tooCommon,
+          'Bu parolni koʻpchilik ishlatadi — boshqasini tanla',
+        ),
+        (PasswordIssue.tooLong, 'Parol juda uzun — qisqaroq parol tanla'),
+        (PasswordIssue.sameAsLogin, 'Parol login bilan bir xil boʻlmasin'),
+        (PasswordIssue.needsDigit, weak),
+        (null, weak),
+      ]) {
+        repo.setupError = KirishException(
+          KirishError.weakPassword,
+          passwordIssue: issue,
+        );
+        await _submitPassword(tester, 'Kitob2026');
+        expect(find.text(text), findsOneWidget, reason: '$issue');
+      }
+      expect(find.text('Saqlanmadi. Qayta urinib koʻr.'), findsNothing);
+    });
+
+    testWidgets('boshqa 400 — «zaif parol» emas, umumiy xato', (tester) async {
+      final repo = await _openSetup(tester);
+      repo.setupError = const KirishException(KirishError.validation);
+
+      await _submitPassword(tester, 'Kitob2026');
+
+      expect(find.text('Saqlanmadi. Qayta urinib koʻr.'), findsOneWidget);
+      expect(find.text('Kamida 8 belgi, harf va raqam boʻlsin'), findsNothing);
+    });
+  });
+
   testWidgets('A02: asosiy qurilma — bola qurilma egasi bo\'ladi → A06', (
     tester,
   ) async {
@@ -366,6 +594,45 @@ void main() {
     await settleG5(tester);
     expect(find.byType(KirishLockedScreen), findsOneWidget);
     expect(find.text('Urinishlar vaqtincha cheklandi'), findsOneWidget);
+    // Cheklov shu bolaga yozildi — qurilmadagi boshqa bolaga emas.
+    expect(await codeLockUntil('child-1'), isNotNull);
+    expect(await codeLockUntil('child-2'), isNull);
+  });
+
+  testWidgets('A05: so\'rov ketayotganda kod ikkinchi marta yuborilmaydi', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final repo = FakeKirishRepository(
+      linkResult: const LinkStatus(
+        student: StudentLinkState.underReview,
+        parent: ParentLinkState.pending,
+      ),
+    )..linkGate = gate;
+    await _pump(
+      tester,
+      GrowthV5Routes.kirishCode,
+      repo: repo,
+      ownerPaired: true,
+    );
+
+    await tester.enterText(find.byType(TextField).first, '047215');
+    await tester.pump();
+    expect(repo.codes, ['047215']);
+    // So'rov yo'lda: maydon faqat o'qiladi.
+    final field = tester.widget<GCodeField>(find.byType(GCodeField));
+    expect(field.enabled, isFalse);
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+
+    // Kod yana «to'ldi» (masalan avtomatik to'ldirish) — yangi so'rov yo'q.
+    field.onCompleted!('047215');
+    await tester.pump();
+    expect(repo.codes, ['047215']);
+
+    gate.complete();
+    await settleG5(tester);
+    expect(repo.codes, ['047215']);
+    expect(find.byType(KirishLinkStatusScreen), findsOneWidget);
   });
 
   testWidgets('A05: so\'rovlar chegarasi — A11 emas, keyinroq urinish', (
@@ -390,7 +657,7 @@ void main() {
       find.text('Juda koʻp soʻrov. Birozdan keyin qayta urin.'),
       findsOneWidget,
     );
-    expect(await codeLockUntil(), isNull);
+    expect(await codeLockUntil('child-1'), isNull);
   });
 
   testWidgets('A07: tekshiruvda — maktab nomi yo\'q; tasdiqlangach — bor', (
@@ -472,6 +739,150 @@ void main() {
     expect(find.text('Soʻrov qabul qilindi'), findsOneWidget);
     expect(find.text('Tekshiruv kutilmoqda'), findsOneWidget);
     expect(find.text('Maktab tekshiradi'), findsOneWidget);
+  });
+
+  group('A03 / A04: tiklash', () {
+    testWidgets('limit — «Qayta urinish» yo\'q, login o\'zgarmaguncha yopiq', (
+      tester,
+    ) async {
+      final repo = FakeKirishRepository()
+        ..recoveryError = const KirishException(KirishError.rateLimited);
+      await _pump(tester, GrowthV5Routes.kirishRecovery, repo: repo);
+
+      await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+      await tester.tap(find.text('Tiklashni soʻrash'));
+      await settleG5(tester);
+
+      expect(find.textContaining('Soʻrovlar soni tugadi'), findsOneWidget);
+      expect(find.text('Qayta urinish'), findsNothing);
+      final submit = find.widgetWithText(GButton, 'Tiklashni soʻrash');
+      expect(tester.widget<GButton>(submit).onPressed, isNull);
+      await tester.tap(submit);
+      await settleG5(tester);
+      expect(repo.recoveries, ['aziza.k24']);
+
+      // Boshqa login — yana yuborsa bo'ladi.
+      await tester.enterText(find.byType(TextField).first, 'aziza.k25');
+      await tester.pump();
+      expect(tester.widget<GButton>(submit).onPressed, isNotNull);
+      expect(find.textContaining('Soʻrovlar soni tugadi'), findsNothing);
+    });
+
+    testWidgets('internet yo\'q — «Qayta urinish» bilan qayta yuboriladi', (
+      tester,
+    ) async {
+      final repo = FakeKirishRepository()
+        ..recoveryError = const KirishException(KirishError.network);
+      await _pump(tester, GrowthV5Routes.kirishRecovery, repo: repo);
+
+      await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+      await tester.tap(find.text('Tiklashni soʻrash'));
+      await settleG5(tester);
+      expect(find.text('Internet yoʻq — soʻrov yuborilmadi'), findsOneWidget);
+
+      repo.recoveryError = null;
+      await tester.tap(find.text('Qayta urinish'));
+      await settleG5(tester);
+      expect(repo.recoveries, hasLength(2));
+      expect(find.byType(KirishRecoveryStatusScreen), findsOneWidget);
+    });
+
+    testWidgets('chipta saqlanmasa ham A04 shu chipta bilan ochiladi', (
+      tester,
+    ) async {
+      final env = await _pump(
+        tester,
+        GrowthV5Routes.kirishRecovery,
+        overrides: [
+          recoveryTicketStoreProvider.overrideWithValue(_BrokenTicketStore()),
+        ],
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'aziza.k24');
+      await tester.tap(find.text('Tiklashni soʻrash'));
+      await settleG5(tester);
+
+      expect(find.byType(KirishRecoveryStatusScreen), findsOneWidget);
+      expect(find.text('Soʻrov qabul qilindi'), findsOneWidget);
+      expect(find.text('Tekshiruv kutilmoqda'), findsOneWidget);
+      expect(env.repo.statusChecks, 1);
+    });
+
+    testWidgets('A04: RECEIVED — har 20 soniyada so\'raladi, tiklangach '
+        'to\'xtaydi', (tester) async {
+      final env = await _openRecoveryStatus(tester);
+      final repo = env.repo;
+      expect(find.text('Tekshiruv kutilmoqda'), findsOneWidget);
+      expect(repo.statusChecks, 1);
+
+      await tester.pump(kRecoveryPollInterval);
+      await tester.pump();
+      expect(repo.statusChecks, 2);
+
+      repo.recovery = RecoveryStatus(
+        state: RecoveryState.restored,
+        createdAt: DateTime(2026, 11, 5, 9, 41),
+        restoredAt: DateTime(2026, 11, 5, 9, 55),
+      );
+      await tester.pump(kRecoveryPollInterval);
+      await tester.pump();
+      expect(repo.statusChecks, 3);
+      expect(
+        find.text('Yangi vaqtinchalik parolni ota-onangdan yoki maktabdan ol.'),
+        findsOneWidget,
+      );
+
+      await tester.pump(kRecoveryPollInterval * 3);
+      await tester.pump();
+      expect(repo.statusChecks, 3);
+    });
+
+    testWidgets('A04: fonda so\'ralmaydi, ilovaga qaytganda darhol '
+        'yangilanadi', (tester) async {
+      final env = await _openRecoveryStatus(tester);
+      expect(env.repo.statusChecks, 1);
+
+      await _lifecycle(tester, const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await tester.pump(kRecoveryPollInterval * 3);
+      expect(env.repo.statusChecks, 1);
+
+      await _lifecycle(tester, const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await tester.pump();
+      expect(env.repo.statusChecks, 2);
+    });
+
+    testWidgets('A04: 404 — chipta o\'chiriladi, «faol emas», A03 ga qaytish', (
+      tester,
+    ) async {
+      final env = await _openRecoveryStatus(
+        tester,
+        repo: FakeKirishRepository()
+          ..statusError = const KirishException(KirishError.notFound),
+      );
+
+      expect(
+        find.text('Bu soʻrov endi faol emas. Kerak boʻlsa, yangisini yubor.'),
+        findsOneWidget,
+      );
+      expect(find.text('Tekshiruv kutilmoqda'), findsNothing);
+      expect(env.store.values, isEmpty);
+
+      // So'rash to'xtadi.
+      await tester.pump(kRecoveryPollInterval * 3);
+      expect(env.repo.statusChecks, 1);
+
+      await tester.tap(find.text('Yangi soʻrov yuborish'));
+      await settleG5(tester);
+      expect(find.byType(KirishRecoveryScreen), findsOneWidget);
+    });
   });
 
   testWidgets('A10: kalitli mehmon akkaunt barmoq izi bilan ochiladi', (

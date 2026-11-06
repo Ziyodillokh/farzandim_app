@@ -16,10 +16,12 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/login_screen.dart';
 import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
+import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_models.dart';
 import 'package:flutter/material.dart';
@@ -126,8 +128,9 @@ void main() {
     addTearDown(tester.view.reset);
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({
+      // Cheklov akkauntga bog'langan: g5Overrides'dagi bola — child-1.
       if (_page == 'k_locked')
-        'g5_school_code_lock_until_v1': DateTime.now()
+        accountKey(kSchoolCodeLockKey, 'child-1'): DateTime.now()
             .add(const Duration(minutes: 12))
             .toIso8601String(),
     });

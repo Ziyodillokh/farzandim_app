@@ -76,6 +76,68 @@ void main() {
     expect(find.text('5'), findsOneWidget);
   });
 
+  testWidgets(
+    'o\'chirilgan GCodeField: faqat o\'qiladi, joylashtirmaydi, xiralashadi',
+    (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData'
+            ? <String, dynamic>{'text': '047215'}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final handle = tester.ensureSemantics();
+      final completed = <String>[];
+      await tester.pumpWidget(
+        _host(
+          GCodeField(
+            semanticLabel: 'Maktab kodi',
+            enabled: false,
+            onCompleted: completed.add,
+          ),
+        ),
+      );
+
+      await tester.longPress(find.byType(GCodeField));
+      await tester.pump();
+
+      expect(completed, isEmpty);
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+      final cells = tester.widget<AnimatedOpacity>(
+        find.descendant(
+          of: find.byType(GCodeField),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(cells.opacity, lessThan(1));
+      expect(
+        tester.getSemantics(find.byType(GCodeField)),
+        isSemantics(label: 'Maktab kodi', isReadOnly: true, isEnabled: false),
+      );
+      handle.dispose();
+    },
+  );
+
+  testWidgets('yoqilgan GCodeField kataklari to\'liq ko\'rinadi', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(const GCodeField(semanticLabel: 'Kod')));
+
+    final cells = tester.widget<AnimatedOpacity>(
+      find.descendant(
+        of: find.byType(GCodeField),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    );
+    expect(cells.opacity, 1);
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
+  });
+
   testWidgets('GProgressBar ota kengligini to\'liq egallaydi', (tester) async {
     await tester.pumpWidget(
       _host(
@@ -115,6 +177,41 @@ void main() {
     expect(node, isSemantics(isButton: true));
     handle.dispose();
   });
+
+  testWidgets(
+    'ogohlantiruvchi GNote jonli hudud — ekran o\'quvchi e\'lon qiladi',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const Column(
+            children: [
+              GNote(text: 'Yuborilmadi', kind: GNoteKind.warn),
+              GNote(text: 'Xavf boʻlsa qoʻngʻiroq qil', kind: GNoteKind.sos),
+              GNote(text: 'Shunchaki maslahat', kind: GNoteKind.info),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.widgetWithText(GNote, 'Yuborilmadi')),
+        isSemantics(label: 'Yuborilmadi', isLiveRegion: true),
+      );
+      expect(
+        tester.getSemantics(
+          find.widgetWithText(GNote, 'Xavf boʻlsa qoʻngʻiroq qil'),
+        ),
+        isSemantics(isLiveRegion: true),
+      );
+      // Oddiy maslahat har safar e'lon qilinmaydi.
+      expect(
+        tester.getSemantics(find.widgetWithText(GNote, 'Shunchaki maslahat')),
+        isNot(isSemantics(isLiveRegion: true)),
+      );
+      handle.dispose();
+    },
+  );
 
   testWidgets('GSwitch bosish zonasi 48px', (tester) async {
     await tester.pumpWidget(_host(GSwitch(value: true, onChanged: (_) {})));

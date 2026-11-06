@@ -2567,7 +2567,6 @@
         "cantLogin": "Kira olmayapman",
         "familyCode": "Ota-onam kod berdi",
         "invalid": "Login yoki parol notoʻgʻri",
-        "retry": "Qayta urinish",
         "locked": "Juda koʻp urinish. {time} dan keyin qayta urin.",
         "lockedSoon": "Juda koʻp urinish. Birozdan keyin qayta urin.",
         "network": "Internet yoʻq — qayta urinib koʻr.",
@@ -2591,6 +2590,10 @@
         },
         "mismatch": "Parollar bir xil emas",
         "weak": "Kamida 8 belgi, harf va raqam boʻlsin",
+        "tooLong": "Parol juda uzun — qisqaroq parol tanla",
+        "tooCommon": "Bu parolni koʻpchilik ishlatadi — boshqasini tanla",
+        "sameAsLogin": "Parol login bilan bir xil boʻlmasin",
+        "sameAsCurrent": "Yangi parol vaqtinchalik parol bilan bir xil boʻlmasin",
         "key": "Kalit qoʻshish",
         "keyBody": "Keyingi safar barmoq izi yoki yuz bilan kirasan.",
         "keyAdded": "Kalit qoʻshildi — keyingi safar shu bilan kirasan",
@@ -2629,7 +2632,9 @@
         "close": "Yopish",
         "refresh": "Yangilash",
         "done": "Bajarildi",
-        "now": "Hozir"
+        "now": "Hozir",
+        "inactive": "Bu soʻrov endi faol emas. Kerak boʻlsa, yangisini yubor.",
+        "newRequest": "Yangi soʻrov yuborish"
       },
       "profile": {
         "title": "Nechanchi sinfda oʻqiysan?",
@@ -2657,14 +2662,12 @@
       "code": {
         "title": "Maktabga ulanish",
         "prompt": "Maktab bergan 6 xonali kodni kirit.",
-        "paste": "Kodni joylashtirish",
         "note": "Ota-onang ham shu kodni Parvoz Parents ilovasida kiritadi.",
         "submit": "Tekshiruvga yuborish",
         "later": "Keyinroq",
         "invalid": "Kod ishlamadi. Tekshirib, qayta kirit",
         "network": "Yuborilmadi",
         "retry": "Qayta urinish",
-        "already": "Sen allaqachon maktabga ulangansan.",
         "tooMany": "Juda koʻp soʻrov. Birozdan keyin qayta urin."
       },
       "locked": {

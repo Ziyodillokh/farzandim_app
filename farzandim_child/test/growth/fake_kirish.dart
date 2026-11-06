@@ -1,5 +1,7 @@
 // Kirish (A01–A12) testlari va skrinshotlari uchun soxta manbalar.
 
+import 'dart:async';
+
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
@@ -22,14 +24,24 @@ class FakeKirishRepository implements KirishRepository {
 
   LoginResult? loginResult;
   KirishException? loginError;
+  KirishException? setupError;
   LinkStatus linkResult;
   KirishException? linkError;
+
+  /// Berilsa — maktab kodi so'rovi shu tugaguncha «yo'lda» turadi.
+  Completer<void>? linkGate;
   LinkStatus status;
   RecoveryStatus? recovery;
+  KirishException? recoveryError;
+  KirishException? statusError;
   KirishException? correctionError;
 
   final logins = <String>[];
   final setups = <String>[];
+  final recoveries = <String>[];
+
+  /// Tiklash holati necha marta so'ralgani (A04).
+  var statusChecks = 0;
   final codes = <String>[];
   final corrections = <String>[];
   final profiles = <({int? age, String gender, EducationLanguage language})>[];
@@ -67,27 +79,43 @@ class FakeKirishRepository implements KirishRepository {
     required DeviceDescriptor device,
   }) async {
     setups.add(newPassword);
+    if (setupError != null) throw setupError!;
     return session();
   }
+
+  /// Soxta server bergan tiklash chiptasi (kanal so'rovdagidek).
+  static final recoveryTicket = RecoveryTicket(
+    requestId: 'rq-1',
+    pollToken: 'poll-1',
+    channel: RecoveryChannel.parent,
+    createdAt: DateTime(2026, 11, 5, 9, 41),
+  );
 
   @override
   Future<RecoveryTicket> requestRecovery({
     required String login,
     required RecoveryChannel channel,
-  }) async => RecoveryTicket(
-    requestId: 'rq-1',
-    pollToken: 'poll-1',
-    channel: channel,
-    createdAt: DateTime(2026, 11, 5, 9, 41),
-  );
+  }) async {
+    recoveries.add(login);
+    if (recoveryError != null) throw recoveryError!;
+    return RecoveryTicket(
+      requestId: recoveryTicket.requestId,
+      pollToken: recoveryTicket.pollToken,
+      channel: channel,
+      createdAt: recoveryTicket.createdAt,
+    );
+  }
 
   @override
-  Future<RecoveryStatus> recoveryStatus(RecoveryTicket ticket) async =>
-      recovery ??
-      RecoveryStatus(
-        state: RecoveryState.received,
-        createdAt: DateTime(2026, 11, 5, 9, 41),
-      );
+  Future<RecoveryStatus> recoveryStatus(RecoveryTicket ticket) async {
+    statusChecks++;
+    if (statusError != null) throw statusError!;
+    return recovery ??
+        RecoveryStatus(
+          state: RecoveryState.received,
+          createdAt: DateTime(2026, 11, 5, 9, 41),
+        );
+  }
 
   @override
   Future<String?> parentIdOf(String childId) async => 'parent-1';
@@ -95,6 +123,7 @@ class FakeKirishRepository implements KirishRepository {
   @override
   Future<LinkStatus> linkSchool(String code) async {
     codes.add(code);
+    await linkGate?.future;
     if (linkError != null) throw linkError!;
     status = linkResult;
     return linkResult;
