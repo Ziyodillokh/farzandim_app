@@ -46,7 +46,7 @@ Bu hujjat bola ilovasini (`farzandim_child`, "Parvoz Growth") "tungi shisha" diz
 | 3 | Bola ovozi | H01–H10 | yangi: haqiqiy anonim oylik so'rov (`studentId`siz) va psixolog bilan chat; xavfsizlik tekshiruvi | ✅ ilova (`b35dd98e`); backend (`b03550c1`) va panel (`512b8357`) prod'da. Ochiq so'rov natijalari yopilguncha hech kimga ko'rinmaydi; javob shkalasi 1–5 |
 | 4 | Men + DON | I01–I09 | DON qoidalari jadvali, kutilayotgan/tasdiqlangan DON, nishonlar katalogi, kunlik chegara; ota-onaning `POST xp-events` API'si yopiladi; bildirishnoma matnini yashirish; rozilik yozuvlari | ilova ✅ (`694c6e25`); backend (`3c4df380`) va panel (`8a511d50`) prod'da. DON qoidalari, kutilayotgan DON, kunlik chegara va ota-ona `xp-events` — egasi qarorini kutmoqda; «Matnni yashirish» standarti hozircha o'chiq (eski ilova buzilmasin) |
 | 5 | Kirish | A01–A12 | bolaning o'z login-paroli va qurilma kaliti, 6 xonali o'quvchi kodi (o'quvchi va ota-ona alohida slot), bir qurilmada bir nechta akkaunt, tiklash, sessiyani yopish; maktab paneli va ota-ona ilovasiga ta'sir qiladi | ilova ✅ (lokal, `837dc452`…), ota-ona ilovasi birlashtirildi (`1d7f1de7`); backend (K1 `feat/kirish-auth`, K2 `feat/kirish-school`) va panel (`feat/kirish-panel`) tayyorlanmoqda. Mainga push — egasi D1–D7 ni tasdiqlagach |
-| 6 | Kelajak + Oila | K01–K06, F01–F05 | haftalik maqsad, xavfsizlik darslari; tasdiqlangan oila a'zolari; SOS tasdig'i bor. Video qo'ng'iroq (F05) — alohida katta ish | |
+| 6 | Kelajak + Oila | K01–K06, F01–F05 | haftalik maqsad, xavfsizlik darslari; tasdiqlangan oila a'zolari; SOS tasdig'i bor. Video qo'ng'iroq (F05) — alohida katta ish | ilova ✅ (`c089f5f5`): K01, K03–K06, F01, F03, F04. Maqsad, sevimli fanlar va darslar jarayoni qurilmada (akkaunt bo'yicha). Backend: `/unlock-requests/mine` va `/cancel` (`feat/family-api`, kirish push'idan keyin). K02 va F02 hozircha mavjud ekranlarda; F05 — egasi qarori |
 | 7 | Olimpiada, oflayn, tafakkur | U10, U15–U20 | imzolangan haftalik oflayn to'plam va urinishlarni yuklash, olimpiadaga ro'yxatdan o'tish va natija sanasi, tafakkur mashqlari | |
 | 8 | Reliz | — | bayroq yoqiladi, eski UI o'chiriladi, ru/en tarjima, skrinshot QA, xavfsizlik tekshiruvi; merge va deploy egasining ruxsati bilan | |
 
@@ -104,4 +104,4 @@ Kontrakt: K1 — `docs/KIRISH-AUTH-API.md` (login, sessiyalar, tiklash), K2 — 
 
   Holat: **tasdiq kutilmoqda.** Qadam uchun DON qolishi ham hal qilinmagan.
 - **D1–D7 (5-bosqich)** — kirish qarorlari; egasi tasdiqlagach backend va panel mainga chiqadi.
-- **F05 video qo'ng'iroq** — hajmi va qaysi bosqichda qilinishi.
+- **F05 ovozli va video qo'ng'iroq** — hajmi va qaysi bosqichda qilinishi (6-bosqichda qilinmadi; F01 da qo'ng'iroq tugmalari yo'q).
