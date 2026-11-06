@@ -1,6 +1,8 @@
 // Kichik qurilish bloklari: tile (`.t`), chip (`.chip`), eslatma (`.note`),
 // progress (`.pbar`, `.segs`), avatar (`.av`) va yozishma pufagi (`.bub`).
 
+import 'dart:math' as math;
+
 import 'package:farzandim_child/design/icons/g_icon.dart';
 import 'package:farzandim_child/design/tokens.dart';
 import 'package:farzandim_child/design/typography.dart';
@@ -353,4 +355,53 @@ class GBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Progress halqasi (`.ring`): kulrang iz va gradient yoy (yuqoridan, soat
+/// yo'nalishida). [colors] — yoy gradienti.
+class GProgressRingPainter extends CustomPainter {
+  const GProgressRingPainter(
+    this.progress, {
+    this.stroke = 8,
+    this.colors = const [GColors.sky, Color(0xFF3B6BFF)],
+  });
+
+  final double progress;
+  final double stroke;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(stroke / 2 + 3);
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = const Color(0x14FFFFFF),
+    );
+    if (progress <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * progress.clamp(0, 1),
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(GProgressRingPainter old) =>
+      old.progress != progress || old.stroke != stroke || old.colors != colors;
 }

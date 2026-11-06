@@ -41,7 +41,11 @@ Future<FakeSchoolV5Repository> _pump(
   bool linked = true,
   List<RouteBase> extraRoutes = const [],
 }) async {
-  final v5 = FakeSchoolV5Repository(notices: kSchoolNotices(), month: kSchoolMonth(), day: kSchoolDay());
+  final v5 = FakeSchoolV5Repository(
+    notices: kSchoolNotices(),
+    month: kSchoolMonth(),
+    day: kSchoolDay(),
+  );
   await pumpG5App(
     tester,
     routes: [...buildGrowthV5Routes(), ...extraRoutes],
@@ -49,7 +53,11 @@ Future<FakeSchoolV5Repository> _pump(
     overrides: [
       ...g5Overrides(
         learning: FakeLearningRepository(clock: () => kG5Now),
-        school: FakeSchoolRepository(today: linked ? kSchoolToday : null, assignments: kSchoolTasks, clock: () => kG5Now),
+        school: FakeSchoolRepository(
+          today: linked ? kSchoolToday : null,
+          assignments: kSchoolTasks,
+          clock: () => kG5Now,
+        ),
         schoolAccount: linked ? 'child-1' : null,
       ),
       schoolV5RepositoryProvider.overrideWithValue(v5),
@@ -70,7 +78,11 @@ void main() {
     expect(find.text('Kunlik test: Matematika'), findsOneWidget);
     expect(find.text('Ona tili'), findsOneWidget);
     expect(find.text('Ingliz tili'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Bola ovozi'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Bola ovozi'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1 ta yangi'), findsOneWidget);
     expect(find.text('Psixologga yozish'), findsOneWidget);
   });
@@ -81,7 +93,9 @@ void main() {
     expect(find.text('Maktabga ulanmagansan'), findsOneWidget);
   });
 
-  testWidgets('M02 → M03: guruhlar va test vazifasini boshlash', (tester) async {
+  testWidgets('M02 → M03: guruhlar va test vazifasini boshlash', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.schoolTasks);
 
     expect(find.text('BUGUN'), findsOneWidget);
@@ -90,14 +104,19 @@ void main() {
 
     await tester.tap(find.text('Kunlik test: Matematika'));
     await settleG5(tester);
-    expect(find.text('«Har bir misolga bitta urinish. Kalkulyator ishlatma.»'), findsOneWidget);
+    expect(
+      find.text('«Har bir misolga bitta urinish. Kalkulyator ishlatma.»'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Boshlash'));
     await settleG5(tester);
     expect(find.byType(PracticeScreen), findsOneWidget);
   });
 
-  testWidgets('M03: yozma vazifa «Javob yuborish» ga olib boradi', (tester) async {
+  testWidgets('M03: yozma vazifa «Javob yuborish» ga olib boradi', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.schoolTask('w1'));
 
     await tester.tap(find.text('Javob yuborish'));
@@ -105,7 +124,9 @@ void main() {
     expect(find.byType(HomeworkSubmitScreen), findsOneWidget);
   });
 
-  testWidgets('M05: kun tanlansa kiosk va maktab tasdig\'i alohida', (tester) async {
+  testWidgets('M05: kun tanlansa kiosk va maktab tasdig\'i alohida', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.attendanceHistory);
 
     await tester.tap(find.bySemanticsLabel(RegExp(r'^3-noyabr')));
@@ -118,14 +139,19 @@ void main() {
     expect(find.text('Avtomatik holat · Aniqlanmagan'), findsOneWidget);
   });
 
-  testWidgets('M06: e\'lon ochiladi va o\'qilgan deb belgilanadi', (tester) async {
+  testWidgets('M06: e\'lon ochiladi va o\'qilgan deb belgilanadi', (
+    tester,
+  ) async {
     final v5 = await _pump(tester, GrowthV5Routes.notices);
 
     expect(find.text('6-B sinf uchun · 5-noyabr'), findsOneWidget);
     await tester.tap(find.text('Batafsil').first);
     await settleG5(tester);
 
-    expect(find.textContaining('Kitob kartangizni olib keling'), findsOneWidget);
+    expect(
+      find.textContaining('Kitob kartangizni olib keling'),
+      findsOneWidget,
+    );
     expect(v5.readIds, ['n1']);
   });
 
@@ -140,7 +166,9 @@ void main() {
     expect(find.text('Jismoniy tarbiya'), findsOneWidget);
   });
 
-  testWidgets('M08: rasmsiz yuborib bo\'lmaydi; rasm bilan — «Yuborildi»', (tester) async {
+  testWidgets('M08: rasmsiz yuborib bo\'lmaydi; rasm bilan — «Yuborildi»', (
+    tester,
+  ) async {
     final file = await tester.runAsync(() async {
       final f = File('${Directory.systemTemp.path}/g5_homework_test.jpg');
       await f.writeAsBytes(const [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0xFF, 0xD9]);
@@ -152,7 +180,10 @@ void main() {
       extraRoutes: [
         GoRoute(
           path: '/javob-test',
-          builder: (_, _) => HomeworkSubmitScreen(taskId: 'w1', picker: _FakePicker(file!.path)),
+          builder: (_, _) => HomeworkSubmitScreen(
+            taskId: 'w1',
+            picker: _FakePicker(file!.path),
+          ),
         ),
       ],
     );

@@ -1730,9 +1730,6 @@
       "school": "School",
       "me": "Me"
     },
-    "placeholder": {
-      "soon": "This section is being built in the new design."
-    },
     "common": {
       "loading": "Loading…",
       "retry": "Try again",
@@ -2342,6 +2339,219 @@
         "failed": "Not sent. Check your internet and try again.",
         "retry": "Try again",
         "closedNow": "This survey is closed."
+      }
+    },
+    "men": {
+      "title": "Me",
+      "hub": {
+        "classLine": "Class {class} · {school}",
+        "noSchool": "Not linked to a school",
+        "level": "Level {n}",
+        "streak": "Streak",
+        "days": "{n} days",
+        "weeklyGoal": "Weekly goal",
+        "soon": "Coming soon",
+        "growth": "Personal growth",
+        "growthSub": "Compared with last week",
+        "interests": "My interests",
+        "interestsSub": "Subjects and careers",
+        "family": "Family",
+        "familySub": "Confirmed family",
+        "permissions": "Permissions",
+        "permissionsSub": "{count} on",
+        "settings": "Settings",
+        "settingsSub": "Language: {lang}",
+        "ownOnly": "Only your own account is shown here."
+      },
+      "growth": {
+        "title": "Personal growth",
+        "previous": "Last week",
+        "current": "This week",
+        "sessions": "Sessions",
+        "minutes": "Minutes",
+        "streak": "Streak",
+        "days": "{n} days",
+        "weeklyGoal": "Weekly goal",
+        "goalSoon": "Weekly goals are coming soon.",
+        "firstWeek": "First week — your starting point",
+        "firstWeekBody": "From next week you'll compare yourself with this week.",
+        "onlyYou": "You're only compared with your own last week — never with other kids.",
+        "streakRule": "Streak — the days in a row you practised.",
+        "donHistory": "DON history",
+        "attempts": "Attempt history",
+        "noData": "No data yet"
+      },
+      "don": {
+        "title": "DON history",
+        "confirmed": "Confirmed",
+        "pending": "Pending",
+        "empty": "No DON yet. Start with daily practice!",
+        "learning": "{subject} practice",
+        "learningAny": "Daily practice",
+        "steps": "Steps",
+        "olympiad": "Olympiad",
+        "book": "Book",
+        "video": "Video lesson",
+        "other": "Other",
+        "more": "Show more",
+        "once": "Each practice counts once.",
+        "noDonFor": "Personal surveys and requests never earn DON."
+      },
+      "level": {
+        "title": "Level and badges",
+        "level": "Level {n}",
+        "toNext": "{don} DON to level {next}",
+        "how": "How you earn DON",
+        "howLearning": "Daily practice",
+        "howSteps": "Steps",
+        "howOlympiad": "Taking part in olympiads",
+        "howBooks": "Books and video lessons",
+        "notSpent": "DON is never spent — every {per} DON is a new level.",
+        "badges": "My badges",
+        "earned": "Earned",
+        "locked": "Not earned yet",
+        "donHistory": "DON history",
+        "badge": {
+          "streak_7": {
+            "title": "7-day streak",
+            "hint": "Practise 7 days in a row"
+          },
+          "streak_30": {
+            "title": "30-day streak",
+            "hint": "Practise 30 days in a row"
+          },
+          "first_book": {
+            "title": "First book",
+            "hint": "Finish one audiobook"
+          },
+          "olympian": {
+            "title": "Olympian",
+            "hint": "Take part in an olympiad"
+          },
+          "topic_master": {
+            "title": "Topic master",
+            "hint": "Master one topic"
+          },
+          "thinker": {
+            "title": "Thinker",
+            "hint": "Finish the thinking test"
+          }
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "language": "Language",
+        "langNames": {
+          "uz": "Oʻzbekcha",
+          "ru": "Русский",
+          "en": "English"
+        },
+        "textSize": "Text size",
+        "sizes": {
+          "normal": "Normal",
+          "large": "Large",
+          "extraLarge": "Extra large"
+        },
+        "devices": "Devices",
+        "thisPhone": "This phone",
+        "devicesNote": "Your account is open on this device.",
+        "notifications": "Notifications",
+        "permissions": "Permissions",
+        "privacy": "Privacy",
+        "help": "Help",
+        "account": "Account",
+        "switchAccount": "Switch account",
+        "logout": "Log out",
+        "soon": "Coming soon"
+      },
+      "permissions": {
+        "title": "My permissions",
+        "location": "Location",
+        "steps": "Steps",
+        "device": "Device status",
+        "screenTime": "Screen time",
+        "on": "On",
+        "off": "Off",
+        "unavailable": "Not available",
+        "what": "What is collected",
+        "who": "Who sees it",
+        "parentManages": "Your parents manage permissions.",
+        "offNote": "When a permission is off, no new data is collected.",
+        "family": "My family",
+        "detail": {
+          "location": {
+            "what": "Your phone's location: when moving and every 15 minutes.",
+            "who": "Your parents see it."
+          },
+          "steps": {
+            "what": "Your daily step count.",
+            "who": "Your parents see it."
+          },
+          "device": {
+            "what": "Battery level, charging and phone model.",
+            "who": "Your parents see it."
+          },
+          "screenTime": {
+            "what": "How long you spend in each app.",
+            "who": "Your parents see it.",
+            "ios": "On iPhone, screen time stays on this device only."
+          }
+        }
+      },
+      "notify": {
+        "title": "Notifications",
+        "homework": "Homework reminder",
+        "homeworkSub": "The day before the deadline, at 17:00",
+        "announcements": "School announcements",
+        "family": "Family messages",
+        "daily": "Daily reminder",
+        "dailySub": "Every day at {time}",
+        "time": "Reminder time",
+        "privacy": "Privacy",
+        "hideText": "Hide message text",
+        "hideTextSub": "Notifications don't show the message text",
+        "psychNote": "Messages from the psychologist are always hidden.",
+        "sosNote": "Even with notifications off, SOS and family calls still work.",
+        "saveFailed": "Not saved. Check your internet.",
+        "unavailable": "Notification settings aren't available yet."
+      },
+      "help": {
+        "title": "Help",
+        "cantLogin": "I can't log in",
+        "cantLoginA": "Ask your parents to reconnect your phone in the Parvoz Parents app.",
+        "connectSchool": "How do I connect to my school?",
+        "connectSchoolA": "Give the student code from your school to your parents — they'll connect it in Parvoz Parents.",
+        "whoSees": "Who can see my data?",
+        "whoSeesA": "In short: your parents, school and psychologist each see only their part.",
+        "trusted": "Who is a trusted adult?",
+        "trustedA": "An adult you trust: your parents, your class teacher or the school psychologist. If you're worried, tell them first.",
+        "openPrivacy": "Details"
+      },
+      "privacy": {
+        "title": "Privacy",
+        "whoSees": "Who sees what",
+        "me": "Me",
+        "meWhat": "Everything",
+        "parents": "Parents",
+        "parentsWhat": "Attendance, results and allowed device data",
+        "school": "School",
+        "schoolWhat": "Tasks and attendance",
+        "psych": "Psychologist",
+        "psychWhat": "Only my personal requests",
+        "anon": "Anonymous survey",
+        "anonWhat": "Nobody sees individual answers",
+        "consent": "Your parents gave consent · {date}",
+        "consentUnknown": "Your parents gave consent when they connected your phone",
+        "deletion": "Ask to delete my data",
+        "deletionBody": "The request goes to your parents and school. They'll review it — nothing is deleted automatically.",
+        "confirmTitle": "Send the request?",
+        "send": "Send",
+        "cancel": "Cancel",
+        "sent": "Request received — your parents and school will review it",
+        "sentAt": "Request sent · {date}",
+        "failed": "Not sent. Try again.",
+        "unavailable": "This isn't available yet.",
+        "permissions": "Permissions"
       }
     }
   }

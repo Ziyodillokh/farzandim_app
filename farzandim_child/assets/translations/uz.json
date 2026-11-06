@@ -1723,9 +1723,6 @@
       "school": "Maktab",
       "me": "Men"
     },
-    "placeholder": {
-      "soon": "Bu boʻlim yangi dizaynda quriladi."
-    },
     "common": {
       "loading": "Yuklanmoqda…",
       "retry": "Qayta urinish",
@@ -2335,6 +2332,219 @@
         "failed": "Yuborilmadi. Internetni tekshirib, qayta urin.",
         "retry": "Qayta urinish",
         "closedNow": "Bu soʻrov yopilgan."
+      }
+    },
+    "men": {
+      "title": "Men",
+      "hub": {
+        "classLine": "{class} sinf · {school}",
+        "noSchool": "Maktabga ulanmagan",
+        "level": "{n}-daraja",
+        "streak": "Seriya",
+        "days": "{n} kun",
+        "weeklyGoal": "Haftalik maqsad",
+        "soon": "Tez orada",
+        "growth": "Shaxsiy oʻsish",
+        "growthSub": "Oʻtgan hafta bilan solishtirish",
+        "interests": "Qiziqishlarim",
+        "interestsSub": "Fanlar va kasblar",
+        "family": "Oila",
+        "familySub": "Tasdiqlangan yaqinlar",
+        "permissions": "Ruxsatlar",
+        "permissionsSub": "{count} ta yoqilgan",
+        "settings": "Sozlamalar",
+        "settingsSub": "Til: {lang}",
+        "ownOnly": "Bu yerda faqat oʻz akkaunting koʻrinadi."
+      },
+      "growth": {
+        "title": "Shaxsiy oʻsish",
+        "previous": "Avvalgi hafta",
+        "current": "Bu hafta",
+        "sessions": "Mashgʻulotlar",
+        "minutes": "Daqiqalar",
+        "streak": "Seriya",
+        "days": "{n} kun",
+        "weeklyGoal": "Haftalik maqsad",
+        "goalSoon": "Haftalik maqsad tez orada qoʻshiladi.",
+        "firstWeek": "Birinchi hafta — boshlangʻich nuqta",
+        "firstWeekBody": "Keyingi haftadan boshlab oʻzingni shu hafta bilan solishtirasan.",
+        "onlyYou": "Faqat oʻzingning oldingi haftang bilan solishtiriladi — boshqa bolalar bilan emas.",
+        "streakRule": "Seriya — ketma-ket mashq qilgan kunlaring.",
+        "donHistory": "DON tarixi",
+        "attempts": "Urinishlar tarixi",
+        "noData": "Hali maʼlumot yoʻq"
+      },
+      "don": {
+        "title": "DON tarixi",
+        "confirmed": "Tasdiqlangan",
+        "pending": "Kutilmoqda",
+        "empty": "Hali DON yoʻq. Kunlik mashqdan boshla!",
+        "learning": "{subject} mashqi",
+        "learningAny": "Kunlik mashq",
+        "steps": "Qadamlar",
+        "olympiad": "Olimpiada",
+        "book": "Kitob",
+        "video": "Video dars",
+        "other": "Boshqa",
+        "more": "Yana koʻrsatish",
+        "once": "Har bir mashq bir marta hisoblanadi.",
+        "noDonFor": "Shaxsiy soʻrovlar va murojaatlar uchun DON berilmaydi."
+      },
+      "level": {
+        "title": "Daraja va nishonlar",
+        "level": "{n}-daraja",
+        "toNext": "{next}-darajagacha {don} DON",
+        "how": "DON qanday yigʻiladi",
+        "howLearning": "Kunlik mashq",
+        "howSteps": "Qadamlar",
+        "howOlympiad": "Olimpiadada qatnashish",
+        "howBooks": "Kitob va video darslar",
+        "notSpent": "DON sarflanmaydi — har {per} DON yangi daraja.",
+        "badges": "Nishonlarim",
+        "earned": "Olingan",
+        "locked": "Hali olinmagan",
+        "donHistory": "DON tarixi",
+        "badge": {
+          "streak_7": {
+            "title": "7 kunlik seriya",
+            "hint": "7 kun ketma-ket mashq qil"
+          },
+          "streak_30": {
+            "title": "30 kunlik seriya",
+            "hint": "30 kun ketma-ket mashq qil"
+          },
+          "first_book": {
+            "title": "Birinchi kitob",
+            "hint": "Bitta audiokitobni oxirigacha tingla"
+          },
+          "olympian": {
+            "title": "Olimpiadachi",
+            "hint": "Olimpiadada qatnash"
+          },
+          "topic_master": {
+            "title": "Mavzu ustasi",
+            "hint": "Bitta mavzuni oʻzlashtir"
+          },
+          "thinker": {
+            "title": "Tafakkur yoʻlida",
+            "hint": "Tafakkur testini yakunla"
+          }
+        }
+      },
+      "settings": {
+        "title": "Sozlamalar",
+        "language": "Til",
+        "langNames": {
+          "uz": "Oʻzbekcha",
+          "ru": "Русский",
+          "en": "English"
+        },
+        "textSize": "Matn oʻlchami",
+        "sizes": {
+          "normal": "Oddiy",
+          "large": "Katta",
+          "extraLarge": "Juda katta"
+        },
+        "devices": "Qurilmalar",
+        "thisPhone": "Bu telefon",
+        "devicesNote": "Akkaunting shu qurilmada ochiq.",
+        "notifications": "Bildirishnomalar",
+        "permissions": "Ruxsatlar",
+        "privacy": "Maxfiylik",
+        "help": "Yordam",
+        "account": "Akkaunt",
+        "switchAccount": "Akkauntni almashtirish",
+        "logout": "Akkauntdan chiqish",
+        "soon": "Tez orada"
+      },
+      "permissions": {
+        "title": "Mening ruxsatlarim",
+        "location": "Joylashuv",
+        "steps": "Qadamlar",
+        "device": "Qurilma holati",
+        "screenTime": "Ekran vaqti",
+        "on": "Yoqilgan",
+        "off": "Oʻchirilgan",
+        "unavailable": "Mavjud emas",
+        "what": "Nima yigʻiladi",
+        "who": "Kim koʻradi",
+        "parentManages": "Ruxsatlarni ota-onang boshqaradi.",
+        "offNote": "Ruxsat oʻchirilsa, yangi maʼlumot yigʻilmaydi.",
+        "family": "Oilam",
+        "detail": {
+          "location": {
+            "what": "Telefon joylashuvi: harakatlanganda va har 15 daqiqada.",
+            "who": "Ota-onang koʻradi."
+          },
+          "steps": {
+            "what": "Kunlik qadamlar soni.",
+            "who": "Ota-onang koʻradi."
+          },
+          "device": {
+            "what": "Batareya foizi, quvvatlanish va telefon modeli.",
+            "who": "Ota-onang koʻradi."
+          },
+          "screenTime": {
+            "what": "Qaysi ilovada qancha vaqt oʻtkazganing.",
+            "who": "Ota-onang koʻradi.",
+            "ios": "iPhoneʼda ekran vaqti faqat shu qurilmada qoladi."
+          }
+        }
+      },
+      "notify": {
+        "title": "Bildirishnomalar",
+        "homework": "Uy vazifasi eslatmasi",
+        "homeworkSub": "Muddatdan bir kun oldin, 17:00 da",
+        "announcements": "Maktab eʼlonlari",
+        "family": "Oila xabarlari",
+        "daily": "Kunlik eslatma",
+        "dailySub": "Har kuni {time} da",
+        "time": "Eslatma vaqti",
+        "privacy": "Maxfiylik",
+        "hideText": "Matnni yashirish",
+        "hideTextSub": "Bildirishnomada xabar matni koʻrinmaydi",
+        "psychNote": "Psixolog xabarlari har doim yashirin keladi.",
+        "sosNote": "Bildirishnomalar oʻchirilsa ham SOS va oila qoʻngʻiroqlari ishlaydi.",
+        "saveFailed": "Saqlanmadi. Internetni tekshir.",
+        "unavailable": "Bildirishnoma sozlamalari hozircha mavjud emas."
+      },
+      "help": {
+        "title": "Yordam",
+        "cantLogin": "Kira olmayapman",
+        "cantLoginA": "Ota-onangdan Parvoz Parents ilovasida telefoningni qayta ulashini soʻra.",
+        "connectSchool": "Maktabga qanday ulanaman?",
+        "connectSchoolA": "Maktab bergan oʻquvchi kodini ota-onangga ber — ular Parvoz Parents ilovasida ulaydi.",
+        "whoSees": "Maʼlumotlarimni kim koʻradi?",
+        "whoSeesA": "Qisqasi: ota-onang, maktabing va psixolog har biri faqat oʻz qismini koʻradi.",
+        "trusted": "Ishonchli katta kim?",
+        "trustedA": "Sen ishonadigan katta odam: ota-onang, sinf rahbaring yoki maktab psixologi. Xavotir olsang, avval unga ayt.",
+        "openPrivacy": "Batafsil"
+      },
+      "privacy": {
+        "title": "Maxfiylik",
+        "whoSees": "Kim nimani koʻradi",
+        "me": "Men",
+        "meWhat": "Hammasi",
+        "parents": "Ota-ona",
+        "parentsWhat": "Davomat, natijalar va ruxsat berilgan qurilma maʼlumoti",
+        "school": "Maktab",
+        "schoolWhat": "Vazifalar va davomat",
+        "psych": "Psixolog",
+        "psychWhat": "Faqat shaxsiy murojaatlarim",
+        "anon": "Anonim soʻrov",
+        "anonWhat": "Hech kim alohida koʻrmaydi",
+        "consent": "Ota-onang rozilik bergan · {date}",
+        "consentUnknown": "Ota-onang telefoningni ulaganda rozilik bergan",
+        "deletion": "Maʼlumotni oʻchirishni soʻrash",
+        "deletionBody": "Soʻrov ota-onangga va maktabga boradi. Ular koʻrib chiqadi — hech narsa avtomatik oʻchmaydi.",
+        "confirmTitle": "Soʻrov yuborilsinmi?",
+        "send": "Yuborish",
+        "cancel": "Bekor qilish",
+        "sent": "Soʻrov qabul qilindi — ota-onang va maktab koʻrib chiqadi",
+        "sentAt": "Soʻrov yuborilgan · {date}",
+        "failed": "Yuborilmadi. Qayta urinib koʻr.",
+        "unavailable": "Bu imkoniyat hozircha mavjud emas.",
+        "permissions": "Ruxsatlar"
       }
     }
   }

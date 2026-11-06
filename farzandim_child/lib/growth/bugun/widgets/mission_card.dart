@@ -2,8 +2,6 @@
 // navbatdagi fanni boshlash tugmasi. Holatlar: profil yo'q (birinchi kirish),
 // yuklanmoqda, xato, hammasi bajarilgan.
 
-import 'dart:math' as math;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
@@ -155,7 +153,7 @@ class _ProgressRing extends StatelessWidget {
         child: SizedBox.square(
           dimension: 84,
           child: CustomPaint(
-            painter: _RingPainter(total == 0 ? 0 : done / total),
+            painter: GProgressRingPainter(total == 0 ? 0 : done / total),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -180,48 +178,6 @@ class _ProgressRing extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.progress);
-
-  final double progress;
-
-  static const _stroke = 8.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(_stroke / 2 + 3);
-    canvas.drawArc(
-      rect,
-      0,
-      math.pi * 2,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke
-        ..color = const Color(0x14FFFFFF),
-    );
-    if (progress <= 0) return;
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      math.pi * 2 * progress.clamp(0, 1),
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke
-        ..strokeCap = StrokeCap.round
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [GColors.sky, Color(0xFF3B6BFF)],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }
 
 /// Birinchi kirish: fanlar hali tanlanmagan — «Bugungi 15 daqiqa» taklifi.

@@ -17,6 +17,15 @@ import 'package:farzandim_child/growth/maktab/school_screen.dart';
 import 'package:farzandim_child/growth/maktab/task_detail_screen.dart';
 import 'package:farzandim_child/growth/maktab/tasks_screen.dart';
 import 'package:farzandim_child/growth/maktab/timetable_screen.dart';
+import 'package:farzandim_child/growth/men/don_history_screen.dart';
+import 'package:farzandim_child/growth/men/growth_screen.dart';
+import 'package:farzandim_child/growth/men/help_screen.dart';
+import 'package:farzandim_child/growth/men/level_screen.dart';
+import 'package:farzandim_child/growth/men/me_screen.dart';
+import 'package:farzandim_child/growth/men/notifications_screen.dart';
+import 'package:farzandim_child/growth/men/permissions_screen.dart';
+import 'package:farzandim_child/growth/men/privacy_screen.dart';
+import 'package:farzandim_child/growth/men/settings_screen.dart';
 import 'package:farzandim_child/growth/ovoz/compose_screen.dart';
 import 'package:farzandim_child/growth/ovoz/help_screen.dart';
 import 'package:farzandim_child/growth/ovoz/personal_survey_screen.dart';
@@ -36,7 +45,6 @@ import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_screen.dart';
 import 'package:farzandim_child/growth/shell/growth_shell.dart';
-import 'package:farzandim_child/growth/shell/tab_root_placeholder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,6 +89,16 @@ abstract final class GrowthV5Routes {
   static const attendanceHistory = '/maktab/davomat/tarix';
   static const notices = '/maktab/elonlar';
   static const timetable = '/maktab/jadval';
+
+  /// I · Men.
+  static const meGrowth = '/men/osish';
+  static const meDon = '/men/don';
+  static const meLevel = '/men/daraja';
+  static const mePermissions = '/men/ruxsatlar';
+  static const meSettings = '/men/sozlamalar';
+  static const meNotifications = '/men/sozlamalar/bildirishnomalar';
+  static const meHelp = '/men/sozlamalar/yordam';
+  static const mePrivacy = '/men/sozlamalar/maxfiylik';
 
   /// H · Bola ovozi.
   static const voice = '/maktab/ovoz';
@@ -129,7 +147,7 @@ List<RouteBase> buildGrowthV5Routes() => [
                 0 => const TodayScreen(),
                 1 => const LearnScreen(),
                 2 => const SchoolScreen(),
-                _ => TabRootPlaceholder(tabIndex: index),
+                _ => const MeScreen(),
               }),
             ),
           ],
@@ -189,6 +207,41 @@ List<RouteBase> buildGrowthV5Routes() => [
   GoRoute(
     path: GrowthV5Routes.timetable,
     pageBuilder: (context, state) => slidePage(state, const TimetableScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meGrowth,
+    pageBuilder: (context, state) => slidePage(state, const MeGrowthScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meDon,
+    pageBuilder: (context, state) =>
+        slidePage(state, const MeDonHistoryScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meLevel,
+    pageBuilder: (context, state) => slidePage(state, const MeLevelScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.mePermissions,
+    pageBuilder: (context, state) =>
+        slidePage(state, const MePermissionsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meSettings,
+    pageBuilder: (context, state) => slidePage(state, const MeSettingsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meNotifications,
+    pageBuilder: (context, state) =>
+        slidePage(state, const MeNotificationsScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.meHelp,
+    pageBuilder: (context, state) => slidePage(state, const MeHelpScreen()),
+  ),
+  GoRoute(
+    path: GrowthV5Routes.mePrivacy,
+    pageBuilder: (context, state) => slidePage(state, const MePrivacyScreen()),
   ),
   GoRoute(
     path: GrowthV5Routes.voice,

@@ -173,3 +173,6 @@ wifiSlash
 wrench
 x
 xCircle
+star
+crown
+bellSlash

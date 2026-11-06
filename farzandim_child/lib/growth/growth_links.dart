@@ -21,8 +21,43 @@ abstract final class GrowthLinks {
   /// F03 · SOS (6-bosqichgacha: SOS tugmasi bor yozishmalar ekrani).
   static void sos(BuildContext context) => _push(context, '/chats');
 
-  /// I06 · Daraja va nishonlar (4-bosqichgacha: eski profil).
-  static void level(BuildContext context) => _push(context, '/profile');
+  /// I06 · Daraja va nishonlar.
+  static void level(BuildContext context) =>
+      _push(context, GrowthV5Routes.meLevel);
+
+  /// I02 · Shaxsiy o'sish.
+  static void meGrowth(BuildContext context) =>
+      _push(context, GrowthV5Routes.meGrowth);
+
+  /// I03 · DON tarixi.
+  static void meDon(BuildContext context) =>
+      _push(context, GrowthV5Routes.meDon);
+
+  /// I04 · Sozlamalar.
+  static void meSettings(BuildContext context) =>
+      _push(context, GrowthV5Routes.meSettings);
+
+  /// I05 · Mening ruxsatlarim.
+  static void mePermissions(BuildContext context) =>
+      _push(context, GrowthV5Routes.mePermissions);
+
+  /// I07 · Bildirishnoma sozlamalari.
+  static void meNotifications(BuildContext context) =>
+      _push(context, GrowthV5Routes.meNotifications);
+
+  /// I08 · Yordam.
+  static void meHelp(BuildContext context) =>
+      _push(context, GrowthV5Routes.meHelp);
+
+  /// I09 · Maxfiylik va ma'lumotlarim.
+  static void mePrivacy(BuildContext context) =>
+      _push(context, GrowthV5Routes.mePrivacy);
+
+  /// K01 · Qiziqishlarim (6-bosqichgacha: Kelajak bo'limi).
+  static void interests(BuildContext context) => openKelajakHub(context);
+
+  /// F01 · Oila (6-bosqichgacha: oila yozishmalari).
+  static void family(BuildContext context) => _push(context, '/chats');
 
   /// M01 · Maktab tabi.
   static void schoolTab(BuildContext context) =>

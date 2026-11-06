@@ -17,20 +17,29 @@ class FakeSchoolV5Repository implements SchoolV5Repository {
   TimetableDay? day;
 
   final readIds = <String>[];
-  final submitted = <({String id, int photos, String comment, String requestId})>[];
+  final submitted =
+      <({String id, int photos, String comment, String requestId})>[];
 
   @override
-  Future<SchoolNoticePage> loadNotices() async => notices ?? SchoolNoticePage.empty;
+  Future<SchoolNoticePage> loadNotices() async =>
+      notices ?? SchoolNoticePage.empty;
 
   @override
   Future<void> markNoticeRead(String id) async => readIds.add(id);
 
   @override
-  Future<AttendanceMonth> loadAttendance(DateTime month) async => this.month ?? AttendanceMonth(month: month, days: const []);
+  Future<AttendanceMonth> loadAttendance(DateTime month) async =>
+      this.month ?? AttendanceMonth(month: month, days: const []);
 
   @override
   Future<TimetableDay> loadTimetable(DateTime date) async =>
-      day ?? TimetableDay(date: date, weekday: date.weekday, published: false, lessons: const []);
+      day ??
+      TimetableDay(
+        date: date,
+        weekday: date.weekday,
+        published: false,
+        lessons: const [],
+      );
 
   @override
   Future<HomeworkSubmission> submitHomework({
@@ -39,15 +48,28 @@ class FakeSchoolV5Repository implements SchoolV5Repository {
     required String comment,
     required String requestId,
   }) async {
-    submitted.add((id: assignmentId, photos: photoPaths.length, comment: comment, requestId: requestId));
-    return HomeworkSubmission(status: HomeworkStatus.submitted, photoCount: photoPaths.length, submittedAt: DateTime(2026, 11, 5, 15, 20));
+    submitted.add((
+      id: assignmentId,
+      photos: photoPaths.length,
+      comment: comment,
+      requestId: requestId,
+    ));
+    return HomeworkSubmission(
+      status: HomeworkStatus.submitted,
+      photoCount: photoPaths.length,
+      submittedAt: DateTime(2026, 11, 5, 15, 20),
+    );
   }
 }
 
 const kSchoolToday = SchoolToday(
   schoolName: '24-maktab',
   className: '6-B',
-  record: AttendanceRecord(status: AttendanceStatus.present, source: AttendanceSource.kiosk, inAt: '08:12'),
+  record: AttendanceRecord(
+    status: AttendanceStatus.present,
+    source: AttendanceSource.kiosk,
+    inAt: '08:12',
+  ),
 );
 
 final kSchoolTasks = [
@@ -94,7 +116,8 @@ SchoolNoticePage kSchoolNotices() => SchoolNoticePage(
     SchoolNotice(
       id: 'n1',
       title: 'Ertaga kutubxonaga boramiz',
-      body: 'Ertaga 3-darsdan keyin maktab kutubxonasiga boramiz. Kitob kartangizni olib keling.',
+      body:
+          'Ertaga 3-darsdan keyin maktab kutubxonasiga boramiz. Kitob kartangizni olib keling.',
       important: false,
       sentAt: DateTime(2026, 11, 5, 7, 55),
       authorName: 'Malika Tosheva',
@@ -120,9 +143,27 @@ SchoolNoticePage kSchoolNotices() => SchoolNoticePage(
 AttendanceMonth kSchoolMonth() => AttendanceMonth(
   month: DateTime(2026, 11),
   days: [
-    AttendanceDay(date: DateTime(2026, 11, 3), status: DayStatus.present, confirmed: true, inAt: '08:05', outAt: '13:40', kioskIn: '08:05', kioskOut: '13:40'),
-    AttendanceDay(date: DateTime(2026, 11, 4), status: DayStatus.unknown, confirmed: false),
-    AttendanceDay(date: DateTime(2026, 11, 5), status: DayStatus.present, confirmed: false, inAt: '08:12', kioskIn: '08:12'),
+    AttendanceDay(
+      date: DateTime(2026, 11, 3),
+      status: DayStatus.present,
+      confirmed: true,
+      inAt: '08:05',
+      outAt: '13:40',
+      kioskIn: '08:05',
+      kioskOut: '13:40',
+    ),
+    AttendanceDay(
+      date: DateTime(2026, 11, 4),
+      status: DayStatus.unknown,
+      confirmed: false,
+    ),
+    AttendanceDay(
+      date: DateTime(2026, 11, 5),
+      status: DayStatus.present,
+      confirmed: false,
+      inAt: '08:12',
+      kioskIn: '08:12',
+    ),
   ],
 );
 
@@ -133,9 +174,32 @@ TimetableDay kSchoolDay() => TimetableDay(
   shiftName: '1-smena',
   published: true,
   lessons: const [
-    TimetableLesson(periodNo: 1, start: '08:30', end: '09:15', subject: 'math', room: '204', teacherName: 'Nigora Rahimova'),
-    TimetableLesson(periodNo: 2, start: '09:25', end: '10:10', subject: 'native', room: '204'),
-    TimetableLesson(periodNo: 3, start: '10:20', end: '11:05', subject: 'english'),
-    TimetableLesson(periodNo: 4, start: '11:15', end: '12:00', subject: 'Jismoniy tarbiya'),
+    TimetableLesson(
+      periodNo: 1,
+      start: '08:30',
+      end: '09:15',
+      subject: 'math',
+      room: '204',
+      teacherName: 'Nigora Rahimova',
+    ),
+    TimetableLesson(
+      periodNo: 2,
+      start: '09:25',
+      end: '10:10',
+      subject: 'native',
+      room: '204',
+    ),
+    TimetableLesson(
+      periodNo: 3,
+      start: '10:20',
+      end: '11:05',
+      subject: 'english',
+    ),
+    TimetableLesson(
+      periodNo: 4,
+      start: '11:15',
+      end: '12:00',
+      subject: 'Jismoniy tarbiya',
+    ),
   ],
 );

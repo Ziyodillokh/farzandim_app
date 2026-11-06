@@ -9,6 +9,8 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim_child/core/feature_flags.dart';
+import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:farzandim_child/core/offline/offline_buffer.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
 import 'package:farzandim_child/core/realtime/socket_providers.dart';
@@ -278,7 +280,9 @@ class ChildApp extends ConsumerWidget {
       // bir "refresh" talab qilardi. Route stack saqlanadi.
       builder: (context, child) => KeyedSubtree(
         key: ValueKey(context.locale.languageCode),
-        child: child ?? const SizedBox.shrink(),
+        child: kGrowthV5
+            ? G5TextScale(child: child ?? const SizedBox.shrink())
+            : (child ?? const SizedBox.shrink()),
       ),
       // easy_localization delegate va supportedLocales —
       // `EasyLocalization` widget'idan keladi (yuqorida wrap qilingan).

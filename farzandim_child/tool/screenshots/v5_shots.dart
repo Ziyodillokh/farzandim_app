@@ -28,6 +28,7 @@ import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
 import '../../test/features/school/fake_school_repository.dart';
 import '../../test/growth/fake_library.dart';
+import '../../test/growth/fake_men.dart';
 import '../../test/growth/fake_school_v5.dart';
 import '../../test/growth/fake_topics_repository.dart';
 import '../../test/growth/fake_voice.dart';
@@ -77,6 +78,14 @@ String _location(String page) => switch (page) {
   'voice_chat' => GrowthV5Routes.voiceRequest('r1'),
   'voice_personal' => GrowthV5Routes.voicePersonal('p1'),
   'me' => GrowthV5Routes.me,
+  'me_growth' => GrowthV5Routes.meGrowth,
+  'me_don' => GrowthV5Routes.meDon,
+  'me_level' => GrowthV5Routes.meLevel,
+  'me_settings' => GrowthV5Routes.meSettings,
+  'me_perms' => GrowthV5Routes.mePermissions,
+  'me_notify' => GrowthV5Routes.meNotifications,
+  'me_help' => GrowthV5Routes.meHelp,
+  'me_privacy' => GrowthV5Routes.mePrivacy,
   _ => GrowthV5Routes.kit,
 };
 
@@ -126,6 +135,7 @@ void main() {
                 day: kSchoolDay(),
               ),
             ),
+            ...menOverrides(kFakeMen()),
             ...voiceOverrides(
               FakeVoiceRepository(
                 survey: kVoiceSurvey(),
