@@ -28,6 +28,7 @@ import 'package:farzandim/features/auth/presentation/screens/sign_up_screen.dart
 import 'package:farzandim/features/auth/presentation/screens/telegram_login_screen.dart';
 import 'package:farzandim/features/auth/presentation/screens/welcome_screen.dart';
 import 'package:farzandim/features/chat/presentation/screens/chat_list_screen.dart';
+import 'package:farzandim/features/child_credentials/presentation/screens/child_credentials_screen.dart';
 import 'package:farzandim/features/child_management/data/models/child_model.dart';
 import 'package:farzandim/features/child_management/presentation/screens/child_settings_screen.dart';
 import 'package:farzandim/features/child_management/presentation/screens/children_management_screen.dart';
@@ -360,6 +361,17 @@ List<RouteBase> buildAppRoutes() {
           childId: state.pathParameters['childId']!,
           initialChild: state.extra is Child ? state.extra! as Child : null,
         ),
+      ),
+    ),
+
+    // Bolaning kirish ma'lumotlari — login/parol berish va parol tiklash
+    // so'rovlari (push `CHILD_RECOVERY_REQUEST` ham shu yerga). Har bola —
+    // alohida sahifa (`pageKey`).
+    GoRoute(
+      path: AppRoutes.childCredentialsPattern,
+      pageBuilder: (context, state) => _slidePage(
+        ChildCredentialsScreen(childId: state.pathParameters['childId']!),
+        key: state.pageKey,
       ),
     ),
 

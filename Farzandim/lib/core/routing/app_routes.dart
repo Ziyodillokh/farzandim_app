@@ -52,6 +52,13 @@ class AppRoutes {
 
   static String childSettingsPath(String childId) => '/child-settings/$childId';
 
+  /// Bolaning kirish ma'lumotlari: login va parol berish/yangilash va
+  /// bolaning "parolni unutdim" so'rovlari (push `CHILD_RECOVERY_REQUEST`).
+  static const String childCredentialsPattern = '/child-credentials/:childId';
+
+  static String childCredentialsPath(String childId) =>
+      '/child-credentials/$childId';
+
   // Jonli eshitish — ota-ona bola atrofini JONLI eshitadi (extra: bola ismi).
   static const String listenPattern = '/listen/:childId';
   static String listenPath(String childId) => '/listen/$childId';

@@ -165,6 +165,15 @@ void main() {
             .whereType<File>()
             .where((file) => file.path.endsWith('.dart')),
       File('lib/features/settings/presentation/screens/settings_screen.dart'),
+      // "Kirish ma'lumotlari" kirish nuqtalari (Bolalarim va Bola sozlamalari).
+      File(
+        'lib/features/child_management/presentation/screens/'
+        'children_management_screen.dart',
+      ),
+      File(
+        'lib/features/child_management/presentation/screens/'
+        'child_settings_screen.dart',
+      ),
     ];
     final used = <String>{};
     final missing = <String>{};

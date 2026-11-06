@@ -15,6 +15,7 @@ import 'package:farzandim/features/child_credentials/data/models/recovery_reques
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Bolaning kirish ma'lumotlari; hali berilmagan → `null`. Xato →
 /// [CredentialsFailure] (ekran tarjima qilingan xabar va "Qayta urinish"
@@ -119,4 +120,13 @@ class ChildCredentialsActions {
 
 final childCredentialsActionsProvider = Provider<ChildCredentialsActions>(
   ChildCredentialsActions.new,
+);
+
+/// Matnni tizimning "Ulashish" oynasi orqali yuboradi. Provayder sifatida
+/// beriladi — testlarda platforma kanalisiz almashtiriladi.
+typedef ShareText = Future<void> Function(String text, {String? subject});
+
+final shareTextProvider = Provider<ShareText>(
+  (ref) =>
+      (text, {subject}) async => Share.share(text, subject: subject),
 );

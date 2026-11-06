@@ -10,6 +10,8 @@
 //   • Rejimlar                 → showRejimlarSheet
 //   • Notanish manbaalar       → inline toggle (blockUnknownSources;
 //                                iPhone bolada YO'Q — Android tushunchasi)
+//   • Kirish ma'lumotlari      → bolaning login va paroli (boshqa telefonda
+//                                kirish uchun; nazorat o'zgarmaydi)
 //
 // Widgetlar `controls_setup_screen`dagilar bilan bir xil uslubda (nusxa) —
 // dizayn birligi uchun.
@@ -254,6 +256,16 @@ class ChildSettingsScreen extends ConsumerWidget {
                     childId: childId,
                     initialValue: child?.blockUninstall ?? false,
                     isIos: isIos,
+                  ),
+                  const SizedBox(height: 8),
+
+                  // ── Kirish ma'lumotlari (login va parol) ──
+                  _NavCard(
+                    icon: SolarIconsBold.key,
+                    title: 'childCredentials.entry'.tr(),
+                    subtitle: 'childCredentials.entrySubtitle'.tr(),
+                    onTap: () =>
+                        context.push(AppRoutes.childCredentialsPath(childId)),
                   ),
                 ],
               ),

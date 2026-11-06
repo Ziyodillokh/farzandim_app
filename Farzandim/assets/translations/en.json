@@ -2123,6 +2123,87 @@
       "tooMany": "Too many attempts. Wait a little and try again.",
       "server": "A temporary server problem. Please try again shortly.",
       "noPassword": "Couldn't get the password. Please try again."
+    },
+    "entry": "Sign-in details",
+    "entrySubtitle": "Your child's login and password",
+    "title": "Sign-in details",
+    "fallbackChildName": "Child",
+    "none": {
+      "title": "No login and password yet",
+      "body": "With a login and password, {name} can sign in to Parvoz from any phone. The phone connected now and its controls stay as they are.",
+      "action": "Create login and password"
+    },
+    "card": {
+      "login": "Login",
+      "copyLogin": "Copy login",
+      "loginCopied": "Login copied",
+      "issuedBy": "Created by",
+      "issuedByParent": "You",
+      "issuedBySchool": "School",
+      "issuedAt": "Created",
+      "lastLogin": "Last sign-in",
+      "neverLoggedIn": "Hasn't signed in yet",
+      "statusPending": "Waiting for first sign-in",
+      "statusActive": "Active",
+      "pendingHint": "{name} signs in with the temporary password and sets their own right away.",
+      "reset": "Reset password",
+      "resetHint": "If your child forgot the password, give them a new temporary one."
+    },
+    "load": {
+      "failedTitle": "Couldn't load sign-in details"
+    },
+    "issue": {
+      "title": "Create login and password",
+      "subtitle": "A temporary password will be created for {name}. They set their own at the first sign-in.",
+      "loginLabel": "Login (optional)",
+      "loginHint": "aziza.k24",
+      "loginHelp": "Leave it empty and the system picks one. 4–24 characters: lowercase Latin letters, digits, a dot and an underscore.",
+      "submit": "Create password"
+    },
+    "reset": {
+      "title": "Reset password",
+      "recoverTitle": "Recover password",
+      "subtitle": "A new temporary password will be created for {name}. The old one stops working.",
+      "signOut": "Sign out of other devices",
+      "signOutOn": "Your child will be signed out on all devices. The phone you connected is signed out too — you'll need to connect it again (with a QR code or the family code).",
+      "signOutOff": "Only the password changes. Your child's devices stay signed in.",
+      "submit": "Reset password",
+      "recoverSubmit": "Recover password"
+    },
+    "reveal": {
+      "title": "Sign-in details are ready",
+      "subtitle": "Login and temporary password for {name}",
+      "login": "Login",
+      "password": "Temporary password",
+      "copyLogin": "Copy login",
+      "copyPassword": "Copy password",
+      "copyAll": "Copy text",
+      "share": "Send to child",
+      "copied": "Copied",
+      "warnTitle": "The password is shown only once",
+      "warnBody": "You won't be able to see it again after closing this window. If you take a screenshot, delete it once you've sent the password.",
+      "signedOutNote": "Your child's phone was signed out. To connect it again, open \"My children\", pick your child and tap \"Reconnect child\".",
+      "done": "Done",
+      "confirmTitle": "Did you save the password?",
+      "confirmBody": "It won't be shown again after you close this window. If needed, you can create a new one.",
+      "confirmStay": "Back",
+      "confirmClose": "Close",
+      "shareSubject": "Parvoz — sign-in details",
+      "shareMessage": "Hi {name}! Sign in to the Parvoz app with these details:\n\nLogin: {login}\nTemporary password: {password}\n\nYou'll set your own password the first time you sign in."
+    },
+    "recovery": {
+      "title": "Password recovery requests",
+      "tileTitle": "{name} forgot the password",
+      "tileBody": "Give a new temporary password or reject this request.",
+      "requestedAt": "Requested: {time}",
+      "viaSchool": "Sent via school",
+      "restore": "Recover password",
+      "reject": "Reject",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The password stays the same. If your child didn't send this request, rejecting it is the right call.",
+      "rejectConfirm": "Reject",
+      "rejected": "Request rejected",
+      "loadFailed": "Couldn't load password recovery requests."
     }
   }
 }
