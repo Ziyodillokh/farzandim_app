@@ -20,6 +20,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Navbatdagi murojaatlar chegarasi (eski yozuvlar tashlanadi).
 const kVoiceOutboxMax = 5;
 
+/// [childId] akkauntining navbat kaliti (secure storage).
+String voiceOutboxKey(String childId) => 'g5_voice_outbox_v1_$childId';
+
 @immutable
 class PendingVoiceRequest {
   const PendingVoiceRequest({
@@ -96,7 +99,7 @@ class VoiceOutbox extends AsyncNotifier<List<PendingVoiceRequest>> {
   @override
   Future<List<PendingVoiceRequest>> build() async {
     final account = ref.watch(schoolAccountProvider);
-    _key = account == null ? null : 'g5_voice_outbox_v1_$account';
+    _key = account == null ? null : voiceOutboxKey(account);
     final key = _key;
     if (key == null) return const [];
     try {

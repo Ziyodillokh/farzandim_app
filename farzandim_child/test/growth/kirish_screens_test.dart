@@ -361,6 +361,9 @@ void main() {
     await settleG5(tester);
     expect(find.byType(KirishLockedScreen), findsOneWidget);
     expect(find.text('Urinishlar vaqtincha cheklandi'), findsOneWidget);
+    // Cheklov shu bolaga yozildi — qurilmadagi boshqa bolaga emas.
+    expect(await codeLockUntil('child-1'), isNotNull);
+    expect(await codeLockUntil('child-2'), isNull);
   });
 
   testWidgets('A05: so\'rov ketayotganda kod ikkinchi marta yuborilmaydi', (
@@ -421,7 +424,7 @@ void main() {
       find.text('Juda koʻp soʻrov. Birozdan keyin qayta urin.'),
       findsOneWidget,
     );
-    expect(await codeLockUntil(), isNull);
+    expect(await codeLockUntil('child-1'), isNull);
   });
 
   testWidgets('A07: tekshiruvda — maktab nomi yo\'q; tasdiqlangach — bor', (

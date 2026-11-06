@@ -1,13 +1,14 @@
 // A05 · Maktabga ulanish (6 xonali kod) va A11 · Urinishlar cheklandi.
 // Kod xato bo'lsa maktab yoki bola nomi aytilmaydi. 15 daqiqada 5 xato →
-// vaqtincha cheklov: tugash vaqti qurilmada saqlanadi, A05 ochilsa ham A11
-// ko'rsatiladi; shaxsiy mashq ochiq qoladi.
+// vaqtincha cheklov: tugash vaqti qurilmada (shu bola akkauntiga) saqlanadi,
+// A05 ochilsa ham A11 ko'rsatiladi; shaxsiy mashq ochiq qoladi.
 
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:farzandim_child/growth/kirish/kirish_flow.dart';
@@ -16,19 +17,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _lockKey = 'g5_school_code_lock_until_v1';
+/// Cheklov tugash vaqti — asos kalit, akkauntga bog'lanadi ([accountKey]).
+const kSchoolCodeLockKey = 'g5_school_code_lock_until_v1';
 
-/// Kod kiritish cheklovi tugash vaqti (yo'q yoki o'tgan — `null`).
-Future<DateTime?> codeLockUntil() async {
+/// Server `retryAfterSeconds` bermasa — cheklov oynasi.
+const _defaultLock = Duration(minutes: 15);
+
+/// [childId] uchun kod kiritish cheklovi tugash vaqti (yo'q, o'tgan yoki hech
+/// kim kirmagan — `null`).
+Future<DateTime?> codeLockUntil(String? childId) async {
+  if (childId == null) return null;
   final prefs = await SharedPreferences.getInstance();
-  final until = DateTime.tryParse(prefs.getString(_lockKey) ?? '');
+  final until = DateTime.tryParse(
+    prefs.getString(accountKey(kSchoolCodeLockKey, childId)) ?? '',
+  );
   return until != null && until.isAfter(DateTime.now()) ? until : null;
 }
 
-Future<void> _saveLock(Duration? retryAfter) async {
+Future<void> _saveLock(String? childId, Duration? retryAfter) async {
+  if (childId == null) return;
   final prefs = await SharedPreferences.getInstance();
-  final until = DateTime.now().add(retryAfter ?? const Duration(minutes: 15));
-  await prefs.setString(_lockKey, until.toIso8601String());
+  final until = DateTime.now().add(retryAfter ?? _defaultLock);
+  await prefs.setString(
+    accountKey(kSchoolCodeLockKey, childId),
+    until.toIso8601String(),
+  );
 }
 
 String _hhmm(DateTime at) =>
@@ -55,7 +68,8 @@ class _KirishSchoolCodeScreenState
   }
 
   Future<void> _checkLock() async {
-    if (await codeLockUntil() != null && mounted) {
+    if (await codeLockUntil(ref.read(currentChildIdProvider)) != null &&
+        mounted) {
       context.replace(GrowthV5Routes.kirishLocked);
     }
   }
@@ -85,7 +99,7 @@ class _KirishSchoolCodeScreenState
     } on KirishException catch (e) {
       if (!mounted) return;
       if (e.error == KirishError.locked) {
-        await _saveLock(e.retryAfter);
+        await _saveLock(ref.read(currentChildIdProvider), e.retryAfter);
         if (mounted) context.replace(GrowthV5Routes.kirishLocked);
         return;
       }
@@ -190,7 +204,7 @@ class _KirishLockedScreenState extends ConsumerState<KirishLockedScreen> {
   }
 
   Future<void> _load() async {
-    final until = await codeLockUntil();
+    final until = await codeLockUntil(ref.read(currentChildIdProvider));
     if (mounted) setState(() => _until = until);
   }
 

@@ -2,11 +2,13 @@
 //
 // Server yarim qolgan urinishni o'zi davom ettiradi (shu kun, shu fan), lekin
 // ro'yxatini bermaydi — ilova oxirgi tugallanmagan mashqni qurilmada eslab
-// qoladi. Faqat shu kunniki ko'rsatiladi; yakunlanganda o'chiriladi.
+// qoladi (har bir akkauntniki alohida). Faqat shu kunniki ko'rsatiladi;
+// yakunlanganda o'chiriladi.
 
 import 'dart:convert';
 
 import 'package:farzandim_child/features/learning/domain/subject.dart';
+import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -70,6 +72,7 @@ class UnfinishedPractice {
 String practiceDayKey(DateTime time) =>
     '${time.year.toString().padLeft(4, '0')}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')}';
 
+/// Asos kalit — akkauntga bog'lanadi ([accountKey]).
 const _prefsKey = 'g5_unfinished_practice_v1';
 
 final unfinishedPracticeProvider =
@@ -78,11 +81,17 @@ final unfinishedPracticeProvider =
     );
 
 class UnfinishedPracticeNotifier extends AsyncNotifier<UnfinishedPractice?> {
+  /// Joriy akkaunt kaliti (`null` — hech kim kirmagan).
+  String? _key;
+
   @override
   Future<UnfinishedPractice?> build() async {
+    _key = ref.watch(currentAccountKeyProvider(_prefsKey));
+    final key = _key;
+    if (key == null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsKey);
+      final raw = prefs.getString(key);
       return raw == null
           ? null
           : UnfinishedPractice.tryFromJson(jsonDecode(raw));
@@ -99,9 +108,11 @@ class UnfinishedPracticeNotifier extends AsyncNotifier<UnfinishedPractice?> {
       return;
     }
     state = AsyncData(practice);
+    final key = _key;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, jsonEncode(practice.toJson()));
+      await prefs.setString(key, jsonEncode(practice.toJson()));
     } on Object catch (e) {
       debugPrint('[practice] tugallanmagan mashq saqlanmadi: $e');
     }
@@ -109,9 +120,11 @@ class UnfinishedPracticeNotifier extends AsyncNotifier<UnfinishedPractice?> {
 
   Future<void> clear() async {
     state = const AsyncData(null);
+    final key = _key;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_prefsKey);
+      await prefs.remove(key);
     } on Object catch (e) {
       debugPrint('[practice] tugallanmagan mashq o\'chirilmadi: $e');
     }
