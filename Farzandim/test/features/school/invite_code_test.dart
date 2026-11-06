@@ -146,6 +146,27 @@ void main() {
       expect(InviteCode.extract('Kod ABCD2345.'), 'ABCD2345');
     });
 
+    test('harf-faqat kod: atrofdagi so`zlar e`tiborga olinmaydi', () {
+      // Kodda raqam yo'q (taxminan 10% kod shunday) — oldin "KODA-BCDE" bo'lib
+      // qolardi.
+      expect(InviteCode.extract('Kod: ABCD-EFGH'), 'ABCDEFGH');
+      expect(InviteCode.extract('Kod ABCDEFGH (7 kun)'), 'ABCDEFGH');
+      expect(InviteCode.extract('Taklif kodi: abcd-efgh.'), 'ABCDEFGH');
+      expect(InviteCode.extract('Kod: ABCD-EFGH yoki 042913'), 'ABCDEFGH');
+    });
+
+    test('harf-faqat: oddiy so`zlar va I/O harfli so`zlar kod emas', () {
+      // Kod alifbosida I va O yo'q.
+      expect(InviteCode.extract('TOSHKENT shahri'), isNull);
+      expect(InviteCode.extract('Kod: SALOMLAR'), isNull);
+      // Yopishgan variant faqat bosh harflarda; so'z emas.
+      expect(InviteCode.extract('Assalomu alaykum'), isNull);
+      expect(InviteCode.extract('kod: abcdefgh'), isNull);
+      // 9 harf — 8 belgili kod emas.
+      expect(InviteCode.extract('Kod: ABCDEFGHJ'), isNull);
+      expect(InviteCode.extract('Kod: ABCD EFGH'), isNull);
+    });
+
     test('birinchi uchragan kod tanlanadi', () {
       expect(InviteCode.extract('042913 yoki ABCD-2345'), '042913');
       expect(InviteCode.extract('ABCD-2345 yoki 042913'), 'ABCD2345');
@@ -183,6 +204,35 @@ void main() {
     test('xom kod ham qabul qilinadi', () {
       expect(InviteCode.fromScan('abcd-2345'), 'ABCD2345');
       expect(InviteCode.fromScan('ABCD2345'), 'ABCD2345');
+    });
+
+    test('parseScan: havola `fromLink`, xom kod — yo`q', () {
+      // Faqat havola (panel chiqargan QR) darrov yuboriladi.
+      expect(InviteCode.parseScan('https://parvoz.uz/link?code=042913'), (
+        code: '042913',
+        fromLink: true,
+      ));
+      expect(
+        InviteCode.parseScan('https://farzandimedu.uz/link?code=abcd-2345'),
+        (code: 'ABCD2345', fromLink: true),
+      );
+      // Xom kod istalgan begona QR bo'lishi mumkin: faqat maydonga yoziladi.
+      expect(InviteCode.parseScan('042913'), (code: '042913', fromLink: false));
+      expect(InviteCode.parseScan(' abcd-2345 '), (
+        code: 'ABCD2345',
+        fromLink: false,
+      ));
+    });
+
+    test('parseScan: begona sayt, kodsiz havola va bo`sh matn — null', () {
+      expect(
+        InviteCode.parseScan('https://evil.example/link?code=042913'),
+        isNull,
+      );
+      expect(InviteCode.parseScan('https://parvoz.uz/link?code=12'), isNull);
+      expect(InviteCode.parseScan('https://parvoz.uz/link'), isNull);
+      expect(InviteCode.parseScan('   '), isNull);
+      expect(InviteCode.parseScan('salom'), isNull);
     });
 
     test('6 xonali kod: xom va havola ichida (bosh nol saqlanadi)', () {

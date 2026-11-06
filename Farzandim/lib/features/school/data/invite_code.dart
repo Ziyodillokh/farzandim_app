@@ -12,6 +12,9 @@
 // `https://parvoz.uz/link?code=…` ni kodlaydi — skaner shu `code`
 // parametrini o'qiydi yoki xom kodni oladi.
 
+/// Skanerlangan taklif: `code` va u Parvoz havolasidan olinganmi (`fromLink`).
+typedef ScannedInvite = ({String code, bool fromLink});
+
 /// Taklif kodi bilan ishlash (normallashtirish, tekshirish, QR).
 abstract final class InviteCode {
   /// 8 belgili vasiy kodi uzunligi (ajratuvchilarsiz).
@@ -27,13 +30,28 @@ abstract final class InviteCode {
   static final RegExp _hasDigit = RegExp('[0-9]');
   static final RegExp _separators = RegExp(r'[\s-]');
 
-  /// Matn ichidagi kod: 6 raqam ("042913" yoki "042 913") yoki "XXXX-XXXX".
-  /// Qo'shni harf/raqam bo'lsa — kod emas (uzun raqam, oddiy so'z).
+  /// Matn ichidagi kod. Qo'shni harf/raqam bo'lsa — kod emas (uzun raqam,
+  /// oddiy so'z). Turlari:
+  ///   - 6 raqam: "042913" yoki "042 913";
+  ///   - raqami bor 8 belgi: "ABCD-2345" (chiziqcha yoki bo'shliq bilan ham);
+  ///   - HARF-FAQAT 8 belgi (taxminan 10% kod): "ABCD-EFGH" yoki yopishgan
+  ///     "ABCDEFGH". Kod alifbosida I va O yo'q (backend:
+  ///     ABCDEFGHJKLMNPQRSTUVWXYZ23456789), shuning uchun "TOSHKENT" kabi
+  ///     so'zlar kod hisoblanmaydi; yopishgan variant faqat BOSH harflarda
+  ///     ("Assalomu" kabi oddiy so'z emas), chiziqchali variant har qanday
+  ///     registrda.
   static final RegExp _studentInText = RegExp(
     r'(?<![A-Za-z0-9])[0-9]{3}[-\s]?[0-9]{3}(?![A-Za-z0-9])',
   );
   static final RegExp _guardianInText = RegExp(
     r'(?<![A-Za-z0-9])[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}(?![A-Za-z0-9])',
+  );
+  static final RegExp _guardianLettersDashed = RegExp(
+    '(?<![A-Za-z0-9])[A-HJ-NP-Za-hj-np-z]{4}-[A-HJ-NP-Za-hj-np-z]{4}'
+    '(?![A-Za-z0-9])',
+  );
+  static final RegExp _guardianLettersUpper = RegExp(
+    '(?<![A-Za-z0-9])[A-HJ-NP-Z]{8}(?![A-Za-z0-9])',
   );
 
   /// QR havolasi qabul qilinadigan saytlar (tasodifiy QR'lar rad etiladi).
@@ -84,8 +102,9 @@ abstract final class InviteCode {
   }
 
   /// Matn ichidan kod qidiradi (masalan "Maktab kodi: 042 913. Muddati 24
-  /// soat"): birinchi uchragan 6 raqam yoki "XXXX-XXXX" (kamida bitta
-  /// raqami bor — oddiy 8 harfli so'z kod hisoblanmaydi). Topilmasa `null`.
+  /// soat" yoki "Kod: ABCD-EFGH"): birinchi uchragan 6 raqam yoki 8 belgili
+  /// kod (turlari [_studentInText] izohida). Atrofdagi so'zlar e'tiborga
+  /// olinmaydi. Topilmasa `null`.
   static String? extract(String text) {
     final found = <({int start, String code})>[
       for (final match in _studentInText.allMatches(text))
@@ -93,18 +112,26 @@ abstract final class InviteCode {
       for (final match in _guardianInText.allMatches(text))
         if (_hasDigit.hasMatch(match.group(0)!))
           (start: match.start, code: normalize(match.group(0)!)),
+      for (final match in _guardianLettersDashed.allMatches(text))
+        (start: match.start, code: normalize(match.group(0)!)),
+      for (final match in _guardianLettersUpper.allMatches(text))
+        (start: match.start, code: normalize(match.group(0)!)),
     ];
     if (found.isEmpty) return null;
     found.sort((a, b) => a.start.compareTo(b.start));
     return found.first.code;
   }
 
-  /// Skanerlangan QR matnidan kod: Parvoz havolasidagi `?code=` yoki xom
-  /// kod. Yaroqsiz yoki begona QR → `null`.
-  static String? fromScan(String raw) {
+  /// Skanerlangan QR: kod (normallashtirilgan) va u Parvoz HAVOLASIDAN
+  /// olinganmi. Havola (`https://parvoz.uz/link?code=…`) — panel chiqargan
+  /// ishonchli QR: kod darrov yuboriladi. Xom kod esa istalgan begona QR
+  /// bo'lishi mumkin (6 raqamli chipta, mahsulot kodi...): u faqat maydonga
+  /// yoziladi, yuborishni ota-ona tasdiqlaydi — tasodifiy kod noto'g'ri
+  /// urinishlar limitini sarflamasin. Yaroqsiz yoki begona QR → `null`.
+  static ScannedInvite? parseScan(String raw) {
     final text = raw.trim();
     if (text.isEmpty) return null;
-    if (isValid(text)) return normalize(text);
+    if (isValid(text)) return (code: normalize(text), fromLink: false);
     final uri = Uri.tryParse(text);
     if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) {
       return null;
@@ -112,8 +139,12 @@ abstract final class InviteCode {
     if (!_linkHosts.contains(uri.host.toLowerCase())) return null;
     final code = _queryCode(uri);
     if (code == null || !isValid(code)) return null;
-    return normalize(code);
+    return (code: normalize(code), fromLink: true);
   }
+
+  /// Skanerlangan QR matnidan kod (havola yoki xom). [parseScan] ning
+  /// qisqartmasi: havoladan olinganmi — bilinmaydi.
+  static String? fromScan(String raw) => parseScan(raw)?.code;
 
   /// `?code=` qiymati; buzuq percent-kodlashda → `null`.
   static String? _queryCode(Uri uri) {

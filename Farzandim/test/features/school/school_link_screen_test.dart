@@ -2,6 +2,8 @@
 // belgili vasiy kodi bitta maydonda. Raqam kiritilganda raqamli klaviatura,
 // harf paydo bo'lsa yoki "ABC" bosilsa — harfli; yopishtirilgan xabardan
 // kod ajratiladi; yaroqsiz kod yuborilmaydi; xato maydon ostida chiqadi.
+// QR: faqat Parvoz havolasi darrov yuboriladi, xom kod maydonga yoziladi va
+// ota-ona "Ulanish"ni bosadi.
 
 import 'package:dio/dio.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
@@ -34,13 +36,17 @@ class _FakeSchoolRepository extends SchoolRepository {
   }
 }
 
-Future<void> _pump(WidgetTester tester, _FakeSchoolRepository repo) async {
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeSchoolRepository repo, {
+  WidgetBuilder? scanner,
+}) async {
   final router = GoRouter(
     initialLocation: AppRoutes.schoolLink,
     routes: [
       GoRoute(
         path: AppRoutes.schoolLink,
-        builder: (_, _) => const SchoolLinkScreen(),
+        builder: (_, _) => SchoolLinkScreen(scannerBuilder: scanner),
       ),
       GoRoute(
         path: AppRoutes.school,
@@ -55,6 +61,24 @@ Future<void> _pump(WidgetTester tester, _FakeSchoolRepository repo) async {
       child: MaterialApp.router(routerConfig: router),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Kamerasiz soxta skaner: tugma bosilganda [result] bilan yopiladi.
+WidgetBuilder _fakeScanner(ScannedInvite? result) =>
+    (context) => Scaffold(
+      body: Center(
+        child: TextButton(
+          onPressed: () => Navigator.of(context).pop(result),
+          child: const Text('fake-scan'),
+        ),
+      ),
+    );
+
+Future<void> _scan(WidgetTester tester) async {
+  await tester.tap(find.text('school.link.scan'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('fake-scan'));
   await tester.pumpAndSettle();
 }
 
@@ -218,5 +242,94 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('school.errors.tooManyAttempts'), findsOneWidget);
+  });
+  group('QR skaner', () {
+    testWidgets('Parvoz havolasi darrov yuboriladi', (tester) async {
+      final repo = _FakeSchoolRepository();
+      await _pump(
+        tester,
+        repo,
+        scanner: _fakeScanner((code: '042913', fromLink: true)),
+      );
+
+      await _scan(tester);
+
+      expect(repo.redeemed, ['042913']);
+      expect(find.text('school-home'), findsOneWidget);
+      await _drain(tester);
+    });
+
+    testWidgets('xom kod faqat maydonga yoziladi — ota-ona tasdiqlaydi', (
+      tester,
+    ) async {
+      final repo = _FakeSchoolRepository();
+      await _pump(
+        tester,
+        repo,
+        scanner: _fakeScanner((code: '042913', fromLink: false)),
+      );
+
+      await _scan(tester);
+
+      // Begona QR noto'g'ri urinishlar limitini sarflamasin.
+      expect(find.text('042913'), findsOneWidget);
+      expect(repo.redeemed, isEmpty);
+      expect(find.text('school-home'), findsNothing);
+
+      await tester.tap(_submit);
+      await tester.pumpAndSettle();
+      expect(repo.redeemed, ['042913']);
+      await _drain(tester);
+    });
+
+    testWidgets('xom harfli kod: maydon va klaviatura mos, yuborilmaydi', (
+      tester,
+    ) async {
+      final repo = _FakeSchoolRepository();
+      await _pump(
+        tester,
+        repo,
+        scanner: _fakeScanner((code: 'ABCD2345', fromLink: false)),
+      );
+
+      await _scan(tester);
+
+      expect(find.text('ABCD-2345'), findsOneWidget);
+      expect(_field(tester).keyboardType, TextInputType.visiblePassword);
+      expect(repo.redeemed, isEmpty);
+    });
+
+    testWidgets('skaner natijasiz yopilsa hech narsa o`zgarmaydi', (
+      tester,
+    ) async {
+      final repo = _FakeSchoolRepository();
+      await _pump(tester, repo, scanner: _fakeScanner(null));
+
+      await _scan(tester);
+
+      expect(_field(tester).controller!.text, isEmpty);
+      expect(repo.redeemed, isEmpty);
+    });
+  });
+
+  testWidgets('"ABC" tugmasi kamida 48x48 dp va tugma sifatida o`qiladi', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, _FakeSchoolRepository());
+
+    final chip = find.byKey(const ValueKey('keyboard-toggle'));
+    final size = tester.getSize(chip);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(
+      tester.getSemantics(chip),
+      isSemantics(
+        isButton: true,
+        hasTapAction: true,
+        label: 'school.link.keyboardLetters',
+      ),
+    );
+    semantics.dispose();
   });
 }

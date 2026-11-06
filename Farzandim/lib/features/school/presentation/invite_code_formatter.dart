@@ -22,7 +22,7 @@ class InviteCodeInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final raw = newValue.text;
-    final pasted = _codeFromPaste(oldValue.text, raw);
+    final pasted = _codeFromPaste(oldValue, raw);
     if (pasted != null) {
       final text = InviteCode.format(pasted);
       return TextEditingValue(
@@ -58,12 +58,25 @@ class InviteCodeInputFormatter extends TextInputFormatter {
     );
   }
 
-  /// Bir martada 2+ belgi qo'shilsa (yopishtirish, avto-to'ldirish) va matn
-  /// kodga o'xshamasa (ortiqcha so'z/belgi) — undan topilgan kod; aks holda
-  /// `null` (oddiy yo'l: yozish va tahrirlash kursorni saqlaydi).
-  String? _codeFromPaste(String oldText, String raw) {
-    if (raw.length - oldText.length <= 1) return null;
+  /// Bir martada 2+ belgi qo'shilsa (yopishtirish, avto-to'ldirish — tanlangan
+  /// matn ustiga ham) va matn kodga o'xshamasa (ortiqcha so'z/belgi) — undan
+  /// topilgan kod; aks holda `null` (oddiy yo'l: yozish va tahrirlash kursorni
+  /// saqlaydi).
+  String? _codeFromPaste(TextEditingValue oldValue, String raw) {
+    if (_insertedLength(oldValue, raw) <= 1) return null;
     if (!InviteCode.looksLikeMessage(raw)) return null;
     return InviteCode.extract(raw);
+  }
+
+  /// Maydonga haqiqatda qo'shilgan belgilar soni. Tanlangan (almashtirilgan)
+  /// qism hisobga olinadi: butun matn tanlanib uzunligi bir xil xabar
+  /// yopishtirilsa, `uzunlik farqi` 0 bo'lsa ham bu yopishtirish.
+  static int _insertedLength(TextEditingValue oldValue, String raw) {
+    final selection = oldValue.selection;
+    final length = oldValue.text.length;
+    final replaced = selection.isValid
+        ? selection.end.clamp(0, length) - selection.start.clamp(0, length)
+        : 0;
+    return raw.length - (length - replaced);
   }
 }

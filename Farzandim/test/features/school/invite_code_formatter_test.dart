@@ -139,6 +139,46 @@ void main() {
       expect(paste('Tel: 998901234567').text, 'TEL9-9890');
     });
 
+    test(
+      'tanlangan matn ustiga yopishtirish: uzunlik farqi kichik bo`lsa ham',
+      () {
+        // "ABCD-2345" (9 belgi) to'liq tanlangan, ustiga 10 belgili xabar
+        // yopishtirildi: farq 1, lekin qo'shilgani 10 belgi.
+        final value = _formatter.formatEditUpdate(
+          const TextEditingValue(
+            text: 'ABCD-2345',
+            selection: TextSelection(baseOffset: 0, extentOffset: 9),
+          ),
+          const TextEditingValue(
+            text: 'Kod 042913',
+            selection: TextSelection.collapsed(offset: 10),
+          ),
+        );
+        expect(value.text, '042913');
+        expect(value.selection.baseOffset, 6);
+      },
+    );
+
+    test('tanlangan matn o`rniga bitta belgi yozilsa — oddiy tahrir', () {
+      final value = _formatter.formatEditUpdate(
+        const TextEditingValue(
+          text: 'ABCD-2345',
+          selection: TextSelection(baseOffset: 0, extentOffset: 9),
+        ),
+        const TextEditingValue(
+          text: 'x',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+      );
+      expect(value.text, 'X');
+      expect(value.selection.baseOffset, 1);
+    });
+
+    test('harf-faqat kod xabar ichidan: "Kod: ABCD-EFGH"', () {
+      expect(paste('Kod: ABCD-EFGH').text, 'ABCD-EFGH');
+      expect(paste('Kod ABCDEFGH').text, 'ABCD-EFGH');
+    });
+
     test('bitta belgi yozish xabar sifatida o`qilmaydi', () {
       // Eski matn to'la kod: 9-chi belgi e'tiborsiz, matn o'zgarmaydi.
       final typed = _formatter.formatEditUpdate(

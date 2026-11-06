@@ -10,7 +10,10 @@
 // moslash varag'i ochiladi, so'ng sahifa `true` bilan yopiladi
 // (chaqiruvchi yangilangan ro'yxatni ko'radi). Xato maydon ostida:
 // noto'g'ri/eskirgan kod, juda ko'p urinish, tarmoq. QR — panel chiqargan
-// `https://parvoz.uz/link?code=...` yoki xom kod (`SchoolInviteScanScreen`).
+// `https://parvoz.uz/link?code=...` yoki xom kod (`SchoolInviteScanScreen`):
+// FAQAT havola darrov yuboriladi; xom kod (istalgan begona QR bo'lishi
+// mumkin) maydonga yoziladi va "Ulanish"ni ota-ona bosadi — tasodifiy kod
+// noto'g'ri urinishlar limitini sarflamasin.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
@@ -46,7 +49,11 @@ TextStyle _pop(double size, {Color c = Colors.white}) =>
 
 /// Taklif kodi bilan maktabga ulanish.
 class SchoolLinkScreen extends ConsumerStatefulWidget {
-  const SchoolLinkScreen({super.key});
+  const SchoolLinkScreen({this.scannerBuilder, super.key});
+
+  /// QR skaner ekrani; berilmasa kamera skaneri (testlarda kamerasiz
+  /// almashtiriladi).
+  final WidgetBuilder? scannerBuilder;
 
   @override
   ConsumerState<SchoolLinkScreen> createState() => _SchoolLinkScreenState();
@@ -82,11 +89,13 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
 
   Future<void> _scan() async {
     FocusScope.of(context).unfocus();
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const SchoolInviteScanScreen()),
+    final scan = await Navigator.of(context).push<ScannedInvite>(
+      MaterialPageRoute(
+        builder: widget.scannerBuilder ?? (_) => const SchoolInviteScanScreen(),
+      ),
     );
-    if (code == null || !mounted) return;
-    final text = InviteCode.format(code);
+    if (scan == null || !mounted) return;
+    final text = InviteCode.format(scan.code);
     _controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -95,7 +104,8 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
       _error = null;
       _numericPad = InviteCode.isNumericInput(text);
     });
-    await _submit();
+    // Faqat Parvoz havolasi (panel QR'i) ishonchli — darrov yuboriladi.
+    if (scan.fromLink) await _submit();
   }
 
   Future<void> _submit() async {
@@ -231,7 +241,8 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
 }
 
 /// Maydon ichidagi klaviatura almashtirgich: raqamli klaviaturada "ABC"
-/// (harfli kod uchun), harflida "123".
+/// (harfli kod uchun), harflida "123". Ko'rinishi ixcham, bosiladigan joyi
+/// kamida 48x48 dp.
 class _KeyboardToggle extends StatelessWidget {
   const _KeyboardToggle({required this.numeric, required this.onTap});
 
@@ -241,6 +252,7 @@ class _KeyboardToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       onTap: onTap,
       label: numeric
@@ -248,22 +260,27 @@ class _KeyboardToggle extends StatelessWidget {
           : 'school.link.keyboardDigits'.tr(),
       excludeSemantics: true,
       child: GestureDetector(
+        key: const ValueKey('keyboard-toggle'),
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 36),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-          ),
-          child: Text(
-            numeric ? 'ABC' : '123',
-            style: _pop(
-              13,
-            ).copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 34),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            ),
+            child: Text(
+              numeric ? 'ABC' : '123',
+              style: _pop(
+                13,
+              ).copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5),
+            ),
           ),
         ),
       ),
