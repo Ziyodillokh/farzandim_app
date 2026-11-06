@@ -45,7 +45,7 @@ Bu hujjat bola ilovasini (`farzandim_child`, "Parvoz Growth") "tungi shisha" diz
 | 2 | Maktab | M01–M08 | yangi: bolaga e'lonlar, dars jadvali, uy vazifasini rasm bilan yuborish va o'qituvchi qabuli | ✅ ilova (`cdfd9941`); backend va panel prod'da (`5bf570ee`). M04: kiosk QR tizimi saqlandi (bolaning statik QR kartasi yo'q) |
 | 3 | Bola ovozi | H01–H10 | yangi: haqiqiy anonim oylik so'rov (`studentId`siz) va psixolog bilan chat; xavfsizlik tekshiruvi | ✅ ilova (`b35dd98e`); backend (`b03550c1`) va panel (`512b8357`) prod'da. Ochiq so'rov natijalari yopilguncha hech kimga ko'rinmaydi; javob shkalasi 1–5 |
 | 4 | Men + DON | I01–I09 | DON qoidalari jadvali, kutilayotgan/tasdiqlangan DON, nishonlar katalogi, kunlik chegara; ota-onaning `POST xp-events` API'si yopiladi; bildirishnoma matnini yashirish; rozilik yozuvlari | ilova ✅ (`694c6e25`); backend (`3c4df380`) va panel (`8a511d50`) prod'da. DON qoidalari, kutilayotgan DON, kunlik chegara va ota-ona `xp-events` — egasi qarorini kutmoqda; «Matnni yashirish» standarti hozircha o'chiq (eski ilova buzilmasin) |
-| 5 | Kirish | A01–A12 | bolaning o'z login-paroli va qurilma kaliti, 6 xonali o'quvchi kodi (o'quvchi va ota-ona alohida slot), bir qurilmada bir nechta akkaunt, tiklash, sessiyani yopish; maktab paneli va ota-ona ilovasiga ta'sir qiladi | |
+| 5 | Kirish | A01–A12 | bolaning o'z login-paroli va qurilma kaliti, 6 xonali o'quvchi kodi (o'quvchi va ota-ona alohida slot), bir qurilmada bir nechta akkaunt, tiklash, sessiyani yopish; maktab paneli va ota-ona ilovasiga ta'sir qiladi | ilova ✅ (lokal, `837dc452`…), ota-ona ilovasi birlashtirildi (`1d7f1de7`); backend (K1 `feat/kirish-auth`, K2 `feat/kirish-school`) va panel (`feat/kirish-panel`) tayyorlanmoqda. Mainga push — egasi D1–D7 ni tasdiqlagach |
 | 6 | Kelajak + Oila | K01–K06, F01–F05 | haftalik maqsad, xavfsizlik darslari; tasdiqlangan oila a'zolari; SOS tasdig'i bor. Video qo'ng'iroq (F05) — alohida katta ish | |
 | 7 | Olimpiada, oflayn, tafakkur | U10, U15–U20 | imzolangan haftalik oflayn to'plam va urinishlarni yuklash, olimpiadaga ro'yxatdan o'tish va natija sanasi, tafakkur mashqlari | |
 | 8 | Reliz | — | bayroq yoqiladi, eski UI o'chiriladi, ru/en tarjima, skrinshot QA, xavfsizlik tekshiruvi; merge va deploy egasining ruxsati bilan | |
@@ -79,6 +79,18 @@ Har bosqich boshida spec'dagi har bir ekran uchun quyidagilar yoziladi: marshrut
 
 Taklif: backend va admin panelga mavzular katalogi qo'shiladi, savollarni kontent jamoasi yuklaydi. Mavzuda savol yetarli bo'lmaguncha ilova fan bo'yicha aralash kunlik mashqni ko'rsatadi (hozirgi xatti-harakat).
 
+## 5-bosqich: kirish
+
+Kontrakt: K1 — `docs/KIRISH-AUTH-API.md` (login, sessiyalar, tiklash), K2 — `docs/KIRISH-SCHOOL-API.md` (o'quvchi kodi, tasdiq, tuzatish).
+
+- **Qurilma egasi va mehmon akkaunt.** Ega — oila kodi bilan juftlangan bola yoki qurilmada egasi yo'q paytda server `MAIN` degan birinchi login. Ota-ona nazorati faqat egada ishlaydi. Boshqa loginlar — mehmon akkaunt: o'qish va maktab, nazoratsiz.
+- **Ikki konteyner.** Egasining Riverpod konteyneri ilova umri davomida tirik: juftlash, FCM tokeni, socket, cheklovlar sinxroni. Mehmon ochiq paytda ham egasi nomidan ishlaydi. Mehmonning alohida konteynerida o'z tokenlari (`acct_<childId>_`) va socket'i bor; FCM va cheklovlar unda o'chirilgan. «Ruxsat so'rash» egasining ota-onasiga boradi.
+- **Sessiya hodisalari** akkauntga bog'langan (token prefiksi + sabab). `child:unpaired` va `session:closed` faqat shu konteyner akkauntiga qo'llanadi.
+- **A12 sabablari:** tiklandi, ruxsatlar o'zgardi, boshqa qurilmalardan kirildi, chiqildi, noma'lum. Ilova yopiq paytda tugagan egasi sessiyasi keyingi ochilishda ko'rsatiladi.
+- **6 xonali kod o'zi ishonch bermaydi.** Bola o'rni — tekshiruvda (xodim yoki o'z ota-onasi tasdiqlaguncha). Ota-ona o'rni — telefoni maktab yozuvi bilan mos kelmasa, vasiylik xodim tasdiqlaguncha kutadi.
+- **Limitlar.** Bola kirishida IP limiti faqat xato urinishlarni sanaydi (maktab Wi-Fi'sida dars boshida hamma bir vaqtda kiradi). Vaqtinchalik parol 14 kun amal qiladi. Maktab kirish ma'lumotini bersa yoki yangilasa, ota-onaga neytral xabar boradi.
+- **Xabar oluvchilar** — faqat amalni bajara oladigan xodimlar (ruxsat va sinf doirasi bo'yicha); hech kim bo'lmasa direktor.
+
 ## Ochiq qarorlar (egasi)
 
 - **DON qoidalari** (4-bosqich). Taklif:
@@ -91,5 +103,5 @@ Taklif: backend va admin panelga mavzular katalogi qo'shiladi, savollarni konten
   - sezgir soʻrovlar, murojaatlar, xavfsizlik darslari va IQ uchun 0.
 
   Holat: **tasdiq kutilmoqda.** Qadam uchun DON qolishi ham hal qilinmagan.
-- **Jins (A06) majburiymi?** Hozir majburiy emas va oldindan tanlanmagan.
+- **D1–D7 (5-bosqich)** — kirish qarorlari; egasi tasdiqlagach backend va panel mainga chiqadi.
 - **F05 video qo'ng'iroq** — hajmi va qaysi bosqichda qilinishi.
