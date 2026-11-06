@@ -182,6 +182,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = badgeLook(id);
     return Semantics(
+      container: true,
       label:
           '${badgeTitle(id)}: ${(earned ? 'g5.men.level.earned' : 'g5.men.level.locked').tr()}',
       child: ExcludeSemantics(
