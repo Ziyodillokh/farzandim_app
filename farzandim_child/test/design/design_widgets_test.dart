@@ -116,6 +116,41 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets(
+    'ogohlantiruvchi GNote jonli hudud — ekran o\'quvchi e\'lon qiladi',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const Column(
+            children: [
+              GNote(text: 'Yuborilmadi', kind: GNoteKind.warn),
+              GNote(text: 'Xavf boʻlsa qoʻngʻiroq qil', kind: GNoteKind.sos),
+              GNote(text: 'Shunchaki maslahat', kind: GNoteKind.info),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.widgetWithText(GNote, 'Yuborilmadi')),
+        isSemantics(label: 'Yuborilmadi', isLiveRegion: true),
+      );
+      expect(
+        tester.getSemantics(
+          find.widgetWithText(GNote, 'Xavf boʻlsa qoʻngʻiroq qil'),
+        ),
+        isSemantics(isLiveRegion: true),
+      );
+      // Oddiy maslahat har safar e'lon qilinmaydi.
+      expect(
+        tester.getSemantics(find.widgetWithText(GNote, 'Shunchaki maslahat')),
+        isNot(isSemantics(isLiveRegion: true)),
+      );
+      handle.dispose();
+    },
+  );
+
   testWidgets('GSwitch bosish zonasi 48px', (tester) async {
     await tester.pumpWidget(_host(GSwitch(value: true, onChanged: (_) {})));
 

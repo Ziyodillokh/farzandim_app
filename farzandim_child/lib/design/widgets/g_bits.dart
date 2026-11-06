@@ -127,9 +127,13 @@ enum GNoteKind {
   final Color fill;
   final Color border;
   final Color icon;
+
+  /// Ogohlantirish yoki xato: paydo bo'lganda ekran o'quvchi o'qib beradi.
+  bool get isAlert => this == warn || this == sos;
 }
 
 /// Izoh bloki: ikon + matn (ixtiyoriy pastda tugma yoki havola).
+/// Ogohlantirish / xato turi jonli hudud — ekran o'quvchi darhol e'lon qiladi.
 class GNote extends StatelessWidget {
   const GNote({
     super.key,
@@ -148,7 +152,7 @@ class GNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final note = Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -183,6 +187,8 @@ class GNote extends StatelessWidget {
         ],
       ),
     );
+    if (!kind.isAlert) return note;
+    return Semantics(liveRegion: true, container: true, child: note);
   }
 }
 
