@@ -73,16 +73,18 @@ final pairingStateProvider =
 class PairingNotifier extends StateNotifier<AppPairingState> {
   PairingNotifier(this._repository, this._auth, this._ref)
     : super(const AppPairingState()) {
-    _revokedSub = SessionEvents.revoked.listen(
-      (_) => unawaited(handleSessionRevoked()),
-    );
+    // Faqat qurilma egasining (standart token kalitlari) sessiyasi —
+    // mehmon akkauntlarning hodisalari bu yerga tegishli emas.
+    _revokedSub = SessionEvents.revoked.listen((event) {
+      if (event.isOwner) unawaited(handleSessionRevoked());
+    });
     _loadFromStorage();
   }
 
   final PairingRepository _repository;
   final AnonAuthRepository _auth;
   final Ref _ref;
-  StreamSubscription<void>? _revokedSub;
+  StreamSubscription<SessionRevoked>? _revokedSub;
 
   /// Davom etayotgan uzish — parallel chaqiruvlar (socket signali, sessiya
   /// bekor bo'lishi, hisobni o'chirish) bitta tozalashni bo'lishadi.

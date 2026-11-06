@@ -8,7 +8,6 @@ import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/men/data/men_device.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -60,8 +59,10 @@ class LocalAuthDeviceKey implements DeviceKey {
       return await _auth.isDeviceSupported() &&
           await _auth.canCheckBiometrics &&
           (await _auth.getAvailableBiometrics()).isNotEmpty;
-    } on PlatformException catch (e) {
-      debugPrint('[kirish] biometrik holat: ${e.code}');
+    } on Object catch (e) {
+      // local_auth 3.x bekor qilish / bloklanish / sozlanmaganlikni
+      // `LocalAuthException` bilan bildiradi (PlatformException emas).
+      debugPrint('[kirish] biometrik holat: ${e.runtimeType}');
       return false;
     }
   }
@@ -73,8 +74,8 @@ class LocalAuthDeviceKey implements DeviceKey {
         localizedReason: reason,
         biometricOnly: true,
       );
-    } on PlatformException catch (e) {
-      debugPrint('[kirish] biometrik tasdiq: ${e.code}');
+    } on Object catch (e) {
+      debugPrint('[kirish] biometrik tasdiq: ${e.runtimeType}');
       return false;
     }
   }

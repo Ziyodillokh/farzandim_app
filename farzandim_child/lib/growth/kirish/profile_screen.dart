@@ -9,6 +9,7 @@ import 'package:farzandim_child/features/learning/presentation/providers/learnin
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:farzandim_child/growth/kirish/kirish_flow.dart';
 import 'package:flutter/material.dart';
@@ -47,7 +48,10 @@ class _KirishProfileScreenState extends ConsumerState<KirishProfileScreen> {
 
   Future<void> _submit() async {
     final gender = _gender;
-    if (gender == null) return;
+    if (gender == null || _busy) return;
+    // Ekran yopilsa ham kerak bo'ladiganlar — birinchi `await`dan oldin.
+    final childId = ref.read(pairingStateProvider).childId;
+    final owner = ref.read(activeGuestProvider) == null;
     setState(() {
       _busy = true;
       _error = null;
@@ -77,8 +81,7 @@ class _KirishProfileScreenState extends ConsumerState<KirishProfileScreen> {
               ),
             );
       }
-      final childId = ref.read(pairingStateProvider).childId;
-      if (childId != null) await markProfileDone(childId);
+      if (childId != null) await markProfileDone(childId, owner: owner);
       if (mounted) context.go(GrowthV5Routes.kirishCode);
     } on Object {
       if (mounted) {
@@ -90,13 +93,38 @@ class _KirishProfileScreenState extends ConsumerState<KirishProfileScreen> {
     }
   }
 
+  Future<void> _notMe() async {
+    final guest = ref.read(activeGuestProvider);
+    if (guest == null) return;
+    final repo = ref.read(kirishRepositoryProvider);
+    final registry = ref.read(accountRegistryProvider);
+    try {
+      await repo.logout();
+    } on Object catch (e) {
+      debugPrint('[kirish] chiqish so\'rovi: ${e.runtimeType}');
+    }
+    // Konteyner almashadi (egasiga yoki kirish ekraniga) — navigatsiya shart emas.
+    await registry.signOutGuest(guest.childId);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
         theme: GBgTheme.green,
-        top: GTopBar(title: 'g5.kirish.profile.title'.tr()),
+        top: GTopBar(
+          title: 'g5.kirish.profile.title'.tr(),
+          // Boshqa akkauntga adashib kirgan mehmon chiqib keta olsin
+          // (qurilma egasi bu yerdan chiqmaydi — nazorat unga bog'liq).
+          actions: [
+            if (ref.watch(activeGuestProvider) != null)
+              GLink(
+                label: 'g5.kirish.profile.notMe'.tr(),
+                onPressed: _busy ? null : _notMe,
+              ),
+          ],
+        ),
         dock: GButton(
           label: _gender == null
               ? 'g5.kirish.profile.pickGender'.tr()

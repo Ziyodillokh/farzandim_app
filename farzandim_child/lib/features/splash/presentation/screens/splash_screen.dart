@@ -25,6 +25,7 @@
 // taqiqlaydi — ruxsatlar ekrani faqat BIR MARTA (tanishtiruv) ko'rsatiladi,
 // keyin har doim /dashboard.
 
+import 'package:farzandim_child/core/auth/session_events.dart';
 import 'package:farzandim_child/core/auth/token_storage.dart';
 import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
@@ -138,12 +139,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     String? childId,
   ) async {
     final registry = ref.read(accountRegistryProvider);
+    // «Bu qurilmada chiqildi» (A12): faol akkaunt yopilgan — sababi bilan.
+    if (registry.closedNotice != null) return GrowthV5Routes.kirishClosed;
     final guest = registry.activeGuest;
     if (guest != null) {
-      // Mehmon akkaunt (ildiz shu bola bilan qurilgan): nazorat ekranlari yo'q.
+      // Mehmon akkaunt (UI shu bolaning konteynerida): nazorat ekranlari yo'q.
       if (await ref.read(tokenStorageProvider).isSessionDefinitelyMissing()) {
-        await registry.signOutGuest(guest.childId);
-        return GrowthV5Routes.kirishLogin;
+        await registry.signOutGuest(
+          guest.childId,
+          notice: SessionClosedReason.other,
+        );
+        return GrowthV5Routes.kirishClosed;
       }
       return await isProfileDone(guest.childId)
           ? '/dashboard'
@@ -154,7 +160,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         childId != null &&
         !await ref.read(tokenStorageProvider).isSessionDefinitelyMissing();
     if (!ownerPaired) {
-      if (registry.closedNotice != null) return GrowthV5Routes.kirishClosed;
+      if (registry.owner != null) {
+        // Egasining sessiyasi ilova yopiq paytida tugagan (fon isolate'i
+        // bekor qilinganini ko'rgan yoki juftlash uzilgan) — sababi bilan A12.
+        final reason = prefs.getString(SessionEvents.ownerReasonKey);
+        await prefs.remove(SessionEvents.ownerReasonKey);
+        await registry.ownerClosed(notice: closedReasonFromWire(reason));
+        return GrowthV5Routes.kirishClosed;
+      }
       if (registry.accounts.isNotEmpty) return GrowthV5Routes.kirishAccounts;
       final picked = prefs.getBool(kLanguagePickedKey) ?? false;
       return picked ? GrowthV5Routes.kirishLogin : GrowthV5Routes.kirish;

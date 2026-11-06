@@ -17,16 +17,29 @@ class DeviceDescriptor {
     required this.id,
     required this.platform,
     this.model,
+    this.hostsControl,
   });
 
   final String id;
   final String platform;
   final String? model;
 
+  /// `false` — qurilmada boshqa bolaning ota-ona nazorati ishlaydi: server
+  /// bu sessiyani asosiy (`MAIN`) qilmasin. `null` — yuborilmaydi.
+  final bool? hostsControl;
+
+  DeviceDescriptor withHostsControl(bool value) => DeviceDescriptor(
+    id: id,
+    platform: platform,
+    model: model,
+    hostsControl: value,
+  );
+
   Map<String, Object> toJson() => {
     'id': id,
     'platform': platform,
     'model': ?model,
+    'hostsControl': ?hostsControl,
   };
 }
 

@@ -98,9 +98,13 @@ class DeviceAccount {
   };
 }
 
-/// Mehmon akkaunt tokenlari (egasi — odatiy kalitlar).
+/// Mehmon akkaunt token kalitlari prefiksi (sessiya hodisalari ham shu bilan
+/// belgilanadi); qurilma egasi — odatiy kalitlar (`''`).
+String guestTokenScope(String childId) => 'acct_${childId}_';
+
+/// Mehmon akkaunt tokenlari.
 TokenStorage guestTokenStorage(String childId) =>
-    TokenStorage(keyPrefix: 'acct_${childId}_');
+    TokenStorage(keyPrefix: guestTokenScope(childId));
 
 abstract interface class AccountStore {
   Future<String?> read(String key);
@@ -162,6 +166,14 @@ class AccountRegistry extends ChangeNotifier {
   String? _activeId;
   SessionClosedReason? _closedNotice;
 
+  /// Ro'yxat o'qib bo'lmagan bo'lsa (masalan kalitlar ombori vaqtincha
+  /// ishlamadi) diskdagi yozuvlar bo'sh ro'yxat bilan almashtirilmaydi.
+  var _loaded = true;
+
+  /// Shu qurilmada qayta kirish ketayotgan akkauntlar: server eski sessiyani
+  /// SIGNED_OUT bilan yopadi — bu hodisa akkauntni chiqarib yubormasin.
+  final _reauth = <String>{};
+
   List<DeviceAccount> get accounts => List.unmodifiable(_accounts);
 
   DeviceAccount? get owner => _accounts.where((a) => a.owner).firstOrNull;
@@ -169,11 +181,20 @@ class AccountRegistry extends ChangeNotifier {
   DeviceAccount? get active =>
       _accounts.where((a) => a.childId == _activeId).firstOrNull;
 
-  /// Faol mehmon akkaunt — ildiz ProviderScope shu bola bilan quriladi.
+  /// Faol mehmon akkaunt — UI shu bolaning konteynerida quriladi.
   /// `null`: qurilma egasi (yoki hech kim) faol.
   DeviceAccount? get activeGuest {
     final a = active;
     return a != null && !a.owner ? a : null;
+  }
+
+  DeviceAccount? accountById(String childId) =>
+      _accounts.where((a) => a.childId == childId).firstOrNull;
+
+  /// Login bo'yicha (A02 da qayta kirishni tanish uchun).
+  DeviceAccount? accountByLogin(String login) {
+    final normalized = login.trim().toLowerCase();
+    return _accounts.where((a) => a.login == normalized).firstOrNull;
   }
 
   /// Ko'rsatilishi kerak bo'lgan «Bu qurilmada chiqildi» (A12) sababi.
@@ -187,22 +208,61 @@ class AccountRegistry extends ChangeNotifier {
           ? decoded.map(DeviceAccount.tryFromJson).nonNulls.toList()
           : [];
       _activeId = await _store.read(_activeKey);
+      _loaded = true;
     } on Object catch (e) {
       debugPrint('[accounts] o\'qilmadi: ${e.runtimeType}');
       _accounts = [];
       _activeId = null;
+      _loaded = false;
     }
     notifyListeners();
   }
 
   /// Akkauntni qo'shadi yoki yangilaydi; [activate] — darhol faol qiladi.
+  /// Mavjud yozuv bilan birlashtiriladi: qurilma egasi hech qachon mehmonga
+  /// aylanmaydi, qurilma kaliti faqat [setDeviceKey] bilan o'chadi.
   Future<void> upsert(DeviceAccount account, {bool activate = false}) async {
+    final existing = accountById(account.childId);
+    final merged = DeviceAccount(
+      childId: account.childId,
+      name: account.name.isNotEmpty ? account.name : existing?.name ?? '',
+      owner: account.owner || (existing?.owner ?? false),
+      login: account.login ?? existing?.login,
+      className: account.className ?? existing?.className,
+      deviceKey: account.deviceKey || (existing?.deviceKey ?? false),
+      sessionId: account.sessionId ?? existing?.sessionId,
+      lastUsedAt: DateTime.now(),
+    );
     _accounts = [
       for (final a in _accounts)
-        if (a.childId != account.childId && !(account.owner && a.owner)) a,
-      account.copyWith(lastUsedAt: DateTime.now()),
+        if (a.childId != account.childId && !(merged.owner && a.owner)) a,
+      merged,
     ];
     if (activate) _activeId = account.childId;
+    await _save();
+    // Mehmon qurilma egasiga aylandi — mehmon tokenlari endi kerak emas.
+    if (merged.owner && existing != null && !existing.owner) {
+      await _clearGuestTokens(account.childId);
+    }
+  }
+
+  /// Qurilma kalitini yoqish / o'chirish.
+  Future<void> setDeviceKey(String childId, {required bool enabled}) async {
+    _accounts = [
+      for (final a in _accounts)
+        a.childId == childId
+            ? DeviceAccount(
+                childId: a.childId,
+                name: a.name,
+                owner: a.owner,
+                login: a.login,
+                className: a.className,
+                deviceKey: enabled,
+                sessionId: a.sessionId,
+                lastUsedAt: a.lastUsedAt,
+              )
+            : a,
+    ];
     await _save();
   }
 
@@ -216,34 +276,48 @@ class AccountRegistry extends ChangeNotifier {
     await _save();
   }
 
-  /// Mehmon akkauntdan chiqish (tokenlari o'chiriladi). Egasi bu yerda
-  /// o'chirilmaydi — u juftlash orqali boshqariladi.
+  void beginReauth(String childId) => _reauth.add(childId);
+
+  void endReauth(String childId) => _reauth.remove(childId);
+
+  bool isReauthenticating(String childId) => _reauth.contains(childId);
+
+  /// Mehmon akkauntdan chiqish (tokenlari o'chiriladi). Allaqachon
+  /// chiqarilgan akkaunt yoki qurilma egasi uchun hech narsa qilmaydi.
+  /// [notice] faqat shu akkaunt faol bo'lsa ko'rsatiladi (A12).
   Future<void> signOutGuest(
     String childId, {
     SessionClosedReason? notice,
   }) async {
-    try {
-      await _guestTokens(childId).clear();
-    } on Object catch (e) {
-      debugPrint('[accounts] tokenlar o\'chirilmadi: ${e.runtimeType}');
-    }
+    final account = accountById(childId);
+    if (account == null || account.owner) return;
+    final wasActive = _activeId == childId;
+    await _clearGuestTokens(childId);
     _accounts = [
       for (final a in _accounts)
-        if (a.childId != childId || a.owner) a,
+        if (a.childId != childId) a,
     ];
-    if (_activeId == childId) _activeId = owner?.childId;
-    _closedNotice = notice;
+    if (wasActive) {
+      _activeId = owner?.childId;
+      if (notice != null) _closedNotice = notice;
+    }
     await _save();
   }
 
-  /// Qurilma egasining sessiyasi yopildi (juftlash bekor qilindi).
+  /// Qurilma egasining sessiyasi yopildi (juftlash bekor qilindi). Egasi
+  /// bo'lmasa hech narsa qilmaydi; [notice] faqat egasi faol bo'lgan bo'lsa.
   Future<void> ownerClosed({SessionClosedReason? notice}) async {
+    final current = owner;
+    if (current == null) return;
+    final wasActive = _activeId == null || _activeId == current.childId;
     _accounts = [
       for (final a in _accounts)
         if (!a.owner) a,
     ];
-    if (active == null) _activeId = null;
-    _closedNotice = notice;
+    if (wasActive) {
+      _activeId = null;
+      if (notice != null) _closedNotice = notice;
+    }
     await _save();
   }
 
@@ -253,8 +327,17 @@ class AccountRegistry extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _clearGuestTokens(String childId) async {
+    try {
+      await _guestTokens(childId).clear();
+    } on Object catch (e) {
+      debugPrint('[accounts] tokenlar o\'chirilmadi: ${e.runtimeType}');
+    }
+  }
+
   Future<void> _save() async {
     notifyListeners();
+    if (!_loaded) return;
     try {
       await _store.write(
         _accountsKey,

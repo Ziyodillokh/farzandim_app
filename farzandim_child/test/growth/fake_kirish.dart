@@ -8,6 +8,7 @@ import 'package:farzandim_child/growth/kirish/data/kirish_device.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeKirishRepository implements KirishRepository {
   FakeKirishRepository({
@@ -45,6 +46,7 @@ class FakeKirishRepository implements KirishRepository {
     childName: name,
     sessionId: 'sid-$childId',
     role: role,
+    parentId: 'parent-1',
   );
 
   @override
@@ -179,6 +181,11 @@ class FakeOwnerPairing extends StateNotifier<AppPairingState>
     required String childName,
   }) async {
     restored.add(childId);
+    // Haqiqiy PairingNotifier kabi juftlash sozlamalarini yozadi.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('parentUid', parentUid);
+    await prefs.setString('childId', childId);
+    await prefs.setString('childName', childName);
     state = AppPairingState(
       status: PairingStatus.paired,
       parentUid: parentUid,

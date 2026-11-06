@@ -2651,7 +2651,8 @@
         "pickGender": "Jinsingni tanla",
         "continue": "Davom etish",
         "grade": "{n}-sinf",
-        "failed": "Saqlanmadi. Qayta urinib koʻr."
+        "failed": "Saqlanmadi. Qayta urinib koʻr.",
+        "notMe": "Bu men emasman"
       },
       "code": {
         "title": "Maktabga ulanish",
@@ -2726,7 +2727,8 @@
         "signedOut": "Akkauntingdan boshqa qurilmada chiqildi yoki parol oʻzgartirildi.",
         "other": "Sessiya tugadi — qayta kirish kerak.",
         "wiped": "Shaxsiy maʼlumotlaring bu qurilmadan oʻchirildi.",
-        "again": "Qayta kirish"
+        "again": "Qayta kirish",
+        "accounts": "Boshqa akkaunt"
       },
       "account": {
         "ownerLogout": "Bu qurilma ota-onang nazoratida — chiqish uchun ota-onangdan soʻra.",

@@ -515,6 +515,10 @@ void main() {
 
   testWidgets('A12: sabab bilan; «Qayta kirish» → A02', (tester) async {
     final reg = AccountRegistry(MemoryAccountStore());
+    await reg.upsert(
+      const DeviceAccount(childId: 'child-1', name: 'Aziza', owner: true),
+      activate: true,
+    );
     await reg.ownerClosed(notice: SessionClosedReason.recovered);
     final env = await _pump(tester, GrowthV5Routes.kirishClosed, registry: reg);
 

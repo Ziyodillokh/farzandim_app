@@ -13,8 +13,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late TokenStorage storage;
-  late List<void> events;
-  late StreamSubscription<void> sub;
+  late List<SessionRevoked> events;
+  late StreamSubscription<SessionRevoked> sub;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -74,5 +74,31 @@ void main() {
 
     expect(await storage.hasValidSession(), isTrue);
     expect(events, isEmpty);
+  });
+
+  test('event carries the account scope and the server reason', () async {
+    await storage.saveTokens(accessToken: 'owner', refreshToken: 'owner-r');
+    final guest = TokenStorage(keyPrefix: 'acct_c9_');
+    await guest.saveTokens(accessToken: 'old', refreshToken: 'r1');
+    final adapter = FakeHttpAdapter(
+      (o) => o.path == '/auth/refresh'
+          ? (401, {'code': 'SESSION_REVOKED', 'reason': 'RECOVERED'})
+          : (401, null),
+    );
+
+    await expectLater(
+      (createBackendDio(guest)..httpClientAdapter = adapter).get<dynamic>(
+        '/children/me',
+      ),
+      throwsA(isA<DioException>()),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.single.scope, 'acct_c9_');
+    expect(events.single.isOwner, isFalse);
+    expect(events.single.reason, 'RECOVERED');
+    // Qurilma egasining tokenlariga tegilmaydi.
+    expect(await storage.readRefreshToken(), 'owner-r');
+    expect(await guest.readRefreshToken(), isNull);
   });
 }

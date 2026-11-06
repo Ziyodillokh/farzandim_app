@@ -2658,7 +2658,8 @@
         "pickGender": "Choose your gender",
         "continue": "Continue",
         "grade": "Grade {n}",
-        "failed": "Not saved. Try again."
+        "failed": "Not saved. Try again.",
+        "notMe": "This isn’t me"
       },
       "code": {
         "title": "Connect to school",
@@ -2733,7 +2734,8 @@
         "signedOut": "You were signed out on another device, or your password was changed.",
         "other": "Your session ended — please sign in again.",
         "wiped": "Your personal data was removed from this device.",
-        "again": "Sign in again"
+        "again": "Sign in again",
+        "accounts": "Another account"
       },
       "account": {
         "ownerLogout": "This device is managed by your parents — ask them to sign you out.",

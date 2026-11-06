@@ -1,7 +1,7 @@
 // Akkauntga o'tish (A10 va A02 «Kalit bilan kirish»): qurilma egasi —
-// darhol; mehmon akkaunt — qurilma kaliti bilan (barmoq izi / yuz) yoki
-// parol bilan (A02, login oldindan to'ldirilgan). Saqlangan sessiya bo'lmasa
-// ham parol so'raladi.
+// darhol (qurilma uniki); mehmon akkaunt — qurilma kaliti bilan (barmoq izi /
+// yuz) yoki parol bilan (A02, login oldindan to'ldirilgan). Kalit rad etilsa,
+// bekor qilinsa yoki saqlangan sessiya bo'lmasa — parol so'raladi.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
@@ -32,13 +32,14 @@ Future<void> switchToAccount(
         .confirm(
           'g5.kirish.accounts.keyReason'.tr(namedArgs: {'name': account.name}),
         );
-    if (!ok) return;
-    if (registry.activeGuest?.childId == account.childId) {
-      if (context.mounted) context.go('/splash');
+    if (ok) {
+      if (registry.activeGuest?.childId == account.childId) {
+        if (context.mounted) context.go('/splash');
+        return;
+      }
+      await registry.activate(account.childId);
       return;
     }
-    await registry.activate(account.childId);
-    return;
   }
   if (!context.mounted) return;
   context.push(

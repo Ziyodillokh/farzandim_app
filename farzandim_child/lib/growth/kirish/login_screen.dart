@@ -64,6 +64,7 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final login = _login.text.trim().toLowerCase();
     final password = _password.text;
     if (login.isEmpty || password.isEmpty) {
@@ -78,11 +79,26 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
       _error = null;
       _invalid = false;
     });
+    // Ekran yopilsa ham kerak bo'ladiganlar — birinchi `await`dan oldin.
+    final registry = ref.read(accountRegistryProvider);
+    final repo = ref.read(kirishRepositoryProvider);
+    final deviceFuture = ref.read(deviceDescriptorProvider.future);
+    // Shu qurilmadagi akkaunt qayta kirmoqda: server eski sessiyasini
+    // almashtiradi — o'sha «sessiya yopildi» hodisasi uni chiqarmasin.
+    final known = registry.accountByLogin(login);
+    if (known != null) registry.beginReauth(known.childId);
     try {
-      final device = await ref.read(deviceDescriptorProvider.future);
-      final result = await ref
-          .read(kirishRepositoryProvider)
-          .login(login: login, password: password, device: device);
+      final prefs = await SharedPreferences.getInstance();
+      // Qurilmada boshqa bolaning nazorati ishlasa, server bu sessiyani
+      // asosiy qilmasin (nazoratni bu yerda yuritib bo'lmaydi).
+      final hostsControl =
+          registry.owner == null && prefs.getString('childId') == null;
+      final device = (await deviceFuture).withHostsControl(hostsControl);
+      final result = await repo.login(
+        login: login,
+        password: password,
+        device: device,
+      );
       if (!mounted) return;
       switch (result) {
         case LoginNeedsSetup(:final setupToken, :final childName):
@@ -119,6 +135,16 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
           _ => 'g5.kirish.login.failed'.tr(),
         };
       });
+    } on Object catch (e) {
+      // Saqlash (kalitlar ombori, sozlamalar) xatosi — ekran qotib qolmasin.
+      debugPrint('[kirish] kirish joylanmadi: ${e.runtimeType}');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'g5.kirish.login.failed'.tr();
+      });
+    } finally {
+      if (known != null) registry.endReauth(known.childId);
     }
   }
 
@@ -133,88 +159,96 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final registry = ref.watch(accountRegistryProvider);
-    final keyAccounts = registry.accounts.where((a) => a.deviceKey).toList();
-    return Scaffold(
-      backgroundColor: GColors.bg,
-      body: GScreen(
-        theme: GBgTheme.blue,
-        top: GTopBar(
-          leading: context.canPop()
-              ? GTopBar.back(
-                  label: 'g5.common.back'.tr(),
-                  onPressed: () => context.pop(),
-                )
-              : null,
-          title: 'g5.kirish.login.title'.tr(),
-        ),
-        dock: GButton(
-          label: 'g5.kirish.login.submit'.tr(),
-          trailingIcon: GIcons.arrowRight,
-          loading: _busy,
-          onPressed: _busy ? null : _submit,
-        ),
-        children: [
-          AutofillGroup(
-            child: Column(
+    // Kalit faqat mehmon akkauntlarni ochadi — qurilma egasiga kalitsiz
+    // o'tiladi (qurilma uniki).
+    final keyAccounts = registry.accounts
+        .where((a) => a.deviceKey && !a.owner)
+        .toList();
+    // Kirish ketayotganda orqaga chiqilmaydi (sessiya yarim joylanmasin).
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        backgroundColor: GColors.bg,
+        body: GScreen(
+          theme: GBgTheme.blue,
+          top: GTopBar(
+            leading: context.canPop()
+                ? GTopBar.back(
+                    label: 'g5.common.back'.tr(),
+                    onPressed: () => context.pop(),
+                  )
+                : null,
+            title: 'g5.kirish.login.title'.tr(),
+          ),
+          dock: GButton(
+            label: 'g5.kirish.login.submit'.tr(),
+            trailingIcon: GIcons.arrowRight,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
+          children: [
+            AutofillGroup(
+              child: Column(
+                children: [
+                  GTextField(
+                    label: 'g5.kirish.login.login'.tr(),
+                    hint: 'g5.kirish.login.loginHint'.tr(),
+                    controller: _login,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.visiblePassword,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.username],
+                    error: _invalid ? '' : null,
+                  ),
+                  const SizedBox(height: GSpace.gap),
+                  GTextField(
+                    label: 'g5.kirish.login.password'.tr(),
+                    controller: _password,
+                    enabled: !_busy,
+                    obscure: true,
+                    showLabel: 'g5.kirish.login.show'.tr(),
+                    hideLabel: 'g5.kirish.login.hide'.tr(),
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    onSubmitted: (_) => _submit(),
+                    error: _error,
+                  ),
+                ],
+              ),
+            ),
+            GNote(
+              text: 'g5.kirish.login.who'.tr(),
+              kind: GNoteKind.plain,
+              icon: GIcons.users,
+            ),
+            if (keyAccounts.isNotEmpty)
+              GButton(
+                label: 'g5.kirish.login.deviceKey'.tr(),
+                kind: GButtonKind.ghost,
+                size: GButtonSize.md,
+                icon: GIcons.fingerprint,
+                onPressed: _busy
+                    ? null
+                    : () => keyAccounts.length == 1
+                          ? switchToAccount(context, ref, keyAccounts.single)
+                          : context.push(GrowthV5Routes.kirishAccounts),
+              ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                GTextField(
-                  label: 'g5.kirish.login.login'.tr(),
-                  hint: 'g5.kirish.login.loginHint'.tr(),
-                  controller: _login,
-                  enabled: !_busy,
-                  keyboardType: TextInputType.visiblePassword,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.username],
-                  error: _invalid ? '' : null,
+                GLink(
+                  label: 'g5.kirish.login.cantLogin'.tr(),
+                  onPressed: () => context.push(GrowthV5Routes.kirishRecovery),
                 ),
-                const SizedBox(height: GSpace.gap),
-                GTextField(
-                  label: 'g5.kirish.login.password'.tr(),
-                  controller: _password,
-                  enabled: !_busy,
-                  obscure: true,
-                  showLabel: 'g5.kirish.login.show'.tr(),
-                  hideLabel: 'g5.kirish.login.hide'.tr(),
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onSubmitted: (_) => _submit(),
-                  error: _error,
-                ),
+                if (!_hasOwner)
+                  GLink(
+                    label: 'g5.kirish.login.familyCode'.tr(),
+                    onPressed: () => context.go('/pairing'),
+                  ),
               ],
             ),
-          ),
-          GNote(
-            text: 'g5.kirish.login.who'.tr(),
-            kind: GNoteKind.plain,
-            icon: GIcons.users,
-          ),
-          if (keyAccounts.isNotEmpty)
-            GButton(
-              label: 'g5.kirish.login.deviceKey'.tr(),
-              kind: GButtonKind.ghost,
-              size: GButtonSize.md,
-              icon: GIcons.fingerprint,
-              onPressed: _busy
-                  ? null
-                  : () => keyAccounts.length == 1
-                        ? switchToAccount(context, ref, keyAccounts.single)
-                        : context.push(GrowthV5Routes.kirishAccounts),
-            ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              GLink(
-                label: 'g5.kirish.login.cantLogin'.tr(),
-                onPressed: () => context.push(GrowthV5Routes.kirishRecovery),
-              ),
-              if (!_hasOwner)
-                GLink(
-                  label: 'g5.kirish.login.familyCode'.tr(),
-                  onPressed: () => context.go('/pairing'),
-                ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

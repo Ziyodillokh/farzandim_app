@@ -128,7 +128,7 @@ class _RefreshInterceptor extends Interceptor {
       if (refreshToken == null || refreshToken.isEmpty) {
         // 401 va refresh token umuman yo'q — sessiyani tiklab bo'lmaydi
         // (masalan fon isolate'i tokenlarni allaqachon tozalagan).
-        SessionEvents.notifyRevoked();
+        SessionEvents.notifyRevoked(scope: tokenStorage.keyPrefix);
         completer.complete(null);
         return null;
       }
@@ -182,11 +182,13 @@ class _RefreshInterceptor extends Interceptor {
         await tokenStorage.clear();
         final body = e.response?.data;
         SessionEvents.notifyRevoked(
-          body is Map &&
+          reason:
+              body is Map &&
                   body['code'] == 'SESSION_REVOKED' &&
                   body['reason'] is String
               ? body['reason'] as String
               : null,
+          scope: tokenStorage.keyPrefix,
         );
       }
       completer.complete(null);

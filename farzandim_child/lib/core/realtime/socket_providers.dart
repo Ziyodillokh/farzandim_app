@@ -10,13 +10,12 @@
 
 import 'dart:async';
 
-import 'package:farzandim_child/core/auth/session_events.dart';
 import 'package:farzandim_child/core/feature_flags.dart';
 import 'package:farzandim_child/core/realtime/socket_client.dart';
 import 'package:farzandim_child/features/app_restrictions/presentation/providers/restrictions_sync_provider.dart';
 import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
-import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
+import 'package:farzandim_child/growth/kirish/data/session_close.dart';
 import 'package:farzandim_child/growth/kirish/data/account_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +90,11 @@ final socketLifecycleProvider = Provider<void>((ref) {
     ]) {
       subs.add(client.eventStream(event).listen((_) => unawaited(sync.sync())));
     }
+  }
 
+  // Sessiya signallari — har konteyner faqat o'z akkauntiga javob beradi
+  // (v5: qurilma egasi yoki mehmon akkaunt).
+  void wireSessionListeners() {
     // "Bir bola = bir qurilma" qoidasi: backend bola yangi qurilmaga
     // (parent tasdiqi yoki QR re-pair orqali) ko'chgan paytda eski qurilma
     // shu signalni oladi. Lokal pairing'ni avtomatik tozalab, /pairing
@@ -99,47 +102,37 @@ final socketLifecycleProvider = Provider<void>((ref) {
     // ishlashda davom etmaydi.
     subs.add(
       client.eventStream('child:unpaired').listen((payload) {
-        debugPrint('SocketLifecycle (Child): child:unpaired — local unpair');
+        debugPrint('SocketLifecycle (Child): child:unpaired');
         if (kGrowthV5) {
           // v5: «Bu qurilmada chiqildi» (A12) — sabab bilan.
-          final reason = payload is Map ? payload['reason'] : null;
           unawaited(
-            ref
-                .read(accountRegistryProvider)
-                .ownerClosed(
-                  notice: closedReasonFromWire(
-                    reason is String ? reason : null,
-                  ),
-                ),
+            handleChildUnpaired(
+              payload,
+              guest: ref.read(activeGuestProvider),
+              registry: ref.read(accountRegistryProvider),
+              pairing: ref.read(pairingStateProvider.notifier),
+              pairedChildId: ref.read(pairingStateProvider).childId,
+            ),
           );
+          return;
         }
         unawaited(ref.read(pairingStateProvider.notifier).unpair());
       }),
     );
 
     // Login sessiyasi yopildi (tiklash, boshqa qurilmada kirish, ruxsat
-    // o'zgarishi) — faqat shu qurilmaning sessiyasi bo'lsa.
+    // o'zgarishi) — faqat shu akkauntning shu qurilmadagi sessiyasi bo'lsa.
     if (kGrowthV5) {
       subs.add(
         client.eventStream('session:closed').listen((payload) {
-          if (payload is! Map) return;
-          final ids = payload['sessionIds'];
-          final reason = payload['reason'];
-          final registry = ref.read(accountRegistryProvider);
-          final mine = registry.active?.sessionId;
-          if (mine == null || ids is! List || !ids.contains(mine)) return;
-          debugPrint('SocketLifecycle (Child): session:closed — this device');
-          final account = registry.active!;
-          if (account.owner) {
-            unawaited(
-              registry.ownerClosed(
-                notice: closedReasonFromWire(reason is String ? reason : null),
-              ),
-            );
-            unawaited(ref.read(pairingStateProvider.notifier).unpair());
-          } else {
-            SessionEvents.notifyRevoked(reason is String ? reason : null);
-          }
+          unawaited(
+            handleSessionClosed(
+              payload,
+              guest: ref.read(activeGuestProvider),
+              registry: ref.read(accountRegistryProvider),
+              pairing: ref.read(pairingStateProvider.notifier),
+            ),
+          );
         }),
       );
     }
@@ -164,7 +157,9 @@ final socketLifecycleProvider = Provider<void>((ref) {
     if (!wasPaired && isPaired) {
       debugPrint('SocketLifecycle (Child): paired → connecting');
       client.connect();
-      wireRestrictionListeners();
+      // Cheklovlar qurilma egasiniki — mehmon konteyneri ularni olmaydi.
+      if (ref.read(activeGuestProvider) == null) wireRestrictionListeners();
+      wireSessionListeners();
     } else if (wasPaired && !isPaired) {
       debugPrint('SocketLifecycle (Child): unpair → disconnect');
       cancelAll();

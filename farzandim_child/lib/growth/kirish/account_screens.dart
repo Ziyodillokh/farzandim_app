@@ -67,7 +67,7 @@ class KirishAccountsScreen extends ConsumerWidget {
                     if (a.className != null) a.className!,
                     if (a.owner) 'g5.kirish.accounts.thisDevice'.tr(),
                   ].join(' · '),
-                  trailing: a.deviceKey
+                  trailing: a.deviceKey && !a.owner
                       ? GChip(
                           label: 'g5.kirish.accounts.withKey'.tr(),
                           kind: GChipKind.info,
@@ -107,19 +107,41 @@ class KirishClosedScreen extends ConsumerWidget {
     context.go(GrowthV5Routes.kirishLogin);
   }
 
+  void _accounts(BuildContext context, WidgetRef ref) {
+    ref.read(accountRegistryProvider).clearClosedNotice();
+    context.go(GrowthV5Routes.kirishAccounts);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reason = ref.watch(accountRegistryProvider).closedNotice;
+    final registry = ref.watch(accountRegistryProvider);
+    final reason = registry.closedNotice;
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: GColors.bg,
         body: GScreen(
           theme: GBgTheme.rose,
-          dock: GButton(
-            label: 'g5.kirish.closed.again'.tr(),
-            icon: GIcons.signIn,
-            onPressed: () => _again(context, ref),
+          dock: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GButton(
+                label: 'g5.kirish.closed.again'.tr(),
+                icon: GIcons.signIn,
+                onPressed: () => _again(context, ref),
+              ),
+              // Qurilmada boshqa akkauntlar qolgan — ulardan biriga o'tish.
+              if (registry.accounts.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                GButton(
+                  label: 'g5.kirish.closed.accounts'.tr(),
+                  kind: GButtonKind.ghost,
+                  size: GButtonSize.second,
+                  onPressed: () => _accounts(context, ref),
+                ),
+              ],
+            ],
           ),
           children: [
             const SizedBox(height: 32),
