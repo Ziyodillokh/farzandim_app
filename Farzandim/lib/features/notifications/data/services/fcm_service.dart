@@ -249,13 +249,7 @@ class FcmService {
       if (title != null) 'title': title,
       if (body != null) 'message': body,
     });
-    await _localNotifications.show(
-      id,
-      title,
-      body,
-      details,
-      payload: payload,
-    );
+    await _localNotifications.show(id, title, body, details, payload: payload);
   }
 
   Future<String> _getOrCreateDeviceId() async {
@@ -367,7 +361,9 @@ void handleFcmTap(AppNotification notif, GoRouter router) {
     case NotificationType.online:
       open(AppRoutes.notifications);
     case NotificationType.childRecoveryRequest:
-      // Bola "parolni unutdim" dedi — shu bolaning "Kirish ma'lumotlari"
+    case NotificationType.childCredentials:
+      // Bola "parolni unutdim" dedi yoki maktab kirish ma'lumotini
+      // berdi — shu bolaning "Kirish ma'lumotlari"
       // ekrani (tiklash yoki rad etish). Bola noma'lum bo'lsa — ro'yxat.
       if (notif.childId.isNotEmpty) {
         open(AppRoutes.childCredentialsPath(notif.childId));

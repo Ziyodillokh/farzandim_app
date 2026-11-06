@@ -346,6 +346,7 @@ class _Actions extends ConsumerWidget {
           ),
         ];
       case NotificationType.childRecoveryRequest:
+      case NotificationType.childCredentials:
         return [
           if (hasChild)
             primary(

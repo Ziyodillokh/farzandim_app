@@ -175,9 +175,11 @@ class SchoolLink {
     required this.school,
     required this.students,
     this.linkedAt,
+    this.pendingReview = false,
   });
 
   factory SchoolLink.fromJson(Map<String, dynamic> json) => SchoolLink(
+    pendingReview: json['status'] == 'PENDING_REVIEW',
     guardianId: json.readString('guardianId'),
     fullName: json.readString('fullName'),
     relation: GuardianRelation.fromApi(json['relation']),
@@ -191,6 +193,10 @@ class SchoolLink {
       ).where((s) => s.id.isNotEmpty),
     ),
   );
+
+  /// 6 xonali kod kiritilgan, telefon maktabga ma'lum emas — vasiylik
+  /// xodim tasdig'ini kutmoqda (o'quvchi ma'lumoti hali yo'q).
+  final bool pendingReview;
 
   /// Aloqani uzish shu id bilan (`DELETE /links/:guardianId`).
   final String guardianId;

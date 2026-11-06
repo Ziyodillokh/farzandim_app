@@ -9,6 +9,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ChildCredentials.tryParse', () {
+    test("vaqtinchalik parol muddati (14 kun) o'qiladi", () {
+      final c = ChildCredentials.tryParse({
+        'login': 'aziza.k24',
+        'issuedBy': 'SCHOOL',
+        'mustChangePassword': true,
+        'issuedAt': '2026-11-09T09:00:00.000Z',
+        'temporaryPasswordExpiresAt': '2026-11-23T09:00:00.000Z',
+      });
+      expect(
+        c?.temporaryPasswordExpiresAt?.toUtc(),
+        DateTime.utc(2026, 11, 23, 9),
+      );
+    });
+
     test('to`liq javob', () {
       final credentials = ChildCredentials.tryParse(const {
         'login': 'aziza.k24',

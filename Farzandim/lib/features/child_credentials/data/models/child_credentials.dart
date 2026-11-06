@@ -32,6 +32,7 @@ class ChildCredentials {
     required this.mustChangePassword,
     this.issuedAt,
     this.lastLoginAt,
+    this.temporaryPasswordExpiresAt,
   });
 
   /// `GET /children/:id/credentials` javobi. Obyekt bo'lmagan (`null`,
@@ -47,6 +48,9 @@ class ChildCredentials {
       mustChangePassword: json.readBool('mustChangePassword'),
       issuedAt: json.readDateTime('issuedAt'),
       lastLoginAt: json.readDateTime('lastLoginAt'),
+      temporaryPasswordExpiresAt: json.readDateTime(
+        'temporaryPasswordExpiresAt',
+      ),
     );
   }
 
@@ -58,6 +62,10 @@ class ChildCredentials {
   final bool mustChangePassword;
   final DateTime? issuedAt;
   final DateTime? lastLoginAt;
+
+  /// Vaqtinchalik parol shu vaqtgacha amal qiladi (14 kun); keyin yangisi
+  /// berilishi kerak.
+  final DateTime? temporaryPasswordExpiresAt;
 
   /// Birinchi kirish (yoki yangilangan paroldan keyingi kirish) kutilmoqda.
   bool get isFirstLoginPending => mustChangePassword;

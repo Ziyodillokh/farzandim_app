@@ -83,6 +83,10 @@ enum NotificationType {
   /// Bola "parolni unutdim" dedi (`CHILD_RECOVERY_REQUEST`, `childId`):
   /// ota-ona "Kirish ma'lumotlari" ekranida parolni tiklaydi yoki rad etadi.
   childRecoveryRequest,
+
+  /// Maktab bolaga kirish maʼlumotlarini berdi yoki yangiladi
+  /// (`CHILD_CREDENTIAL_SCHOOL`, `childId`) — shaffoflik uchun.
+  childCredentials,
 }
 
 /// `NotificationType` uchun UI helper'lar (ikona, rang, label).
@@ -112,6 +116,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolMode => SolarIconsBold.squareAcademicCap,
     NotificationType.learningReport => SolarIconsBold.graphUp,
     NotificationType.childRecoveryRequest => SolarIconsBold.lockPassword,
+    NotificationType.childCredentials => SolarIconsBold.key,
   };
 
   /// Tematik rang — circle fon (15% alpha) va ikona uchun ishlatamiz.
@@ -145,6 +150,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.learningReport => const Color(0xFFA78BFA),
     // sariq — diqqat (ota-ona qarori kerak)
     NotificationType.childRecoveryRequest => const Color(0xFFFBBF24),
+    NotificationType.childCredentials => const Color(0xFF60A5FA),
   };
 
   /// Qisqa label (badge yoki filter chip uchun, hozir UI'da ishlatmaymiz).
@@ -172,6 +178,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolMode => 'Maktab tartibi',
     NotificationType.learningReport => "Bilim o'sishi",
     NotificationType.childRecoveryRequest => 'Parol tiklash',
+    NotificationType.childCredentials => 'Kirish maʼlumotlari',
   };
 
   /// Parvoz School yoki Growth xabarimi (maktab/o'sish ekranlariga olib
@@ -454,6 +461,8 @@ class AppNotification {
         return NotificationType.learningReport;
       case 'child_recovery_request':
         return NotificationType.childRecoveryRequest;
+      case 'child_credential_school':
+        return NotificationType.childCredentials;
       default:
         return null;
     }

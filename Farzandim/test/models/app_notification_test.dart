@@ -173,6 +173,13 @@ void main() {
       expect(n.childId, 'kid-1');
     });
 
+    test('maktab kirish maʼlumotini berdi — CHILD_CREDENTIAL_SCHOOL', () {
+      final n = fromPush('CHILD_CREDENTIAL_SCHOOL', {'childId': 'kid-1'});
+      expect(n.type, NotificationType.childCredentials);
+      expect(n.childId, 'kid-1');
+      expect(n.type.isSchool, isFalse);
+    });
+
     test('katta/kichik harf va bo`shliq ahamiyatsiz', () {
       for (final raw in [
         'child_recovery_request',

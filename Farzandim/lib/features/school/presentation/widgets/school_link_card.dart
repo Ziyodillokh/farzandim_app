@@ -102,7 +102,9 @@ class SchoolLinkCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          if (link.students.isEmpty)
+          if (link.pendingReview)
+            Text('school.home.pendingReview'.tr(), style: _pop(13.5, c: _dim))
+          else if (link.students.isEmpty)
             Text('school.home.noStudents'.tr(), style: _pop(13.5, c: _dim)),
           for (final (i, student) in link.students.indexed) ...[
             if (i > 0) const SizedBox(height: 8),

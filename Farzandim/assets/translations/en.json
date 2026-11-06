@@ -1793,7 +1793,8 @@
       "unlinkTitle": "Disconnect from the school?",
       "unlinkBody": "Announcements, attendance and payment reminders from {school} will no longer come to this app. To reconnect, you will need a new code from the school.",
       "unlinkConfirm": "Disconnect",
-      "unlinked": "School disconnected"
+      "unlinked": "School disconnected",
+      "pendingReview": "Waiting for the school to confirm. Your child’s details will appear here afterwards."
     },
     "link": {
       "title": "Connect to a school",
@@ -2149,7 +2150,8 @@
       "statusActive": "Active",
       "pendingHint": "{name} signs in with the temporary password and sets their own right away.",
       "reset": "Reset password",
-      "resetHint": "If your child forgot the password, give them a new temporary one."
+      "resetHint": "If your child forgot the password, give them a new temporary one.",
+      "tempExpires": "Temporary password is valid until {date}"
     },
     "load": {
       "failedTitle": "Couldn't load sign-in details"

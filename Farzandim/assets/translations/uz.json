@@ -1793,7 +1793,8 @@
       "unlinkTitle": "Maktab bilan aloqani uzasizmi?",
       "unlinkBody": "{school} e'lonlari, davomati va to'lov eslatmalari endi bu ilovaga kelmaydi. Qayta ulanish uchun maktabdan yangi kod olishingiz kerak bo'ladi.",
       "unlinkConfirm": "Uzish",
-      "unlinked": "Maktab bilan aloqa uzildi"
+      "unlinked": "Maktab bilan aloqa uzildi",
+      "pendingReview": "Maktab tasdiqlashini kutmoqda. Tasdiqlangach farzandingiz maʼlumotlari shu yerda koʻrinadi."
     },
     "link": {
       "title": "Maktabga ulanish",
@@ -2149,7 +2150,8 @@
       "statusActive": "Faol",
       "pendingHint": "{name} vaqtinchalik parol bilan kiradi va darhol o'z parolini o'rnatadi.",
       "reset": "Parolni yangilash",
-      "resetHint": "Bola parolni unutgan bo'lsa, yangi vaqtinchalik parol bering."
+      "resetHint": "Bola parolni unutgan bo'lsa, yangi vaqtinchalik parol bering.",
+      "tempExpires": "Vaqtinchalik parol {date} gacha amal qiladi"
     },
     "load": {
       "failedTitle": "Kirish ma'lumotlarini yuklab bo'lmadi"

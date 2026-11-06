@@ -101,6 +101,15 @@ class CredentialsCard extends StatelessWidget {
               ),
               style: CredStyle.pop(13, c: CredStyle.dim),
             ),
+            if (credentials.temporaryPasswordExpiresAt case final expires?) ...[
+              const SizedBox(height: 4),
+              Text(
+                'childCredentials.card.tempExpires'.tr(
+                  namedArgs: {'date': schoolStampLabel(expires)},
+                ),
+                style: CredStyle.pop(13, c: CredStyle.dim),
+              ),
+            ],
           ],
           const Divider(height: 28, color: CredStyle.cardBorder),
           CredInfoRow(
