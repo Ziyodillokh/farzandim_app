@@ -152,7 +152,10 @@ void main() {
       expect(await container.read(unfinishedPracticeProvider.future), isNull);
       // Ikkinchi bola mashqni yakunladi — birinchisiniki qoladi.
       await container.read(unfinishedPracticeProvider.notifier).clear();
-      expect(prefs.getKeys(), {'g5_unfinished_practice_v1@child-1'});
+      // Juftlash sozlamalaridan tashqari faqat shu akkauntning kaliti.
+      expect(prefs.getKeys().where((k) => k.startsWith('g5_')).toSet(), {
+        'g5_unfinished_practice_v1@child-1',
+      });
 
       await _switchTo(pairing, 'child-1');
       expect(

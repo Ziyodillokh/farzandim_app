@@ -2572,7 +2572,8 @@
         "network": "Internet yoʻq — qayta urinib koʻr.",
         "failed": "Kirib boʻlmadi. Qayta urinib koʻr.",
         "keyReason": "Parvoz kabinetingga kirish",
-        "tempExpired": "Vaqtinchalik parol muddati oʻtgan. Ota-onang yoki maktabdan yangisini soʻra."
+        "tempExpired": "Vaqtinchalik parol muddati oʻtgan. Ota-onang yoki maktabdan yangisini soʻra.",
+        "recoveryStatus": "Tiklash soʻrovi holati"
       },
       "setup": {
         "title": "Kabinetingni sozlaymiz",

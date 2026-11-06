@@ -13,6 +13,7 @@
 import 'dart:convert';
 
 import 'package:farzandim_child/core/auth/token_storage.dart';
+import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -165,8 +166,12 @@ SessionClosedReason closedReasonFromWire(String? reason) => switch (reason) {
 };
 
 class AccountRegistry extends ChangeNotifier {
-  AccountRegistry(this._store, {TokenStorage Function(String)? guestTokens})
-    : _guestTokens = guestTokens ?? guestTokenStorage;
+  AccountRegistry(
+    this._store, {
+    TokenStorage Function(String)? guestTokens,
+    Future<void> Function(String childId)? clearLocalData,
+  }) : _guestTokens = guestTokens ?? guestTokenStorage,
+       _clearLocalData = clearLocalData ?? clearAccountLocalData;
 
   /// Ilova bo'ylab yagona ro'yxat (main.dart da `load()` qilinadi).
   static AccountRegistry instance = AccountRegistry(const SecureAccountStore());
@@ -176,6 +181,9 @@ class AccountRegistry extends ChangeNotifier {
 
   final AccountStore _store;
   final TokenStorage Function(String childId) _guestTokens;
+
+  /// Akkauntdan chiqishda shaxsiy mahalliy ma'lumotlar (A12: «o'chirildi»).
+  final Future<void> Function(String childId) _clearLocalData;
 
   var _accounts = <DeviceAccount>[];
   String? _activeId;
@@ -321,6 +329,7 @@ class AccountRegistry extends ChangeNotifier {
       if (notice != null) _closedNotice = notice;
     }
     await _save();
+    await _clearLocalData(childId);
   }
 
   /// Qurilma egasining sessiyasi yopildi (juftlash bekor qilindi). Egasi
@@ -338,6 +347,7 @@ class AccountRegistry extends ChangeNotifier {
       if (notice != null) _closedNotice = notice;
     }
     await _save();
+    await _clearLocalData(current.childId);
   }
 
   void clearClosedNotice() {

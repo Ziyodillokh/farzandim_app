@@ -183,7 +183,7 @@ void main() {
       expect(reg.activeGuest?.childId, 'b');
       expect(reg.owner?.childId, 'o');
       // Mehmonning yozishmalari (SOS, oila) o'z ota-onasiga boradi.
-      final guestState = GuestPairingNotifier(reg.activeGuest!, reg).debugState;
+      final guestState = GuestPairingNotifier(reg.activeGuest!, reg).state;
       expect(guestState.parentUid, 'parent-1');
       expect(await guestTokenStorage('b').readAccessToken(), 'access-b');
       expect(await TokenStorage().readAccessToken(), isNull);

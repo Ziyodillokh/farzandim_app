@@ -11,6 +11,7 @@ import 'package:farzandim_child/growth/kirish/data/kirish_device.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
 import 'package:farzandim_child/growth/kirish/data/kirish_repository.dart';
 import 'package:farzandim_child/growth/kirish/kirish_flow.dart';
+import 'package:farzandim_child/growth/kirish/recovery_screens.dart';
 import 'package:farzandim_child/growth/kirish/switch_account.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,12 +48,18 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
   var _invalid = false;
   bool _hasOwner = true;
 
+  /// Yuborilgan tiklash so'rovi bor — «Kira olmayapman» uning holatini ochadi.
+  bool _pendingRecovery = false;
+
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
       if (!mounted) return;
       setState(() => _hasOwner = prefs.getString('childId') != null);
+    });
+    hasPendingRecoveryTicket().then((pending) {
+      if (mounted && pending) setState(() => _pendingRecovery = true);
     });
   }
 
@@ -237,8 +244,14 @@ class _KirishLoginScreenState extends ConsumerState<KirishLoginScreen> {
               alignment: WrapAlignment.spaceBetween,
               children: [
                 GLink(
-                  label: 'g5.kirish.login.cantLogin'.tr(),
-                  onPressed: () => context.push(GrowthV5Routes.kirishRecovery),
+                  label: _pendingRecovery
+                      ? 'g5.kirish.login.recoveryStatus'.tr()
+                      : 'g5.kirish.login.cantLogin'.tr(),
+                  onPressed: () => context.push(
+                    _pendingRecovery
+                        ? GrowthV5Routes.kirishRecoveryStatus
+                        : GrowthV5Routes.kirishRecovery,
+                  ),
                 ),
                 if (!_hasOwner)
                   GLink(

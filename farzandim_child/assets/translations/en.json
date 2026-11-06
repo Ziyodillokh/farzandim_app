@@ -2579,7 +2579,8 @@
         "network": "No internet — try again.",
         "failed": "Couldn't sign in. Try again.",
         "keyReason": "Sign in to Parvoz",
-        "tempExpired": "Your temporary password has expired. Ask your parent or school for a new one."
+        "tempExpired": "Your temporary password has expired. Ask your parent or school for a new one.",
+        "recoveryStatus": "Recovery request status"
       },
       "setup": {
         "title": "Let's set up your space",
