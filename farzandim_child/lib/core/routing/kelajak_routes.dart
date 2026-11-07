@@ -2,8 +2,8 @@
 // sahifada) va "Kelajak profilim" (rivojlanish va tarix).
 
 import 'package:farzandim_child/core/routing/route_pages.dart';
+import 'package:farzandim_child/growth/kelajak/kelajak_tests_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
-import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_hub_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_progress_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_session_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +11,7 @@ import 'package:go_router/go_router.dart';
 final kelajakRoutes = <RouteBase>[
   GoRoute(
     path: KelajakRoutes.hub,
-    pageBuilder: (context, state) => slidePage(state, const KelajakHubScreen()),
+    pageBuilder: (context, state) => slidePage(state, const KelajakTestsScreen()),
   ),
   GoRoute(
     path: KelajakRoutes.session,

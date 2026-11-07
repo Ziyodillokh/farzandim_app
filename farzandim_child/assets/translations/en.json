@@ -3075,6 +3075,16 @@
         "changeDone": "PIN changed",
         "offDone": "App lock turned off"
       }
+    },
+    "kelajakHub": {
+      "today": "Today",
+      "left": "{n} tests to go",
+      "leftBody": "Each takes just a few minutes. There are no right or wrong answers — you’ll get to know yourself.",
+      "allDone": "Today’s tests are done!",
+      "allDoneBody": "Well done! Your results are in “My future profile”. New questions come tomorrow.",
+      "progressA11y": "{done} of {total} tests done today",
+      "errorTitle": "Tests didn’t load",
+      "retry": "Try again"
     }
   }
 }

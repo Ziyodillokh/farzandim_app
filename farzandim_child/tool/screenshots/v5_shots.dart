@@ -16,6 +16,9 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
+import 'package:farzandim_child/core/routing/kelajak_routes.dart';
+import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
+import 'package:farzandim_child/features/kelajak/presentation/providers/kelajak_providers.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
@@ -40,6 +43,7 @@ import '../../test/features/learning/fake_learning_repository.dart';
 import '../../test/features/learning/learning_fixtures.dart';
 import '../../test/features/school/fake_school_repository.dart';
 import '../../test/growth/fake_kirish.dart';
+import '../../test/features/kelajak/kelajak_test_app.dart' show kelajakRepo;
 import '../../test/growth/fake_library.dart';
 import '../../test/growth/fake_men.dart';
 import '../../test/growth/fake_school_v5.dart';
@@ -125,6 +129,7 @@ String _location(String page) => switch (page) {
   'f_family' => GrowthV5Routes.family,
   'f_sos' => GrowthV5Routes.familySos,
   'subjects' => GrowthV5Routes.allSubjects,
+  'k_tests' || 'k_tests_mixed' || 'k_tests_age' => KelajakRoutes.hub,
   'lock' => GrowthV5Routes.today,
   'me_lock' || 'me_lock_on' || 'me_lock_entry' => GrowthV5Routes.meLock,
   'me_password' => GrowthV5Routes.mePassword,
@@ -133,6 +138,9 @@ String _location(String page) => switch (page) {
 };
 
 const _allPages = [
+  'k_tests',
+  'k_tests_mixed',
+  'k_tests_age',
   'lock',
   'me_lock',
   'me_lock_on',
@@ -268,7 +276,7 @@ void _shot(String page) {
     final boundary = GlobalKey();
     final router = GoRouter(
       initialLocation: _location(_page),
-      routes: buildGrowthV5Routes(),
+      routes: [...buildGrowthV5Routes(), ...kelajakRoutes],
     );
     final app = EasyLocalization(
       supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
@@ -336,6 +344,16 @@ void _shot(String page) {
                 learning: learning,
               ),
             ),
+            kelajakRepositoryProvider.overrideWithValue(
+              kelajakRepo(
+                overview: switch (_page) {
+                  'k_tests_mixed' => 'overview_ok_today_mixed',
+                  'k_tests_age' => 'overview_age_required',
+                  _ => 'overview_ok_fresh',
+                },
+              ),
+            ),
+            kelajakAccountProvider.overrideWithValue('child-1'),
             // g5Overrides'dagi bo'sh qulfdan keyin — shu ustun.
             appLockProvider.overrideWithValue(lock),
           ];

@@ -61,7 +61,7 @@ class KelajakTextAnswer extends StatelessWidget {
               namedArgs: {'count': '${value.text.length}', 'max': '$maxLength'},
             ),
             textAlign: TextAlign.right,
-            style: homeText(12, color: HomeColors.textDim),
+            style: homeText(13.5, color: HomeColors.textDim),
           ),
         ),
       ],

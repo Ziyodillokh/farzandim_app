@@ -136,7 +136,7 @@ class _Tag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: homeText(12.5, weight: FontWeight.w600, color: color),
+        style: homeText(14, weight: FontWeight.w600, color: color),
       ),
     );
   }

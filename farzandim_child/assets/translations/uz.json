@@ -3068,6 +3068,16 @@
         "changeDone": "PIN-kod oʻzgartirildi",
         "offDone": "Ilova qulfi oʻchirildi"
       }
+    },
+    "kelajakHub": {
+      "today": "Bugun",
+      "left": "Yana {n} ta test",
+      "leftBody": "Har biri bir necha daqiqa. Toʻgʻri yoki notoʻgʻri javob yoʻq — oʻzingni tanib olasan.",
+      "allDone": "Bugungi testlar bajarildi!",
+      "allDoneBody": "Barakalla! Natijalaring «Kelajak profilim» boʻlimida. Ertaga yangi savollar boʻladi.",
+      "progressA11y": "Bugun {total} tadan {done} ta test bajarildi",
+      "errorTitle": "Testlar yuklanmadi",
+      "retry": "Qayta urinish"
     }
   }
 }

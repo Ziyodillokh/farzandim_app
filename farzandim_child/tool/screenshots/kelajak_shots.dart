@@ -11,7 +11,7 @@ import 'package:farzandim_child/features/kelajak/domain/kelajak_overview.dart';
 import 'package:farzandim_child/features/kelajak/domain/kelajak_progress.dart';
 import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
 import 'package:farzandim_child/features/kelajak/presentation/providers/kelajak_providers.dart';
-import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_hub_screen.dart';
+import 'package:farzandim_child/growth/kelajak/kelajak_tests_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_progress_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_session_screen.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +71,10 @@ List<Override> kelajakOverrides(String page) => [
 ];
 
 List<RouteBase> kelajakShotRoutes(String page) => [
-  GoRoute(path: KelajakRoutes.hub, builder: (_, _) => const KelajakHubScreen()),
+  GoRoute(
+    path: KelajakRoutes.hub,
+    builder: (_, _) => const KelajakTestsScreen(),
+  ),
   GoRoute(
     path: _sessionShot,
     builder: (_, _) => KelajakSessionScreen(type: _sessionType(page)),

@@ -181,3 +181,5 @@ dna
 globeHemisphereEast
 laptop
 backspace
+rocketLaunch
+sunHorizon

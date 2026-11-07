@@ -63,7 +63,7 @@ class KelajakBottomBar extends StatelessWidget {
               child: Text(
                 hint,
                 textAlign: TextAlign.center,
-                style: homeText(13, color: HomeColors.textDim, height: 1.35),
+                style: homeText(14, color: HomeColors.textDim, height: 1.35),
               ),
             ),
           if (onSkip != null)
@@ -163,7 +163,7 @@ class _ErrorLine extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: homeText(13, color: HomeColors.text, height: 1.35),
+              style: homeText(14, color: HomeColors.text, height: 1.35),
             ),
           ),
           if (onDismiss != null)

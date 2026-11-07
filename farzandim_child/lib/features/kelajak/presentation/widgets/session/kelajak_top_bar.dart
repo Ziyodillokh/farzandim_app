@@ -66,7 +66,7 @@ class KelajakTopBar extends StatelessWidget {
                           'total': '$total',
                         },
                       ),
-                      style: homeText(13, color: HomeColors.textDim),
+                      style: homeText(14, color: HomeColors.textDim),
                     ),
                   ],
                 ],

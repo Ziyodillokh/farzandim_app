@@ -6,7 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/core/routing/kelajak_routes.dart';
 import 'package:farzandim_child/features/kelajak/data/kelajak_repository.dart';
 import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
-import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_hub_screen.dart';
+import 'package:farzandim_child/growth/kelajak/kelajak_tests_screen.dart';
 import 'package:farzandim_child/features/kelajak/presentation/screens/kelajak_progress_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +31,7 @@ Future<void> _pumpHub(
   routes: [
     GoRoute(
       path: KelajakRoutes.hub,
-      builder: (_, _) => const KelajakHubScreen(),
+      builder: (_, _) => const KelajakTestsScreen(),
     ),
     kelajakMarker(KelajakRoutes.session),
     kelajakMarker(KelajakRoutes.progress),
@@ -82,11 +82,16 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Kunlik savollar'), findsOneWidget);
-      expect(find.text('10 ta savol · 3 daqiqa'), findsWidgets);
+      expect(find.text('10 ta savol'), findsWidgets);
+      expect(find.text('3 daqiqa'), findsWidgets);
       expect(find.text(_t('kelajak.status.completed')), findsWidgets);
       expect(find.text(_t('kelajak.status.new')), findsWidgets);
 
-      await _scrollTo(tester, find.text(_t('kelajak.hub.topics')));
+      // GSection sarlavhani katta harflarda ko'rsatadi.
+      await _scrollTo(
+        tester,
+        find.text(_t('kelajak.hub.topics').toUpperCase()),
+      );
       await _scrollTo(tester, find.text('Bola ovozi — ochiq fikr va murojaat'));
       expect(find.text('Kasbiy qiziqishlar'), findsWidgets);
     });
@@ -167,7 +172,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(_t('kelajak.hub.tests')), findsOneWidget);
+      expect(find.byType(KelajakTestsScreen), findsOneWidget);
       expect(repo.starts, isEmpty);
     });
 
