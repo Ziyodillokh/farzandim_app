@@ -100,7 +100,9 @@ void main() {
 
     expect(find.text('BUGUN'), findsOneWidget);
     expect(find.text('KEYINGI KUNLAR'), findsOneWidget);
-    expect(find.text('BAJARILGAN'), findsOneWidget);
+    // Bajarilgan yagona vazifa — audiokitob: audio / video yashirin.
+    expect(find.text('BAJARILGAN'), findsNothing);
+    expect(find.text('Oʻrmon sirlari'), findsNothing);
 
     await tester.tap(find.text('Kunlik test: Matematika'));
     await settleG5(tester);

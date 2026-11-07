@@ -3,9 +3,16 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/growth/common/subject_look.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:farzandim_child/growth/men/data/men_models.dart';
 
 /// Server katalogi tartibi (javobda bo'lmasa ham ko'rsatiladi — qulf bilan).
+/// Ko'rsatiladigan nishonlar («Birinchi kitob» — audio yashirin paytda yo'q).
+List<String> get kVisibleBadges => [
+  for (final id in kBadgeCatalog)
+    if (kShowAudioVideo || id != 'first_book') id,
+];
+
 const kBadgeCatalog = [
   'streak_7',
   'first_book',

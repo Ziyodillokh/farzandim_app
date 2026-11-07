@@ -70,6 +70,7 @@ import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_screen.dart';
 import 'package:farzandim_child/growth/shell/growth_shell.dart';
 import 'package:flutter/foundation.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:go_router/go_router.dart';
 
 abstract final class GrowthV5Routes {
@@ -541,15 +542,23 @@ List<RouteBase> buildGrowthV5Routes() => [
   ),
   GoRoute(
     path: GrowthV5Routes.library,
+    // Audio / video yashirin — kutubxona (va uning audio/video sahifalari)
+    // ochilmaydi, eski havolalar O'qish markaziga tushadi.
+    redirect: (_, state) =>
+        isHiddenMediaRoute(state.uri.path) ? GrowthV5Routes.learn : null,
     pageBuilder: (context, state) => slidePage(state, const LibraryScreen()),
   ),
   GoRoute(
     path: '/oqish/kutubxona/audio/:id',
+    redirect: (_, state) =>
+        isHiddenMediaRoute(state.uri.path) ? GrowthV5Routes.learn : null,
     pageBuilder: (context, state) =>
         slidePage(state, AudiobookScreen(bookId: state.pathParameters['id']!)),
   ),
   GoRoute(
     path: '/oqish/kutubxona/video/:id',
+    redirect: (_, state) =>
+        isHiddenMediaRoute(state.uri.path) ? GrowthV5Routes.learn : null,
     pageBuilder: (context, state) => slidePage(
       state,
       VideoLessonScreen(videoId: state.pathParameters['id']!),

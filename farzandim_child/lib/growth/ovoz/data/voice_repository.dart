@@ -11,6 +11,7 @@ import 'package:farzandim_child/features/school/domain/school_json.dart';
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:farzandim_child/features/account/presentation/providers/language_sync_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 abstract interface class VoiceRepository {
@@ -142,6 +143,8 @@ final voiceRepositoryProvider = Provider<VoiceRepository>(
 
 final voiceSurveyProvider = FutureProvider.autoDispose<VoiceSurveyState>((ref) {
   ref.watch(schoolAccountProvider);
+  // Savollar bola tilida keladi — til serverga yozilgach qayta yuklanadi.
+  ref.watch(syncedLanguageRevisionProvider);
   return ref.watch(voiceRepositoryProvider).loadSurvey();
 });
 

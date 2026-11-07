@@ -42,6 +42,7 @@ import 'package:farzandim_child/features/pairing/data/models/pairing_state.dart'
 import 'package:farzandim_child/features/voice_message/presentation/screens/voice_chat_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:go_router/go_router.dart';
 
 /// Eski (v4) manzillar → Growth v5 ekvivalenti. Serverdagi bildirishnoma
@@ -61,10 +62,13 @@ const _legacyRedirects = <String, String>{
   '/ranking': GrowthV5Routes.meLevel,
   '/settings': GrowthV5Routes.meSettings,
   '/notifications': GrowthV5Routes.notifications,
-  '/content': GrowthV5Routes.library,
-  '/videos': GrowthV5Routes.library,
-  '/audiobooks': GrowthV5Routes.library,
-  '/books': GrowthV5Routes.library,
+  // Audio / video yashirin: kutubxona o'rniga O'qish markazi.
+  '/content': kShowAudioVideo ? GrowthV5Routes.library : GrowthV5Routes.learn,
+  '/videos': kShowAudioVideo ? GrowthV5Routes.library : GrowthV5Routes.learn,
+  '/audiobooks': kShowAudioVideo
+      ? GrowthV5Routes.library
+      : GrowthV5Routes.learn,
+  '/books': kShowAudioVideo ? GrowthV5Routes.library : GrowthV5Routes.learn,
   '/articles': GrowthV5Routes.library,
   '/contests': GrowthV5Routes.olympiads,
   '/chats': GrowthV5Routes.family,
@@ -243,6 +247,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/video-player',
+        redirect: (_, state) =>
+            isHiddenMediaRoute(state.uri.path) ? GrowthV5Routes.learn : null,
         builder: (context, state) =>
             _VideoPlayerRoute(video: state.extra! as VideoModel),
       ),

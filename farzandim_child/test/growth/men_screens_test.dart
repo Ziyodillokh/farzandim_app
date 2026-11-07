@@ -101,7 +101,8 @@ void main() {
     expect(find.text('0 DON'), findsOneWidget);
     expect(find.text('Matematika mashqi'), findsOneWidget);
     expect(find.text('Qadamlar'), findsOneWidget);
-    expect(find.text('Oʻrmon sirlari'), findsOneWidget);
+    // Audiokitob yozuvi — audio / video yashirin paytda ko'rinmaydi.
+    expect(find.text('Oʻrmon sirlari'), findsNothing);
     expect(find.text('+16'), findsOneWidget);
   });
 

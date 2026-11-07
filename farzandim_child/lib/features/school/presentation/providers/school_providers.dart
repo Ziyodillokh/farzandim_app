@@ -25,6 +25,7 @@ import 'package:farzandim_child/features/school/domain/attendance_models.dart';
 import 'package:farzandim_child/features/school/domain/care_models.dart';
 import 'package:farzandim_child/features/school/domain/psych_models.dart';
 import 'package:farzandim_child/features/school/domain/school_assignment.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final schoolRepositoryProvider = Provider<SchoolRepository>(
@@ -157,7 +158,15 @@ final schoolAssignmentsProvider =
       if (!ref.watch(isSchoolLinkedProvider)) return const [];
       return _unlessUnavailable(
         ref.watch(schoolRepositoryProvider).loadAssignments,
-        const [],
+        const <SchoolAssignment>[],
+      ).then(
+        (all) => [
+          for (final a in all)
+            if (kShowAudioVideo ||
+                (a.kind != SchoolAssignmentKind.audiobook &&
+                    a.kind != SchoolAssignmentKind.video))
+              a,
+        ],
       );
     });
 

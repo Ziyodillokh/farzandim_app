@@ -11,6 +11,7 @@ import 'package:farzandim_child/growth/men/data/men_repository.dart';
 import 'package:farzandim_child/growth/men/men_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:go_router/go_router.dart';
 
 class MeLevelScreen extends ConsumerWidget {
@@ -24,6 +25,7 @@ class MeLevelScreen extends ConsumerWidget {
         if (b.earned) b.id,
     };
     final level = donLevel(don);
+    final badges = kVisibleBadges;
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
@@ -110,7 +112,8 @@ class MeLevelScreen extends ConsumerWidget {
                 _How(GIcons.sparkle, GHue.blue, 'g5.men.level.howLearning'),
                 _How(GIcons.footprints, GHue.green, 'g5.men.level.howSteps'),
                 _How(GIcons.trophy, GHue.gold, 'g5.men.level.howOlympiad'),
-                _How(GIcons.bookOpen, GHue.teal, 'g5.men.level.howBooks'),
+                if (kShowAudioVideo)
+                  _How(GIcons.bookOpen, GHue.teal, 'g5.men.level.howBooks'),
               ],
             ),
           ),
@@ -125,7 +128,7 @@ class MeLevelScreen extends ConsumerWidget {
             // qat'iy nisbatli grid toshib ketardi).
             child: Column(
               children: [
-                for (var i = 0; i < kBadgeCatalog.length; i += _badgesPerRow)
+                for (var i = 0; i < badges.length; i += _badgesPerRow)
                   Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
                     child: IntrinsicHeight(
@@ -135,10 +138,10 @@ class MeLevelScreen extends ConsumerWidget {
                           for (var j = i; j < i + _badgesPerRow; j++) ...[
                             if (j > i) const SizedBox(width: 10),
                             Expanded(
-                              child: j < kBadgeCatalog.length
+                              child: j < badges.length
                                   ? _Badge(
-                                      id: kBadgeCatalog[j],
-                                      earned: earned.contains(kBadgeCatalog[j]),
+                                      id: badges[j],
+                                      earned: earned.contains(badges[j]),
                                     )
                                   : const SizedBox.shrink(),
                             ),

@@ -9,6 +9,7 @@ import 'package:farzandim_child/features/pairing/presentation/providers/pairing_
 import 'package:farzandim_child/features/school/domain/school_json.dart';
 import 'package:farzandim_child/growth/men/data/men_models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Server bu yo'lni bilmaydi (404) yoki bola juftlanmagan.
@@ -132,9 +133,21 @@ Future<T?> _orNull<T>(Future<T> future) async {
   }
 }
 
-final donLedgerProvider = FutureProvider.autoDispose<DonLedgerPage?>(
-  (ref) => _orNull(ref.watch(menRepositoryProvider).loadLedger()),
-);
+final donLedgerProvider = FutureProvider.autoDispose<DonLedgerPage?>((
+  ref,
+) async {
+  final page = await _orNull(ref.watch(menRepositoryProvider).loadLedger());
+  if (page == null || kShowAudioVideo) return page;
+  return DonLedgerPage(
+    balance: page.balance,
+    pending: page.pending,
+    items: [
+      for (final e in page.items)
+        if (e.kind != DonKind.book && e.kind != DonKind.video) e,
+    ],
+    nextCursor: page.nextCursor,
+  );
+});
 
 final badgesProvider = FutureProvider.autoDispose<List<BadgeState>?>(
   (ref) => _orNull(ref.watch(menRepositoryProvider).loadBadges()),

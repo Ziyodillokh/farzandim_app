@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:farzandim_child/features/notifications/data/models/app_notification.dart';
 import 'package:farzandim_child/features/notifications/data/repositories/backend_notification_repository.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Bola notifications + unreadCount — Backend fetch + polling.
@@ -28,7 +29,12 @@ final notificationsProvider = StreamProvider<List<AppNotification>>((
   Future<void> fetch() async {
     if (controller.isClosed) return;
     final result = await repo.getNotifications(childId: pairing.childId!);
-    if (!controller.isClosed) controller.add(result.items);
+    if (!controller.isClosed) {
+      controller.add([
+        for (final n in result.items)
+          if (!isHiddenMediaNotification(n)) n,
+      ]);
+    }
   }
 
   await fetch(); // initial
@@ -66,3 +72,10 @@ final filteredNotificationsProvider = Provider<List<AppNotification>>((ref) {
       return all.where((n) => !n.isRead).toList();
   }
 });
+
+/// Audio / video haqidagi bildirishnoma (kontent eslatmasi yoki shunday
+/// havola) — yashirin paytda ro'yxatda ham, o'qilmaganlar sonida ham yo'q.
+bool isHiddenMediaNotification(AppNotification n) =>
+    !kShowAudioVideo &&
+    (n.type == NotificationType.contentReminder ||
+        isHiddenMediaRoute(n.relatedRoute));

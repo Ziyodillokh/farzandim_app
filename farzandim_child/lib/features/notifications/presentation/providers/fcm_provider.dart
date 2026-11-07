@@ -14,6 +14,7 @@ import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_repository.dart';
 import 'package:farzandim_child/shared/widgets/app_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// FcmService singleton — Backend FCM repository bilan.
@@ -40,6 +41,7 @@ void _handleNudgeTap(Ref ref, RemoteMessage message) {
   final route = message.data['relatedRoute'] as String?;
   // '/' — router'da route yo'q (dead-end). Bo'sh yoki '/' bo'lsa — jim.
   if (route == null || route.isEmpty || route == '/') return;
+  if (isHiddenMediaRoute(route)) return;
   ref.read(routerProvider).go(route);
 }
 
@@ -50,7 +52,7 @@ void _handleDeepLink(Ref ref, RemoteMessage message) {
   final link = (message.data['deepLink'] as String?)?.trim();
   if (link == null || link.isEmpty) return;
   final route = _deepLinkToRoute(link);
-  if (route == null) return;
+  if (route == null || isHiddenMediaRoute(route)) return;
   ref.read(routerProvider).go(route);
 }
 
