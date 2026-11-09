@@ -38,6 +38,29 @@ Page<Object?> _pageFor(
   return route.pageBuilder!(context, state);
 }
 
+/// [location] uchun tab ekrani (shell tarmog'idagi `builder`).
+Widget _tabScreenFor(BuildContext context, GoRouter router, String location) {
+  final match = router.configuration.findMatch(Uri.parse(location));
+  final route = match.last.route;
+  final state = GoRouterState(
+    router.configuration,
+    uri: match.uri,
+    matchedLocation: match.last.matchedLocation,
+    fullPath: match.fullPath,
+    pathParameters: match.pathParameters,
+    pageKey: const ValueKey<String>('tab'),
+  );
+  return route.builder!(context, state);
+}
+
+/// Barcha `GoRoute` yo'llari (shell tarmoqlari ichidagilar ham).
+Set<String> _allPaths(List<RouteBase> routes) => {
+  for (final route in routes) ...[
+    if (route is GoRoute) route.path,
+    ..._allPaths(route.routes),
+  ],
+};
+
 T _screenOf<T extends Widget>(Page<Object?> page) =>
     (page as CustomTransitionPage<Object?>).child as T;
 
@@ -146,7 +169,6 @@ void main() {
     );
 
     for (final location in [
-      AppRoutes.schoolRemindPath('st-1'),
       AppRoutes.schoolAnnouncementsPath(focus: 'a-1'),
       AppRoutes.schoolPaymentsPath(verification: 'v-1'),
       AppRoutes.schoolEarlyExits,
@@ -161,15 +183,17 @@ void main() {
       expect(second.key, isNot(first.key), reason: location);
     }
 
-    final home = _screenOf<SchoolHomeScreen>(
-      _pageFor(
-        context,
-        router,
-        AppRoutes.schoolRemindPath('st-2'),
-        pageKey: 'p-3',
-      ),
-    );
+    // Maktab — tab: har yangi eslatma ekranni yangi kalit bilan quradi.
+    final home =
+        _tabScreenFor(context, router, AppRoutes.schoolRemindPath('st-2'))
+            as SchoolHomeScreen;
     expect(home.remindStudentId, 'st-2');
+    final other = _tabScreenFor(
+      context,
+      router,
+      AppRoutes.schoolRemindPath('st-3'),
+    );
+    expect(other.key, isNot(home.key));
     final attendance = _screenOf<SchoolAttendanceScreen>(
       _pageFor(
         context,
@@ -182,10 +206,7 @@ void main() {
   });
 
   test('barcha maktab, Growth va Kelajak marshrutlari ro`yxatdan o`tgan', () {
-    final paths = buildAppRoutes()
-        .whereType<GoRoute>()
-        .map((route) => route.path)
-        .toSet();
+    final paths = _allPaths(buildAppRoutes());
     expect(
       paths,
       containsAll(<String>[

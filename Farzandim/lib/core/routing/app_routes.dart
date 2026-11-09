@@ -29,8 +29,22 @@ class AppRoutes {
   /// Akkauntga qo'shilish — boshqa qurilmaga QR orqali ulanish.
   static const String addAccount = '/add-account';
 
-  /// Asosiy ekran — auth qilingan foydalanuvchilar uchun.
+  /// Kirgandan keyingi yo'naltiruvchi: oila holatiga qarab «Qanday
+  /// boshlaymiz?», Maktab yoki Nazorat tabi.
+  static const String home = '/home';
+
+  /// «Qanday boshlaymiz?» — farzand va maktab hali yo'q yangi ota-ona.
+  static const String start = '/start';
+
+  /// Nazorat tabi — farzandlar telefoni (joylashuv, ekran vaqti, ...).
+  /// Eski nom saqlangan: ko'p ekran va push shu manzilga qaytadi.
   static const String dashboard = '/dashboard';
+
+  /// Xabarlar tabi — farzandlar bilan chatlar va bildirishnomalar.
+  static const String inbox = '/inbox';
+
+  /// Profil tabi — akkaunt, farzandlar, obuna va sozlamalar.
+  static const String profile = '/profile';
 
   /// Yangi bola qo'shish formi.
   static const String addChild = '/add-child';

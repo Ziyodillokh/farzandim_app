@@ -49,7 +49,7 @@ void schoolBack(BuildContext context) {
   if (context.canPop()) {
     context.pop();
   } else {
-    context.go(AppRoutes.dashboard);
+    context.go(AppRoutes.school);
   }
 }
 

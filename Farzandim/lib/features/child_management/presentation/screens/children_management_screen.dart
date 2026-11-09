@@ -74,7 +74,7 @@ class ChildrenManagementScreen extends ConsumerWidget {
                       if (context.canPop()) {
                         context.pop();
                       } else {
-                        context.go(AppRoutes.settings);
+                        context.go(AppRoutes.profile);
                       }
                     },
                   ),

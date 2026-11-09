@@ -45,6 +45,10 @@ import 'package:farzandim/features/geo_zones/presentation/screens/add_edit_geo_z
 import 'package:farzandim/features/geo_zones/presentation/screens/addresses_setup_screen.dart';
 import 'package:farzandim/features/geo_zones/presentation/screens/geo_zones_list_screen.dart';
 import 'package:farzandim/features/growth/presentation/screens/growth_screen.dart';
+import 'package:farzandim/features/home/presentation/home_gate.dart';
+import 'package:farzandim/features/home/presentation/home_shell.dart';
+import 'package:farzandim/features/home/presentation/inbox_screen.dart';
+import 'package:farzandim/features/home/presentation/start_screen.dart';
 import 'package:farzandim/features/kelajak/presentation/screens/kelajak_screen.dart';
 import 'package:farzandim/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:farzandim/features/legal/presentation/screens/terms_of_service_screen.dart';
@@ -256,7 +260,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Eslatma: /login-telegram'da turganida — agar login muvaffaqiyatli
       // bo'lib state Authenticated'ga o'tdi, refresh chaqirilib bu yerga
       // keladi va Dashboard'ga avtomatik o'tadi.
-      if (isLoggedIn && isAuthRoute) return AppRoutes.dashboard;
+      if (isLoggedIn && isAuthRoute) return AppRoutes.home;
 
       return null;
     },
@@ -315,11 +319,61 @@ List<RouteBase> buildAppRoutes() {
     ),
 
     // Dashboard — auth qilgan foydalanuvchining asosiy ekrani.
-    // Bosqich 2.1: faqat empty state. Bosqich 3'da to'liq dashboard.
+    // Kirgandan keyin: oila holatiga qarab tab yoki «Qanday boshlaymiz?».
     GoRoute(
-      path: AppRoutes.dashboard,
-      // const EMAS — light/dark toggle'da qayta qurilishi uchun (router refresh).
-      builder: (context, state) => const DashboardScreen(),
+      path: AppRoutes.home,
+      builder: (context, state) => const HomeGate(),
+    ),
+    GoRoute(
+      path: AppRoutes.start,
+      pageBuilder: (context, state) => _slidePage(const StartScreen()),
+    ),
+
+    // Asosiy karkas — 4 tab (har biri o'z navigatsiya holati bilan).
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => HomeShell(navigationShell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.school,
+              // Ochiq tabga kelgan «Dars rejimi» eslatmasi yangi o'quvchi
+              // bilan qayta ochiladi (holat qayta ishlatilmaydi).
+              builder: (context, state) {
+                final remind = state.uri.queryParameters['remind'];
+                return SchoolHomeScreen(
+                  key: ValueKey<String>('school:${remind ?? ''}'),
+                  remindStudentId: remind,
+                );
+              },
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.dashboard,
+              builder: (context, state) => const DashboardScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.inbox,
+              builder: (context, state) => const InboxScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.profile,
+              builder: (context, state) => const SettingsScreen(asTab: true),
+            ),
+          ],
+        ),
+      ],
     ),
 
     // Yangi bola qo'shish formasi.
@@ -447,9 +501,7 @@ List<RouteBase> buildAppRoutes() {
     GoRoute(
       path: AppRoutes.sessionAccessRequest,
       pageBuilder: (context, state) => _slidePage(
-        SessionAccessRequestScreen(
-          pendingToken: state.extra as String? ?? '',
-        ),
+        SessionAccessRequestScreen(pendingToken: state.extra as String? ?? ''),
       ),
     ),
     GoRoute(
@@ -596,9 +648,8 @@ List<RouteBase> buildAppRoutes() {
     ),
     GoRoute(
       path: AppRoutes.weeklyReportPattern,
-      pageBuilder: (context, state) => _slidePage(
-        ReportsScreen(childId: state.pathParameters['childId']!),
-      ),
+      pageBuilder: (context, state) =>
+          _slidePage(ReportsScreen(childId: state.pathParameters['childId']!)),
     ),
     GoRoute(
       // "Batafsil" → endi Reyting (leaderboard). Avval ChildAchievementsScreen
@@ -655,13 +706,6 @@ List<RouteBase> buildAppRoutes() {
     // Parvoz School — maktab bo'limi (taklif kodi, davomat, e'lonlar,
     // erta ketish, to'lovlar). Backend'da bo'lim yo'q bo'lsa sahifalar
     // "hozircha mavjud emas" deydi; kirish nuqtalari esa yashirin.
-    GoRoute(
-      path: AppRoutes.school,
-      pageBuilder: (context, state) => _slidePage(
-        SchoolHomeScreen(remindStudentId: state.uri.queryParameters['remind']),
-        key: state.pageKey,
-      ),
-    ),
     GoRoute(
       path: AppRoutes.schoolLink,
       pageBuilder: (context, state) =>

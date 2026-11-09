@@ -1,0 +1,277 @@
+// Parvoz Parents dizayn QA — sahifani PNG'ga chizadi (soxta ma'lumot bilan).
+// CI'da ishlamaydi (`tool/` ichida):
+//
+//   flutter test tool/screenshots/parent_shots.dart \
+//     --dart-define=SHOT_OUT=/tmp/p.png \
+//     --dart-define=SHOT_PAGE=school   # start | school | school_empty | inbox
+//                                      # | profile | control_empty | control
+//     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_SCROLL=0
+
+// ignore_for_file: depend_on_referenced_packages
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim/core/routing/app_router.dart';
+import 'package:farzandim/core/routing/app_routes.dart';
+import 'package:farzandim/features/auth/data/models/auth_models.dart';
+import 'package:farzandim/features/auth/presentation/providers/backend_auth_provider.dart';
+import 'package:farzandim/features/child_management/data/models/child_model.dart';
+import 'package:farzandim/features/child_management/data/models/gender.dart';
+import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
+import 'package:farzandim/features/home/presentation/home_shell.dart';
+import 'package:farzandim/features/school/data/models/school_attendance.dart';
+import 'package:farzandim/features/school/data/models/school_links.dart';
+import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
+import 'package:farzandim/features/settings/data/models/user_session.dart';
+import 'package:farzandim/features/settings/presentation/providers/sessions_provider.dart';
+import 'package:farzandim/features/voice_message/presentation/providers/voice_message_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _out = String.fromEnvironment('SHOT_OUT', defaultValue: 'build/p.png');
+const _page = String.fromEnvironment('SHOT_PAGE', defaultValue: 'school');
+const _locale = String.fromEnvironment('SHOT_LOCALE', defaultValue: 'uz');
+const _scroll = int.fromEnvironment('SHOT_SCROLL');
+const _width = 390.0;
+const _height = 844.0;
+const _dpr = 2.0;
+
+String _location() => switch (_page) {
+  'start' => AppRoutes.start,
+  'school' || 'school_empty' => AppRoutes.school,
+  'inbox' => AppRoutes.inbox,
+  'profile' => AppRoutes.profile,
+  _ => AppRoutes.dashboard,
+};
+
+final _children = [
+  Child(
+    id: 'kid-1',
+    name: 'Aziza',
+    age: 12,
+    gender: Gender.female,
+    region: 'Toshkent',
+    familyCode: '12345',
+    createdAt: DateTime(2026, 9, 1),
+    isConnected: true,
+    deviceModel: 'Galaxy A15',
+  ),
+  Child(
+    id: 'kid-2',
+    name: 'Jasur',
+    age: 8,
+    gender: Gender.male,
+    region: 'Toshkent',
+    familyCode: '54321',
+    createdAt: DateTime(2026, 9, 1),
+  ),
+];
+
+const _school = SchoolInfo(
+  id: 'sc-1',
+  name: '24-sonli umumta’lim maktabi',
+  shortName: '24-maktab',
+  city: 'Toshkent',
+);
+
+SchoolLinks _links() => _page == 'school_empty'
+    ? SchoolLinks.empty
+    : const SchoolLinks(
+        links: [
+          SchoolLink(
+            guardianId: 'g-1',
+            fullName: 'Nilufar Karimova',
+            relation: GuardianRelation.mother,
+            school: _school,
+            students: [
+              LinkedStudent(
+                id: 'st-1',
+                fullName: 'Aziza Karimova',
+                className: '6-B',
+                linkedBy: LinkedBy.me,
+                childId: 'kid-1',
+              ),
+              LinkedStudent(
+                id: 'st-2',
+                fullName: 'Jasur Karimov',
+                className: '2-A',
+                linkedBy: LinkedBy.me,
+                childId: 'kid-2',
+              ),
+            ],
+          ),
+        ],
+        children: [],
+      );
+
+class _FakeAuth extends StateNotifier<BackendAuthState>
+    implements BackendAuthNotifier {
+  _FakeAuth()
+    : super(
+        const AuthAuthenticated(
+          AuthUser(
+            id: 'u-1',
+            role: 'PARENT',
+            displayName: 'Nilufar Karimova',
+            phone: '+998 90 123 45 67',
+          ),
+        ),
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  testWidgets('parent screenshot', (tester) async {
+    debugDisableShadows = false;
+    tester.view
+      ..physicalSize = const Size(_width * _dpr, _height * _dpr)
+      ..devicePixelRatio = _dpr;
+    addTearDown(tester.view.reset);
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    // ignore: invalid_use_of_visible_for_testing_member
+    FlutterSecureStorage.setMockInitialValues({});
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await tester.runAsync(() async {
+      await EasyLocalization.ensureInitialized();
+      for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600]) {
+        GoogleFonts.poppins(fontWeight: w);
+        GoogleFonts.unbounded(fontWeight: w);
+      }
+      GoogleFonts.poppins(fontWeight: FontWeight.w700);
+      await GoogleFonts.pendingFonts();
+      await _loadIconFonts();
+    });
+
+    final children = switch (_page) {
+      'control_empty' || 'start' => <Child>[],
+      'control' => _children.take(1).toList(),
+      _ => _children,
+    };
+    final boundary = GlobalKey();
+    final router = GoRouter(
+      initialLocation: _location(),
+      routes: buildAppRoutes(),
+    );
+    final app = EasyLocalization(
+      supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('uz'),
+      startLocale: const Locale(_locale),
+      child: ProviderScope(
+        overrides: [
+          backendAuthProvider.overrideWith((ref) => _FakeAuth()),
+          childrenProvider.overrideWith((ref) => Stream.value(children)),
+          schoolLinksProvider.overrideWith((ref) async => _links()),
+          schoolUnreadCountProvider.overrideWith((ref) async => 2),
+          todayAttendanceProvider.overrideWith(
+            (ref, id) => AsyncData(
+              id == 'st-1'
+                  ? const AttendanceDay(
+                      date: '2026-11-09',
+                      schoolDay: true,
+                      record: AttendanceRecord(
+                        status: AttendanceStatus.present,
+                        inAt: '08:12',
+                      ),
+                    )
+                  : const AttendanceDay(
+                      date: '2026-11-09',
+                      schoolDay: true,
+                      record: AttendanceRecord(
+                        status: AttendanceStatus.late,
+                        inAt: '08:41',
+                      ),
+                    ),
+            ),
+          ),
+          latestChatItemProvider.overrideWith(
+            (ref, id) => const AsyncData(null),
+          ),
+          unreadChatCountProvider.overrideWith(
+            (ref, id) => AsyncData(id == 'kid-1' ? 2 : 0),
+          ),
+          sessionsProvider.overrideWith(_FakeSessions.new),
+          inboxUnreadProvider.overrideWithValue(2),
+        ],
+        child: Builder(
+          builder: (context) => MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(brightness: Brightness.dark, useMaterial3: true),
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: context.localizationDelegates,
+            routerConfig: router,
+          ),
+        ),
+      ),
+    );
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(RepaintBoundary(key: boundary, child: app));
+      for (var i = 0; i < 8; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await tester.pump();
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 400));
+    if (_scroll > 0) {
+      await tester.drag(
+        find.byType(Scrollable).first,
+        Offset(0, -_scroll.toDouble()),
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+    }
+    await tester.runAsync(() async {
+      final render =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await render.toImage(pixelRatio: _dpr);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      File(_out)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
+    debugDisableShadows = true;
+  });
+}
+
+class _FakeSessions extends SessionsNotifier {
+  @override
+  Future<List<UserSession>> build() async => const [];
+}
+
+/// Ikon shriftlari (flutter_test ularni yuklamaydi — kvadrat chiqadi):
+/// Solar (paket) va Material.
+Future<void> _loadIconFonts() async {
+  final home = Platform.environment['HOME'] ?? '';
+  const solar = 'hosted/pub.dev/solar_icons-0.1.0/fonts';
+  for (final family in ['SolarIconsBold', 'SolarIconsOutline']) {
+    final file = File('$home/.pub-cache/$solar/$family.ttf');
+    if (!file.existsSync()) continue;
+    final loader = FontLoader('packages/solar_icons/$family')
+      ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    await loader.load();
+  }
+  const material =
+      '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/'
+      'MaterialIcons-Regular.otf';
+  final file = File(material);
+  if (file.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    await loader.load();
+  }
+}

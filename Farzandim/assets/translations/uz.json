@@ -2210,5 +2210,47 @@
       "rejected": "So'rov rad etildi",
       "loadFailed": "Parol tiklash so'rovlarini yuklab bo'lmadi."
     }
+  },
+  "home": {
+    "tabs": {
+      "school": "Maktab",
+      "control": "Nazorat",
+      "inbox": "Xabarlar",
+      "profile": "Profil"
+    },
+    "start": {
+      "title": "Xush kelibsiz!",
+      "subtitle": "Parvoz'dan qanday foydalanasiz? Ikkinchisini keyin ham qo'shishingiz mumkin.",
+      "schoolTitle": "Farzandim maktabi Parvoz'da",
+      "schoolBody": "Maktab bergan kod yoki QR bilan ulaning — farzandingizning telefoni shart emas.",
+      "schoolPoint1": "Davomat: keldi-ketdi xabari darhol",
+      "schoolPoint2": "E'lonlar, to'lovlar va erta olib ketish so'rovi",
+      "schoolAction": "Maktabga ulanish",
+      "phoneTitle": "Farzandim telefonini ulash",
+      "phoneBody": "Farzandingiz telefoniga Parvoz Growth o'rnating va oila kodi bilan ulang.",
+      "phonePoint1": "Joylashuv, ekran vaqti va ilovalar cheklovi",
+      "phonePoint2": "O'qish natijalari va farzand bilan chat",
+      "phoneAction": "Farzand qo'shish",
+      "both": "Ikkalasini birga ishlatsangiz — maktab va uy bitta ilovada.",
+      "later": "Keyinroq"
+    },
+    "inbox": {
+      "title": "Xabarlar",
+      "chats": "Chatlar",
+      "notifications": "Bildirishnomalar"
+    },
+    "control": {
+      "emptySubtitle": "Farzandingiz telefonidagi Parvoz Growth bilan ishlaydi: joylashuv, ekran vaqti, o'qish va chat.",
+      "schoolLink": "Maktabi Parvoz'dami? Maktab tabidan ulaning"
+    },
+    "school": {
+      "emptySubtitle": "Maktab bilan bog'laning — davomat, e'lonlar va to'lovlar shu yerda bo'ladi.",
+      "codeWhereTitle": "Kodni qayerdan olaman?",
+      "codeWhereBody": "Sinf rahbari yoki maktab ma'muriyatidan so'rang: kod qog'ozda yoki maktab yuborgan xabarda QR bilan beriladi.",
+      "today": "Bugun",
+      "sections": "Bo'limlar",
+      "schools": "Maktablar",
+      "className": "{name} sinf"
+    }
   }
 }

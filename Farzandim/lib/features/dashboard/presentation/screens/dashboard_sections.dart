@@ -82,7 +82,8 @@ class _Header extends ConsumerWidget {
                 width: 20,
                 height: 20,
               ),
-              onTap: () => context.push(AppRoutes.chatList),
+              // Tanlangan farzand bilan chat (hammasi — Xabarlar tabida).
+              onTap: () => context.push(AppRoutes.chatDetailPath(child.id)),
             ),
           ),
           // Bildirishnoma (o'ng-tepa) + o'qilmagan qizil nuqta.
@@ -303,10 +304,10 @@ class _HeaderButton extends StatelessWidget {
 /// Parvoz "secondary shisha" yuzasi (kontent o'lchamida) — pastki tugmalar
 /// uchun (onboarding'dagi shisha tugma bilan bir xil til).
 class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.radius = 999});
+  const _Glass({required this.child});
 
   final Widget child;
-  final double radius;
+  static const double radius = 999;
 
   @override
   Widget build(BuildContext context) {
@@ -1215,12 +1216,12 @@ class _AddChildButton extends ConsumerWidget {
   }
 }
 
-// ════════════════════════ PASTKI BAR (shisha) ════════════════════════
+// ════════════════════════ FARZANDLAR ALMASHTIRGICHI ════════════════════════
 
-/// Suzuvchi pastki panel — ulangan bolalar almashtirgich + Sozlamalar
-/// (ikkalasi ham Parvoz secondary shisha fonida).
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
+/// Header ostidagi shisha almashtirgich — ulangan farzandlar (faoli ismi
+/// bilan) va «+» (yangi farzand, chegaraga yetmagan bo'lsa).
+class _ChildSwitcher extends StatelessWidget {
+  const _ChildSwitcher({
     required this.children,
     required this.selectedIndex,
     required this.onSelect,
@@ -1232,60 +1233,29 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      // Kontent nav ortida yumshoq fonga so'nadi.
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x0000060A), _bg, _bg],
-          stops: [0, 0.55, 1],
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 28, 16, 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: _Glass(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < children.length; i++)
-                        _SwitcherItem(
-                          child: children[i],
-                          active: i == selectedIndex,
-                          onTap: () => onSelect(i),
-                        ),
-                      // 1 yoki 2 bola bo'lsa "+" (qo'shish); 3 ta bo'lsa yo'q.
-                      if (children.length < _kMaxChildren)
-                        const _AddSwitcherButton(),
-                    ],
-                  ),
-                ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Center(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: _Glass(
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < children.length; i++)
+                    _SwitcherItem(
+                      child: children[i],
+                      active: i == selectedIndex,
+                      onTap: () => onSelect(i),
+                    ),
+                  if (children.length < _kMaxChildren)
+                    const _AddSwitcherButton(),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () => context.push(AppRoutes.settings),
-              behavior: HitTestBehavior.opaque,
-              child: const _Glass(
-                radius: 26,
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Icon(
-                    SolarIconsBold.settings,
-                    size: 24,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

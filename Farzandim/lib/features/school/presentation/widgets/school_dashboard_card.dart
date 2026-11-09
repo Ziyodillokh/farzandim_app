@@ -68,7 +68,7 @@ class SchoolDashboardCard extends ConsumerWidget {
         );
       case SchoolCardStudent(:final student, :final school):
         card = _CardShell(
-          onTap: () => context.push(AppRoutes.school),
+          onTap: () => context.go(AppRoutes.school),
           child: _StudentContent(student: student, school: school),
         );
       case SchoolCardMatch(links: final current, :final students):

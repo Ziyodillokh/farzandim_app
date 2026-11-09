@@ -17,6 +17,8 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
+import 'package:farzandim/features/home/presentation/home_shell.dart';
+import 'package:farzandim/features/home/presentation/start_screen.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
@@ -24,6 +26,7 @@ import 'package:farzandim/features/school/presentation/providers/school_provider
 import 'package:farzandim/features/school/presentation/providers/school_refresh.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_link_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_mode_sheet.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_today_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/features/school/presentation/widgets/student_child_match_sheet.dart';
 import 'package:farzandim/features/settings/presentation/plan_gate.dart';
@@ -235,25 +238,95 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
         color: _blue,
         backgroundColor: _card,
         onRefresh: _refresh,
-        child: links.hasLinks
-            ? _linkedList(links)
-            : SchoolMessageView(
-                icon: SolarIconsBold.squareAcademicCap,
-                title: 'school.home.emptyTitle'.tr(),
-                message: 'school.home.emptySubtitle'.tr(),
-                actionLabel: 'school.home.enterCode'.tr(),
-                onAction: _openLink,
-              ),
+        child: links.hasLinks ? _linkedList(links) : _empty(),
       );
     }
-    return SchoolScaffold(title: 'school.title'.tr(), body: body);
+    // Maktab — asosiy tab: orqaga tugmasi yo'q, pastda tab paneli.
+    return Scaffold(
+      backgroundColor: ParvozColors.bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _TabHeader(onAdd: (links?.hasLinks ?? false) ? _openLink : null),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Maktabga hali ulanmagan: nima beradi, qanday ulanadi, kod qayerdan.
+  Widget _empty() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, kHomeNavReserve + 12),
+      children: [
+        Text('home.school.emptySubtitle'.tr(), style: _pop(14.5, c: _dim)),
+        const SizedBox(height: 20),
+        StartOptionCard(
+          icon: SolarIconsBold.squareAcademicCap,
+          color: _blue,
+          title: 'home.start.schoolTitle'.tr(),
+          body: 'home.start.schoolBody'.tr(),
+          points: [
+            'home.start.schoolPoint1'.tr(),
+            'home.start.schoolPoint2'.tr(),
+          ],
+          action: 'home.start.schoolAction'.tr(),
+          onTap: _openLink,
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _cardBorder),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(SolarIconsBold.infoCircle, size: 22, color: _blue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'home.school.codeWhereTitle'.tr(),
+                      style: _pop(14.5, w: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'home.school.codeWhereBody'.tr(),
+                      style: _pop(13.5, c: _dim),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _linkedList(SchoolLinks links) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, kHomeNavReserve + 12),
       children: [
+        if (links.students.isNotEmpty) ...[
+          _SectionTitle('home.school.today'.tr()),
+          SchoolTodayStudents(links: links, onOpen: _openStudent),
+          const SizedBox(height: 10),
+        ],
+        _SectionTitle('home.school.sections'.tr()),
+        _SectionTiles(onAttendance: () => _openAttendance(links.students)),
+        const SizedBox(height: 22),
+        _SectionTitle('home.school.schools'.tr()),
         for (final link in links.links) ...[
           SchoolLinkCard(
             link: link,
@@ -265,8 +338,7 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        _SectionTiles(onAttendance: () => _openAttendance(links.students)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 4),
         ParvozSecondaryButton(
           label: 'school.home.addAnother'.tr(),
           leading: const Icon(
@@ -277,6 +349,76 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
           onPressed: _openLink,
         ),
       ],
+    );
+  }
+}
+
+/// Tab sarlavhasi: «Maktab» va (ulangan bo'lsa) yangi maktab / farzand
+/// qo'shish tugmasi.
+class _TabHeader extends StatelessWidget {
+  const _TabHeader({this.onAdd});
+
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text('home.tabs.school'.tr(), style: _unb(26)),
+            ),
+          ),
+          if (onAdd != null)
+            Semantics(
+              button: true,
+              label: 'school.home.addAnother'.tr(),
+              child: GestureDetector(
+                onTap: onAdd,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _card,
+                    border: Border.all(color: _cardBorder),
+                  ),
+                  child: const Icon(
+                    SolarIconsBold.addCircle,
+                    size: 22,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+      child: Text(
+        text.toUpperCase(),
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.2,
+          color: _dim,
+        ),
+      ),
     );
   }
 }
