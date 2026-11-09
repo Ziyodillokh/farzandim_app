@@ -19,6 +19,7 @@ import 'package:farzandim/features/school/presentation/widgets/connect_style.dar
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_sheet.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
+import 'package:farzandim/features/school/presentation/widgets/topic_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -125,53 +126,20 @@ class _ContactBody extends StatelessWidget {
             ),
           ),
         ],
-        SkSectionLabel('school.connect.chooseTopic'.tr()),
+        SkSectionLabel('school.connect.writeSection'.tr()),
+        WriteOwnCard(onTap: () => compose(ContactTopic.other)),
+        SkSectionLabel('school.connect.orTemplate'.tr()),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.62,
+          childAspectRatio: 1.08,
           children: [
             for (final topic in topics)
-              _TopicTile(topic: topic, onTap: () => compose(topic)),
+              TopicCard(topic: topic, onTap: () => compose(topic)),
           ],
-        ),
-        const SizedBox(height: 10),
-        SkCard(
-          onTap: () => compose(ContactTopic.other),
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-          child: Row(
-            children: [
-              SkIconBubble(
-                icon: topicIcon(ContactTopic.other),
-                color: SK.dim,
-                size: 40,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ContactTopic.other.titleKey.tr(),
-                      style: skText(14.5, w: FontWeight.w600, height: 1.3),
-                    ),
-                    Text(
-                      'school.connect.writeOwnHint'.tr(),
-                      style: skText(12.5, c: SK.dim, height: 1.4),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                SolarIconsOutline.altArrowRight,
-                size: 20,
-                color: SK.faint,
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -251,35 +219,6 @@ class _Hero extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TopicTile extends StatelessWidget {
-  const _TopicTile({required this.topic, required this.onTap});
-
-  final ContactTopic topic;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = topicColor(topic);
-    return SkCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SkIconBubble(icon: topicIcon(topic), color: color, size: 40),
-          const Spacer(),
-          Text(
-            topic.titleKey.tr(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: skText(14, w: FontWeight.w600, height: 1.3),
           ),
         ],
       ),

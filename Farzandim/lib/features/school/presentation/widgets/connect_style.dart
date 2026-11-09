@@ -46,11 +46,22 @@ IconData topicIcon(ContactTopic topic) => switch (topic) {
 };
 
 Color topicColor(ContactTopic topic) => switch (topic) {
-  ContactTopic.absence || ContactTopic.earlyPickup => SK.amber,
-  ContactTopic.bullying || ContactTopic.problem => SK.red,
-  ContactTopic.thanks || ContactTopic.wellbeing => SK.green,
-  ContactTopic.payment || ContactTopic.document => SK.teal,
-  _ => SK.sky,
+  ContactTopic.absence => SK.amber,
+  ContactTopic.earlyPickup => const Color(0xFFFF8A4C),
+  ContactTopic.homework => SK.sky,
+  ContactTopic.progress => SK.green,
+  ContactTopic.meeting => const Color(0xFF4F86FF),
+  ContactTopic.behavior => SK.teal,
+  ContactTopic.wellbeing => SK.green,
+  ContactTopic.bullying => SK.red,
+  ContactTopic.advice => SK.teal,
+  ContactTopic.payment => SK.teal,
+  ContactTopic.document => SK.sky,
+  ContactTopic.suggestion => SK.amber,
+  ContactTopic.problem => SK.red,
+  ContactTopic.thanks => const Color(0xFFFF6B9A),
+  ContactTopic.extraLesson => SK.sky,
+  ContactTopic.other => SK.blue,
 };
 
 /// Shablondagi `{student}` uchun ism: "Karimova Aziza" → "Aziza"

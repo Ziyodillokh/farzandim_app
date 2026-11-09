@@ -114,20 +114,15 @@ void main() {
   );
 
   test('composeVerificationMessage: bo`sh qismlar tashlanadi', () {
-    const labels = (
-      method: 'Usul: {value}.',
-      months: 'Oy: {value}.',
-      receipt: 'Chek: {value}.',
-    );
+    const labels = (method: 'Usul: {value}.', months: 'Oy: {value}.');
     expect(
       composeVerificationMessage(
         labels: labels,
         method: 'Click',
-        months: const ['Oktyabr', 'Noyabr'],
-        receipt: ' 48213 ',
+        months: const ['Oktyabr 2026', 'Noyabr 2026'],
         note: ' Ikkala farzand uchun ',
       ),
-      'Usul: Click. Oy: Oktyabr, Noyabr. Chek: 48213. Ikkala farzand uchun',
+      'Usul: Click. Oy: Oktyabr 2026, Noyabr 2026. Ikkala farzand uchun',
     );
     expect(composeVerificationMessage(labels: labels), '');
     expect(
@@ -135,6 +130,26 @@ void main() {
       'Naqd berdim',
     );
   });
+
+  test('academicYearMonths: sentabrdan avgustgacha 12 oy', () {
+    final fromNov = academicYearMonths(DateTime(2026, 11, 15));
+    expect(fromNov, hasLength(12));
+    expect(fromNov.first, DateTime(2026, 9));
+    expect(fromNov.last, DateTime(2027, 8));
+    // Bahorgi sana — o'tgan sentabrdan boshlangan o'quv yili.
+    expect(academicYearMonths(DateTime(2027, 3, 5)).first, DateTime(2026, 9));
+    expect(academicYearMonths(DateTime(2027, 9)).first, DateTime(2027, 9));
+  });
+
+  test(
+    'PaymentMethod: naqddan boshqa usullar onlayn (chek rasmi so`raladi)',
+    () {
+      expect(PaymentMethod.values.where((m) => !m.isOnline), [
+        PaymentMethod.cash,
+      ]);
+      expect(PaymentMethod.click.labelKey, 'school.payments.methods.click');
+    },
+  );
 
   test('to`lov tarixi JSON: amallar, BULK_SHIFT — sana o`zgarishi', () {
     final r = SchoolPaymentReminder.fromJson(const {

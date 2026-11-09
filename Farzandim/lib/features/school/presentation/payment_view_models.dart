@@ -80,6 +80,7 @@ class PaymentEvent {
     this.action,
     this.text,
     this.verificationId,
+    this.hasReceipt = false,
   });
 
   final PaymentEventKind kind;
@@ -89,6 +90,9 @@ class PaymentEvent {
   /// So'rov matni yoki maktab javobi.
   final String? text;
   final String? verificationId;
+
+  /// Ota-ona so'roviga chek rasmi biriktirilgan.
+  final bool hasReceipt;
 }
 
 /// Maktab amallari va so'rovlar bitta tarixda (yangisi oldin).
@@ -112,6 +116,7 @@ List<PaymentEvent> paymentTimeline(
           at: v.createdAt!,
           text: v.message,
           verificationId: v.id,
+          hasReceipt: v.hasReceipt,
         ),
       if (v.answeredAt != null && (v.answer ?? '').trim().isNotEmpty)
         PaymentEvent(
@@ -128,10 +133,9 @@ List<PaymentEvent> paymentTimeline(
 /// "To'laganman" xabari tuzilgan maydonlardan (bo'sh qismlar tashlanadi).
 /// [labels] — `school.payments.composed.*` tarjimalari (`{value}` bilan).
 String composeVerificationMessage({
-  required ({String method, String months, String receipt}) labels,
+  required ({String method, String months}) labels,
   String? method,
   List<String> months = const [],
-  String receipt = '',
   String note = '',
 }) {
   final parts = <String>[
@@ -139,9 +143,32 @@ String composeVerificationMessage({
       labels.method.replaceAll('{value}', method),
     if (months.isNotEmpty)
       labels.months.replaceAll('{value}', months.join(', ')),
-    if (receipt.trim().isNotEmpty)
-      labels.receipt.replaceAll('{value}', receipt.trim()),
     if (note.trim().isNotEmpty) note.trim(),
   ];
   return parts.join(' ');
+}
+
+/// To'lov usuli. Onlayn usulda chek rasmi (skrinshot) so'raladi; naqdda —
+/// faqat izoh.
+enum PaymentMethod {
+  click,
+  payme,
+  uzum,
+  card,
+  transfer,
+  cash;
+
+  bool get isOnline => this != cash;
+
+  /// `school.payments.methods.<name>`.
+  String get labelKey => 'school.payments.methods.$name';
+}
+
+/// O'quv yilining 12 oyi (sentabr → avgust); [base] — to'lov sanasi yoki
+/// bugun. Masalan 2026-11 → 2026-09 … 2027-08.
+List<DateTime> academicYearMonths(DateTime base) {
+  final startYear = base.month >= 9 ? base.year : base.year - 1;
+  return List.unmodifiable([
+    for (var i = 0; i < 12; i++) DateTime(startYear, 9 + i),
+  ]);
 }

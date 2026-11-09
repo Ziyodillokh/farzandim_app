@@ -24,6 +24,8 @@ import 'package:farzandim/features/child_management/data/models/child_model.dart
 import 'package:farzandim/features/child_management/data/models/gender.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
 import 'package:farzandim/features/growth/presentation/providers/growth_providers.dart';
+import 'package:farzandim/features/iq/data/iq_repository.dart';
+import 'package:farzandim/features/kelajak/presentation/providers/kelajak_providers.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/school_connect_repository.dart';
@@ -59,7 +61,9 @@ String _location() => switch (_page) {
   'school' || 'school_empty' => AppRoutes.school,
   'profile' => AppRoutes.profile,
   'announcements' => AppRoutes.schoolAnnouncements,
-  'payments' || 'payments_verify' => AppRoutes.schoolPayments,
+  'payments' ||
+  'payments_verify' ||
+  'payments_verify_cash' => AppRoutes.schoolPayments,
   'early_exits' => AppRoutes.schoolEarlyExits,
   'attendance' || 'attendance_day' => AppRoutes.schoolAttendancePath('st-1'),
   'contacts' => AppRoutes.schoolContactsPath(student: 'st-1'),
@@ -199,6 +203,8 @@ void main() {
             FakeSchoolConnectRepository(),
           ),
           growthSummaryProvider.overrideWith((ref, args) async => demoGrowth),
+          iqSummaryProvider.overrideWith((ref, id) async => demoIq),
+          kelajakSummaryProvider.overrideWith((ref, id) async => demoKelajak),
           schoolUnreadCountProvider.overrideWith((ref) async => 2),
           todayAttendanceProvider.overrideWith(
             (ref, id) => AsyncData(
@@ -250,12 +256,14 @@ void main() {
       }
     });
     await tester.pump(const Duration(milliseconds: 400));
-    if (_page == 'payments_verify') {
+    if (_page == 'payments_verify' || _page == 'payments_verify_cash') {
       await tester.tap(find.text("To'laganman, tekshiring").first);
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      await tester.tap(find.text('Click').first);
+      await tester.tap(
+        find.text(_page == 'payments_verify' ? 'Click' : 'Naqd').first,
+      );
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
     }

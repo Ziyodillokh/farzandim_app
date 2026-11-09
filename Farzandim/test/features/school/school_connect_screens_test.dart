@@ -172,7 +172,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Rasulova Malika'), findsOneWidget);
-    await tester.tap(find.text('school.connect.topic.absence.title'));
+    final template = find.text('school.connect.topic.absence.title');
+    await tester.ensureVisible(template);
+    await tester.pumpAndSettle();
+    await tester.tap(template);
     await tester.pumpAndSettle();
 
     // Tayyor matn maydonda (tarjimasiz testda — kalit).

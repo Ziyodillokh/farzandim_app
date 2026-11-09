@@ -2,6 +2,8 @@
 // parametrlari va tanasi; so'rovdan oldingi tekshiruv (keraksiz 400 va kod
 // urinishlari sarflanmaydi) va xatolarning SchoolFailure'ga aylanishi.
 
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
 import 'package:farzandim/features/school/data/school_repository.dart';
@@ -236,6 +238,38 @@ void main() {
       );
       await expectLater(
         repo.createVerification(paymentReminderId: 'p-1', message: 'x' * 501),
+        _failure(SchoolFailureKind.validation),
+      );
+      expect(adapter.requests, hasLength(count));
+    });
+
+    test('POST /verifications — chek rasmi bilan multipart', () async {
+      reply = const FakeReply(201, {
+        'id': 'v-2',
+        'status': 'OPEN',
+        'hasReceipt': true,
+      });
+      final created = await repo.createVerification(
+        paymentReminderId: 'p-1',
+        message: "To'lov usuli: Click.",
+        receipt: Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
+      );
+      final form = last().data as FormData;
+      expect(Map.fromEntries(form.fields), {
+        'paymentReminderId': 'p-1',
+        'message': "To'lov usuli: Click.",
+      });
+      expect(form.files.single.key, 'receipt');
+      expect(form.files.single.value.length, 4);
+      expect(created.hasReceipt, isTrue);
+
+      final count = adapter.requests.length;
+      await expectLater(
+        repo.createVerification(
+          paymentReminderId: 'p-1',
+          message: 'Click',
+          receipt: Uint8List(0),
+        ),
         _failure(SchoolFailureKind.validation),
       );
       expect(adapter.requests, hasLength(count));

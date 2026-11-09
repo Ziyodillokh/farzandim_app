@@ -318,6 +318,14 @@ class _EventRow extends StatelessWidget {
                     schoolStampLabel(event.at),
                     style: skText(11.5, c: SK.faint, height: 1.35),
                   ),
+                  if (event.hasReceipt) ...[
+                    const SizedBox(height: 6),
+                    SkTag(
+                      label: 'school.payments.hasReceipt'.tr(),
+                      color: SK.green,
+                      icon: SolarIconsBold.gallery,
+                    ),
+                  ],
                   if (text != null && text.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Container(

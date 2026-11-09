@@ -2,6 +2,8 @@
 // login'ga bog'langan; "To'laganman, tekshiring" `Result` qaytaradi,
 // muvaffaqiyat va 409 da ikkala ochiq ro'yxat qayta so'raladi.
 
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:farzandim/features/school/data/models/school_payment.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
@@ -49,6 +51,7 @@ class _FakeSchoolRepository extends SchoolRepository {
   Future<PaymentVerification> createVerification({
     required String paymentReminderId,
     required String message,
+    Uint8List? receipt,
   }) async {
     created.add('$paymentReminderId|$message');
     final error = createError;

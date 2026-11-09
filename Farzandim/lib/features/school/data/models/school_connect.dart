@@ -82,9 +82,10 @@ enum ContactTopic {
     return null;
   }
 
-  /// `school.connect.topic.<name>.title|body`.
+  /// `school.connect.topic.<name>.title|body|hint`.
   String get titleKey => 'school.connect.topic.$name.title';
   String get bodyKey => 'school.connect.topic.$name.body';
+  String get hintKey => 'school.connect.topic.$name.hint';
 }
 
 /// Rolga mos shablonlar (eng ko'p kerakligi oldin). Ota-ona har birini

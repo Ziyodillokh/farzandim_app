@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// Kimga yoziladi.
-enum ContactTarget { homeroom, administration }
+enum ContactTarget { homeroom, administration, psychologist }
 
 /// [contacts] ichidan [target] xodimi (ma'muriyat yo'q bo'lsa — direktor).
 SchoolContact? contactFor(SchoolContacts contacts, ContactTarget target) {
@@ -28,6 +28,8 @@ SchoolContact? contactFor(SchoolContacts contacts, ContactTarget target) {
     ContactTarget.administration =>
       list.where((c) => c.role == StaffRole.admin).firstOrNull ??
           list.where((c) => c.role == StaffRole.director).firstOrNull,
+    ContactTarget.psychologist =>
+      contacts.inGroup(ContactGroup.support).firstOrNull,
   };
 }
 

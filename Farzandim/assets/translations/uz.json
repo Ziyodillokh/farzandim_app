@@ -1983,17 +1983,29 @@
         "transfer": "Bank o'tkazmasi"
       },
       "months": "Qaysi oy(lar) uchun",
-      "receipt": "Chek / tranzaksiya raqami",
-      "receiptHint": "Masalan: 48213",
       "extra": "Qo'shimcha izoh",
       "extraHint": "Ixtiyoriy",
       "preview": "Maktabga boradigan matn",
       "composed": {
         "method": "To'lov usuli: {value}.",
-        "months": "Oy: {value}.",
-        "receipt": "Chek raqami: {value}."
+        "months": "Oy: {value}."
       },
-      "verifyNeed": "To'lov usulini yoki izohni kiriting."
+      "verifyNeed": "To'lov usulini yoki izohni kiriting.",
+      "methodOnline": "Onlayn",
+      "methodOffline": "Naqd",
+      "yearLabel": "{from}–{to} o'quv yili",
+      "proofTitle": "O'tkazma rasmini yuboring",
+      "proofHint": "To'lov ilovasidagi chek (skrinshot) rasmini biriktiring — maktab to'lovni tezroq tasdiqlaydi.",
+      "proofPick": "Rasm tanlash",
+      "proofChange": "Almashtirish",
+      "proofRemove": "O'chirish",
+      "proofAttached": "Chek rasmi biriktirildi",
+      "proofNeed": "Onlayn to'lovda chek rasmini biriktiring.",
+      "proofTooBig": "Rasm juda katta (8 MB dan oshmasin).",
+      "cashHint": "Naqd to'lovda rasm kerak emas. Kimga va qachon berganingizni izohda yozing.",
+      "cashNoteHint": "Masalan: 10-noyabr kuni kotibiyatga berdim",
+      "hasReceipt": "Chek rasmi bilan",
+      "chooseMethod": "Avval to'lov usulini tanlang."
     },
     "errors": {
       "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
@@ -2068,8 +2080,6 @@
       "confidential": "Maxfiy: xabarni faqat psixologning o'zi o'qiydi — rahbariyat ham ko'rmaydi.",
       "emptyTitle": "Kontaktlar hali yo'q",
       "emptyBody": "Maktab xodimlarni Parvoz panelga ulagach, ular shu yerda ko'rinadi.",
-      "chooseTopic": "Nima haqida yozasiz?",
-      "writeOwnHint": "Erkin xabar",
       "openChat": "Yozishmani ochish",
       "composeTitle": "Xabar",
       "composeTo": "{name} · {role}",
@@ -2089,69 +2099,87 @@
       "topic": {
         "absence": {
           "title": "Darsga kelmaydi",
-          "body": "Assalomu alaykum, ustoz. Farzandim {student} bugun darsga kela olmaydi. Sababi: "
+          "body": "Assalomu alaykum, ustoz. Farzandim {student} bugun darsga kela olmaydi. Sababi: ",
+          "hint": "Kasallik yoki boshqa sabab"
         },
         "earlyPickup": {
           "title": "Erta olib ketaman",
-          "body": "Assalomu alaykum. Bugun {student}ni darsdan erta olib ketishim kerak. Soat __:__ da kelaman. Sababi: "
+          "body": "Assalomu alaykum. Bugun {student}ni darsdan erta olib ketishim kerak. Soat __:__ da kelaman. Sababi: ",
+          "hint": "Darsdan oldinroq olib ketish"
         },
         "homework": {
           "title": "Uy vazifasi",
-          "body": "Assalomu alaykum, ustoz. {student}ning uy vazifasi bo'yicha savolim bor: "
+          "body": "Assalomu alaykum, ustoz. {student}ning uy vazifasi bo'yicha savolim bor: ",
+          "hint": "Vazifa bo'yicha savol"
         },
         "progress": {
           "title": "O'zlashtirish",
-          "body": "Assalomu alaykum. {student}ning o'zlashtirishi qanday? Nimalarga e'tibor berishimiz kerak?"
+          "body": "Assalomu alaykum. {student}ning o'zlashtirishi qanday? Nimalarga e'tibor berishimiz kerak?",
+          "hint": "Baholar va o'zlashtirish"
         },
         "meeting": {
           "title": "Uchrashuv",
-          "body": "Assalomu alaykum. {student} haqida yuzma-yuz gaplashsak bo'ladimi? Menga qulay vaqt: "
+          "body": "Assalomu alaykum. {student} haqida yuzma-yuz gaplashsak bo'ladimi? Menga qulay vaqt: ",
+          "hint": "Yuzma-yuz suhbat belgilash"
         },
         "behavior": {
           "title": "Xulq-atvor",
-          "body": "Assalomu alaykum. {student}ning maktabdagi xulq-atvori haqida gaplashmoqchi edim: "
+          "body": "Assalomu alaykum. {student}ning maktabdagi xulq-atvori haqida gaplashmoqchi edim: ",
+          "hint": "Sinfdagi xulq va munosabat"
         },
         "wellbeing": {
           "title": "Kayfiyat va holat",
-          "body": "Assalomu alaykum. So'nggi paytda {student}ning kayfiyati meni xavotirga solyapti. Maslahatlashsak bo'ladimi?"
+          "body": "Assalomu alaykum. So'nggi paytda {student}ning kayfiyati meni xavotirga solyapti. Maslahatlashsak bo'ladimi?",
+          "hint": "Kayfiyat, xavotir, o'zgarishlar"
         },
         "bullying": {
           "title": "Bulling xavotiri",
-          "body": "Assalomu alaykum. {student}ga maktabda tazyiq bo'layotganidan xavotirdaman. Vaziyat shunday: "
+          "body": "Assalomu alaykum. {student}ga maktabda tazyiq bo'layotganidan xavotirdaman. Vaziyat shunday: ",
+          "hint": "Tazyiq yoki kamsitish holati"
         },
         "advice": {
           "title": "Maslahat",
-          "body": "Assalomu alaykum. {student} bo'yicha psixolog maslahati kerak: "
+          "body": "Assalomu alaykum. {student} bo'yicha psixolog maslahati kerak: ",
+          "hint": "Psixolog bilan maslahat"
         },
         "payment": {
           "title": "To'lov",
-          "body": "Assalomu alaykum. To'lov bo'yicha savolim bor: "
+          "body": "Assalomu alaykum. To'lov bo'yicha savolim bor: ",
+          "hint": "Summa, muddat va chek"
         },
         "document": {
           "title": "Hujjat / ma'lumotnoma",
-          "body": "Assalomu alaykum. {student} uchun ma'lumotnoma kerak edi: "
+          "body": "Assalomu alaykum. {student} uchun ma'lumotnoma kerak edi: ",
+          "hint": "Ma'lumotnoma va hujjatlar"
         },
         "suggestion": {
           "title": "Taklif",
-          "body": "Assalomu alaykum. Maktab uchun bir taklifim bor: "
+          "body": "Assalomu alaykum. Maktab uchun bir taklifim bor: ",
+          "hint": "Maktab uchun g'oya"
         },
         "problem": {
           "title": "Muammo",
-          "body": "Assalomu alaykum. Bir muammo haqida xabar bermoqchiman: "
+          "body": "Assalomu alaykum. Bir muammo haqida xabar bermoqchiman: ",
+          "hint": "Hal qilinishi kerak bo'lgan masala"
         },
         "thanks": {
           "title": "Minnatdorchilik",
-          "body": "Assalomu alaykum. {student}ga ko'rsatayotgan e'tiboringiz uchun katta rahmat!"
+          "body": "Assalomu alaykum. {student}ga ko'rsatayotgan e'tiboringiz uchun katta rahmat!",
+          "hint": "Iliq so'z va rahmat"
         },
         "extraLesson": {
           "title": "Qo'shimcha dars",
-          "body": "Assalomu alaykum, ustoz. {student} uchun qo'shimcha dars bo'lishi mumkinmi?"
+          "body": "Assalomu alaykum, ustoz. {student} uchun qo'shimcha dars bo'lishi mumkinmi?",
+          "hint": "Qo'shimcha mashg'ulot"
         },
         "other": {
           "title": "O'zim yozaman",
-          "body": "Assalomu alaykum. "
+          "body": "Assalomu alaykum. ",
+          "hint": "Erkin xabar — o'z so'zlaringiz bilan"
         }
-      }
+      },
+      "writeSection": "Xabar yozish",
+      "orTemplate": "Yoki tayyor shablonni tanlang"
     },
     "overview": {
       "title": "Farzandim maktabda",
@@ -2197,7 +2225,13 @@
       "absent": "Kelmadi",
       "leftEarly": "Erta ketdi",
       "excused": "Sababli",
-      "present": "O'z vaqtida"
+      "present": "O'z vaqtida",
+      "development": "Rivojlanish — Parvoz testlari",
+      "developmentHint": "IQ va qiziqishlar (Kelajak) testlari natijalari. Skrining, tashxis emas.",
+      "wellbeing": "Ruhiy holat",
+      "wellbeingTitle": "Maxfiy — bolaning ishonchi uchun",
+      "wellbeingBody": "Bolaning psixologga yozganlari va psixologik test javoblari ota-onaga ko'rsatilmaydi: aks holda bola ochiq gapirmay qo'yadi. Xavotirli holat bo'lsa, psixolog siz bilan o'zi bog'lanadi.",
+      "writePsychologist": "Psixologga yozish"
     }
   },
   "growth": {

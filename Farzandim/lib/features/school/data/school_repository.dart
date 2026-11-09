@@ -15,6 +15,7 @@
 // yangilash push, resume va pull-to-refresh orqali.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:farzandim/core/network/dio_client.dart';
@@ -138,20 +139,32 @@ class SchoolRepository {
       });
 
   /// Yangi tekshiruv so'rovi (bitta eslatmada bitta ochiq — aks holda 409).
+  /// [receipt] — onlayn to'lov chekining rasmi (skrinshot): bo'lsa so'rov
+  /// multipart bilan ketadi (`receipt` fayli); naqd to'lovda — JSON.
   Future<PaymentVerification> createVerification({
     required String paymentReminderId,
     required String message,
+    Uint8List? receipt,
   }) => guardSchoolCall('createVerification', () async {
     final text = message.trim();
     if (paymentReminderId.trim().isEmpty ||
         text.isEmpty ||
-        text.length > kVerificationMessageMax) {
+        text.length > kVerificationMessageMax ||
+        (receipt != null &&
+            (receipt.isEmpty || receipt.length > kReceiptMaxBytes))) {
       throw const SchoolFailure(SchoolFailureKind.validation);
     }
-    final res = await _dio.post<Object?>(
-      '$_base/verifications',
-      data: {'paymentReminderId': paymentReminderId, 'message': text},
-    );
+    final data = receipt == null
+        ? {'paymentReminderId': paymentReminderId, 'message': text}
+        : FormData.fromMap({
+            'paymentReminderId': paymentReminderId,
+            'message': text,
+            'receipt': MultipartFile.fromBytes(
+              receipt,
+              filename: 'receipt.jpg',
+            ),
+          });
+    final res = await _dio.post<Object?>('$_base/verifications', data: data);
     return PaymentVerification.fromJson(asJsonMap(res.data) ?? const {});
   });
 

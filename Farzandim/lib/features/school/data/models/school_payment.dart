@@ -11,6 +11,9 @@ import 'package:flutter/foundation.dart';
 /// "To'laganman, tekshiring" xabarining eng katta uzunligi (backend).
 const int kVerificationMessageMax = 500;
 
+/// Chek rasmi hajmi chegarasi (backend `MAX_PHOTO_BYTES`).
+const int kReceiptMaxBytes = 8 * 1024 * 1024;
+
 /// Eslatmaga kiritilgan farzand (maktab o'quvchisi).
 @immutable
 class PaymentChild {
@@ -157,6 +160,7 @@ class PaymentVerification {
     this.answer,
     this.answeredAt,
     this.createdAt,
+    this.hasReceipt = false,
   });
 
   factory PaymentVerification.fromJson(Map<String, dynamic> json) =>
@@ -171,6 +175,7 @@ class PaymentVerification {
         answer: json.readStringOrNull('answer'),
         answeredAt: json.readDateTime('answeredAt'),
         createdAt: json.readDateTime('createdAt'),
+        hasReceipt: json.readBool('hasReceipt'),
       );
 
   final String id;
@@ -187,6 +192,9 @@ class PaymentVerification {
   final String? answer;
   final DateTime? answeredAt;
   final DateTime? createdAt;
+
+  /// So'rovga onlayn to'lov chekining rasmi biriktirilgan.
+  final bool hasReceipt;
 
   bool get isOpen => status == VerificationStatus.open;
 }

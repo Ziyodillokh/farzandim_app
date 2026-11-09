@@ -1983,17 +1983,29 @@
         "transfer": "Bank transfer"
       },
       "months": "For which month(s)",
-      "receipt": "Receipt / transaction number",
-      "receiptHint": "e.g. 48213",
       "extra": "Extra note",
       "extraHint": "Optional",
       "preview": "Text the school will get",
       "composed": {
         "method": "Payment method: {value}.",
-        "months": "Month: {value}.",
-        "receipt": "Receipt: {value}."
+        "months": "Month: {value}."
       },
-      "verifyNeed": "Choose a payment method or add a note."
+      "verifyNeed": "Choose a payment method or add a note.",
+      "methodOnline": "Online",
+      "methodOffline": "Cash",
+      "yearLabel": "{from}–{to} school year",
+      "proofTitle": "Attach the transfer screenshot",
+      "proofHint": "Attach the receipt screenshot from your payment app — the school confirms faster.",
+      "proofPick": "Choose photo",
+      "proofChange": "Replace",
+      "proofRemove": "Remove",
+      "proofAttached": "Receipt attached",
+      "proofNeed": "For online payments, attach the receipt screenshot.",
+      "proofTooBig": "The photo is too large (max 8 MB).",
+      "cashHint": "No photo is needed for cash. Note whom and when you paid.",
+      "cashNoteHint": "e.g. paid at the office on 10 November",
+      "hasReceipt": "With receipt",
+      "chooseMethod": "Choose a payment method first."
     },
     "errors": {
       "validation": "Please check the details and try again.",
@@ -2068,8 +2080,6 @@
       "confidential": "Confidential: only the psychologist reads it — not even the leadership.",
       "emptyTitle": "No contacts yet",
       "emptyBody": "Once the school connects staff to the Parvoz panel, they will appear here.",
-      "chooseTopic": "What is it about?",
-      "writeOwnHint": "Free message",
       "openChat": "Open conversation",
       "composeTitle": "Message",
       "composeTo": "{name} · {role}",
@@ -2089,69 +2099,87 @@
       "topic": {
         "absence": {
           "title": "Will be absent",
-          "body": "Hello! My child {student} can't come to school today. Reason: "
+          "body": "Hello! My child {student} can't come to school today. Reason: ",
+          "hint": "Illness or another reason"
         },
         "earlyPickup": {
           "title": "Early pickup",
-          "body": "Hello! I need to pick up {student} early today, at __:__. Reason: "
+          "body": "Hello! I need to pick up {student} early today, at __:__. Reason: ",
+          "hint": "Pick up before classes end"
         },
         "homework": {
           "title": "Homework",
-          "body": "Hello! I have a question about {student}'s homework: "
+          "body": "Hello! I have a question about {student}'s homework: ",
+          "hint": "A question about the task"
         },
         "progress": {
           "title": "Progress",
-          "body": "Hello! How is {student} doing? What should we pay attention to?"
+          "body": "Hello! How is {student} doing? What should we pay attention to?",
+          "hint": "Grades and progress"
         },
         "meeting": {
           "title": "Meeting",
-          "body": "Hello! Could we meet in person about {student}? A convenient time for me: "
+          "body": "Hello! Could we meet in person about {student}? A convenient time for me: ",
+          "hint": "Set up a face-to-face talk"
         },
         "behavior": {
           "title": "Behaviour",
-          "body": "Hello! I'd like to talk about {student}'s behaviour at school: "
+          "body": "Hello! I'd like to talk about {student}'s behaviour at school: ",
+          "hint": "Conduct and relationships in class"
         },
         "wellbeing": {
           "title": "Wellbeing",
-          "body": "Hello! Lately I've been worried about {student}'s mood. Could we talk?"
+          "body": "Hello! Lately I've been worried about {student}'s mood. Could we talk?",
+          "hint": "Mood, worries, changes"
         },
         "bullying": {
           "title": "Bullying concern",
-          "body": "Hello! I'm worried that {student} is being bullied at school. Here's what happened: "
+          "body": "Hello! I'm worried that {student} is being bullied at school. Here's what happened: ",
+          "hint": "Pressure or humiliation"
         },
         "advice": {
           "title": "Advice",
-          "body": "Hello! I'd like a psychologist's advice about {student}: "
+          "body": "Hello! I'd like a psychologist's advice about {student}: ",
+          "hint": "Advice from the psychologist"
         },
         "payment": {
           "title": "Payment",
-          "body": "Hello! I have a question about payment: "
+          "body": "Hello! I have a question about payment: ",
+          "hint": "Amount, due date, receipt"
         },
         "document": {
           "title": "Document",
-          "body": "Hello! I need a certificate for {student}: "
+          "body": "Hello! I need a certificate for {student}: ",
+          "hint": "Certificates and documents"
         },
         "suggestion": {
           "title": "Suggestion",
-          "body": "Hello! I have a suggestion for the school: "
+          "body": "Hello! I have a suggestion for the school: ",
+          "hint": "An idea for the school"
         },
         "problem": {
           "title": "Problem",
-          "body": "Hello! I'd like to report a problem: "
+          "body": "Hello! I'd like to report a problem: ",
+          "hint": "Something that needs fixing"
         },
         "thanks": {
           "title": "Thanks",
-          "body": "Hello! Thank you so much for your care for {student}!"
+          "body": "Hello! Thank you so much for your care for {student}!",
+          "hint": "Kind words and thanks"
         },
         "extraLesson": {
           "title": "Extra lesson",
-          "body": "Hello! Would extra lessons be possible for {student}?"
+          "body": "Hello! Would extra lessons be possible for {student}?",
+          "hint": "Extra practice"
         },
         "other": {
           "title": "Write my own",
-          "body": "Hello! "
+          "body": "Hello! ",
+          "hint": "A free message in your own words"
         }
-      }
+      },
+      "writeSection": "Write a message",
+      "orTemplate": "Or pick a ready template"
     },
     "overview": {
       "title": "My child at school",
@@ -2197,7 +2225,13 @@
       "absent": "Absent",
       "leftEarly": "Left early",
       "excused": "Excused",
-      "present": "On time"
+      "present": "On time",
+      "development": "Development — Parvoz tests",
+      "developmentHint": "IQ and interests (Kelajak) test results. Screening, not a diagnosis.",
+      "wellbeing": "Wellbeing",
+      "wellbeingTitle": "Confidential — for the child's trust",
+      "wellbeingBody": "What the child writes to the psychologist and their psychological test answers are not shown to parents — otherwise the child stops speaking openly. If there is a concern, the psychologist contacts you directly.",
+      "writePsychologist": "Write to the psychologist"
     }
   },
   "growth": {

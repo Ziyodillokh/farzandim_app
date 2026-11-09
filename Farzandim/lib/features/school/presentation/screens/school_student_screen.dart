@@ -14,6 +14,8 @@ import 'package:farzandim/core/routing/app_routes.dart';
 import 'package:farzandim/features/growth/data/models/learning_summary.dart';
 import 'package:farzandim/features/growth/presentation/providers/growth_providers.dart';
 import 'package:farzandim/features/growth/presentation/widgets/growth_summary_cards.dart';
+import 'package:farzandim/features/iq/presentation/iq_dashboard_card.dart';
+import 'package:farzandim/features/kelajak/presentation/widgets/kelajak_dashboard_card.dart';
 import 'package:farzandim/features/school/data/models/school_connect.dart';
 import 'package:farzandim/features/school/data/models/student_overview.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
@@ -24,6 +26,7 @@ import 'package:farzandim/features/school/presentation/widgets/compose_launcher.
 import 'package:farzandim/features/school/presentation/widgets/overview_cards.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
+import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,6 +142,10 @@ class _OverviewBody extends ConsumerWidget {
         OverviewTasksCard(tasks: overview.tasks, today: period.to),
         SkSectionLabel('school.overview.growth'.tr()),
         _GrowthCard(childId: childId),
+        SkSectionLabel('school.overview.development'.tr()),
+        _DevelopmentSection(childId: childId),
+        SkSectionLabel('school.overview.wellbeing'.tr()),
+        _WellbeingCard(studentId: studentId),
         SkSectionLabel('school.overview.actions'.tr()),
         _Actions(studentId: studentId),
         const SizedBox(height: 16),
@@ -344,6 +351,100 @@ class _Actions extends ConsumerWidget {
           () => unawaited(context.push(AppRoutes.schoolEarlyExits)),
         ),
       ],
+    );
+  }
+}
+
+/// Parvoz testlari: Kelajak (qiziqishlar) va IQ — natija bo'lsa kartalar
+/// (dashboard'dagi bilan bir xil); bola ilovasi bog'lanmagan bo'lsa izoh.
+class _DevelopmentSection extends StatelessWidget {
+  const _DevelopmentSection({required this.childId});
+
+  final String? childId;
+
+  @override
+  Widget build(BuildContext context) {
+    final childId = this.childId;
+    if (childId == null) {
+      return SkCard(
+        child: Text(
+          'school.overview.growthNotLinked'.tr(),
+          style: skText(13, c: SK.dim, height: 1.45),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+          child: Text(
+            'school.overview.developmentHint'.tr(),
+            style: skText(12.5, c: SK.dim, height: 1.4),
+          ),
+        ),
+        KelajakDashboardCard(childId: childId),
+        const SizedBox(height: 10),
+        IqDashboardCard(childId: childId),
+      ],
+    );
+  }
+}
+
+/// Ruhiy holat: maxfiylik izohi va psixologga yozish (natija ko'rinmaydi).
+class _WellbeingCard extends ConsumerWidget {
+  const _WellbeingCard({required this.studentId});
+
+  final String studentId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SkCard(
+      tint: SK.green,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const SkIconBubble(
+                icon: SolarIconsBold.lockKeyhole,
+                color: SK.green,
+                size: 38,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'school.overview.wellbeingTitle'.tr(),
+                  style: skText(14.5, w: FontWeight.w600, height: 1.35),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'school.overview.wellbeingBody'.tr(),
+            style: skText(13, c: SK.dim),
+          ),
+          const SizedBox(height: 14),
+          ParvozSecondaryButton(
+            label: 'school.overview.writePsychologist'.tr(),
+            leading: const Icon(
+              SolarIconsBold.handHeart,
+              size: 20,
+              color: Colors.white,
+            ),
+            onPressed: () => unawaited(
+              composeTo(
+                context,
+                ref,
+                studentId: studentId,
+                target: ContactTarget.psychologist,
+                topic: ContactTopic.advice,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

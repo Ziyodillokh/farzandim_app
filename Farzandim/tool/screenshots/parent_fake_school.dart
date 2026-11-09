@@ -7,6 +7,8 @@
 import 'package:dio/dio.dart';
 import 'package:farzandim/features/growth/data/models/learning_subject.dart';
 import 'package:farzandim/features/growth/data/models/learning_summary.dart';
+import 'package:farzandim/features/iq/data/iq_summary.dart';
+import 'package:farzandim/features/kelajak/data/models/kelajak_summary.dart';
 import 'package:farzandim/features/school/data/models/school_announcement.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
 import 'package:farzandim/features/school/data/models/school_connect.dart';
@@ -428,3 +430,23 @@ const demoGrowth = LearningSummary(
     SubjectStat(subject: LearningSubject.biology, percent: 73, tests: 3),
   ],
 );
+
+final demoIq = IqSummary.fromJson(const {
+  'age': {'status': 'OK'},
+  'last': {
+    'correct': 21,
+    'total': 30,
+    'status': 'PROVISIONAL',
+    'percentile': 72,
+    'band': 'ABOVE_AVERAGE',
+    'completedAt': '2026-11-02T10:00:00.000Z',
+    'domains': <Object>[],
+  },
+  'history': <Object>[],
+  'nextAvailableAt': '2027-02-02T00:00:00.000Z',
+});
+
+final demoKelajak = KelajakSummary.fromJson(const {
+  'age': {'status': 'OK'},
+  'sessionsCompleted': 3,
+});

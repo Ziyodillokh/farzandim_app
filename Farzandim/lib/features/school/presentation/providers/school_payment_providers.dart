@@ -8,6 +8,8 @@
 // ochiq so'rov — aks holda 409); maktab javobi so'rovlar tarixida.
 // WS event yo'q: push, resume va pull-to-refresh.
 
+import 'dart:typed_data';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/school/data/models/school_payment.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
@@ -50,6 +52,7 @@ class PaymentActionsNotifier extends StateNotifier<AsyncValue<void>> {
   Future<Result<PaymentVerification>> requestVerification({
     required String paymentReminderId,
     required String message,
+    Uint8List? receipt,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -58,6 +61,7 @@ class PaymentActionsNotifier extends StateNotifier<AsyncValue<void>> {
           .createVerification(
             paymentReminderId: paymentReminderId,
             message: message,
+            receipt: receipt,
           );
       if (mounted) state = const AsyncValue.data(null);
       _refreshLists();
