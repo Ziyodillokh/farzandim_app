@@ -13,6 +13,7 @@ import 'package:farzandim_child/growth/common/learning_rules.dart';
 import 'package:farzandim_child/growth/common/subject_look.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:flutter/material.dart';
+import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class KidsTodayView extends ConsumerWidget {
@@ -76,6 +77,7 @@ class KidsTodayView extends ConsumerWidget {
       children: [
         const SetupReminders(),
         _GameCard(plan: plan),
+        const ContactTiles(),
       ],
     );
   }

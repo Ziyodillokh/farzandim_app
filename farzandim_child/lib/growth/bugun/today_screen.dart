@@ -14,6 +14,7 @@ import 'package:farzandim_child/growth/bugun/widgets/stats_strip.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_header.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_tiles.dart';
 import 'package:flutter/widgets.dart';
+import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -43,6 +44,7 @@ class TodayScreen extends ConsumerWidget {
         SetupReminders(),
         StatsStrip(),
         MissionCard(),
+        ContactTiles(),
         TodayTiles(),
       ],
     );

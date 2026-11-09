@@ -13,6 +13,8 @@ import 'package:farzandim_child/growth/oqish/topics/topics_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/learning/fake_learning_repository.dart';
+import 'package:farzandim_child/features/account/presentation/providers/child_repository_provider.dart';
+import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import '../features/school/fake_school_repository.dart';
 
 /// Testlardagi «bugun» — payshanba ertalab (B01 salomlashuvi: «Xayrli tong»).
@@ -48,6 +50,8 @@ List<Override> g5Overrides({
   schoolAccountProvider.overrideWithValue(schoolAccount),
   kelajakAvailableProvider.overrideWith((ref) => false),
   appLockProvider.overrideWithValue(AppLock(MemoryLockStore())),
+  parentChatUnreadProvider.overrideWithValue(0),
+  parentNameProvider.overrideWith((ref) async => null),
 ];
 
 class FakeG5Pairing extends StateNotifier<AppPairingState>

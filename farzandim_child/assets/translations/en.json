@@ -1790,6 +1790,16 @@
         "title": "Question of the day",
         "minutes": "{count} min",
         "done": "Answered today"
+      },
+      "contact": {
+        "title": "Stay in touch",
+        "parent": "My parents",
+        "parentBody": "Send a voice, video or text message",
+        "parentUnread": "{n} new messages",
+        "parentAction": "Write",
+        "voice": "Student voice",
+        "voiceBody": "Write privately to the school psychologist — only they read it",
+        "voiceAction": "Write to school"
       }
     },
     "practice": {

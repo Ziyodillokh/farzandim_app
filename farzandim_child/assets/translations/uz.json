@@ -1783,6 +1783,16 @@
         "title": "Kunning savoli",
         "minutes": "{count} daqiqa",
         "done": "Bugun javob berding"
+      },
+      "contact": {
+        "title": "Aloqa",
+        "parent": "Ota-onam",
+        "parentBody": "Ovozli, video yoki matnli xabar yubor",
+        "parentUnread": "{n} ta yangi xabar",
+        "parentAction": "Yozish",
+        "voice": "Bola ovozi",
+        "voiceBody": "Maktab psixologiga maxfiy yoz — faqat u oʻqiydi",
+        "voiceAction": "Maktabga yozish"
       }
     },
     "practice": {
