@@ -63,7 +63,7 @@ final _children = [
     gender: Gender.female,
     region: 'Toshkent',
     familyCode: '12345',
-    createdAt: DateTime(2026, 9, 1),
+    createdAt: DateTime(2026, 9, 2),
     isConnected: true,
     deviceModel: 'Galaxy A15',
   ),
@@ -74,7 +74,7 @@ final _children = [
     gender: Gender.male,
     region: 'Toshkent',
     familyCode: '54321',
-    createdAt: DateTime(2026, 9, 1),
+    createdAt: DateTime(2026, 9, 2),
   ),
 ];
 
