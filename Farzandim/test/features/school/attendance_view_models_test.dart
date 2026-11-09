@@ -181,4 +181,39 @@ void main() {
       expect(attendanceSummaryEntries(AttendanceSummary.empty), isEmpty);
     });
   });
+
+  group('oy odatlari', () {
+    Map<String, Object?> mark(String date, String status, String? inAt) => {
+      'date': date,
+      'schoolDay': true,
+      'record': {'status': status, 'inAt': inAt},
+    };
+
+    final month = _month('2026-11', [
+      mark('2026-11-02', 'PRESENT', '08:05'),
+      mark('2026-11-03', 'LATE', '08:41'),
+      mark('2026-11-04', 'ABSENT', null),
+      mark('2026-11-05', 'PRESENT', '08:10'),
+      mark('2026-11-06', 'PRESENT', '08:00'),
+      _day('2026-11-08', school: false),
+      _day('2026-11-09'),
+      mark('2026-11-10', 'LATE', '09:30'),
+    ]);
+
+    test('o`rtacha kelish — faqat kelgan kunlar va bugungacha', () {
+      expect(monthAverageArrival(month, today: '2026-11-09'), '08:14');
+      expect(
+        monthAverageArrival(
+          _month('2026-11', [mark('2026-11-04', 'ABSENT', null)]),
+          today: '2026-11-09',
+        ),
+        isNull,
+      );
+    });
+
+    test('o`z vaqtida seriya: bugun belgilanmagan bo`lsa uzilmaydi', () {
+      expect(monthOnTimeStreak(month, today: '2026-11-09'), 2);
+      expect(monthOnTimeStreak(month, today: '2026-11-03'), 0);
+    });
+  });
 }

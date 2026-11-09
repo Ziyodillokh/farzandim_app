@@ -12,6 +12,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_connect_providers.dart';
 import 'package:farzandim/features/voice_message/presentation/providers/voice_message_providers.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
@@ -38,7 +39,9 @@ final chatUnreadTotalProvider = Provider<int>((ref) {
 
 /// Maktab tabidagi o'qilmagan e'lonlar (yuklanmagan / xato — 0).
 final schoolTabUnreadProvider = Provider.autoDispose<int>(
-  (ref) => ref.watch(schoolUnreadCountProvider).valueOrNull ?? 0,
+  (ref) =>
+      (ref.watch(schoolUnreadCountProvider).valueOrNull ?? 0) +
+      ref.watch(schoolThreadsUnreadProvider),
 );
 
 class HomeShell extends ConsumerWidget {

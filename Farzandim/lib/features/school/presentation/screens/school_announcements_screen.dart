@@ -3,32 +3,31 @@
 // ─────────────────────────────────────────────────────────────────────
 //
 // Yangisi oldin, 20 tadan sahifa (oxiriga yaqinlashganda keyingisi
-// yuklanadi). E'lon bosilsa ochiladi va "o'qildi" deb belgilanadi
-// (optimistik — server rad etsa qaytariladi). Pull-to-refresh.
+// yuklanadi). Filtrlar: barchasi / o'qilmagan / muhim; kun bo'yicha
+// guruhlar (bugun, kecha, shu hafta, oldinroq). E'lon bosilsa batafsil
+// sahifasi ochiladi va "o'qildi" deb belgilanadi. "Hammasini o'qildi" —
+// yuklangan o'qilmaganlar. Pull-to-refresh.
 //
-// Push'dan (`SCHOOL_ANNOUNCEMENT`): `?focus=<id>` — e'lon ochiladi,
-// belgilanadi va unga aylantiriladi. Yuklangan sahifalarda topilmasa —
+// Push'dan (`SCHOOL_ANNOUNCEMENT`): `?focus=<id>` — birinchi sahifa
+// kelgach e'lon batafsil ochiladi. Yuklangan sahifalarda topilmasa —
 // push matni (`title`, `body`) alohida kartada ko'rsatiladi.
 
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim/core/routing/app_routes.dart';
 import 'package:farzandim/features/school/data/models/school_announcement.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
-import 'package:farzandim/features/school/presentation/widgets/announcement_tile.dart';
+import 'package:farzandim/features/school/presentation/widgets/announcement_card.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_sheet.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/shared/widgets/app_toast.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 import 'package:solar_icons/solar_icons.dart';
-
-// ════════════ Tokenlar (lokal) ════════════
-const _card = Color(0xFF1A1F23);
-const _blue = Color(0xFF216BFF);
-const _dim = Color(0x99FFFFFF); // oq 60%
 
 /// Ro'yxat oxiriga shuncha piksel qolganda keyingi sahifa so'raladi.
 const double _loadMoreExtent = 480;
@@ -36,8 +35,21 @@ const double _loadMoreExtent = 480;
 /// Tortib yangilashda spinner shundan ortiq aylanmaydi.
 const Duration _refreshTimeout = Duration(seconds: 8);
 
-TextStyle _pop(double size, {Color c = Colors.white}) =>
-    GoogleFonts.poppins(fontSize: size, color: c, height: 1.5);
+enum AnnouncementFilter { all, unread, important }
+
+enum _Bucket { today, yesterday, week, earlier }
+
+/// Kun guruhi ([now] — testlar uchun).
+_Bucket _bucketOf(DateTime? at, DateTime now) {
+  if (at == null) return _Bucket.earlier;
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(at.year, at.month, at.day);
+  final diff = today.difference(day).inDays;
+  if (diff <= 0) return _Bucket.today;
+  if (diff == 1) return _Bucket.yesterday;
+  if (diff < 7) return _Bucket.week;
+  return _Bucket.earlier;
+}
 
 class SchoolAnnouncementsScreen extends ConsumerStatefulWidget {
   const SchoolAnnouncementsScreen({
@@ -61,8 +73,7 @@ class SchoolAnnouncementsScreen extends ConsumerStatefulWidget {
 
 class _SchoolAnnouncementsScreenState
     extends ConsumerState<SchoolAnnouncementsScreen> {
-  final _focusKey = GlobalKey();
-  Set<String> _expanded = const {};
+  AnnouncementFilter _filter = AnnouncementFilter.all;
   bool _focusHandled = false;
 
   String? get _focus {
@@ -73,9 +84,7 @@ class _SchoolAnnouncementsScreenState
   @override
   void initState() {
     super.initState();
-    final focus = _focus;
-    if (focus == null) return;
-    _expanded = {focus};
+    if (_focus == null) return;
     ref.listenManual<SchoolAnnouncementsState>(
       schoolAnnouncementsProvider,
       (_, next) => _handleFocus(next),
@@ -84,7 +93,7 @@ class _SchoolAnnouncementsScreenState
   }
 
   /// Birinchi sahifa kelgach bir marta: e'lon "o'qildi" (ro'yxatda
-  /// bo'lmasa ham — server idempotent) va unga aylantirish.
+  /// bo'lmasa ham — server idempotent) va (topilsa) batafsil ochiladi.
   void _handleFocus(SchoolAnnouncementsState state) {
     final focus = _focus;
     if (_focusHandled || focus == null || state.loading || state.page == 0) {
@@ -92,31 +101,36 @@ class _SchoolAnnouncementsScreenState
     }
     _focusHandled = true;
     unawaited(ref.read(schoolAnnouncementsProvider.notifier).markRead(focus));
-    if (!state.items.any((item) => item.id == focus)) return;
+    final item = state.items.where((i) => i.id == focus).firstOrNull;
+    if (item == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _focusKey.currentContext;
-      if (target == null || !target.mounted) return;
-      unawaited(
-        Scrollable.ensureVisible(
-          target,
-          alignment: 0.1,
-          duration: const Duration(milliseconds: 300),
-        ),
-      );
+      if (mounted) _open(item);
     });
   }
 
-  void _toggle(SchoolAnnouncement announcement) {
-    final id = announcement.id;
-    final opening = !_expanded.contains(id);
-    setState(() {
-      _expanded = opening
-          ? {..._expanded, id}
-          : _expanded.where((e) => e != id).toSet();
-    });
-    if (opening && !announcement.isRead) {
-      unawaited(ref.read(schoolAnnouncementsProvider.notifier).markRead(id));
+  void _open(SchoolAnnouncement announcement) {
+    if (!announcement.isRead) {
+      unawaited(
+        ref
+            .read(schoolAnnouncementsProvider.notifier)
+            .markRead(announcement.id),
+      );
     }
+    unawaited(
+      context.push(
+        AppRoutes.schoolAnnouncementPath(announcement.id),
+        extra: announcement,
+      ),
+    );
+  }
+
+  Future<void> _markAll(List<SchoolAnnouncement> items) async {
+    final notifier = ref.read(schoolAnnouncementsProvider.notifier);
+    await Future.wait([
+      for (final item in items.where((i) => !i.isRead))
+        notifier.markRead(item.id),
+    ]);
+    ref.invalidate(schoolUnreadCountProvider);
   }
 
   Future<void> _refresh() async {
@@ -156,8 +170,8 @@ class _SchoolAnnouncementsScreenState
       );
     } else {
       body = RefreshIndicator(
-        color: _blue,
-        backgroundColor: _card,
+        color: SK.blue,
+        backgroundColor: SK.card,
         onRefresh: _refresh,
         child: state.items.isEmpty && fallback == null
             ? SchoolMessageView(
@@ -191,12 +205,38 @@ class _SchoolAnnouncementsScreenState
     );
   }
 
+  bool _matches(SchoolAnnouncement a) => switch (_filter) {
+    AnnouncementFilter.all => true,
+    AnnouncementFilter.unread => !a.isRead,
+    AnnouncementFilter.important => a.isImportant,
+  };
+
   Widget _list(
     SchoolAnnouncementsState state,
     SchoolAnnouncementsNotifier n,
     SchoolAnnouncement? fallback,
   ) {
-    final focus = _focus;
+    final now = DateTime.now();
+    final visible = state.items.where(_matches).toList(growable: false);
+    final importantCount = state.items.where((a) => a.isImportant).length;
+    final rows = <Widget>[];
+    _Bucket? bucket;
+    for (final item in visible) {
+      final b = _bucketOf(item.sentAt, now);
+      if (b != bucket) {
+        rows.add(SkSectionLabel('school.announcements.group.${b.name}'.tr()));
+        bucket = b;
+      }
+      rows
+        ..add(
+          AnnouncementCard(
+            key: ValueKey(item.id),
+            announcement: item,
+            onTap: () => _open(item),
+          ),
+        )
+        ..add(const SizedBox(height: 10));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.extentAfter < _loadMoreExtent) {
@@ -206,37 +246,79 @@ class _SchoolAnnouncementsScreenState
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
         children: [
-          if (state.unread > 0) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                'school.announcements.unreadCount'.tr(
-                  namedArgs: {'count': '${state.unread}'},
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                SkChip(
+                  label: 'school.announcements.filter.all'.tr(),
+                  selected: _filter == AnnouncementFilter.all,
+                  onTap: () => setState(() => _filter = AnnouncementFilter.all),
                 ),
-                style: _pop(13, c: _dim),
-              ),
+                const SizedBox(width: 8),
+                SkChip(
+                  label: 'school.announcements.filter.unread'.tr(),
+                  count: state.unread,
+                  selected: _filter == AnnouncementFilter.unread,
+                  onTap: () =>
+                      setState(() => _filter = AnnouncementFilter.unread),
+                ),
+                const SizedBox(width: 8),
+                SkChip(
+                  label: 'school.announcements.filter.important'.tr(),
+                  count: importantCount,
+                  selected: _filter == AnnouncementFilter.important,
+                  onTap: () =>
+                      setState(() => _filter = AnnouncementFilter.important),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+          ),
+          if (state.unread > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'school.announcements.unreadCount'.tr(
+                      namedArgs: {'count': '${state.unread}'},
+                    ),
+                    style: skText(13, c: SK.dim),
+                  ),
+                ),
+                SchoolTextButton(
+                  label: 'school.announcements.markAll'.tr(),
+                  onTap: () => unawaited(_markAll(state.items)),
+                ),
+              ],
+            ),
           ],
           if (fallback != null) ...[
-            AnnouncementTile(
+            const SizedBox(height: 10),
+            AnnouncementCard(
               announcement: fallback,
-              expanded: true,
               caption: 'school.announcements.fromPush'.tr(),
+              onTap: () => unawaited(
+                context.push(
+                  AppRoutes.schoolAnnouncementPath(fallback.id),
+                  extra: fallback,
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
           ],
-          for (final item in state.items) ...[
-            AnnouncementTile(
-              key: item.id == focus ? _focusKey : ValueKey(item.id),
-              announcement: item,
-              expanded: _expanded.contains(item.id),
-              onTap: () => _toggle(item),
+          if (visible.isEmpty && fallback == null) ...[
+            const SizedBox(height: 40),
+            Center(
+              child: Text(
+                'school.announcements.emptyFilter'.tr(),
+                style: skText(14, c: SK.dim),
+              ),
             ),
-            const SizedBox(height: 8),
           ],
+          ...rows,
           _Footer(state: state, onRetry: n.retryMore, onMore: n.loadMore),
         ],
       ),
@@ -266,7 +348,7 @@ class _Footer extends StatelessWidget {
           child: SizedBox(
             width: 24,
             height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: _blue),
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: SK.blue),
           ),
         ),
       );

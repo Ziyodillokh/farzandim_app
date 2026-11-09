@@ -132,6 +132,16 @@ void main() {
     expect(schoolPushTarget(n)?.labelKey, 'notifications.actions.openPayments');
   });
 
+  test('SCHOOL_PARENT_MESSAGE — xodim bilan yozishma', () {
+    final n = _push('SCHOOL_PARENT_MESSAGE', data: {'threadId': 'th-1'});
+    expect(n.type, NotificationType.schoolMessage);
+    expect(n.type.isSchool, isTrue);
+    expect(schoolRouteFor(n), '/school/threads/th-1');
+    expect(schoolPushTarget(n)?.labelKey, 'notifications.actions.openThread');
+    // Yozishma id'si yo'q — kontaktlar ro'yxati.
+    expect(schoolRouteFor(_push('SCHOOL_PARENT_MESSAGE')), '/school/contacts');
+  });
+
   group('School Mode (SCHOOL_MODE_REMIND)', () {
     test('o`quvchi bilan — maktab sahifasi kerakli varaq bilan', () {
       final n = _push('SCHOOL_MODE_REMIND', data: {'studentId': 'st-1'});

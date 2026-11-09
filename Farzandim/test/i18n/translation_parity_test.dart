@@ -195,8 +195,8 @@ void main() {
 
   test('interpolyatsiyali kalitlar (holatlar, oy, hafta kunlari, push '
       'tugmalari) bor', () {
-    // 7 turdan (eslatmadan tashqari) 6 xil tugma yorlig'i.
-    expect(_schoolPushLabelKeys().toSet(), hasLength(6));
+    // 8 turdan (eslatmadan tashqari) 7 xil tugma yorlig'i.
+    expect(_schoolPushLabelKeys().toSet(), hasLength(7));
     final keys = [
       for (final status in EarlyExitStatus.values) earlyExitStatusKey(status),
       for (final status in VerificationStatus.values)

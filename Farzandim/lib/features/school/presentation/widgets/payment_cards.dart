@@ -1,299 +1,347 @@
 // ─────────────────────────────────────────────────────────────────────
-// payment_cards — to'lov eslatmasi va tekshiruv so'rovi kartalari
+// payment_cards — To'lovlar sahifasi kartalari
 // ─────────────────────────────────────────────────────────────────────
 //
-// Eslatma ataylab summasiz: maktab, keyingi to'lov sanasi, oldindan
-// to'langan oylar, "eslatmalar to'xtatilgan" belgisi va o'quvchilar.
-// "To'laganman, tekshiring" ochiq so'rov bo'lsa o'chiq ("ko'rib
-// chiqilmoqda"). So'rov kartasi: holat, xabar va maktab javobi.
+// `PaymentStatusCard` — eslatma holati: keyingi sana katta, necha kun
+// qolgani / bugun / o'tgani, oldindan to'langan oylar, to'xtatilganlik,
+// farzandlar va amallar ("To'laganman, tekshiring", ma'muriyatga savol).
+// `PaymentTimeline` — maktab amallari va so'rovlar bitta tarixda.
+// Summa yoki qarz YO'Q (TZ 4.5).
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/models/school_payment.dart';
+import 'package:farzandim/features/school/presentation/payment_view_models.dart';
 import 'package:farzandim/features/school/presentation/school_format.dart';
-import 'package:farzandim/features/school/presentation/school_view_models.dart';
-import 'package:farzandim/features/school/presentation/widgets/school_status_chip.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:solar_icons/solar_icons.dart';
 
-// ════════════ Tokenlar (lokal) ════════════
-const _card = Color(0xFF1A1F23);
-const _cardBorder = Color(0x1FFFFFFF); // oq 12%
-const _innerBg = Color(0x0AFFFFFF); // oq 4%
-const _innerBorder = Color(0x14FFFFFF); // oq 8%
-const _blue = Color(0xFF216BFF);
-const _blueSoft = Color(0xFF6FA0FF);
-const _green = Color(0xFF34C759);
-const _dim = Color(0x99FFFFFF); // oq 60%
+Color paymentStatusColor(PaymentStatus s) => switch (s.kind) {
+  PaymentStatusKind.overdue => SK.red,
+  PaymentStatusKind.today => SK.amber,
+  PaymentStatusKind.upcoming => s.isSoon ? SK.amber : SK.green,
+  PaymentStatusKind.checking => SK.sky,
+  PaymentStatusKind.paused || PaymentStatusKind.unknown => SK.dim,
+};
 
-TextStyle _unb(double size) => GoogleFonts.unbounded(
-  fontSize: size,
-  fontWeight: FontWeight.w600,
-  color: Colors.white,
-  letterSpacing: -0.5,
-  height: 1.3,
-);
+String paymentStatusLabel(PaymentStatus s) => switch (s.kind) {
+  PaymentStatusKind.overdue => 'school.payments.status.overdue'.tr(
+    namedArgs: {'count': '${s.days}'},
+  ),
+  PaymentStatusKind.today => 'school.payments.status.today'.tr(),
+  PaymentStatusKind.upcoming => 'school.payments.status.upcoming'.tr(
+    namedArgs: {'count': '${s.days}'},
+  ),
+  PaymentStatusKind.checking => 'school.payments.status.checking'.tr(),
+  PaymentStatusKind.paused => 'school.payments.status.paused'.tr(),
+  PaymentStatusKind.unknown => 'school.payments.nextDate'.tr(),
+};
 
-TextStyle _pop(
-  double size, {
-  FontWeight w = FontWeight.w400,
-  Color c = Colors.white,
-}) => GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c, height: 1.5);
-
-/// To'lov eslatmasi kartasi.
-class PaymentReminderCard extends StatelessWidget {
-  const PaymentReminderCard({
+class PaymentStatusCard extends StatelessWidget {
+  const PaymentStatusCard({
     required this.reminder,
+    required this.status,
     required this.onVerify,
+    required this.onAsk,
     this.school,
     super.key,
   });
 
   final SchoolPaymentReminder reminder;
-
-  /// Bog'lanishlardagi maktab (logo uchun); topilmasa `null`.
+  final PaymentStatus status;
   final SchoolInfo? school;
-
-  /// "To'laganman, tekshiring" (ochiq so'rov bo'lsa tugma o'chiq).
   final VoidCallback onVerify;
+  final VoidCallback? onAsk;
 
   @override
   Widget build(BuildContext context) {
-    final date = reminder.nextDate.isEmpty
-        ? '—'
-        : formatSchoolDay(reminder.nextDate);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _cardBorder),
-      ),
+    final r = reminder;
+    final color = paymentStatusColor(status);
+    final school = this.school;
+    final onAsk = this.onAsk;
+    final checking = r.openVerification;
+    return SkCard(
+      tint: color,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              SchoolLogo(school: school, size: 40),
-              const SizedBox(width: 12),
+              if (school != null)
+                SchoolLogo(school: school, size: 36)
+              else
+                const SkIconBubble(
+                  icon: SolarIconsBold.squareAcademicCap,
+                  size: 36,
+                ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      reminder.schoolName.isEmpty
-                          ? 'school.title'.tr()
-                          : reminder.schoolName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _pop(15.5, w: FontWeight.w600),
-                    ),
-                    // Alohida qatorda — tor ekranda nomni siqib qo'ymasin.
-                    if (reminder.paused) ...[
-                      const SizedBox(height: 4),
-                      SchoolPill(
-                        label: 'school.payments.paused'.tr(),
-                        color: _dim,
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  r.schoolName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: skText(14.5, w: FontWeight.w600),
                 ),
               ),
+              SkTag(label: paymentStatusLabel(status), color: color),
             ],
           ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: _innerBg,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _innerBorder),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  SolarIconsBold.calendarMark,
-                  size: 24,
-                  color: _blueSoft,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'school.payments.nextDate'.tr(),
-                        style: _pop(12.5, c: _dim),
-                      ),
-                      Text(date, style: _unb(18)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 18),
+          Text('school.payments.nextDate'.tr(), style: skText(12.5, c: SK.dim)),
+          const SizedBox(height: 2),
+          Text(
+            formatSchoolDay(r.nextDate),
+            style: skDisplay(30, c: r.paused ? SK.dim : SK.text),
           ),
-          if (reminder.prepaidMonths > 0) ...[
+          if (r.prepaidMonths > 0) ...[
             const SizedBox(height: 10),
-            _InfoLine(
-              icon: SolarIconsBold.checkCircle,
-              color: _green,
-              text: 'school.payments.prepaid'.tr(
-                namedArgs: {'count': '${reminder.prepaidMonths}'},
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SkTag(
+                label: 'school.payments.status.prepaid'.tr(
+                  namedArgs: {'count': '${r.prepaidMonths}'},
+                ),
+                color: SK.green,
+                icon: SolarIconsBold.checkCircle,
               ),
             ),
           ],
-          for (final child in reminder.children) ...[
-            const SizedBox(height: 8),
-            _InfoLine(
-              icon: SolarIconsBold.backpack,
-              color: _dim,
-              text: [
-                child.name,
-                if (child.className.isNotEmpty)
-                  'school.classLabel'.tr(namedArgs: {'name': child.className}),
-              ].join(' · '),
+          if (r.children.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final child in r.children)
+                  SkTag(
+                    label: child.className.isEmpty
+                        ? child.name
+                        : '${child.name} · ${child.className}',
+                    icon: SolarIconsBold.backpack,
+                  ),
+              ],
             ),
           ],
-          const SizedBox(height: 14),
-          ParvozSecondaryButton(
-            label: reminder.openVerification
-                ? 'school.payments.verifyPending'.tr()
-                : 'school.payments.verify'.tr(),
-            leading: Icon(
-              reminder.openVerification
-                  ? SolarIconsBold.hourglass
-                  : SolarIconsBold.checkCircle,
-              size: 20,
-              color: Colors.white,
+          const SizedBox(height: 18),
+          if (checking)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: SK.sky.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: SK.sky.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(SolarIconsBold.hourglass, size: 18, color: SK.sky),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'school.payments.pin.checking'.tr(),
+                      style: skText(13, c: SK.sky, w: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (!r.paused)
+            ParvozPrimaryButton(
+              label: 'school.payments.verify'.tr(),
+              onPressed: onVerify,
+              showArrow: false,
+              height: 52,
             ),
-            enabled: !reminder.openVerification,
-            onPressed: onVerify,
-          ),
+          if (onAsk != null) ...[
+            const SizedBox(height: 8),
+            ParvozSecondaryButton(
+              label: 'school.payments.askAdmin'.tr(),
+              onPressed: onAsk,
+              leading: const Icon(
+                SolarIconsBold.chatRoundDots,
+                size: 20,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _InfoLine extends StatelessWidget {
-  const _InfoLine({
-    required this.icon,
-    required this.color,
-    required this.text,
+/// Maktab amallari va so'rovlar tarixi (vertikal chiziq bilan).
+class PaymentTimeline extends StatelessWidget {
+  const PaymentTimeline({
+    required this.events,
+    this.focusVerificationId,
+    this.focusKey,
+    super.key,
   });
 
-  final IconData icon;
-  final Color color;
-  final String text;
+  final List<PaymentEvent> events;
+  final String? focusVerificationId;
+  final GlobalKey? focusKey;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 18, color: color),
+    if (events.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(
+          'school.payments.historyEmpty'.tr(),
+          style: skText(13, c: SK.dim),
         ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(text, style: _pop(14))),
-      ],
+      );
+    }
+    // Push'dagi so'rovning birinchi (eng yangi) yozuvi ajratiladi.
+    final focusIndex = events.indexWhere(
+      (e) =>
+          e.verificationId != null && e.verificationId == focusVerificationId,
+    );
+    return SkCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      child: Column(
+        children: [
+          for (final (i, e) in events.indexed)
+            _EventRow(
+              key: i == focusIndex ? focusKey : null,
+              event: e,
+              last: i == events.length - 1,
+              highlighted: i == focusIndex,
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// "To'laganman, tekshiring" so'rovi: holat, xabar va maktab javobi.
-class VerificationCard extends StatelessWidget {
-  const VerificationCard({
-    required this.verification,
-    this.highlighted = false,
+class _EventRow extends StatelessWidget {
+  const _EventRow({
+    required this.event,
+    required this.last,
+    required this.highlighted,
     super.key,
   });
 
-  final PaymentVerification verification;
-
-  /// Push'dan ochilgan so'rov — ko'k hoshiya.
+  final PaymentEvent event;
+  final bool last;
   final bool highlighted;
+
+  (IconData, Color, String) _look() {
+    final e = event;
+    return switch (e.kind) {
+      PaymentEventKind.requestSent => (
+        SolarIconsBold.plain,
+        SK.sky,
+        'school.payments.requestSent'.tr(),
+      ),
+      PaymentEventKind.schoolAnswered => (
+        SolarIconsBold.chatRoundCheck,
+        SK.green,
+        'school.payments.schoolAnswered'.tr(),
+      ),
+      PaymentEventKind.schoolAction => switch (e.action) {
+        PaymentAction.verified => (
+          SolarIconsBold.billCheck,
+          SK.green,
+          'school.payments.action.verified'.tr(),
+        ),
+        PaymentAction.paused => (
+          SolarIconsBold.pauseCircle,
+          SK.dim,
+          'school.payments.action.paused'.tr(),
+        ),
+        PaymentAction.resumed => (
+          SolarIconsBold.playCircle,
+          SK.sky,
+          'school.payments.action.resumed'.tr(),
+        ),
+        PaymentAction.shifted => (
+          SolarIconsBold.calendarMark,
+          SK.amber,
+          'school.payments.action.shifted'.tr(),
+        ),
+        PaymentAction.created => (
+          SolarIconsBold.billList,
+          SK.teal,
+          'school.payments.action.created'.tr(),
+        ),
+        _ => (
+          SolarIconsBold.infoCircle,
+          SK.dim,
+          'school.payments.action.unknown'.tr(),
+        ),
+      },
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final createdAt = verification.createdAt;
-    final answer = verification.answer?.trim() ?? '';
-    final answeredAt = verification.answeredAt;
-    final details = [
-      if (verification.nextDate.isNotEmpty)
-        'school.payments.dateLine'.tr(
-          namedArgs: {'date': formatSchoolDay(verification.nextDate)},
-        ),
-      if (createdAt != null) schoolStampLabel(createdAt),
-    ].join(' · ');
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: highlighted ? _blue : _cardBorder,
-          width: highlighted ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
+    final (icon, color, title) = _look();
+    final text = event.text;
+    return IntrinsicHeight(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  verification.schoolName.isEmpty
-                      ? 'school.title'.tr()
-                      : verification.schoolName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: _pop(15, w: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SchoolPill(
-                label: verificationStatusKey(verification.status).tr(),
-                color: verificationStatusColor(verification.status),
-              ),
-            ],
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                SkIconBubble(icon: icon, color: color, size: 30),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: SK.hairline,
+                    ),
+                  ),
+              ],
+            ),
           ),
-          if (details.isNotEmpty) Text(details, style: _pop(12.5, c: _dim)),
-          if (verification.message.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(verification.message, style: _pop(14)),
-          ],
-          if (answer.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _blue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _blue.withValues(alpha: 0.3)),
-              ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    [
-                      'school.verifications.answer'.tr(),
-                      if (answeredAt != null) schoolStampLabel(answeredAt),
-                    ].join(' · '),
-                    style: _pop(12.5, w: FontWeight.w600, c: _blueSoft),
+                    title,
+                    style: skText(13.5, w: FontWeight.w600, height: 1.35),
                   ),
-                  const SizedBox(height: 2),
-                  SelectableText(answer, style: _pop(14)),
+                  Text(
+                    schoolStampLabel(event.at),
+                    style: skText(11.5, c: SK.faint, height: 1.35),
+                  ),
+                  if (text != null && text.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: color.withValues(
+                          alpha: highlighted ? 0.14 : 0.07,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: highlighted
+                              ? SK.blue
+                              : color.withValues(alpha: 0.2),
+                          width: highlighted ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Text(text, style: skText(13, height: 1.45)),
+                    ),
+                  ],
                 ],
               ),
             ),
-          ],
+          ),
         ],
       ),
     );

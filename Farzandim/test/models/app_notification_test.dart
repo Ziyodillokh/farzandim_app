@@ -61,6 +61,7 @@ void main() {
       'SCHOOL_REMINDER': NotificationType.schoolReminder,
       'SCHOOL_PAYMENT_REMINDER': NotificationType.schoolPayment,
       'SCHOOL_VERIFICATION_ANSWERED': NotificationType.schoolVerification,
+      'SCHOOL_PARENT_MESSAGE': NotificationType.schoolMessage,
       'SCHOOL_MODE_REMIND': NotificationType.schoolMode,
       'learning_weekly': NotificationType.learningReport,
     };
@@ -143,7 +144,7 @@ void main() {
       }
     });
 
-    test('isSchool faqat 8 ta yangi turda', () {
+    test('isSchool faqat 9 ta yangi turda', () {
       final school = NotificationType.values.where((t) => t.isSchool).toSet();
       expect(school, backendTypes.values.toSet());
     });

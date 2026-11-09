@@ -123,11 +123,14 @@ class SchoolHeader extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _unb(20, w: FontWeight.w500, ls: -0.6),
+                // Uzun nom ("Maktab bilan bog'lanish") kesilmasin — kichrayadi.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: _unb(20, w: FontWeight.w500, ls: -0.6),
+                  ),
                 ),
               ),
             ),

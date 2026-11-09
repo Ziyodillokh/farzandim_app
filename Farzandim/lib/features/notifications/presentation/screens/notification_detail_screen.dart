@@ -360,6 +360,7 @@ class _Actions extends ConsumerWidget {
       case NotificationType.schoolReminder:
       case NotificationType.schoolPayment:
       case NotificationType.schoolVerification:
+      case NotificationType.schoolMessage:
       case NotificationType.schoolMode:
       case NotificationType.learningReport:
         // Maktab eslatmasida (API yo'q) tugma bo'lmaydi.

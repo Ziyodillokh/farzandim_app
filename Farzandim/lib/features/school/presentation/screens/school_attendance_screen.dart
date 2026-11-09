@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim/core/routing/app_routes.dart';
 import 'package:farzandim/core/utils/extensions.dart';
 import 'package:farzandim/core/utils/tashkent_time.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
@@ -20,13 +21,16 @@ import 'package:farzandim/features/school/presentation/attendance_view_models.da
 import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim/features/school/presentation/school_format.dart';
-import 'package:farzandim/features/school/presentation/widgets/attendance_calendar.dart';
+import 'package:farzandim/features/school/presentation/widgets/attendance_month.dart';
 import 'package:farzandim/features/school/presentation/widgets/attendance_summary.dart';
+import 'package:farzandim/features/school/presentation/widgets/connect_style.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/shared/widgets/app_toast.dart';
 import 'package:farzandim/shared/widgets/child_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:solar_icons/solar_icons.dart';
 
@@ -34,7 +38,6 @@ import 'package:solar_icons/solar_icons.dart';
 const _card = Color(0xFF1A1F23);
 const _cardBorder = Color(0x1FFFFFFF); // oq 12%
 const _chipBg = Color(0xFF1B2128);
-const _blue = Color(0xFF216BFF);
 const _dim = Color(0x99FFFFFF); // oq 60%
 
 /// Oy almashtirgich shuncha oy orqaga boradi (o'tgan o'quv yili ham).
@@ -79,7 +82,10 @@ class _SchoolAttendanceScreenState
   final String _current = currentSchoolMonth();
   late String _month = resolveSchoolMonth(widget.month, current: _current);
 
-  MonthAttendanceArgs get _args => (studentId: widget.studentId, month: _month);
+  /// Ko'rsatilayotgan o'quvchi (bir nechta bo'lsa — almashtiriladi).
+  late String _studentId = widget.studentId;
+
+  MonthAttendanceArgs get _args => (studentId: _studentId, month: _month);
 
   /// Ko'rsatish mumkin bo'lgan eng eski oy.
   String get _earliest => shiftSchoolMonth(_current, -_maxMonthsBack) ?? '';
@@ -121,7 +127,11 @@ class _SchoolAttendanceScreenState
 
     final Widget content;
     if (attendance != null) {
-      content = _MonthContent(attendance: attendance, today: today);
+      content = _MonthContent(
+        attendance: attendance,
+        today: today,
+        studentId: _studentId,
+      );
     } else if (async.hasError) {
       content = SizedBox(
         height: 380,
@@ -134,17 +144,40 @@ class _SchoolAttendanceScreenState
       content = const SizedBox(height: 260, child: SchoolLoadingView());
     }
 
+    final students =
+        ref.watch(schoolLinksProvider).valueOrNull?.students ?? const [];
     return SchoolScaffold(
       title: 'school.attendance.title'.tr(),
       body: RefreshIndicator(
-        color: _blue,
-        backgroundColor: _card,
+        color: SK.blue,
+        backgroundColor: SK.card,
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
           children: [
-            _StudentHeader(studentId: widget.studentId, fallback: attendance),
+            if (students.length > 1) ...[
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: students.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final st = students[i];
+                    return SkChip(
+                      label:
+                          '${studentFirstName(st.fullName)} · '
+                          '${st.className}',
+                      selected: st.id == _studentId,
+                      onTap: () => setState(() => _studentId = st.id),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            _StudentHeader(studentId: _studentId, fallback: attendance),
             const SizedBox(height: 10),
             _MonthSwitcher(
               title: schoolMonthTitle(_month),
@@ -325,50 +358,84 @@ class _ArrowButton extends StatelessWidget {
   }
 }
 
-/// Yuklangan oy: jami, kalendar va kunlar ro'yxati.
-class _MonthContent extends StatelessWidget {
-  const _MonthContent({required this.attendance, required this.today});
+/// Yuklangan oy: halqa va odatlar, kalendar, kunlar ro'yxati.
+class _MonthContent extends ConsumerWidget {
+  const _MonthContent({
+    required this.attendance,
+    required this.today,
+    required this.studentId,
+  });
 
   final MonthAttendance attendance;
   final String today;
+  final String studentId;
+
+  Future<void> _openDay(
+    BuildContext context,
+    WidgetRef ref,
+    AttendanceDay day,
+  ) async {
+    final write = await showAttendanceDaySheet(
+      context,
+      day: day,
+      attendance: attendance,
+    );
+    if (!write || !context.mounted) return;
+    await writeAboutDay(context, ref, day: day, attendance: attendance);
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final days = attendanceListDays(attendance, today: today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AttendanceSummaryCard(
-          summary: attendance.summary,
-          rate: attendance.rate,
+        AttendanceHeroCard(attendance: attendance, today: today),
+        const SizedBox(height: 10),
+        AttendanceMonthGrid(
+          attendance: attendance,
+          today: today,
+          onDay: (day) => unawaited(_openDay(context, ref, day)),
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-          decoration: BoxDecoration(
-            color: _card,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: _cardBorder),
+        SkCard(
+          onTap: () =>
+              unawaited(context.push(AppRoutes.schoolStudentPath(studentId))),
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              const SkIconBubble(icon: SolarIconsBold.chartSquare, size: 38),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'school.attendance.overview'.tr(),
+                  style: skText(14, w: FontWeight.w500),
+                ),
+              ),
+              const Icon(
+                SolarIconsOutline.altArrowRight,
+                size: 18,
+                color: SK.faint,
+              ),
+            ],
           ),
-          child: AttendanceCalendar(attendance: attendance, today: today),
         ),
-        const SizedBox(height: 18),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('school.attendance.days'.tr(), style: _unb(15)),
-        ),
-        const SizedBox(height: 10),
+        SkSectionLabel('school.attendance.days'.tr()),
         if (days.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               'school.attendance.noDays'.tr(),
-              style: _pop(13.5, c: _dim),
+              style: skText(13.5, c: SK.dim),
             ),
           ),
         for (final (i, day) in days.indexed) ...[
           if (i > 0) const SizedBox(height: 6),
-          AttendanceDayRow(day: day, today: today),
+          GestureDetector(
+            onTap: () => unawaited(_openDay(context, ref, day)),
+            behavior: HitTestBehavior.opaque,
+            child: AttendanceDayRow(day: day, today: today),
+          ),
         ],
       ],
     );

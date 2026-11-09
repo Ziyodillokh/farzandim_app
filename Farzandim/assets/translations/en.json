@@ -245,7 +245,8 @@
       "openEarlyExits": "View requests",
       "openPayments": "View payments",
       "openGrowth": "View results",
-      "openCredentials": "Open sign-in details"
+      "openCredentials": "Open sign-in details",
+      "openThread": "Open conversation"
     },
     "unlock": {
       "granted": "Granted {minutes} minutes.",
@@ -1846,7 +1847,18 @@
       "noDays": "There have been no school days this month yet.",
       "today": "Today",
       "previousMonth": "Previous month",
-      "nextMonth": "Next month"
+      "nextMonth": "Next month",
+      "avgArrival": "Average arrival",
+      "streak": "On time in a row",
+      "legend": "Legend",
+      "monthSummary": "{attended} of {marked} school days",
+      "dayIn": "Arrived",
+      "dayOut": "Left",
+      "dayNoRecord": "Not marked",
+      "writeReason": "Tell the class teacher why",
+      "reasonPrefill": "Hello! On {date} {student} could not come to school. Reason: ",
+      "askLate": "Write to the class teacher",
+      "overview": "Overall statistics"
     },
     "announcements": {
       "title": "Announcements",
@@ -1856,7 +1868,36 @@
       "unread": "Unread",
       "unreadCount": "Unread announcements: {count}",
       "loadMore": "Load more",
-      "fromPush": "From a notification"
+      "fromPush": "From a notification",
+      "filter": {
+        "all": "All",
+        "unread": "Unread",
+        "important": "Important"
+      },
+      "group": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "earlier": "Earlier"
+      },
+      "audience": {
+        "school": "Whole school",
+        "classes": "Class {classes}",
+        "personal": "To you personally"
+      },
+      "emptyFilter": "No announcements in this filter",
+      "markAll": "Mark all as read",
+      "detailTitle": "Announcement",
+      "from": "From",
+      "to": "To",
+      "sentAt": "Sent",
+      "school": "School",
+      "ask": "Ask the class teacher",
+      "askPrefill": "I have a question about the announcement \"{title}\": ",
+      "copy": "Copy text",
+      "copied": "Copied",
+      "importantBanner": "Important announcement — please read carefully",
+      "notFound": "Announcement not found. Refresh the list."
     },
     "earlyExit": {
       "title": "Early pickup",
@@ -1907,7 +1948,52 @@
         "body": "{school}: payment date for {children} — {date}.",
         "checking": "The school is checking your payment.",
         "open": "Go to payments"
-      }
+      },
+      "status": {
+        "upcoming": "{count} days left",
+        "today": "Payment is due today",
+        "overdue": "{count} days overdue",
+        "paused": "Reminders paused",
+        "checking": "Being checked",
+        "prepaid": "Prepaid {count} mo."
+      },
+      "childrenLabel": "Children",
+      "history": "History",
+      "historyEmpty": "No records yet",
+      "action": {
+        "created": "Payment reminder created",
+        "shifted": "The school updated the payment date",
+        "paused": "Reminders paused",
+        "resumed": "Reminders resumed",
+        "verified": "Payment confirmed",
+        "unknown": "Change"
+      },
+      "requestSent": "You wrote \"I have paid\"",
+      "schoolAnswered": "School's reply",
+      "askAdmin": "Ask the administration",
+      "askAdminPrefill": "I have a question about payment: ",
+      "info": "Parvoz doesn't take payments. Check the amount and payment details with the school.",
+      "method": "Payment method",
+      "methods": {
+        "click": "Click",
+        "payme": "Payme",
+        "uzum": "Uzum",
+        "card": "Bank card",
+        "cash": "Cash",
+        "transfer": "Bank transfer"
+      },
+      "months": "For which month(s)",
+      "receipt": "Receipt / transaction number",
+      "receiptHint": "e.g. 48213",
+      "extra": "Extra note",
+      "extraHint": "Optional",
+      "preview": "Text the school will get",
+      "composed": {
+        "method": "Payment method: {value}.",
+        "months": "Month: {value}.",
+        "receipt": "Receipt: {value}."
+      },
+      "verifyNeed": "Choose a payment method or add a note."
     },
     "errors": {
       "validation": "Please check the details and try again.",
@@ -1923,7 +2009,9 @@
       "verificationOpen": "The school is already reviewing your request for this payment.",
       "conflict": "This action couldn't be completed right now. Refresh the list and try again.",
       "unavailable": "This section isn't available yet. Please try again later.",
-      "server": "Temporary server issue. Please try again a bit later."
+      "server": "Temporary server issue. Please try again a bit later.",
+      "contactUnavailable": "This staff member is not available right now. Refresh the list.",
+      "rateLimited": "Too many messages today. Please try again tomorrow."
     },
     "todayAt": "Today, {time}",
     "verifications": {
@@ -1943,6 +2031,173 @@
       "permissionHint": "You can check whether the permission is on in the child's settings.",
       "openSettings": "Child settings",
       "gotIt": "Got it"
+    },
+    "connect": {
+      "title": "Contact the school",
+      "cardTitle": "Contact the school",
+      "cardBody": "Write to the class teacher, principal, psychologist or teachers",
+      "newReplies": "{count} new replies",
+      "group": {
+        "classTeacher": "Class teacher",
+        "leadership": "Leadership",
+        "support": "Psychological support",
+        "subject": "Subject teachers"
+      },
+      "role": {
+        "director": "Principal",
+        "admin": "Administration",
+        "homeroom": "Class teacher",
+        "psychologist": "Psychologist",
+        "teacher": "Teacher",
+        "unknown": "Staff"
+      },
+      "roleHint": {
+        "director": "School policy, suggestions and serious matters",
+        "admin": "Payments, documents and certificates",
+        "homeroom": "Everyday matters: attendance, tasks, progress",
+        "psychologist": "Mood, relationships, bullying — confidential",
+        "teacher": "Subject questions and extra lessons",
+        "unknown": "School staff"
+      },
+      "myThreads": "My messages",
+      "newReply": "New reply",
+      "waiting": "Awaiting reply",
+      "answered": "Replied",
+      "resolved": "Resolved",
+      "privacy": "Only the staff member you choose reads your message.",
+      "confidential": "Confidential: only the psychologist reads it — not even the leadership.",
+      "emptyTitle": "No contacts yet",
+      "emptyBody": "Once the school connects staff to the Parvoz panel, they will appear here.",
+      "chooseTopic": "What is it about?",
+      "writeOwnHint": "Free message",
+      "openChat": "Open conversation",
+      "composeTitle": "Message",
+      "composeTo": "{name} · {role}",
+      "composeHint": "Edit the text to fit — then send.",
+      "placeholder": "Write your message…",
+      "send": "Send",
+      "sent": "Message sent",
+      "unavailable": "This staff member is not available right now.",
+      "seen": "Seen",
+      "delivered": "Sent",
+      "you": "You",
+      "aboutStudent": "{name} · {className}",
+      "student": "Student",
+      "noHomeroom": "The class teacher hasn't joined the Parvoz panel yet. You can write to another staff member.",
+      "threadEmpty": "No messages yet",
+      "replyTime": "Staff usually reply within a school day.",
+      "topic": {
+        "absence": {
+          "title": "Will be absent",
+          "body": "Hello! My child {student} can't come to school today. Reason: "
+        },
+        "earlyPickup": {
+          "title": "Early pickup",
+          "body": "Hello! I need to pick up {student} early today, at __:__. Reason: "
+        },
+        "homework": {
+          "title": "Homework",
+          "body": "Hello! I have a question about {student}'s homework: "
+        },
+        "progress": {
+          "title": "Progress",
+          "body": "Hello! How is {student} doing? What should we pay attention to?"
+        },
+        "meeting": {
+          "title": "Meeting",
+          "body": "Hello! Could we meet in person about {student}? A convenient time for me: "
+        },
+        "behavior": {
+          "title": "Behaviour",
+          "body": "Hello! I'd like to talk about {student}'s behaviour at school: "
+        },
+        "wellbeing": {
+          "title": "Wellbeing",
+          "body": "Hello! Lately I've been worried about {student}'s mood. Could we talk?"
+        },
+        "bullying": {
+          "title": "Bullying concern",
+          "body": "Hello! I'm worried that {student} is being bullied at school. Here's what happened: "
+        },
+        "advice": {
+          "title": "Advice",
+          "body": "Hello! I'd like a psychologist's advice about {student}: "
+        },
+        "payment": {
+          "title": "Payment",
+          "body": "Hello! I have a question about payment: "
+        },
+        "document": {
+          "title": "Document",
+          "body": "Hello! I need a certificate for {student}: "
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "body": "Hello! I have a suggestion for the school: "
+        },
+        "problem": {
+          "title": "Problem",
+          "body": "Hello! I'd like to report a problem: "
+        },
+        "thanks": {
+          "title": "Thanks",
+          "body": "Hello! Thank you so much for your care for {student}!"
+        },
+        "extraLesson": {
+          "title": "Extra lesson",
+          "body": "Hello! Would extra lessons be possible for {student}?"
+        },
+        "other": {
+          "title": "Write my own",
+          "body": "Hello! "
+        }
+      }
+    },
+    "overview": {
+      "title": "My child at school",
+      "quarter": "Term {n}",
+      "year": "School year",
+      "since": "since {date}",
+      "attendance": "Attendance",
+      "rateCaption": "Attended {attended} of {marked} school days",
+      "noMarks": "No marked days in this period yet.",
+      "yourChild": "Your child",
+      "classAvg": "Class average",
+      "classHidden": "The class average is hidden for small classes.",
+      "avgArrival": "Average arrival",
+      "streak": "On time in a row",
+      "streakDays": "{count} days",
+      "weeks": "Weekly trend",
+      "weeksHint": "Last 8 weeks, attendance %",
+      "tasks": "Written tasks",
+      "tasksEmpty": "No written tasks in this period.",
+      "tasksSubmitted": "{submitted} of {total} submitted",
+      "classSubmit": "Class submission: {rate}%",
+      "state": {
+        "todo": "To do",
+        "overdue": "Overdue",
+        "submitted": "Being checked",
+        "returned": "Returned",
+        "accepted": "Accepted"
+      },
+      "due": "Due: {date}",
+      "dueToday": "Due today",
+      "dueTomorrow": "Due tomorrow",
+      "growth": "By subject (Parvoz Growth)",
+      "growthHint": "Daily tests, last 30 days",
+      "growthEmpty": "Once your child solves tests in Parvoz Growth, subject results appear here.",
+      "growthNotLinked": "When the student is linked to your child's Parvoz Growth profile, subject results appear here too.",
+      "growthOpen": "Details",
+      "actions": "Quick actions",
+      "writeTeacher": "Write to the class teacher",
+      "history": "Attendance history",
+      "earlyExit": "Early pickup request",
+      "privacy": "No rankings: your child is compared only with the class average.",
+      "late": "Late",
+      "absent": "Absent",
+      "leftEarly": "Left early",
+      "excused": "Excused",
+      "present": "On time"
     }
   },
   "growth": {

@@ -27,6 +27,56 @@ enum AnnouncementPriority {
   };
 }
 
+/// E'lon muallifi (rasmiy imzo): rol va lavozim.
+@immutable
+class AnnouncementAuthor {
+  const AnnouncementAuthor({
+    required this.role,
+    required this.name,
+    required this.position,
+  });
+
+  static AnnouncementAuthor? fromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    return AnnouncementAuthor(
+      role: json.readString('role'),
+      name: json.readString('name'),
+      position: json.readString('position'),
+    );
+  }
+
+  /// "DIRECTOR" | "ADMIN" | "HOMEROOM" | ...
+  final String role;
+  final String name;
+  final String position;
+}
+
+/// Kimga: butun maktab, sinf(lar) yoki shaxsan.
+enum AnnouncementAudienceKind { school, classes, personal, unknown }
+
+@immutable
+class AnnouncementAudience {
+  const AnnouncementAudience({required this.kind, this.classNames = const []});
+
+  static AnnouncementAudience? fromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    return AnnouncementAudience(
+      kind: switch (json['kind']) {
+        'SCHOOL' => AnnouncementAudienceKind.school,
+        'CLASSES' => AnnouncementAudienceKind.classes,
+        'PERSONAL' => AnnouncementAudienceKind.personal,
+        _ => AnnouncementAudienceKind.unknown,
+      },
+      classNames: List.unmodifiable(
+        json.readList('classNames').whereType<String>(),
+      ),
+    );
+  }
+
+  final AnnouncementAudienceKind kind;
+  final List<String> classNames;
+}
+
 @immutable
 class SchoolAnnouncement {
   const SchoolAnnouncement({
@@ -38,6 +88,8 @@ class SchoolAnnouncement {
     required this.priority,
     this.sentAt,
     this.readAt,
+    this.author,
+    this.audience,
   });
 
   factory SchoolAnnouncement.fromJson(Map<String, dynamic> json) =>
@@ -50,6 +102,8 @@ class SchoolAnnouncement {
         priority: AnnouncementPriority.fromApi(json['priority']),
         sentAt: json.readDateTime('sentAt'),
         readAt: json.readDateTime('readAt'),
+        author: AnnouncementAuthor.fromJson(json.readMapOrNull('from')),
+        audience: AnnouncementAudience.fromJson(json.readMapOrNull('audience')),
       );
 
   final String id;
@@ -60,6 +114,10 @@ class SchoolAnnouncement {
   final AnnouncementPriority priority;
   final DateTime? sentAt;
   final DateTime? readAt;
+
+  /// Muallif va auditoriya (eski backend'da yo'q — `null`).
+  final AnnouncementAuthor? author;
+  final AnnouncementAudience? audience;
 
   bool get isRead => readAt != null;
   bool get isImportant => priority == AnnouncementPriority.important;
@@ -74,6 +132,8 @@ class SchoolAnnouncement {
     priority: priority,
     sentAt: sentAt,
     readAt: readAt ?? at,
+    author: author,
+    audience: audience,
   );
 }
 

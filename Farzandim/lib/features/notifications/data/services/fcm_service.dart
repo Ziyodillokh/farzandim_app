@@ -376,6 +376,7 @@ void handleFcmTap(AppNotification notif, GoRouter router) {
     case NotificationType.schoolReminder:
     case NotificationType.schoolPayment:
     case NotificationType.schoolVerification:
+    case NotificationType.schoolMessage:
     case NotificationType.schoolMode:
     case NotificationType.learningReport:
       // Maktab/Growth ekrani; eslatma (API yo'q) yoki bolasiz Growth

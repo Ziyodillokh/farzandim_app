@@ -73,6 +73,10 @@ enum NotificationType {
   /// (`SCHOOL_VERIFICATION_ANSWERED`, `verificationId`).
   schoolVerification,
 
+  /// Maktab xodimi ota-ona xabariga javob berdi
+  /// (`SCHOOL_PARENT_MESSAGE`, `threadId`).
+  schoolMessage,
+
   /// Dars vaqtidagi telefon tartibi uchun qadam kerak
   /// (`SCHOOL_MODE_REMIND`, `studentId`).
   schoolMode,
@@ -113,6 +117,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolReminder => SolarIconsBold.bellBing,
     NotificationType.schoolPayment => SolarIconsBold.billList,
     NotificationType.schoolVerification => SolarIconsBold.billCheck,
+    NotificationType.schoolMessage => SolarIconsBold.chatRoundDots,
     NotificationType.schoolMode => SolarIconsBold.squareAcademicCap,
     NotificationType.learningReport => SolarIconsBold.graphUp,
     NotificationType.childRecoveryRequest => SolarIconsBold.lockPassword,
@@ -146,6 +151,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolReminder => const Color(0xFF60A5FA),
     NotificationType.schoolPayment => const Color(0xFF4ADE80),
     NotificationType.schoolVerification => const Color(0xFF4ADE80),
+    NotificationType.schoolMessage => const Color(0xFF5B9BFF),
     NotificationType.schoolMode => const Color(0xFFFBBF24),
     NotificationType.learningReport => const Color(0xFFA78BFA),
     // sariq — diqqat (ota-ona qarori kerak)
@@ -175,6 +181,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolReminder => 'Maktab eslatmasi',
     NotificationType.schoolPayment => "To'lov",
     NotificationType.schoolVerification => "To'lov javobi",
+    NotificationType.schoolMessage => 'Maktab javobi',
     NotificationType.schoolMode => 'Maktab tartibi',
     NotificationType.learningReport => "Bilim o'sishi",
     NotificationType.childRecoveryRequest => 'Parol tiklash',
@@ -190,6 +197,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolReminder ||
     NotificationType.schoolPayment ||
     NotificationType.schoolVerification ||
+    NotificationType.schoolMessage ||
     NotificationType.schoolMode ||
     NotificationType.learningReport => true,
     _ => false,
@@ -367,6 +375,9 @@ class AppNotification {
   /// `SCHOOL_VERIFICATION_ANSWERED` — javob berilgan so'rov.
   String? get verificationId => _dataString('verificationId');
 
+  /// `SCHOOL_PARENT_MESSAGE` — xodim javob bergan yozishma.
+  String? get threadId => _dataString('threadId');
+
   /// `school_attendance` — kun ("YYYY-MM-DD", Toshkent).
   String? get attendanceDate => _dataString('date');
 
@@ -455,6 +466,8 @@ class AppNotification {
         return NotificationType.schoolPayment;
       case 'school_verification_answered':
         return NotificationType.schoolVerification;
+      case 'school_parent_message':
+        return NotificationType.schoolMessage;
       case 'school_mode_remind':
         return NotificationType.schoolMode;
       case 'learning_weekly':

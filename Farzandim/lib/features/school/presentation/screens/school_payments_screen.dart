@@ -2,23 +2,28 @@
 // SchoolPaymentsScreen — to'lov eslatmalari va tekshiruv so'rovlari
 // ─────────────────────────────────────────────────────────────────────
 //
-// Eslatma kartalari (keyingi sana, oldindan to'langan oylar,
-// to'xtatilganligi, o'quvchilar) — summa ataylab yo'q. "To'laganman,
-// tekshiring" → `showVerificationSheet` (ochiq so'rov bo'lsa o'chiq).
-// Pastda so'rovlar tarixi: holat va maktab javobi. Push'dan
+// Har eslatma — holat kartasi: keyingi sana, necha kun qolgani / bugun /
+// o'tgani, oldindan to'langan oylar, to'xtatilganlik, farzandlar. Amallar:
+// "To'laganman, tekshiring" (tuzilgan shakl; ochiq so'rov bo'lsa
+// "tekshirilmoqda") va ma'muriyatga savol. Pastda — maktab amallari va
+// so'rovlar bitta tarixda. Summa yoki qarz ataylab YO'Q. Push'dan
 // (`SCHOOL_VERIFICATION_ANSWERED`): `?verification=<id>` — o'sha so'rov
-// ko'k hoshiyada va unga aylantiriladi. Pull-to-refresh.
+// ajratiladi va unga aylantiriladi. Pull-to-refresh.
 
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/utils/extensions.dart';
+import 'package:farzandim/features/school/data/models/school_connect.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/models/school_payment.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
+import 'package:farzandim/features/school/presentation/payment_view_models.dart';
 import 'package:farzandim/features/school/presentation/providers/school_payment_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
+import 'package:farzandim/features/school/presentation/widgets/compose_launcher.dart';
 import 'package:farzandim/features/school/presentation/widgets/payment_cards.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_sheet.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/features/school/presentation/widgets/verification_sheet.dart';
@@ -26,23 +31,10 @@ import 'package:farzandim/shared/widgets/app_toast.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:solar_icons/solar_icons.dart';
-
-// ════════════ Tokenlar (lokal) ════════════
-const _card = Color(0xFF1A1F23);
-const _blue = Color(0xFF216BFF);
 
 /// Tortib yangilashda spinner shundan ortiq aylanmaydi.
 const Duration _refreshTimeout = Duration(seconds: 8);
-
-TextStyle _unb(double size) => GoogleFonts.unbounded(
-  fontSize: size,
-  fontWeight: FontWeight.w600,
-  color: Colors.white,
-  letterSpacing: -0.4,
-  height: 1.3,
-);
 
 class SchoolPaymentsScreen extends ConsumerStatefulWidget {
   const SchoolPaymentsScreen({this.focusVerificationId, super.key});
@@ -89,6 +81,21 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
     await showVerificationSheet(context, reminder: reminder);
   }
 
+  void _ask(SchoolPaymentReminder reminder) {
+    final studentId = reminder.children.firstOrNull?.id;
+    if (studentId == null) return;
+    unawaited(
+      composeTo(
+        context,
+        ref,
+        studentId: studentId,
+        target: ContactTarget.administration,
+        topic: ContactTopic.payment,
+        prefill: 'school.payments.askAdminPrefill'.tr(),
+      ),
+    );
+  }
+
   /// Push'dagi so'rovga bir marta aylantirish (karta chizilgach).
   void _scrollToFocus() {
     if (_focusScrolled) return;
@@ -127,9 +134,10 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
           : const SchoolLoadingView();
     } else {
       final nothing = payments.isEmpty && (verifications?.isEmpty ?? false);
+      final today = DateTime.now();
       body = RefreshIndicator(
-        color: _blue,
-        backgroundColor: _card,
+        color: SK.blue,
+        backgroundColor: SK.card,
         onRefresh: _refresh,
         child: nothing
             ? SchoolMessageView(
@@ -139,22 +147,26 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
               )
             : ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
                 children: [
                   for (final reminder in payments) ...[
-                    PaymentReminderCard(
+                    PaymentStatusCard(
                       reminder: reminder,
+                      status: paymentStatusOf(reminder, today),
                       school: _schoolOf(links, reminder.schoolId),
                       onVerify: () => unawaited(_verify(reminder)),
+                      onAsk: reminder.children.isEmpty
+                          ? null
+                          : () => _ask(reminder),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                   ],
                   if (payments.isNotEmpty)
                     SchoolNote(
-                      icon: SolarIconsBold.infoCircle,
-                      text: 'school.payments.note'.tr(),
+                      icon: SolarIconsBold.shieldCheck,
+                      text: 'school.payments.info'.tr(),
                     ),
-                  ..._history(verificationsAsync),
+                  ..._history(payments, verificationsAsync),
                 ],
               ),
       );
@@ -162,8 +174,11 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
     return SchoolScaffold(title: 'school.payments.title'.tr(), body: body);
   }
 
-  /// So'rovlar tarixi bo'limi: yuklanmoqda / xato / kartalar.
-  List<Widget> _history(AsyncValue<List<PaymentVerification>> async) {
+  /// Tarix bo'limi: yuklanmoqda / xato / lenta.
+  List<Widget> _history(
+    List<SchoolPaymentReminder> payments,
+    AsyncValue<List<PaymentVerification>> async,
+  ) {
     final verifications = async.valueOrNull;
     if (verifications == null) {
       if (!async.hasError) {
@@ -173,7 +188,10 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
             child: SizedBox(
               width: 24,
               height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.4, color: _blue),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: SK.blue,
+              ),
             ),
           ),
         ];
@@ -192,24 +210,18 @@ class _SchoolPaymentsScreenState extends ConsumerState<SchoolPaymentsScreen> {
         ),
       ];
     }
-    if (verifications.isEmpty) return const [];
+    final events = paymentTimeline(payments, verifications);
     final focus = widget.focusVerificationId;
-    if (verifications.any((v) => v.id == focus)) _scrollToFocus();
+    if (focus != null && events.any((e) => e.verificationId == focus)) {
+      _scrollToFocus();
+    }
     return [
-      const SizedBox(height: 22),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text('school.verifications.title'.tr(), style: _unb(15)),
+      SkSectionLabel('school.payments.history'.tr()),
+      PaymentTimeline(
+        events: events,
+        focusVerificationId: focus,
+        focusKey: _focusKey,
       ),
-      const SizedBox(height: 10),
-      for (final verification in verifications) ...[
-        VerificationCard(
-          key: verification.id == focus ? _focusKey : ValueKey(verification.id),
-          verification: verification,
-          highlighted: verification.id == focus,
-        ),
-        const SizedBox(height: 8),
-      ],
     ];
   }
 

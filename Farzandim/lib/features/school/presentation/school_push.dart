@@ -14,6 +14,7 @@
 // | SCHOOL_REMINDER              | — (faqat bildirishnoma matni)          |
 // | SCHOOL_PAYMENT_REMINDER      | to'lovlar                              |
 // | SCHOOL_VERIFICATION_ANSWERED | to'lovlar, javob berilgan so'rov       |
+// | SCHOOL_PARENT_MESSAGE        | xodim bilan yozishma                   |
 // | SCHOOL_MODE_REMIND           | maktab sahifasi, kerakli qadam varag'i |
 // | learning_weekly              | bolaning Growth sahifasi               |
 
@@ -113,6 +114,14 @@ SchoolPushTarget? schoolPushTarget(AppNotification n) {
       return SchoolPushTarget(
         route: AppRoutes.schoolPaymentsPath(verification: n.verificationId),
         labelKey: 'notifications.actions.openPayments',
+      );
+    case NotificationType.schoolMessage:
+      final threadId = n.threadId;
+      return SchoolPushTarget(
+        route: threadId == null
+            ? AppRoutes.schoolContacts
+            : AppRoutes.schoolThreadPath(threadId),
+        labelKey: 'notifications.actions.openThread',
       );
     case NotificationType.schoolMode:
       final studentId = n.studentId;

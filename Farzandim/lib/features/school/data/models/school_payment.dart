@@ -43,6 +43,7 @@ class SchoolPaymentReminder {
     required this.paused,
     required this.children,
     required this.openVerification,
+    this.history = const [],
   });
 
   factory SchoolPaymentReminder.fromJson(Map<String, dynamic> json) =>
@@ -61,6 +62,13 @@ class SchoolPaymentReminder {
           ),
         ),
         openVerification: json.readBool('openVerification'),
+        history: List.unmodifiable(
+          parseListSafely(
+            json.readList('history'),
+            PaymentHistoryEntry.fromJson,
+            tag: 'PaymentHistoryEntry',
+          ).where((e) => e.at != null),
+        ),
       );
 
   final String id;
@@ -80,8 +88,44 @@ class SchoolPaymentReminder {
   /// Ochiq so'rov bor — yangisini yuborib bo'lmaydi (409).
   final bool openVerification;
 
+  /// Maktab amallari tarixi (yangisi oldin): yaratildi, sana o'zgardi, ...
+  final List<PaymentHistoryEntry> history;
+
   /// [nextDate] sana sifatida (buzuq → `null`).
   DateTime? get nextDay => DateTime.tryParse(nextDate);
+}
+
+/// To'lov eslatmasidagi maktab amali (xodim izohi va kimligi yo'q).
+enum PaymentAction {
+  created,
+  shifted,
+  paused,
+  resumed,
+  verified,
+  unknown;
+
+  static PaymentAction fromApi(Object? raw) => switch (raw) {
+    'CREATED' => created,
+    'SHIFTED' || 'BULK_SHIFT' => shifted,
+    'PAUSED' => paused,
+    'RESUMED' => resumed,
+    'VERIFIED' => verified,
+    _ => unknown,
+  };
+}
+
+@immutable
+class PaymentHistoryEntry {
+  const PaymentHistoryEntry({required this.action, this.at});
+
+  factory PaymentHistoryEntry.fromJson(Map<String, dynamic> json) =>
+      PaymentHistoryEntry(
+        action: PaymentAction.fromApi(json['action']),
+        at: json.readDateTime('at'),
+      );
+
+  final PaymentAction action;
+  final DateTime? at;
 }
 
 /// Tekshiruv so'rovi holati.

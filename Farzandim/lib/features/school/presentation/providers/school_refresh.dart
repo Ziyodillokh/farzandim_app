@@ -5,6 +5,7 @@ import 'package:farzandim/features/growth/presentation/providers/growth_provider
 import 'package:farzandim/features/notifications/data/models/app_notification.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_connect_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_early_exit_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_payment_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
@@ -23,6 +24,9 @@ void invalidateSchoolData(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(schoolEarlyExitsProvider);
   invalidate(schoolPaymentsProvider);
   invalidate(schoolVerificationsProvider);
+  invalidate(schoolThreadsProvider);
+  invalidate(schoolContactsProvider);
+  invalidate(studentOverviewProvider);
 }
 
 /// Push turi bo'yicha eskirgan provayderlar (ilova ochiq turganda kelgan
@@ -47,6 +51,12 @@ List<ProviderOrFamily> schoolProvidersForPush(NotificationType type) =>
       ],
       // Moslash yoki ulash holati o'zgargan bo'lishi mumkin.
       NotificationType.schoolMode => [schoolLinksProvider],
+      // Xodim javobi: ro'yxat, kontaktlar nishoni va ochiq yozishma.
+      NotificationType.schoolMessage => [
+        schoolThreadsProvider,
+        schoolContactsProvider,
+        schoolThreadProvider,
+      ],
       NotificationType.learningReport => [
         growthSummaryProvider,
         growthResultsProvider,

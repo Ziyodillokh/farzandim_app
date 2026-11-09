@@ -146,3 +146,43 @@ List<({SchoolDayStatus status, int count})> attendanceSummaryEntries(
   ];
   return List.unmodifiable(all.where((entry) => entry.count > 0));
 }
+
+/// Kelgan kunlardagi o'rtacha kirish vaqti ("08:09"); kirish vaqti yo'q —
+/// `null`. Faqat [today]gacha.
+String? monthAverageArrival(
+  MonthAttendance attendance, {
+  required String today,
+}) {
+  final minutes = <int>[];
+  for (final d in attendance.days) {
+    final record = d.record;
+    final inAt = record?.inAt;
+    if (record == null || inAt == null || d.date.compareTo(today) > 0) continue;
+    if (!record.status.attended) continue;
+    final match = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(inAt);
+    if (match == null) continue;
+    minutes.add(int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!));
+  }
+  if (minutes.isEmpty) return null;
+  final avg = (minutes.reduce((a, b) => a + b) / minutes.length).round();
+  return '${_two(avg ~/ 60)}:${_two(avg % 60)}';
+}
+
+/// O'z vaqtida (kechikmasdan) ketma-ket kelgan o'quv kunlari — oxirgi
+/// kundan orqaga, shu oy ichida. Bugun hali belgilanmagan bo'lsa,
+/// seriya uzilmaydi.
+int monthOnTimeStreak(MonthAttendance attendance, {required String today}) {
+  final days =
+      attendance.days
+          .where((d) => d.schoolDay && d.date.compareTo(today) <= 0)
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+  var streak = 0;
+  for (final (i, d) in days.indexed) {
+    final status = d.record?.status;
+    if (status == null && i == 0) continue;
+    if (status != AttendanceStatus.present) break;
+    streak++;
+  }
+  return streak;
+}

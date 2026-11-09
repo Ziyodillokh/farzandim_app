@@ -26,6 +26,7 @@ import 'package:farzandim/features/school/data/school_failure.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_refresh.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_connect_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_link_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_mode_sheet.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_today_card.dart';
@@ -129,8 +130,9 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
 
   void _openLink() => unawaited(context.push(AppRoutes.schoolLink));
 
+  /// O'quvchi kartasi — "Farzandim maktabda" (statistika).
   void _openStudent(LinkedStudent student) =>
-      unawaited(context.push(AppRoutes.schoolAttendancePath(student.id)));
+      unawaited(context.push(AppRoutes.schoolStudentPath(student.id)));
 
   Future<void> _openMatch(SchoolLinks links, LinkedStudent student) async {
     final addChild = await showStudentChildMatchSheet(
@@ -149,7 +151,7 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
         ? students.single
         : await _pickStudent(students);
     if (student == null || !mounted) return;
-    _openStudent(student);
+    unawaited(context.push(AppRoutes.schoolAttendancePath(student.id)));
   }
 
   Future<LinkedStudent?> _pickStudent(List<LinkedStudent> students) {
@@ -327,6 +329,8 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
           const SizedBox(height: 10),
         ],
         _SectionTitle('home.school.sections'.tr()),
+        const SchoolConnectCard(),
+        const SizedBox(height: 8),
         _SectionTiles(onAttendance: () => _openAttendance(links.students)),
         const SizedBox(height: 22),
         _SectionTitle('home.school.schools'.tr()),

@@ -82,6 +82,52 @@ void main() {
     );
   });
 
+  test('maktab ichki sahifalari: yo`llar va ro`yxatdan o`tgan', () {
+    expect(
+      AppRoutes.schoolAnnouncementPath('a 1'),
+      '/school/announcements/a%201',
+    );
+    expect(AppRoutes.schoolContactsPath(), AppRoutes.schoolContacts);
+    expect(
+      AppRoutes.schoolContactsPath(student: 'st-1'),
+      '/school/contacts?student=st-1',
+    );
+    expect(
+      AppRoutes.schoolContactPath('stf-1', student: 'st-1'),
+      '/school/contacts/stf-1?student=st-1',
+    );
+    expect(AppRoutes.schoolThreadPath('th-1'), '/school/threads/th-1');
+    expect(AppRoutes.schoolStudentPath('st-1'), '/school/students/st-1');
+
+    final router = GoRouter(routes: buildAppRoutes());
+    addTearDown(router.dispose);
+    for (final (location, pattern) in [
+      (
+        AppRoutes.schoolAnnouncementPath('a-1'),
+        AppRoutes.schoolAnnouncementPattern,
+      ),
+      (AppRoutes.schoolContactsPath(student: 'st-1'), AppRoutes.schoolContacts),
+      (
+        AppRoutes.schoolContactPath('stf-1', student: 'st-1'),
+        AppRoutes.schoolContactPattern,
+      ),
+      (AppRoutes.schoolThreadPath('th-1'), AppRoutes.schoolThreadPattern),
+      (AppRoutes.schoolStudentPath('st-1'), AppRoutes.schoolStudentPattern),
+    ]) {
+      final match = router.configuration.findMatch(Uri.parse(location));
+      expect(match.last.route.path, pattern, reason: location);
+    }
+    // E'lonlar ro'yxati va bitta e'lon — alohida marshrutlar.
+    expect(
+      router.configuration
+          .findMatch(Uri.parse(AppRoutes.schoolAnnouncements))
+          .last
+          .route
+          .path,
+      AppRoutes.schoolAnnouncements,
+    );
+  });
+
   test('bo`sh push parametrlari tashlanadi', () {
     expect(AppRoutes.schoolAnnouncementsPath(), AppRoutes.schoolAnnouncements);
     expect(

@@ -29,6 +29,8 @@ enum SchoolFailureKind {
   notFound,
   earlyExitPending,
   verificationOpen,
+  contactUnavailable,
+  rateLimited,
   conflict,
   forbidden,
   sessionExpired,
@@ -44,6 +46,7 @@ const String _inviteFormatMessage = 'errors.school.inviteCodeFormat';
 /// CONFLICT `message` qiymatlari (backend qisqa sabab yozadi).
 const String _earlyExitPendingMessage = 'pending';
 const String _verificationOpenMessage = 'open verification exists';
+const String _contactUnavailableMessage = 'contact unavailable';
 
 @immutable
 class SchoolFailure implements Exception {
@@ -97,12 +100,14 @@ class SchoolFailure implements Exception {
     SchoolFailureKind.notFound ||
     SchoolFailureKind.earlyExitPending ||
     SchoolFailureKind.verificationOpen ||
+    SchoolFailureKind.contactUnavailable ||
     SchoolFailureKind.conflict ||
     SchoolFailureKind.unavailable => true,
     SchoolFailureKind.validation ||
     SchoolFailureKind.inviteFormat ||
     SchoolFailureKind.inviteInvalid ||
     SchoolFailureKind.tooManyAttempts ||
+    SchoolFailureKind.rateLimited ||
     SchoolFailureKind.forbidden ||
     SchoolFailureKind.sessionExpired ||
     SchoolFailureKind.network ||
@@ -123,6 +128,8 @@ class SchoolFailure implements Exception {
     SchoolFailureKind.notFound => 'school.errors.notFound',
     SchoolFailureKind.earlyExitPending => 'school.errors.earlyExitPending',
     SchoolFailureKind.verificationOpen => 'school.errors.verificationOpen',
+    SchoolFailureKind.contactUnavailable => 'school.errors.contactUnavailable',
+    SchoolFailureKind.rateLimited => 'school.errors.rateLimited',
     SchoolFailureKind.conflict => 'school.errors.conflict',
     SchoolFailureKind.forbidden => 'errors.forbidden',
     SchoolFailureKind.sessionExpired => 'errors.sessionExpired',
@@ -147,9 +154,12 @@ class SchoolFailure implements Exception {
         'STUDENT_LINKED_ELSEWHERE' => SchoolFailureKind.studentLinkedElsewhere,
         'LINK_NOT_FOUND' => SchoolFailureKind.linkNotFound,
         'NOT_FOUND' => SchoolFailureKind.notFound,
+        // Ota-ona xabarlari kunlik chegarasi (yangi yozishma / xabar).
+        'RATE_LIMITED' => SchoolFailureKind.rateLimited,
         'CONFLICT' => switch (detail) {
           _earlyExitPendingMessage => SchoolFailureKind.earlyExitPending,
           _verificationOpenMessage => SchoolFailureKind.verificationOpen,
+          _contactUnavailableMessage => SchoolFailureKind.contactUnavailable,
           _ => SchoolFailureKind.conflict,
         },
         'FORBIDDEN' => SchoolFailureKind.forbidden,

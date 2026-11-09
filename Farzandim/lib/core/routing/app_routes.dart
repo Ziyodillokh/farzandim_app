@@ -316,6 +316,40 @@ class AppRoutes {
         : '$path?month=${Uri.encodeQueryComponent(month)}';
   }
 
+  /// Bitta e'lon (ro'yxatdan `extra` bilan; push / havola — id bo'yicha).
+  static const String schoolAnnouncementPattern =
+      '/school/announcements/:announcementId';
+
+  static String schoolAnnouncementPath(String announcementId) =>
+      '/school/announcements/${Uri.encodeComponent(announcementId)}';
+
+  /// Maktab bilan bog'lanish: kontaktlar va murojaatlarim (`student` —
+  /// tanlangan o'quvchi; berilmasa birinchisi).
+  static const String schoolContacts = '/school/contacts';
+
+  static String schoolContactsPath({String? student}) =>
+      _withQuery(schoolContacts, {'student': ?student});
+
+  /// Xodim sahifasi — unga mos xabar shablonlari (`student` majburiy).
+  static const String schoolContactPattern = '/school/contacts/:staffId';
+
+  static String schoolContactPath(String staffId, {required String student}) =>
+      _withQuery('/school/contacts/${Uri.encodeComponent(staffId)}', {
+        'student': student,
+      });
+
+  /// Xodim bilan yozishma (push `SCHOOL_PARENT_MESSAGE`).
+  static const String schoolThreadPattern = '/school/threads/:threadId';
+
+  static String schoolThreadPath(String threadId) =>
+      '/school/threads/${Uri.encodeComponent(threadId)}';
+
+  /// "Farzandim maktabda" — o'quvchi statistikasi.
+  static const String schoolStudentPattern = '/school/students/:studentId';
+
+  static String schoolStudentPath(String studentId) =>
+      '/school/students/${Uri.encodeComponent(studentId)}';
+
   /// Bolaning Growth (kunlik testlar) natijalari.
   static const String growthPattern = '/growth/:childId';
 

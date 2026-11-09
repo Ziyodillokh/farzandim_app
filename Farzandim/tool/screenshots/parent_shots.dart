@@ -6,6 +6,8 @@
 //     --dart-define=SHOT_PAGE=school   # start | school | school_empty
 //                                      # | profile | control_empty | control
 //                                      # | control_switch (farzandlar varag'i)
+//                                      # | announcements | payments
+//                                      # | early_exits | attendance
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_SCROLL=0
 
 // ignore_for_file: depend_on_referenced_packages
@@ -21,8 +23,11 @@ import 'package:farzandim/features/auth/presentation/providers/backend_auth_prov
 import 'package:farzandim/features/child_management/data/models/child_model.dart';
 import 'package:farzandim/features/child_management/data/models/gender.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
+import 'package:farzandim/features/growth/presentation/providers/growth_providers.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
+import 'package:farzandim/features/school/data/school_connect_repository.dart';
+import 'package:farzandim/features/school/data/school_repository.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
@@ -39,6 +44,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'parent_fake_school.dart';
+
 const _out = String.fromEnvironment('SHOT_OUT', defaultValue: 'build/p.png');
 const _page = String.fromEnvironment('SHOT_PAGE', defaultValue: 'school');
 const _locale = String.fromEnvironment('SHOT_LOCALE', defaultValue: 'uz');
@@ -51,6 +58,17 @@ String _location() => switch (_page) {
   'start' => AppRoutes.start,
   'school' || 'school_empty' => AppRoutes.school,
   'profile' => AppRoutes.profile,
+  'announcements' => AppRoutes.schoolAnnouncements,
+  'payments' || 'payments_verify' => AppRoutes.schoolPayments,
+  'early_exits' => AppRoutes.schoolEarlyExits,
+  'attendance' || 'attendance_day' => AppRoutes.schoolAttendancePath('st-1'),
+  'contacts' => AppRoutes.schoolContactsPath(student: 'st-1'),
+  'contact' ||
+  'compose' => AppRoutes.schoolContactPath('stf-h', student: 'st-1'),
+  'contact_psych' => AppRoutes.schoolContactPath('stf-p', student: 'st-1'),
+  'thread' => AppRoutes.schoolThreadPath('th-1'),
+  'overview' => AppRoutes.schoolStudentPath('st-1'),
+  'announcement' => AppRoutes.schoolAnnouncementPath('a-1'),
   _ => AppRoutes.dashboard,
 };
 
@@ -96,14 +114,14 @@ SchoolLinks _links() => _page == 'school_empty'
             students: [
               LinkedStudent(
                 id: 'st-1',
-                fullName: 'Aziza Karimova',
+                fullName: 'Karimova Aziza',
                 className: '6-B',
                 linkedBy: LinkedBy.me,
                 childId: 'kid-1',
               ),
               LinkedStudent(
                 id: 'st-2',
-                fullName: 'Jasur Karimov',
+                fullName: 'Karimov Jasur',
                 className: '2-A',
                 linkedBy: LinkedBy.me,
                 childId: 'kid-2',
@@ -176,6 +194,11 @@ void main() {
           backendAuthProvider.overrideWith((ref) => _FakeAuth()),
           childrenProvider.overrideWith((ref) => Stream.value(children)),
           schoolLinksProvider.overrideWith((ref) async => _links()),
+          schoolRepositoryProvider.overrideWithValue(FakeSchoolRepository()),
+          schoolConnectRepositoryProvider.overrideWithValue(
+            FakeSchoolConnectRepository(),
+          ),
+          growthSummaryProvider.overrideWith((ref, args) async => demoGrowth),
           schoolUnreadCountProvider.overrideWith((ref) async => 2),
           todayAttendanceProvider.overrideWith(
             (ref, id) => AsyncData(
@@ -227,6 +250,27 @@ void main() {
       }
     });
     await tester.pump(const Duration(milliseconds: 400));
+    if (_page == 'payments_verify') {
+      await tester.tap(find.text("To'laganman, tekshiring").first);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.text('Click').first);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    if (_page == 'attendance_day') {
+      await tester.tap(find.text('5').first);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+    if (_page == 'compose') {
+      await tester.tap(find.text('Darsga kelmaydi').first);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
     if (_page == 'control_switch') {
       await tester.tap(find.text('Aziza').first);
       for (var i = 0; i < 6; i++) {
@@ -239,6 +283,12 @@ void main() {
         Offset(0, -_scroll.toDouble()),
       );
       await tester.pump(const Duration(milliseconds: 800));
+      await tester.runAsync(() async {
+        for (var i = 0; i < 4; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await tester.pump();
+        }
+      });
     }
     await tester.runAsync(() async {
       final render =

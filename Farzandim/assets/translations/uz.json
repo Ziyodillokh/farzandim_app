@@ -245,7 +245,8 @@
       "openEarlyExits": "So'rovlarni ko'rish",
       "openPayments": "To'lovlarni ko'rish",
       "openGrowth": "Natijalarni ko'rish",
-      "openCredentials": "Kirish ma'lumotlarini ochish"
+      "openCredentials": "Kirish ma'lumotlarini ochish",
+      "openThread": "Yozishmani ochish"
     },
     "unlock": {
       "granted": "{minutes} daqiqa ruxsat berildi.",
@@ -1846,7 +1847,18 @@
       "noDays": "Bu oyda hali o'quv kuni bo'lmagan.",
       "today": "Bugun",
       "previousMonth": "Oldingi oy",
-      "nextMonth": "Keyingi oy"
+      "nextMonth": "Keyingi oy",
+      "avgArrival": "O'rtacha kelish",
+      "streak": "O'z vaqtida ketma-ket",
+      "legend": "Belgilar",
+      "monthSummary": "{marked} o'quv kunidan {attended} kun",
+      "dayIn": "Kirdi",
+      "dayOut": "Chiqdi",
+      "dayNoRecord": "Belgilanmagan",
+      "writeReason": "Sababini sinf rahbariga yozish",
+      "reasonPrefill": "Assalomu alaykum, ustoz. {date} kuni {student} darsga kela olmadi. Sababi: ",
+      "askLate": "Sinf rahbariga yozish",
+      "overview": "Umumiy statistika"
     },
     "announcements": {
       "title": "E'lonlar",
@@ -1856,7 +1868,36 @@
       "unread": "O'qilmagan",
       "unreadCount": "{count} ta o'qilmagan e'lon",
       "loadMore": "Yana yuklash",
-      "fromPush": "Bildirishnomadan"
+      "fromPush": "Bildirishnomadan",
+      "filter": {
+        "all": "Barchasi",
+        "unread": "O'qilmagan",
+        "important": "Muhim"
+      },
+      "group": {
+        "today": "Bugun",
+        "yesterday": "Kecha",
+        "week": "Shu hafta",
+        "earlier": "Oldinroq"
+      },
+      "audience": {
+        "school": "Butun maktab",
+        "classes": "{classes} sinf",
+        "personal": "Shaxsan sizga"
+      },
+      "emptyFilter": "Bu filtrda e'lon yo'q",
+      "markAll": "Hammasini o'qildi",
+      "detailTitle": "E'lon",
+      "from": "Kimdan",
+      "to": "Kimga",
+      "sentAt": "Yuborilgan",
+      "school": "Maktab",
+      "ask": "Sinf rahbariga savol berish",
+      "askPrefill": "«{title}» e'loni bo'yicha savolim bor: ",
+      "copy": "Matnni nusxalash",
+      "copied": "Nusxalandi",
+      "importantBanner": "Muhim e'lon — diqqat bilan o'qing",
+      "notFound": "E'lon topilmadi. Ro'yxatni yangilab ko'ring."
     },
     "earlyExit": {
       "title": "Erta ketish",
@@ -1907,7 +1948,52 @@
         "body": "{school}: {children} uchun to'lov sanasi — {date}.",
         "checking": "Maktab to'lovingizni tekshiryapti.",
         "open": "To'lovlarga o'tish"
-      }
+      },
+      "status": {
+        "upcoming": "{count} kun qoldi",
+        "today": "Bugun to'lov kuni",
+        "overdue": "{count} kun o'tdi",
+        "paused": "Eslatmalar to'xtatilgan",
+        "checking": "Tekshirilmoqda",
+        "prepaid": "{count} oy oldindan"
+      },
+      "childrenLabel": "Farzandlar",
+      "history": "Tarix",
+      "historyEmpty": "Hali yozuv yo'q",
+      "action": {
+        "created": "To'lov eslatmasi yaratildi",
+        "shifted": "Maktab to'lov sanasini yangiladi",
+        "paused": "Eslatmalar to'xtatildi",
+        "resumed": "Eslatmalar qayta yoqildi",
+        "verified": "To'lov tasdiqlandi",
+        "unknown": "O'zgarish"
+      },
+      "requestSent": "Siz «To'laganman» deb yozdingiz",
+      "schoolAnswered": "Maktab javobi",
+      "askAdmin": "Ma'muriyatga savol",
+      "askAdminPrefill": "To'lov bo'yicha savolim bor: ",
+      "info": "Parvoz to'lov qabul qilmaydi. To'lov summasi va rekvizitlarni maktabdan aniqlang.",
+      "method": "To'lov usuli",
+      "methods": {
+        "click": "Click",
+        "payme": "Payme",
+        "uzum": "Uzum",
+        "card": "Bank kartasi",
+        "cash": "Naqd",
+        "transfer": "Bank o'tkazmasi"
+      },
+      "months": "Qaysi oy(lar) uchun",
+      "receipt": "Chek / tranzaksiya raqami",
+      "receiptHint": "Masalan: 48213",
+      "extra": "Qo'shimcha izoh",
+      "extraHint": "Ixtiyoriy",
+      "preview": "Maktabga boradigan matn",
+      "composed": {
+        "method": "To'lov usuli: {value}.",
+        "months": "Oy: {value}.",
+        "receipt": "Chek raqami: {value}."
+      },
+      "verifyNeed": "To'lov usulini yoki izohni kiriting."
     },
     "errors": {
       "validation": "Ma'lumotlarni tekshirib, qaytadan urinib ko'ring.",
@@ -1923,7 +2009,9 @@
       "verificationOpen": "Bu to'lov bo'yicha so'rovingiz maktabda ko'rib chiqilmoqda.",
       "conflict": "Bu amalni hozir bajarib bo'lmadi. Ro'yxatni yangilab, qayta urinib ko'ring.",
       "unavailable": "Bu bo'lim hozircha mavjud emas. Keyinroq qayta urinib ko'ring.",
-      "server": "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring."
+      "server": "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring.",
+      "contactUnavailable": "Bu xodim bilan aloqa hozir mavjud emas. Ro'yxatni yangilab ko'ring.",
+      "rateLimited": "Bugun juda ko'p xabar yuborildi. Ertaga qayta urinib ko'ring."
     },
     "todayAt": "Bugun, {time}",
     "verifications": {
@@ -1943,6 +2031,173 @@
       "permissionHint": "Ruxsat yoqilganini bola sozlamalarida ko'rishingiz mumkin.",
       "openSettings": "Bola sozlamalari",
       "gotIt": "Tushunarli"
+    },
+    "connect": {
+      "title": "Maktab bilan bog'lanish",
+      "cardTitle": "Maktab bilan bog'lanish",
+      "cardBody": "Sinf rahbari, direktor, psixolog va o'qituvchilarga yozing",
+      "newReplies": "{count} ta yangi javob",
+      "group": {
+        "classTeacher": "Sinf rahbari",
+        "leadership": "Rahbariyat",
+        "support": "Psixologik yordam",
+        "subject": "Fan o'qituvchilari"
+      },
+      "role": {
+        "director": "Direktor",
+        "admin": "Ma'muriyat",
+        "homeroom": "Sinf rahbari",
+        "psychologist": "Psixolog",
+        "teacher": "O'qituvchi",
+        "unknown": "Xodim"
+      },
+      "roleHint": {
+        "director": "Maktab siyosati, taklif va jiddiy masalalar",
+        "admin": "To'lovlar, hujjatlar va ma'lumotnomalar",
+        "homeroom": "Kundalik masalalar: davomat, vazifalar, o'zlashtirish",
+        "psychologist": "Kayfiyat, munosabatlar, bulling — maxfiy suhbat",
+        "teacher": "Fan bo'yicha savollar va qo'shimcha darslar",
+        "unknown": "Maktab xodimi"
+      },
+      "myThreads": "Murojaatlarim",
+      "newReply": "Yangi javob",
+      "waiting": "Javob kutilmoqda",
+      "answered": "Javob berildi",
+      "resolved": "Hal qilindi",
+      "privacy": "Xabaringizni faqat siz tanlagan xodim o'qiydi.",
+      "confidential": "Maxfiy: xabarni faqat psixologning o'zi o'qiydi — rahbariyat ham ko'rmaydi.",
+      "emptyTitle": "Kontaktlar hali yo'q",
+      "emptyBody": "Maktab xodimlarni Parvoz panelga ulagach, ular shu yerda ko'rinadi.",
+      "chooseTopic": "Nima haqida yozasiz?",
+      "writeOwnHint": "Erkin xabar",
+      "openChat": "Yozishmani ochish",
+      "composeTitle": "Xabar",
+      "composeTo": "{name} · {role}",
+      "composeHint": "Matnni o'zingizga moslab tahrirlang — keyin yuboring.",
+      "placeholder": "Xabaringizni yozing…",
+      "send": "Yuborish",
+      "sent": "Xabar yuborildi",
+      "unavailable": "Bu xodim bilan aloqa hozir mavjud emas.",
+      "seen": "O'qildi",
+      "delivered": "Yuborildi",
+      "you": "Siz",
+      "aboutStudent": "{name} · {className}",
+      "student": "O'quvchi",
+      "noHomeroom": "Sinf rahbari hali Parvoz panelga ulanmagan. Boshqa xodimga yozishingiz mumkin.",
+      "threadEmpty": "Hali xabar yo'q",
+      "replyTime": "Odatda ish kuni davomida javob beriladi.",
+      "topic": {
+        "absence": {
+          "title": "Darsga kelmaydi",
+          "body": "Assalomu alaykum, ustoz. Farzandim {student} bugun darsga kela olmaydi. Sababi: "
+        },
+        "earlyPickup": {
+          "title": "Erta olib ketaman",
+          "body": "Assalomu alaykum. Bugun {student}ni darsdan erta olib ketishim kerak. Soat __:__ da kelaman. Sababi: "
+        },
+        "homework": {
+          "title": "Uy vazifasi",
+          "body": "Assalomu alaykum, ustoz. {student}ning uy vazifasi bo'yicha savolim bor: "
+        },
+        "progress": {
+          "title": "O'zlashtirish",
+          "body": "Assalomu alaykum. {student}ning o'zlashtirishi qanday? Nimalarga e'tibor berishimiz kerak?"
+        },
+        "meeting": {
+          "title": "Uchrashuv",
+          "body": "Assalomu alaykum. {student} haqida yuzma-yuz gaplashsak bo'ladimi? Menga qulay vaqt: "
+        },
+        "behavior": {
+          "title": "Xulq-atvor",
+          "body": "Assalomu alaykum. {student}ning maktabdagi xulq-atvori haqida gaplashmoqchi edim: "
+        },
+        "wellbeing": {
+          "title": "Kayfiyat va holat",
+          "body": "Assalomu alaykum. So'nggi paytda {student}ning kayfiyati meni xavotirga solyapti. Maslahatlashsak bo'ladimi?"
+        },
+        "bullying": {
+          "title": "Bulling xavotiri",
+          "body": "Assalomu alaykum. {student}ga maktabda tazyiq bo'layotganidan xavotirdaman. Vaziyat shunday: "
+        },
+        "advice": {
+          "title": "Maslahat",
+          "body": "Assalomu alaykum. {student} bo'yicha psixolog maslahati kerak: "
+        },
+        "payment": {
+          "title": "To'lov",
+          "body": "Assalomu alaykum. To'lov bo'yicha savolim bor: "
+        },
+        "document": {
+          "title": "Hujjat / ma'lumotnoma",
+          "body": "Assalomu alaykum. {student} uchun ma'lumotnoma kerak edi: "
+        },
+        "suggestion": {
+          "title": "Taklif",
+          "body": "Assalomu alaykum. Maktab uchun bir taklifim bor: "
+        },
+        "problem": {
+          "title": "Muammo",
+          "body": "Assalomu alaykum. Bir muammo haqida xabar bermoqchiman: "
+        },
+        "thanks": {
+          "title": "Minnatdorchilik",
+          "body": "Assalomu alaykum. {student}ga ko'rsatayotgan e'tiboringiz uchun katta rahmat!"
+        },
+        "extraLesson": {
+          "title": "Qo'shimcha dars",
+          "body": "Assalomu alaykum, ustoz. {student} uchun qo'shimcha dars bo'lishi mumkinmi?"
+        },
+        "other": {
+          "title": "O'zim yozaman",
+          "body": "Assalomu alaykum. "
+        }
+      }
+    },
+    "overview": {
+      "title": "Farzandim maktabda",
+      "quarter": "{n}-chorak",
+      "year": "O'quv yili",
+      "since": "{date} dan",
+      "attendance": "Davomat",
+      "rateCaption": "{marked} o'quv kunidan {attended} kun keldi",
+      "noMarks": "Bu davrda hali belgilangan kun yo'q.",
+      "yourChild": "Farzandingiz",
+      "classAvg": "Sinf o'rtachasi",
+      "classHidden": "Sinf o'rtachasi kichik sinflarda ko'rsatilmaydi.",
+      "avgArrival": "O'rtacha kelish",
+      "streak": "O'z vaqtida, ketma-ket",
+      "streakDays": "{count} kun",
+      "weeks": "Haftalik dinamika",
+      "weeksHint": "Oxirgi 8 hafta, kelish foizi",
+      "tasks": "Yozma vazifalar",
+      "tasksEmpty": "Bu davrda yozma vazifa berilmagan.",
+      "tasksSubmitted": "{submitted} / {total} topshirildi",
+      "classSubmit": "Sinfda topshirish: {rate}%",
+      "state": {
+        "todo": "Bajarilmagan",
+        "overdue": "Muddati o'tgan",
+        "submitted": "Tekshirilmoqda",
+        "returned": "Qaytarildi",
+        "accepted": "Qabul qilindi"
+      },
+      "due": "Muddat: {date}",
+      "dueToday": "Bugun topshiriladi",
+      "dueTomorrow": "Ertaga topshiriladi",
+      "growth": "Fanlar bo'yicha (Parvoz Growth)",
+      "growthHint": "Oxirgi 30 kundagi kunlik testlar",
+      "growthEmpty": "Bola Parvoz Growth'da test yechgach, fanlar bo'yicha natijalar shu yerda ko'rinadi.",
+      "growthNotLinked": "O'quvchi farzandingizning Parvoz Growth profiliga bog'lansa, fanlar bo'yicha natijalar ham shu yerda bo'ladi.",
+      "growthOpen": "Batafsil",
+      "actions": "Tezkor amallar",
+      "writeTeacher": "Sinf rahbariga yozish",
+      "history": "Davomat tarixi",
+      "earlyExit": "Erta ketish so'rovi",
+      "privacy": "Reyting yo'q: farzandingiz faqat sinf o'rtachasi bilan solishtiriladi.",
+      "late": "Kechikdi",
+      "absent": "Kelmadi",
+      "leftEarly": "Erta ketdi",
+      "excused": "Sababli",
+      "present": "O'z vaqtida"
     }
   },
   "growth": {

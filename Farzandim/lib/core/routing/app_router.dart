@@ -67,13 +67,19 @@ import 'package:farzandim/features/quick_actions/presentation/screens/permission
 import 'package:farzandim/features/quick_actions/presentation/screens/voice_messages_screen.dart';
 import 'package:farzandim/features/reports/presentation/screens/reports_screen.dart';
 import 'package:farzandim/features/schedules/presentation/screens/schedules_list_screen.dart';
+import 'package:farzandim/features/school/data/models/school_announcement.dart';
 import 'package:farzandim/features/school/presentation/school_push.dart';
+import 'package:farzandim/features/school/presentation/screens/school_announcement_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_announcements_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_attendance_screen.dart';
+import 'package:farzandim/features/school/presentation/screens/school_contact_screen.dart';
+import 'package:farzandim/features/school/presentation/screens/school_contacts_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_early_exits_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_home_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_link_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_payments_screen.dart';
+import 'package:farzandim/features/school/presentation/screens/school_student_screen.dart';
+import 'package:farzandim/features/school/presentation/screens/school_thread_screen.dart';
 import 'package:farzandim/features/settings/presentation/screens/about_screen.dart';
 import 'package:farzandim/features/settings/presentation/screens/active_sessions_screen.dart';
 import 'package:farzandim/features/settings/presentation/screens/delete_account_screen.dart';
@@ -720,6 +726,18 @@ List<RouteBase> buildAppRoutes() {
       },
     ),
     GoRoute(
+      path: AppRoutes.schoolAnnouncementPattern,
+      pageBuilder: (context, state) => _slidePage(
+        SchoolAnnouncementScreen(
+          announcementId: state.pathParameters['announcementId']!,
+          initial: state.extra is SchoolAnnouncement
+              ? state.extra! as SchoolAnnouncement
+              : null,
+        ),
+        key: state.pageKey,
+      ),
+    ),
+    GoRoute(
       path: AppRoutes.schoolPayments,
       pageBuilder: (context, state) => _slidePage(
         SchoolPaymentsScreen(
@@ -732,6 +750,37 @@ List<RouteBase> buildAppRoutes() {
       path: AppRoutes.schoolEarlyExits,
       pageBuilder: (context, state) =>
           _slidePage(const SchoolEarlyExitsScreen(), key: state.pageKey),
+    ),
+    GoRoute(
+      path: AppRoutes.schoolContacts,
+      pageBuilder: (context, state) => _slidePage(
+        SchoolContactsScreen(studentId: state.uri.queryParameters['student']),
+        key: state.pageKey,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.schoolContactPattern,
+      pageBuilder: (context, state) => _slidePage(
+        SchoolContactScreen(
+          staffId: state.pathParameters['staffId']!,
+          studentId: state.uri.queryParameters['student'] ?? '',
+        ),
+        key: state.pageKey,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.schoolStudentPattern,
+      pageBuilder: (context, state) => _slidePage(
+        SchoolStudentScreen(studentId: state.pathParameters['studentId']!),
+        key: state.pageKey,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.schoolThreadPattern,
+      pageBuilder: (context, state) => _slidePage(
+        SchoolThreadScreen(threadId: state.pathParameters['threadId']!),
+        key: state.pageKey,
+      ),
     ),
     GoRoute(
       path: AppRoutes.schoolAttendancePattern,
