@@ -2,16 +2,15 @@
 // HomeShell — Parvoz Parents asosiy karkasi: 4 tab
 // ─────────────────────────────────────────────────────────────────────
 //
-// Maktab · Nazorat · Xabarlar · Profil. Maktab — farzandsiz ham ishlaydi
-// (maktab kodi bilan); Nazorat — farzand telefonidagi Parvoz Growth bilan.
-// Har tab o'z navigatsiya holatini saqlaydi (`StatefulShellRoute`).
-// Pastki panel — suzuvchi shisha (dashboard dizayni bilan bir xil);
-// Maktab tabida o'qilmagan e'lonlar, Xabarlar tabida o'qilmagan chat va
-// bildirishnomalar soni.
+// Maktab · Nazorat · Profil. Maktab — farzandsiz ham ishlaydi (maktab kodi
+// bilan); Nazorat — farzand telefonidagi Parvoz Growth bilan. Har tab o'z
+// navigatsiya holatini saqlaydi (`StatefulShellRoute`). Pastki panel —
+// suzuvchi shisha (dashboard dizayni bilan bir xil); Maktab tabida o'qilmagan
+// e'lonlar soni. Chatlar va bildirishnomalar — tab emas (kam ishlatiladi):
+// Nazorat sarlavhasidagi tugmalar, Maktab sarlavhasidagi qo'ng'iroqcha.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
-import 'package:farzandim/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/voice_message/presentation/providers/voice_message_providers.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
@@ -23,7 +22,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:solar_icons/solar_icons.dart';
 
 /// Tab tartibi (`StatefulShellRoute` tarmoqlari bilan bir xil).
-enum HomeTab { school, control, inbox, profile }
+enum HomeTab { school, control, profile }
 
 /// Pastki panel balandligi + chekka — tab sahifalari pastki bo'shlig'i.
 const double kHomeNavReserve = 108;
@@ -36,11 +35,6 @@ final chatUnreadTotalProvider = Provider<int>((ref) {
   }
   return total;
 });
-
-/// Xabarlar tabidagi o'qilmaganlar: farzandlar chatlari + bildirishnomalar.
-final inboxUnreadProvider = Provider<int>(
-  (ref) => ref.watch(chatUnreadTotalProvider) + ref.watch(unreadCountProvider),
-);
 
 /// Maktab tabidagi o'qilmagan e'lonlar (yuklanmagan / xato — 0).
 final schoolTabUnreadProvider = Provider.autoDispose<int>(
@@ -63,10 +57,7 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final badges = {
-      HomeTab.school: ref.watch(schoolTabUnreadProvider),
-      HomeTab.inbox: ref.watch(inboxUnreadProvider),
-    };
+    final badges = {HomeTab.school: ref.watch(schoolTabUnreadProvider)};
     return Scaffold(
       backgroundColor: ParvozColors.bg,
       extendBody: true,
@@ -103,12 +94,6 @@ class _NavBar extends StatelessWidget {
       icon: SolarIconsOutline.smartphone,
       active: SolarIconsBold.smartphone,
       label: 'home.tabs.control',
-    ),
-    (
-      tab: HomeTab.inbox,
-      icon: SolarIconsOutline.chatRoundDots,
-      active: SolarIconsBold.chatRoundDots,
-      label: 'home.tabs.inbox',
     ),
     (
       tab: HomeTab.profile,

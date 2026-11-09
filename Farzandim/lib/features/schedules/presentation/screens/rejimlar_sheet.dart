@@ -58,6 +58,7 @@ TextStyle _pop(
 /// "Rejimlar"ni tortiladigan modal sheet sifatida ochadi.
 void showRejimlarSheet(BuildContext context, {required String childId}) {
   showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

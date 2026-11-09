@@ -64,6 +64,7 @@ String _fmt(TimeOfDay t) =>
 /// "Rejim qo'shish"ni modal sheet sifatida ochadi.
 void showAddRejimSheet(BuildContext context, {required String childId}) {
   showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -302,6 +303,7 @@ Future<TimeOfDay?> showTimeWheel(
   required TimeOfDay initial,
 }) {
   return showModalBottomSheet<TimeOfDay>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

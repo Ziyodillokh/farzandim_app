@@ -244,6 +244,7 @@ Future<void> _showAccountSheet(
   // Sheet natija qaytaradi: 'qr' | 'reconnect' | 'credentials' — ishlov
   // TASHQI kontekstda (sheet yopilgach uning contexti o'lik bo'ladi).
   final action = await showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

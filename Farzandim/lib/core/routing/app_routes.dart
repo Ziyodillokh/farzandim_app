@@ -40,9 +40,6 @@ class AppRoutes {
   /// Eski nom saqlangan: ko'p ekran va push shu manzilga qaytadi.
   static const String dashboard = '/dashboard';
 
-  /// Xabarlar tabi — farzandlar bilan chatlar va bildirishnomalar.
-  static const String inbox = '/inbox';
-
   /// Profil tabi — akkaunt, farzandlar, obuna va sozlamalar.
   static const String profile = '/profile';
 
@@ -229,8 +226,7 @@ class AppRoutes {
   static const String controlPolicyPattern = '/control-policy/:childId';
 
   /// Berilgan bola id'si uchun Nazorat siyosati path.
-  static String controlPolicyPath(String childId) =>
-      '/control-policy/$childId';
+  static String controlPolicyPath(String childId) => '/control-policy/$childId';
 
   /// Bola jadvali (Schedules feature — Firestore CRUD).
   /// `:childId` — qaysi bolaning jadvallari (per-child).

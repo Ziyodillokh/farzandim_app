@@ -2215,7 +2215,6 @@
     "tabs": {
       "school": "School",
       "control": "Control",
-      "inbox": "Messages",
       "profile": "Profile"
     },
     "start": {
@@ -2234,14 +2233,11 @@
       "both": "Use both together — school and home in one app.",
       "later": "Later"
     },
-    "inbox": {
-      "title": "Messages",
-      "chats": "Chats",
-      "notifications": "Notifications"
-    },
     "control": {
       "emptySubtitle": "Works with Parvoz Growth on your child’s phone: location, screen time, learning and chat.",
-      "schoolLink": "School uses Parvoz? Connect in the School tab"
+      "schoolLink": "School uses Parvoz? Connect in the School tab",
+      "children": "Children",
+      "switchChild": "Switch child"
     },
     "school": {
       "emptySubtitle": "Connect to the school — attendance, announcements and payments will be here.",

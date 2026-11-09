@@ -47,6 +47,7 @@ class NotificationsSheet extends ConsumerWidget {
   /// Varaqni ochadi; xabar bosilsa — SOS bo'lsa SOS modali, aks holda detal.
   static Future<void> show(BuildContext context) async {
     final tapped = await showModalBottomSheet<AppNotification>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

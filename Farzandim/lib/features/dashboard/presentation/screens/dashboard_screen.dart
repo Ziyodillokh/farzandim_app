@@ -320,13 +320,10 @@ class _DashboardBodyState extends ConsumerState<_DashboardBody>
             padding: const EdgeInsets.only(bottom: kHomeNavReserve + 12),
             child: Column(
               children: [
-                _Header(child: child),
-                // Farzandlar almashtirgichi (va «+» — yangi farzand).
-                _ChildSwitcher(
+                _Header(
+                  child: child,
                   children: children,
                   selectedIndex: selectedIndex,
-                  onSelect: (i) =>
-                      ref.read(selectedChildIndexProvider.notifier).state = i,
                 ),
                 // Yangi versiya mavjud bo'lsa (soft-update) — header ostida
                 // yumshoq taklif banneri. upToDate/force holatida ko'rinmaydi.

@@ -41,6 +41,7 @@ Future<T?> showSchoolSheet<T>(
   required WidgetBuilder builder,
 }) {
   return showModalBottomSheet<T>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

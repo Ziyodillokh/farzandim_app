@@ -136,9 +136,7 @@ class SettingsScreen extends ConsumerWidget {
                       icon: SolarIconsBold.bellBing,
                       title: 'settings.rows.notifications.title'.tr(),
                       subtitle: 'settings.rows.notifications.subtitle'.tr(),
-                      onTap: () => asTab
-                          ? context.go(AppRoutes.inbox)
-                          : context.push(AppRoutes.notifications),
+                      onTap: () => context.push(AppRoutes.notifications),
                     ),
                     const SizedBox(height: 4),
                     _SettingRow(

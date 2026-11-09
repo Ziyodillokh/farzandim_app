@@ -2215,7 +2215,6 @@
     "tabs": {
       "school": "Maktab",
       "control": "Nazorat",
-      "inbox": "Xabarlar",
       "profile": "Profil"
     },
     "start": {
@@ -2234,14 +2233,11 @@
       "both": "Ikkalasini birga ishlatsangiz — maktab va uy bitta ilovada.",
       "later": "Keyinroq"
     },
-    "inbox": {
-      "title": "Xabarlar",
-      "chats": "Chatlar",
-      "notifications": "Bildirishnomalar"
-    },
     "control": {
       "emptySubtitle": "Farzandingiz telefonidagi Parvoz Growth bilan ishlaydi: joylashuv, ekran vaqti, o'qish va chat.",
-      "schoolLink": "Maktabi Parvoz'dami? Maktab tabidan ulaning"
+      "schoolLink": "Maktabi Parvoz'dami? Maktab tabidan ulaning",
+      "children": "Farzandlar",
+      "switchChild": "Farzandni almashtirish"
     },
     "school": {
       "emptySubtitle": "Maktab bilan bog'laning — davomat, e'lonlar va to'lovlar shu yerda bo'ladi.",

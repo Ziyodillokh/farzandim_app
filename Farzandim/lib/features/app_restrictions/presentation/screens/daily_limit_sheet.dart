@@ -98,6 +98,7 @@ void showDailyLimitSheet(
   String? title,
 }) {
   showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -624,6 +625,7 @@ Future<_LimitChoice?> _showDurationPicker(
   required bool canRemove,
 }) {
   return showModalBottomSheet<_LimitChoice>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

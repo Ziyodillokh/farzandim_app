@@ -1,5 +1,5 @@
-// Asosiy karkas: 4 tab (Maktab · Nazorat · Xabarlar · Profil), tab
-// almashishi, o'qilmaganlar belgilari; «Qanday boshlaymiz?» — «Keyinroq»
+// Asosiy karkas: 3 tab (Maktab · Nazorat · Profil), tab almashishi,
+// o'qilmagan e'lonlar belgisi; «Qanday boshlaymiz?» — «Keyinroq»
 // belgini saqlab Maktab tabiga o'tadi.
 
 import 'package:farzandim/core/routing/app_routes.dart';
@@ -26,7 +26,6 @@ GoRouter _router(String initial) => GoRouter(
         for (final path in [
           AppRoutes.school,
           AppRoutes.dashboard,
-          AppRoutes.inbox,
           AppRoutes.profile,
         ])
           StatefulShellBranch(
@@ -43,16 +42,12 @@ Future<GoRouter> _pump(
   WidgetTester tester,
   String initial, {
   int schoolUnread = 0,
-  int inboxUnread = 0,
 }) async {
   final router = _router(initial);
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        schoolTabUnreadProvider.overrideWithValue(schoolUnread),
-        inboxUnreadProvider.overrideWithValue(inboxUnread),
-      ],
+      overrides: [schoolTabUnreadProvider.overrideWithValue(schoolUnread)],
       child: MaterialApp.router(routerConfig: router),
     ),
   );
@@ -63,19 +58,19 @@ Future<GoRouter> _pump(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('to`rt tab, belgilar va tab almashishi', (tester) async {
-    await _pump(tester, AppRoutes.school, schoolUnread: 3, inboxUnread: 12);
+  testWidgets('uch tab, belgi va tab almashishi', (tester) async {
+    await _pump(tester, AppRoutes.school, schoolUnread: 3);
 
-    for (final tab in ['school', 'control', 'inbox', 'profile']) {
+    for (final tab in ['school', 'control', 'profile']) {
       expect(find.text('home.tabs.$tab'), findsOneWidget);
     }
+    expect(find.text('home.tabs.inbox'), findsNothing);
     expect(find.text('page:${AppRoutes.school}'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
 
-    await tester.tap(find.text('home.tabs.inbox'));
+    await tester.tap(find.text('home.tabs.profile'));
     await tester.pumpAndSettle();
-    expect(find.text('page:${AppRoutes.inbox}'), findsOneWidget);
+    expect(find.text('page:${AppRoutes.profile}'), findsOneWidget);
 
     await tester.tap(find.text('home.tabs.control'));
     await tester.pumpAndSettle();

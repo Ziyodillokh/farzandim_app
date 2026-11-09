@@ -139,6 +139,7 @@ Future<T?> showCredentialsSheet<T>(
   bool dismissible = true,
 }) {
   return showModalBottomSheet<T>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

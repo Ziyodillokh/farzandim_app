@@ -72,6 +72,7 @@ Future<bool> showStudentChildMatchSheet(
   final ids = List<String>.unmodifiable(studentIds.where(known.contains));
   if (ids.isEmpty) return false;
   final addChild = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

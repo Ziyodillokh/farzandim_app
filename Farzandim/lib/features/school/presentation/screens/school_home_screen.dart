@@ -19,6 +19,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
 import 'package:farzandim/features/home/presentation/home_shell.dart';
 import 'package:farzandim/features/home/presentation/start_screen.dart';
+import 'package:farzandim/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:farzandim/features/notifications/presentation/screens/notifications_sheet.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
@@ -152,6 +154,7 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
 
   Future<LinkedStudent?> _pickStudent(List<LinkedStudent> students) {
     return showModalBottomSheet<LinkedStudent>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -355,13 +358,14 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
 
 /// Tab sarlavhasi: «Maktab» va (ulangan bo'lsa) yangi maktab / farzand
 /// qo'shish tugmasi.
-class _TabHeader extends StatelessWidget {
+class _TabHeader extends ConsumerWidget {
   const _TabHeader({this.onAdd});
 
   final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 16, 12),
       child: Row(
@@ -372,30 +376,78 @@ class _TabHeader extends StatelessWidget {
               child: Text('home.tabs.school'.tr(), style: _unb(26)),
             ),
           ),
-          if (onAdd != null)
-            Semantics(
-              button: true,
+          // Bildirishnomalar (maktab push'lari ham) — tab emas, shu yerda.
+          _HeaderIcon(
+            icon: SolarIconsBold.bell,
+            label: 'notifications.listTitle'.tr(),
+            showDot: unread > 0,
+            onTap: () => NotificationsSheet.show(context),
+          ),
+          if (onAdd != null) ...[
+            const SizedBox(width: 8),
+            _HeaderIcon(
+              icon: SolarIconsBold.addCircle,
               label: 'school.home.addAnother'.tr(),
-              child: GestureDetector(
-                onTap: onAdd,
-                behavior: HitTestBehavior.opaque,
+              onTap: onAdd!,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Sarlavhadagi 44 px dumaloq tugma (ixtiyoriy qizil nuqta bilan).
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.showDot = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _card,
+                border: Border.all(color: _cardBorder),
+              ),
+              child: Icon(icon, size: 21, color: Colors.white),
+            ),
+            if (showDot)
+              Positioned(
+                right: 2,
+                top: 2,
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 10,
+                  height: 10,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _card,
-                    border: Border.all(color: _cardBorder),
-                  ),
-                  child: const Icon(
-                    SolarIconsBold.addCircle,
-                    size: 22,
-                    color: Colors.white,
+                    color: _danger,
+                    border: Border.all(color: _card, width: 2),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

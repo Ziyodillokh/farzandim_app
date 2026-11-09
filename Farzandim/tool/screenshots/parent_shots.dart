@@ -3,8 +3,9 @@
 //
 //   flutter test tool/screenshots/parent_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/p.png \
-//     --dart-define=SHOT_PAGE=school   # start | school | school_empty | inbox
+//     --dart-define=SHOT_PAGE=school   # start | school | school_empty
 //                                      # | profile | control_empty | control
+//                                      # | control_switch (farzandlar varag'i)
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_SCROLL=0
 
 // ignore_for_file: depend_on_referenced_packages
@@ -20,7 +21,6 @@ import 'package:farzandim/features/auth/presentation/providers/backend_auth_prov
 import 'package:farzandim/features/child_management/data/models/child_model.dart';
 import 'package:farzandim/features/child_management/data/models/gender.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
-import 'package:farzandim/features/home/presentation/home_shell.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
@@ -50,7 +50,6 @@ const _dpr = 2.0;
 String _location() => switch (_page) {
   'start' => AppRoutes.start,
   'school' || 'school_empty' => AppRoutes.school,
-  'inbox' => AppRoutes.inbox,
   'profile' => AppRoutes.profile,
   _ => AppRoutes.dashboard,
 };
@@ -159,6 +158,7 @@ void main() {
     final children = switch (_page) {
       'control_empty' || 'start' => <Child>[],
       'control' => _children.take(1).toList(),
+      'control_switch' => _children,
       _ => _children,
     };
     final boundary = GlobalKey();
@@ -205,7 +205,6 @@ void main() {
             (ref, id) => AsyncData(id == 'kid-1' ? 2 : 0),
           ),
           sessionsProvider.overrideWith(_FakeSessions.new),
-          inboxUnreadProvider.overrideWithValue(2),
         ],
         child: Builder(
           builder: (context) => MaterialApp.router(
@@ -228,6 +227,12 @@ void main() {
       }
     });
     await tester.pump(const Duration(milliseconds: 400));
+    if (_page == 'control_switch') {
+      await tester.tap(find.text('Aziza').first);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
     if (_scroll > 0) {
       await tester.drag(
         find.byType(Scrollable).first,

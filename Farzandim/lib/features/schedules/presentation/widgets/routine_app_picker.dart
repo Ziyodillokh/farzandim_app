@@ -26,6 +26,7 @@ Future<List<String>?> showRoutineAppPicker(
   required List<String> initial,
 }) {
   return showModalBottomSheet<List<String>>(
+    useRootNavigator: true,
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

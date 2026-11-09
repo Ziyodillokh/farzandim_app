@@ -47,7 +47,6 @@ import 'package:farzandim/features/geo_zones/presentation/screens/geo_zones_list
 import 'package:farzandim/features/growth/presentation/screens/growth_screen.dart';
 import 'package:farzandim/features/home/presentation/home_gate.dart';
 import 'package:farzandim/features/home/presentation/home_shell.dart';
-import 'package:farzandim/features/home/presentation/inbox_screen.dart';
 import 'package:farzandim/features/home/presentation/start_screen.dart';
 import 'package:farzandim/features/kelajak/presentation/screens/kelajak_screen.dart';
 import 'package:farzandim/features/legal/presentation/screens/privacy_policy_screen.dart';
@@ -329,7 +328,7 @@ List<RouteBase> buildAppRoutes() {
       pageBuilder: (context, state) => _slidePage(const StartScreen()),
     ),
 
-    // Asosiy karkas — 4 tab (har biri o'z navigatsiya holati bilan).
+    // Asosiy karkas — 3 tab (har biri o'z navigatsiya holati bilan).
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => HomeShell(navigationShell: shell),
       branches: [
@@ -354,14 +353,6 @@ List<RouteBase> buildAppRoutes() {
             GoRoute(
               path: AppRoutes.dashboard,
               builder: (context, state) => const DashboardScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.inbox,
-              builder: (context, state) => const InboxScreen(),
             ),
           ],
         ),

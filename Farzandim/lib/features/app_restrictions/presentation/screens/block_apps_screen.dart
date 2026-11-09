@@ -76,6 +76,7 @@ void showBlockAppsSheet(
   bool showCategories = true,
 }) {
   showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

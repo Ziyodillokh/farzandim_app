@@ -101,6 +101,7 @@ Future<List<String>?> showIosRoutineAppsSheet(
   required List<String> initial,
 }) {
   return showModalBottomSheet<List<String>>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

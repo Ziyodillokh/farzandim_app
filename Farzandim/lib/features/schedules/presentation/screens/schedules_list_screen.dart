@@ -336,6 +336,7 @@ class _ScheduleCard extends ConsumerWidget {
     Schedule s,
   ) async {
     final result = await showModalBottomSheet<List<Weekday>>(
+      useRootNavigator: true,
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
