@@ -70,7 +70,7 @@ class _KirishSchoolCodeScreenState
   Future<void> _checkLock() async {
     if (await codeLockUntil(ref.read(currentChildIdProvider)) != null &&
         mounted) {
-      context.replace(GrowthV5Routes.kirishLocked);
+      context.replace(kirishPath(context, GrowthV5Routes.kirishLocked));
     }
   }
 
@@ -95,16 +95,18 @@ class _KirishSchoolCodeScreenState
     });
     try {
       await ref.read(kirishRepositoryProvider).linkSchool(code);
-      if (mounted) context.go(GrowthV5Routes.kirishStatus);
+      if (mounted) context.go(kirishPath(context, GrowthV5Routes.kirishStatus));
     } on KirishException catch (e) {
       if (!mounted) return;
       if (e.error == KirishError.locked) {
         await _saveLock(ref.read(currentChildIdProvider), e.retryAfter);
-        if (mounted) context.replace(GrowthV5Routes.kirishLocked);
+        if (mounted) {
+          context.replace(kirishPath(context, GrowthV5Routes.kirishLocked));
+        }
         return;
       }
       if (e.error == KirishError.alreadyEnrolled) {
-        context.go(GrowthV5Routes.kirishStatus);
+        context.go(kirishPath(context, GrowthV5Routes.kirishStatus));
         return;
       }
       setState(() {
@@ -151,7 +153,7 @@ class _KirishSchoolCodeScreenState
               label: 'g5.kirish.code.later'.tr(),
               kind: GButtonKind.ghost,
               size: GButtonSize.second,
-              onPressed: _busy ? null : () => goAfterOnboarding(context, ref),
+              onPressed: _busy ? null : () => leaveKirish(context, ref),
             ),
           ],
         ),
@@ -227,7 +229,7 @@ class _KirishLockedScreenState extends ConsumerState<KirishLockedScreen> {
             label: 'g5.common.back'.tr(),
             onPressed: () => context.canPop()
                 ? context.pop()
-                : context.go(GrowthV5Routes.kirishCode),
+                : context.go(kirishPath(context, GrowthV5Routes.kirishCode)),
           ),
           title: 'g5.kirish.code.title'.tr(),
         ),
@@ -238,7 +240,8 @@ class _KirishLockedScreenState extends ConsumerState<KirishLockedScreen> {
             if (open) ...[
               GButton(
                 label: 'g5.kirish.locked.retry'.tr(),
-                onPressed: () => context.go(GrowthV5Routes.kirishCode),
+                onPressed: () =>
+                    context.go(kirishPath(context, GrowthV5Routes.kirishCode)),
               ),
               const SizedBox(height: 8),
             ],
@@ -247,7 +250,7 @@ class _KirishLockedScreenState extends ConsumerState<KirishLockedScreen> {
               kind: open ? GButtonKind.ghost : GButtonKind.primary,
               size: open ? GButtonSize.second : GButtonSize.lg,
               onPressed: () =>
-                  goAfterOnboarding(context, ref, target: GrowthV5Routes.learn),
+                  leaveKirish(context, ref, target: GrowthV5Routes.learn),
             ),
           ],
         ),

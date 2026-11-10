@@ -15,6 +15,7 @@
 // | SCHOOL_PAYMENT_REMINDER      | to'lovlar                              |
 // | SCHOOL_VERIFICATION_ANSWERED | to'lovlar, javob berilgan so'rov       |
 // | SCHOOL_PARENT_MESSAGE        | xodim bilan yozishma                   |
+// | SCHOOL_LINK                  | maktab sahifasi (ulanish natijasi)     |
 // | SCHOOL_MODE_REMIND           | maktab sahifasi, kerakli qadam varag'i |
 // | learning_weekly              | bolaning Growth sahifasi               |
 
@@ -123,6 +124,8 @@ SchoolPushTarget? schoolPushTarget(AppNotification n) {
             : AppRoutes.schoolThreadPath(threadId),
         labelKey: 'notifications.actions.openThread',
       );
+    case NotificationType.schoolLink:
+      return _schoolHome;
     case NotificationType.schoolMode:
       final studentId = n.studentId;
       if (studentId == null) return _schoolHome;

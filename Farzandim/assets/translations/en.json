@@ -1811,7 +1811,8 @@
       "invalidQr": "This QR code is not a school invite. Scan the code your school gave you.",
       "cameraError": "Couldn't open the camera. Allow camera access or enter the code manually.",
       "keyboardLetters": "Letter keyboard",
-      "keyboardDigits": "Number keyboard"
+      "keyboardDigits": "Number keyboard",
+      "fromLinkHint": "The code came from a link. Check it, then tap “Connect”."
     },
     "match": {
       "title": "Which of your children is {student}?",

@@ -284,6 +284,15 @@ class AppRoutes {
   /// Maktab taklif kodini kiritish (yoki QR skanerlash).
   static const String schoolLink = '/school/link';
 
+  /// Kod oldindan to'ldirilgan ulanish sahifasi (deep link'dan).
+  static String schoolLinkPath({String? code}) => code == null
+      ? schoolLink
+      : Uri(path: schoolLink, queryParameters: {'code': code}).toString();
+
+  /// Taklif havolasi (`https://farzandimedu.uz/link?code=…`) — deep link.
+  /// Sahifa yo'q: router kodni eslab qoladi va maktabga ulanishga olib boradi.
+  static const String inviteLink = '/link';
+
   /// Maktab e'lonlari.
   static const String schoolAnnouncements = '/school/announcements';
 

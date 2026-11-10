@@ -50,6 +50,11 @@ GTile taskTile(SchoolAssignment a, {double size = 40}) {
       hue: GHue.gold,
       size: size,
     ),
+    SchoolAssignmentKind.lesson => GTile(
+      icon: GIcons.bookOpenText,
+      hue: GHue.sky,
+      size: size,
+    ),
     _ => GTile(icon: GIcons.clipboardText, hue: GHue.slate, size: size),
   };
 }
@@ -80,7 +85,9 @@ String taskKindLine(SchoolAssignment a) {
     };
   }
   if (a.isDone == true) {
-    return (label: 'g5.school.status.done'.tr(), kind: GChipKind.ok);
+    return a.kind == SchoolAssignmentKind.lesson
+        ? (label: 'g5.school.status.read'.tr(), kind: GChipKind.ok)
+        : (label: 'g5.school.status.done'.tr(), kind: GChipKind.ok);
   }
   if (a.isOverdue) {
     return (label: 'g5.school.due.overdue'.tr(), kind: GChipKind.sos);

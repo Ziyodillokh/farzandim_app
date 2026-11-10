@@ -33,6 +33,9 @@ abstract interface class SchoolV5Repository {
     required String comment,
     required String requestId,
   });
+
+  /// Maktab materiali: "O'qidim" (takroriy so'rov — o'zgarishsiz).
+  Future<void> markLessonRead(String assignmentId);
 }
 
 class ApiSchoolV5Repository implements SchoolV5Repository {
@@ -113,6 +116,13 @@ class ApiSchoolV5Repository implements SchoolV5Repository {
     );
     return HomeworkSubmission.tryFromJson(res.data) ??
         (throw const FormatException('submission'));
+  });
+
+  @override
+  Future<void> markLessonRead(String assignmentId) => _guard(() async {
+    await _dio.post<Object?>(
+      '/child/school/assignments/${Uri.encodeComponent(assignmentId)}/read',
+    );
   });
 
   Future<T> _guard<T>(Future<T> Function() body) async {

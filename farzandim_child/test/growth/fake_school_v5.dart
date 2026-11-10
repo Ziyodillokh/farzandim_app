@@ -17,6 +17,7 @@ class FakeSchoolV5Repository implements SchoolV5Repository {
   TimetableDay? day;
 
   final readIds = <String>[];
+  final lessonReads = <String>[];
   final submitted =
       <({String id, int photos, String comment, String requestId})>[];
 
@@ -26,6 +27,10 @@ class FakeSchoolV5Repository implements SchoolV5Repository {
 
   @override
   Future<void> markNoticeRead(String id) async => readIds.add(id);
+
+  @override
+  Future<void> markLessonRead(String assignmentId) async =>
+      lessonReads.add(assignmentId);
 
   @override
   Future<AttendanceMonth> loadAttendance(DateTime month) async =>

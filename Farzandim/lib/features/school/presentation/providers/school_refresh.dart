@@ -51,6 +51,8 @@ List<ProviderOrFamily> schoolProvidersForPush(NotificationType type) =>
       ],
       // Moslash yoki ulash holati o'zgargan bo'lishi mumkin.
       NotificationType.schoolMode => [schoolLinksProvider],
+      // Maktab ulanish so'rovini tasdiqladi / rad etdi.
+      NotificationType.schoolLink => [schoolLinksProvider],
       // Xodim javobi: ro'yxat, kontaktlar nishoni va ochiq yozishma.
       NotificationType.schoolMessage => [
         schoolThreadsProvider,

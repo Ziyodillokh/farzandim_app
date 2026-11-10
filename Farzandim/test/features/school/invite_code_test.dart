@@ -267,4 +267,26 @@ void main() {
       expect(InviteCode.fromScan('salom dunyo'), isNull);
     });
   });
+
+  group('fromLinkParam (deep link `/link?code=`)', () {
+    test('to`g`ri kodni normallashtiradi', () {
+      expect(InviteCode.fromLinkParam('abcd-2345'), 'ABCD2345');
+      expect(InviteCode.fromLinkParam(' 042 913 '), '042913');
+    });
+
+    test('bo`sh, yaroqsiz yoki begona qiymat — null', () {
+      expect(InviteCode.fromLinkParam(null), isNull);
+      expect(InviteCode.fromLinkParam(''), isNull);
+      expect(InviteCode.fromLinkParam('12345'), isNull);
+      expect(InviteCode.fromLinkParam('<script>'), isNull);
+    });
+
+    test('panel QR havolasi (farzandimedu.uz) ishonchli', () {
+      final scan = InviteCode.parseScan(
+        'https://farzandimedu.uz/link?code=ABCD2345',
+      );
+      expect(scan?.code, 'ABCD2345');
+      expect(scan?.fromLink, isTrue);
+    });
+  });
 }

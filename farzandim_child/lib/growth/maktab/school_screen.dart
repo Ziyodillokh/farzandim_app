@@ -8,17 +8,23 @@ import 'package:farzandim_child/features/learning/presentation/providers/learnin
 import 'package:farzandim_child/features/school/domain/attendance_models.dart';
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
+import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/kirish_flow.dart';
+import 'package:farzandim_child/growth/kirish/link_screens.dart';
+import 'package:farzandim_child/growth/maktab/widgets/school_link_state_card.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_models.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/maktab/school_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class SchoolScreen extends ConsumerWidget {
   const SchoolScreen({super.key});
 
   Future<void> _refresh(WidgetRef ref) async {
     ref
+      ..invalidate(linkStatusProvider)
       ..invalidate(schoolTodayProvider)
       ..invalidate(schoolAssignmentsProvider)
       ..invalidate(schoolNoticesProvider)
@@ -43,18 +49,7 @@ class SchoolScreen extends ConsumerWidget {
               style: GText.caption,
             )
           else
-            GGlass(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const GTile(icon: GIcons.backpack, hue: GHue.green, size: 48),
-                  const SizedBox(height: 12),
-                  Text('g5.school.notLinkedTitle'.tr(), style: GText.h3),
-                  const SizedBox(height: 6),
-                  Text('g5.school.notLinkedBody'.tr(), style: GText.body),
-                ],
-              ),
-            ),
+            const SchoolLinkStateCard(),
         ],
       );
     }
@@ -102,6 +97,18 @@ class SchoolScreen extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+        Center(
+          child: GLink(
+            label: 'g5.school.linkStatus'.tr(),
+            icon: GIcons.info,
+            onPressed: () => context.push(
+              Uri(
+                path: GrowthV5Routes.kirishStatus,
+                queryParameters: const {kirishFromParam: kirishFromMaktab},
+              ).toString(),
+            ),
+          ),
         ),
       ],
     );

@@ -4,7 +4,11 @@
 
 import 'dart:io';
 
+import 'package:farzandim_child/features/school/domain/school_assignment.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
+import 'package:farzandim_child/growth/kirish/data/kirish_models.dart';
+import 'package:farzandim_child/growth/kirish/link_screens.dart';
+import 'package:farzandim_child/growth/kirish/school_code_screens.dart';
 import 'package:farzandim_child/growth/maktab/data/school_v5_repository.dart';
 import 'package:farzandim_child/growth/maktab/homework_submit_screen.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
@@ -40,6 +44,8 @@ Future<FakeSchoolV5Repository> _pump(
   String location, {
   bool linked = true,
   List<RouteBase> extraRoutes = const [],
+  LinkStatus linkStatus = LinkStatus.none,
+  List<SchoolAssignment>? tasks,
 }) async {
   final v5 = FakeSchoolV5Repository(
     notices: kSchoolNotices(),
@@ -55,12 +61,13 @@ Future<FakeSchoolV5Repository> _pump(
         learning: FakeLearningRepository(clock: () => kG5Now),
         school: FakeSchoolRepository(
           today: linked ? kSchoolToday : null,
-          assignments: kSchoolTasks,
+          assignments: tasks ?? kSchoolTasks,
           clock: () => kG5Now,
         ),
         schoolAccount: linked ? 'child-1' : null,
       ),
       schoolV5RepositoryProvider.overrideWithValue(v5),
+      linkStatusProvider.overrideWith((ref) async => linkStatus),
     ],
   );
   return v5;
@@ -87,10 +94,71 @@ void main() {
     expect(find.text('Psixologga yozish'), findsOneWidget);
   });
 
-  testWidgets('M01: maktabga ulanmagan bola', (tester) async {
+  testWidgets('M01: maktabga ulanmagan bola — kodni shu yerda kiritadi', (
+    tester,
+  ) async {
     await _pump(tester, GrowthV5Routes.school, linked: false);
 
     expect(find.text('Maktabga ulanmagansan'), findsOneWidget);
+    expect(find.text('Maktab kodini kiritish'), findsOneWidget);
+
+    await tester.tap(find.text('Maktab kodini kiritish'));
+    await settleG5(tester);
+    expect(find.byType(KirishSchoolCodeScreen), findsOneWidget);
+  });
+
+  testWidgets('M01: kod kiritilgan — «Tasdiq kutilmoqda», maktab nomisiz', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      GrowthV5Routes.school,
+      linked: false,
+      linkStatus: const LinkStatus(
+        student: StudentLinkState.underReview,
+        parent: ParentLinkState.none,
+      ),
+    );
+
+    expect(find.text('Tasdiq kutilmoqda'), findsOneWidget);
+    expect(find.text('Ulanish holati'), findsOneWidget);
+    expect(find.text('Boshqa kod kiritish'), findsOneWidget);
+    expect(find.text('Maktab kodini kiritish'), findsNothing);
+  });
+
+  testWidgets('M03: maktab materiali — matn, havola va «O\'qidim»', (
+    tester,
+  ) async {
+    final v5 = await _pump(
+      tester,
+      GrowthV5Routes.schoolTask('l1'),
+      tasks: [
+        ...kSchoolTasks,
+        SchoolAssignment(
+          id: 'l1',
+          kind: SchoolAssignmentKind.lesson,
+          materialId: 'school:m1',
+          title: 'Kasrlarni qo\'shish',
+          note: '',
+          isOverdue: false,
+          dueDate: DateTime(2026, 11, 6),
+          isDone: false,
+          teacherName: 'Nigora Rahimova',
+          lesson: const SchoolLesson(
+            body: 'Avval umumiy maxrajni toping.',
+            linkUrl: 'https://www.youtube.com/watch?v=x1',
+          ),
+        ),
+      ],
+    );
+
+    expect(find.text('Avval umumiy maxrajni toping.'), findsOneWidget);
+    expect(find.text('Havolani ochish'), findsOneWidget);
+    expect(find.text('www.youtube.com'), findsOneWidget);
+
+    await tester.tap(find.text('Oʻqidim'));
+    await settleG5(tester);
+    expect(v5.lessonReads, ['l1']);
   });
 
   testWidgets('M02 → M03: guruhlar va test vazifasini boshlash', (

@@ -9,8 +9,10 @@
 //     "042913" — shuning uchun kod HECH QACHON songa aylantirilmaydi);
 //   - 8 belgili vasiy kodi `[A-Z0-9]{8}` (7 kun).
 // Bo'shliq va `-` olib tashlanadi, katta harfga o'tkaziladi. Panel QR'i
-// `https://parvoz.uz/link?code=…` ni kodlaydi — skaner shu `code`
-// parametrini o'qiydi yoki xom kodni oladi.
+// `https://farzandimedu.uz/link?code=…` ni kodlaydi — skaner shu `code`
+// parametrini o'qiydi yoki xom kodni oladi. Telefon kamerasi bilan
+// skanerlangan havola Android'da ilovani `/link?code=` yo'li bilan ochadi
+// (`fromLinkParam`).
 
 /// Skanerlangan taklif: `code` va u Parvoz havolasidan olinganmi (`fromLink`).
 typedef ScannedInvite = ({String code, bool fromLink});
@@ -55,11 +57,12 @@ abstract final class InviteCode {
   );
 
   /// QR havolasi qabul qilinadigan saytlar (tasodifiy QR'lar rad etiladi).
+  /// `parvoz.uz` — eski chop etilgan QR'lar uchun (domen hozircha ochilmaydi).
   static const Set<String> _linkHosts = {
-    'parvoz.uz',
-    'www.parvoz.uz',
     'farzandimedu.uz',
     'www.farzandimedu.uz',
+    'parvoz.uz',
+    'www.parvoz.uz',
   };
 
   /// Bo'shliq va `-` olib tashlanadi, katta harfga o'tkaziladi.
@@ -123,7 +126,7 @@ abstract final class InviteCode {
   }
 
   /// Skanerlangan QR: kod (normallashtirilgan) va u Parvoz HAVOLASIDAN
-  /// olinganmi. Havola (`https://parvoz.uz/link?code=…`) — panel chiqargan
+  /// olinganmi. Havola (`https://farzandimedu.uz/link?code=…`) — panel chiqargan
   /// ishonchli QR: kod darrov yuboriladi. Xom kod esa istalgan begona QR
   /// bo'lishi mumkin (6 raqamli chipta, mahsulot kodi...): u faqat maydonga
   /// yoziladi, yuborishni ota-ona tasdiqlaydi — tasodifiy kod noto'g'ri
@@ -145,6 +148,14 @@ abstract final class InviteCode {
   /// Skanerlangan QR matnidan kod (havola yoki xom). [parseScan] ning
   /// qisqartmasi: havoladan olinganmi — bilinmaydi.
   static String? fromScan(String raw) => parseScan(raw)?.code;
+
+  /// Deep link `/link?code=…` qiymati: normallashtirilgan to'g'ri kod yoki
+  /// `null` (bo'sh, yaroqsiz yoki boshqa narsa).
+  static String? fromLinkParam(String? raw) {
+    if (raw == null) return null;
+    final code = normalize(raw.trim());
+    return isValid(code) ? code : null;
+  }
 
   /// `?code=` qiymati; buzuq percent-kodlashda → `null`.
   static String? _queryCode(Uri uri) {

@@ -13,6 +13,10 @@ enum SchoolAssignmentKind implements WireEnum {
 
   /// Yozma vazifa — rasm bilan topshiriladi, o'qituvchi qabul qiladi.
   written('WRITTEN'),
+
+  /// Maktabning o'z materiali — matn va ixtiyoriy havola; "O'qidim" bilan
+  /// bajariladi.
+  lesson('LESSON'),
   unknown('');
 
   const SchoolAssignmentKind(this.wire);
@@ -73,6 +77,26 @@ class HomeworkSubmission {
   final String? reviewNote;
 }
 
+/// Maktab materiali (LESSON): o'qituvchi matni, https havola, "O'qidim" vaqti.
+class SchoolLesson {
+  const SchoolLesson({required this.body, this.linkUrl, this.readAt});
+
+  static SchoolLesson? tryFromJson(Object? json) {
+    if (json is! Map) return null;
+    final link = jsonString(json['linkUrl']);
+    return SchoolLesson(
+      body: jsonText(json['body']),
+      // Faqat https havola ochiladi (server ham shuni qabul qiladi).
+      linkUrl: link != null && link.startsWith('https://') ? link : null,
+      readAt: jsonInstant(json['readAt']),
+    );
+  }
+
+  final String body;
+  final String? linkUrl;
+  final DateTime? readAt;
+}
+
 /// Bitta maktab topshirig'i.
 class SchoolAssignment {
   const SchoolAssignment({
@@ -88,6 +112,7 @@ class SchoolAssignment {
     this.estimatedMinutes,
     this.teacherName,
     this.submission,
+    this.lesson,
   });
 
   static SchoolAssignment? tryFromJson(Object? json) {
@@ -110,6 +135,7 @@ class SchoolAssignment {
       estimatedMinutes: jsonInt(json['estimatedMinutes']),
       teacherName: jsonString(json['teacherName']),
       submission: HomeworkSubmission.tryFromJson(json['submission']),
+      lesson: SchoolLesson.tryFromJson(json['lesson']),
     );
   }
 
@@ -134,7 +160,7 @@ class SchoolAssignment {
   /// Topshirish sanasi (vaqtsiz).
   final DateTime? dueDate;
 
-  /// TEST va WRITTEN uchun: bajarilganmi (boshqa turda `null`).
+  /// TEST, WRITTEN va LESSON uchun: bajarilganmi (boshqa turda `null`).
   final bool? isDone;
 
   /// O'qituvchi taxmin qilgan vaqt (daqiqa).
@@ -145,6 +171,9 @@ class SchoolAssignment {
 
   /// Yozma vazifa javobi (yuborilmagan bo'lsa `null`).
   final HomeworkSubmission? submission;
+
+  /// Maktab materiali (LESSON) — boshqa turda `null`.
+  final SchoolLesson? lesson;
 
   /// Audiokitob id'si (`audiobook:<uuid>`) — boshqa material uchun `null`.
   String? get audiobookId {

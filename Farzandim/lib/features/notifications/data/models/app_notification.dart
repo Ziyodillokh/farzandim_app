@@ -77,6 +77,10 @@ enum NotificationType {
   /// (`SCHOOL_PARENT_MESSAGE`, `threadId`).
   schoolMessage,
 
+  /// Maktab ulanish so'rovini hal qildi (`SCHOOL_LINK`, `event`:
+  /// `GUARDIAN_CONFIRMED` | `GUARDIAN_REJECTED`).
+  schoolLink,
+
   /// Dars vaqtidagi telefon tartibi uchun qadam kerak
   /// (`SCHOOL_MODE_REMIND`, `studentId`).
   schoolMode,
@@ -118,6 +122,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolPayment => SolarIconsBold.billList,
     NotificationType.schoolVerification => SolarIconsBold.billCheck,
     NotificationType.schoolMessage => SolarIconsBold.chatRoundDots,
+    NotificationType.schoolLink => SolarIconsBold.linkCircle,
     NotificationType.schoolMode => SolarIconsBold.squareAcademicCap,
     NotificationType.learningReport => SolarIconsBold.graphUp,
     NotificationType.childRecoveryRequest => SolarIconsBold.lockPassword,
@@ -152,6 +157,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolPayment => const Color(0xFF4ADE80),
     NotificationType.schoolVerification => const Color(0xFF4ADE80),
     NotificationType.schoolMessage => const Color(0xFF5B9BFF),
+    NotificationType.schoolLink => const Color(0xFF216BFF),
     NotificationType.schoolMode => const Color(0xFFFBBF24),
     NotificationType.learningReport => const Color(0xFFA78BFA),
     // sariq — diqqat (ota-ona qarori kerak)
@@ -182,6 +188,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolPayment => "To'lov",
     NotificationType.schoolVerification => "To'lov javobi",
     NotificationType.schoolMessage => 'Maktab javobi',
+    NotificationType.schoolLink => 'Maktabga ulanish',
     NotificationType.schoolMode => 'Maktab tartibi',
     NotificationType.learningReport => "Bilim o'sishi",
     NotificationType.childRecoveryRequest => 'Parol tiklash',
@@ -198,6 +205,7 @@ extension NotificationTypeX on NotificationType {
     NotificationType.schoolPayment ||
     NotificationType.schoolVerification ||
     NotificationType.schoolMessage ||
+    NotificationType.schoolLink ||
     NotificationType.schoolMode ||
     NotificationType.learningReport => true,
     _ => false,
@@ -468,6 +476,8 @@ class AppNotification {
         return NotificationType.schoolVerification;
       case 'school_parent_message':
         return NotificationType.schoolMessage;
+      case 'school_link':
+        return NotificationType.schoolLink;
       case 'school_mode_remind':
         return NotificationType.schoolMode;
       case 'learning_weekly':

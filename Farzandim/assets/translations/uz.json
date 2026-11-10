@@ -1811,7 +1811,8 @@
       "invalidQr": "Bu QR kod maktab taklifi emas. Maktab bergan QR kodni skanerlang.",
       "cameraError": "Kamerani ochib bo'lmadi. Kameraga ruxsat bering yoki kodni qo'lda kiriting.",
       "keyboardLetters": "Harfli klaviatura",
-      "keyboardDigits": "Raqamli klaviatura"
+      "keyboardDigits": "Raqamli klaviatura",
+      "fromLinkHint": "Kod havoladan olindi. Maktab va kodni tekshirib, «Ulanish»ni bosing."
     },
     "match": {
       "title": "{student} qaysi farzandingiz?",

@@ -184,6 +184,34 @@ Future<String?> _fetchParentId(TokenStorage tokens, String childId) async {
   return null;
 }
 
+/// Kirish ekranlari Maktab bo'limidan (onboarding'dan emas) ochilganda:
+/// `?from=maktab` — chiqish Maktab bo'limiga qaytaradi.
+const kirishFromParam = 'from';
+const kirishFromMaktab = 'maktab';
+
+bool openedFromMaktab(BuildContext context) =>
+    GoRouterState.of(context).uri.queryParameters[kirishFromParam] ==
+    kirishFromMaktab;
+
+/// Shu kirish oqimidagi keyingi ekran yo'li (`from` belgisi saqlanadi).
+String kirishPath(BuildContext context, String path) =>
+    openedFromMaktab(context)
+    ? Uri(
+        path: path,
+        queryParameters: const {kirishFromParam: kirishFromMaktab},
+      ).toString()
+    : path;
+
+/// Kirish ekranidan chiqish: Maktab bo'limidan ochilgan bo'lsa — o'sha yerga
+/// (yoki [target]ga), aks holda onboarding oqimi ([goAfterOnboarding]).
+void leaveKirish(BuildContext context, WidgetRef ref, {String? target}) {
+  if (openedFromMaktab(context)) {
+    context.go(target ?? GrowthV5Routes.school);
+  } else {
+    goAfterOnboarding(context, ref, target: target);
+  }
+}
+
 /// Profil (A06) va maktab (A05/A07) qadamlaridan keyin: qurilma egasi
 /// splash orqali (ruxsatlar sozlamasi kerak bo'lishi mumkin), mehmon —
 /// to'g'ri «Bugun»ga.

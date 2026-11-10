@@ -1511,7 +1511,8 @@
         "audiobook": "Audiobook",
         "video": "Video",
         "unknown": "Assignment",
-        "written": "Written task"
+        "written": "Written task",
+        "lesson": "School material"
       },
       "due": {
         "today": "Due today",
@@ -2020,7 +2021,7 @@
       "title": "School",
       "confirmedChip": "Confirmed",
       "notLinkedTitle": "School not connected",
-      "notLinkedBody": "A parent connects the school in Parvoz Parents. Personal practice is still open.",
+      "notLinkedBody": "When a parent links your school in Parvoz Parents, this section opens by itself. If your class teacher gave you a 6-digit code, enter it here.",
       "unavailable": "This section is coming soon.",
       "loadError": "Couldn’t load school data.",
       "arrived": "Arrival recorded · {time}",
@@ -2049,14 +2050,16 @@
         "test": "Test",
         "audiobook": "Audiobook",
         "video": "Video",
-        "written": "Written"
+        "written": "Written",
+        "lesson": "School material"
       },
       "status": {
         "notStarted": "Not started",
         "done": "Done",
         "submitted": "Submitted",
         "accepted": "Accepted",
-        "returned": "Returned"
+        "returned": "Returned",
+        "read": "Read"
       },
       "tasksScreen": {
         "title": "School tasks",
@@ -2079,7 +2082,11 @@
         "reviewNote": "Teacher’s note",
         "teacher": "Teacher",
         "notFound": "Task not found.",
-        "testRule": "When you finish, your teacher sees the result."
+        "testRule": "When you finish, your teacher sees the result.",
+        "material": "Material",
+        "openLink": "Open link",
+        "markRead": "I've read it",
+        "readFailed": "Couldn't mark it. Check your connection and try again."
       },
       "attendance": {
         "title": "Attendance",
@@ -2175,7 +2182,18 @@
       "viaQr": "Via QR",
       "viaManual": "Marked by school staff",
       "now": "Now",
-      "next": "Next"
+      "next": "Next",
+      "linkStatus": "Link status and corrections",
+      "link": {
+        "enterCode": "Enter school code",
+        "otherCode": "Enter another code",
+        "status": "Link status",
+        "codeHint": "Your class teacher gives you the code. It works for 24 hours.",
+        "reviewTitle": "Waiting for approval",
+        "reviewBody": "Your school is checking your code. This section opens once your parent links in Parvoz Parents or the school approves.",
+        "correctionTitle": "Your details are being checked",
+        "correctionBody": "You said “Wrong school or class”. The section stays closed until the school checks it."
+      }
     },
     "voice": {
       "title": "Student voice",

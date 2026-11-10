@@ -67,7 +67,7 @@ class KirishLinkStatusScreen extends ConsumerWidget {
         top: GTopBar(
           leading: GTopBar.close(
             label: 'g5.kirish.status.close'.tr(),
-            onPressed: () => goAfterOnboarding(context, ref),
+            onPressed: () => leaveKirish(context, ref),
           ),
           title: 'g5.kirish.status.title'.tr(),
         ),
@@ -80,37 +80,30 @@ class KirishLinkStatusScreen extends ConsumerWidget {
               GButton(
                 label: 'g5.kirish.status.toSchool'.tr(),
                 icon: GIcons.backpack,
-                onPressed: () => goAfterOnboarding(
-                  context,
-                  ref,
-                  target: GrowthV5Routes.school,
-                ),
+                onPressed: () =>
+                    leaveKirish(context, ref, target: GrowthV5Routes.school),
               ),
               const SizedBox(height: 8),
               GButton(
                 label: 'g5.kirish.status.fix'.tr(),
                 kind: GButtonKind.ghost,
                 size: GButtonSize.second,
-                onPressed: () => context.push(GrowthV5Routes.kirishCorrection),
+                onPressed: () => context.push(
+                  kirishPath(context, GrowthV5Routes.kirishCorrection),
+                ),
               ),
             ] else
               GButton(
                 label: 'g5.kirish.status.practice'.tr(),
-                onPressed: () => goAfterOnboarding(
-                  context,
-                  ref,
-                  target: GrowthV5Routes.learn,
-                ),
+                onPressed: () =>
+                    leaveKirish(context, ref, target: GrowthV5Routes.learn),
               ),
             if (confirmed)
               Center(
                 child: GLink(
                   label: 'g5.kirish.status.practice'.tr(),
-                  onPressed: () => goAfterOnboarding(
-                    context,
-                    ref,
-                    target: GrowthV5Routes.learn,
-                  ),
+                  onPressed: () =>
+                      leaveKirish(context, ref, target: GrowthV5Routes.learn),
                 ),
               ),
           ],

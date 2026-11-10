@@ -62,6 +62,7 @@ void main() {
       'SCHOOL_PAYMENT_REMINDER': NotificationType.schoolPayment,
       'SCHOOL_VERIFICATION_ANSWERED': NotificationType.schoolVerification,
       'SCHOOL_PARENT_MESSAGE': NotificationType.schoolMessage,
+      'SCHOOL_LINK': NotificationType.schoolLink,
       'SCHOOL_MODE_REMIND': NotificationType.schoolMode,
       'learning_weekly': NotificationType.learningReport,
     };

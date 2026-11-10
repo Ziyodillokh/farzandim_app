@@ -142,6 +142,14 @@ void main() {
     expect(schoolRouteFor(_push('SCHOOL_PARENT_MESSAGE')), '/school/contacts');
   });
 
+  test('SCHOOL_LINK — maktab ulanish so`rovi hal qilindi', () {
+    final n = _push('SCHOOL_LINK', data: {'event': 'GUARDIAN_CONFIRMED'});
+    expect(n.type, NotificationType.schoolLink);
+    expect(n.type.isSchool, isTrue);
+    expect(schoolRouteFor(n), AppRoutes.school);
+    expect(schoolPushTarget(n)?.labelKey, 'notifications.actions.openSchool');
+  });
+
   group('School Mode (SCHOOL_MODE_REMIND)', () {
     test('o`quvchi bilan — maktab sahifasi kerakli varaq bilan', () {
       final n = _push('SCHOOL_MODE_REMIND', data: {'studentId': 'st-1'});

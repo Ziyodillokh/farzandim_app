@@ -40,13 +40,17 @@ Future<void> _pump(
   WidgetTester tester,
   _FakeSchoolRepository repo, {
   WidgetBuilder? scanner,
+  String? location,
 }) async {
   final router = GoRouter(
-    initialLocation: AppRoutes.schoolLink,
+    initialLocation: location ?? AppRoutes.schoolLink,
     routes: [
       GoRoute(
         path: AppRoutes.schoolLink,
-        builder: (_, _) => SchoolLinkScreen(scannerBuilder: scanner),
+        builder: (_, state) => SchoolLinkScreen(
+          scannerBuilder: scanner,
+          initialCode: state.uri.queryParameters['code'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.school,
@@ -331,5 +335,39 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  group('havola (deep link)', () {
+    testWidgets(
+      'kod maydonga yoziladi, izoh chiqadi — yuborishni ota-ona bosadi',
+      (tester) async {
+        final repo = _FakeSchoolRepository();
+        await _pump(
+          tester,
+          repo,
+          location: AppRoutes.schoolLinkPath(code: 'abcd-2345'),
+        );
+
+        expect(_field(tester).controller!.text, 'ABCD-2345');
+        expect(find.text('school.link.fromLinkHint'), findsOneWidget);
+        // Begona havola ota-onani o'zi bilmagan maktabga ulab qo'ymasin.
+        expect(repo.redeemed, isEmpty);
+
+        await tester.tap(_submit);
+        await tester.pumpAndSettle();
+        expect(repo.redeemed, ['ABCD2345']);
+        await _drain(tester);
+      },
+    );
+
+    testWidgets('yaroqsiz kod e`tiborsiz — maydon bo`sh, izoh yo`q', (
+      tester,
+    ) async {
+      final repo = _FakeSchoolRepository();
+      await _pump(tester, repo, location: '/school/link?code=<script>');
+
+      expect(_field(tester).controller!.text, isEmpty);
+      expect(find.text('school.link.fromLinkHint'), findsNothing);
+    });
   });
 }

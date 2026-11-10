@@ -10,7 +10,9 @@
 // Nazorat sarlavhasidagi tugmalar, Maktab sarlavhasidagi qo'ng'iroqcha.
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:farzandim/core/routing/app_routes.dart';
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
+import 'package:farzandim/features/school/presentation/providers/pending_invite.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_connect_providers.dart';
 import 'package:farzandim/features/voice_message/presentation/providers/voice_message_providers.dart';
@@ -44,10 +46,38 @@ final schoolTabUnreadProvider = Provider.autoDispose<int>(
       ref.watch(schoolThreadsUnreadProvider),
 );
 
-class HomeShell extends ConsumerWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
+
+  @override
+  void initState() {
+    super.initState();
+    // Taklif havolasidan kelgan kod (kirishdan oldin ham eslab qolingan) —
+    // kirgan ota-onaga ulanish sahifasi bir marta ochiladi.
+    ref.listenManual<String?>(
+      pendingInviteCodeProvider,
+      (_, code) => _openPendingInvite(code),
+      fireImmediately: true,
+    );
+  }
+
+  void _openPendingInvite(String? code) {
+    if (code == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(pendingInviteCodeProvider) != code) return;
+      ref.read(pendingInviteCodeProvider.notifier).state = null;
+      context.push(AppRoutes.schoolLinkPath(code: code));
+    });
+  }
 
   void _select(int index) {
     HapticFeedback.selectionClick();
@@ -59,7 +89,7 @@ class HomeShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final badges = {HomeTab.school: ref.watch(schoolTabUnreadProvider)};
     return Scaffold(
       backgroundColor: ParvozColors.bg,

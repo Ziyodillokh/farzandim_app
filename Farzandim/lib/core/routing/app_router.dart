@@ -67,7 +67,9 @@ import 'package:farzandim/features/quick_actions/presentation/screens/permission
 import 'package:farzandim/features/quick_actions/presentation/screens/voice_messages_screen.dart';
 import 'package:farzandim/features/reports/presentation/screens/reports_screen.dart';
 import 'package:farzandim/features/schedules/presentation/screens/schedules_list_screen.dart';
+import 'package:farzandim/features/school/data/invite_code.dart';
 import 'package:farzandim/features/school/data/models/school_announcement.dart';
+import 'package:farzandim/features/school/presentation/providers/pending_invite.dart';
 import 'package:farzandim/features/school/presentation/school_push.dart';
 import 'package:farzandim/features/school/presentation/screens/school_announcement_screen.dart';
 import 'package:farzandim/features/school/presentation/screens/school_announcements_screen.dart';
@@ -233,6 +235,19 @@ final routerProvider = Provider<GoRouter>((ref) {
     //
     // Sprint 4.4.22 cleanup: Firebase auth olib tashlandi, faqat Backend.
     redirect: (context, state) {
+      // Taklif havolasi: kod eslab qolinadi (ota-ona hali kirmagan bo'lsa
+      // ham), keyin oddiy oqim; `HomeShell` uni ulanish sahifasida ochadi.
+      if (state.uri.path == AppRoutes.inviteLink) {
+        final code = InviteCode.fromLinkParam(
+          state.uri.queryParameters['code'],
+        );
+        if (code != null) {
+          Future.microtask(
+            () => ref.read(pendingInviteCodeProvider.notifier).state = code,
+          );
+        }
+        return AppRoutes.home;
+      }
       final backendAuth = ref.read(backendAuthProvider);
       final languagePicked = ref.read(languagePickedProvider);
 
@@ -705,8 +720,10 @@ List<RouteBase> buildAppRoutes() {
     // "hozircha mavjud emas" deydi; kirish nuqtalari esa yashirin.
     GoRoute(
       path: AppRoutes.schoolLink,
-      pageBuilder: (context, state) =>
-          _slidePage(const SchoolLinkScreen(), key: state.pageKey),
+      pageBuilder: (context, state) => _slidePage(
+        SchoolLinkScreen(initialCode: state.uri.queryParameters['code']),
+        key: state.pageKey,
+      ),
     ),
     GoRoute(
       path: AppRoutes.schoolAnnouncements,

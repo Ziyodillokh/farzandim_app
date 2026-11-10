@@ -1504,7 +1504,8 @@
         "audiobook": "Audiokitob",
         "video": "Video",
         "unknown": "Topshiriq",
-        "written": "Yozma vazifa"
+        "written": "Yozma vazifa",
+        "lesson": "Maktab materiali"
       },
       "due": {
         "today": "Muddati: bugun",
@@ -2013,7 +2014,7 @@
       "title": "Maktab",
       "confirmedChip": "Tasdiqlangan",
       "notLinkedTitle": "Maktabga ulanmagansan",
-      "notLinkedBody": "Maktabni ota-onang Parvoz Parents ilovasida ulaydi. Shaxsiy mashqlar baribir ochiq.",
+      "notLinkedBody": "Ota-onang Parvoz Parentsʼda maktabni ulasa, boʻlim oʻzi ochiladi. Sinf rahbaring 6 xonali kod bergan boʻlsa, uni shu yerda kirit.",
       "unavailable": "Bu boʻlim tez orada ishga tushadi.",
       "loadError": "Maktab maʼlumotini yuklab boʻlmadi.",
       "arrived": "Kirish qayd etildi · {time}",
@@ -2042,14 +2043,16 @@
         "test": "Test",
         "audiobook": "Audiokitob",
         "video": "Video",
-        "written": "Yozma"
+        "written": "Yozma",
+        "lesson": "Maktab materiali"
       },
       "status": {
         "notStarted": "Boshlanmagan",
         "done": "Bajarildi",
         "submitted": "Yuborildi",
         "accepted": "Qabul qilindi",
-        "returned": "Qaytarildi"
+        "returned": "Qaytarildi",
+        "read": "Oʻqildi"
       },
       "tasksScreen": {
         "title": "Maktab vazifalari",
@@ -2072,7 +2075,11 @@
         "reviewNote": "Oʻqituvchi izohi",
         "teacher": "Oʻqituvchi",
         "notFound": "Vazifa topilmadi.",
-        "testRule": "Yakunlagach natija oʻqituvchiga koʻrinadi."
+        "testRule": "Yakunlagach natija oʻqituvchiga koʻrinadi.",
+        "material": "Material",
+        "openLink": "Havolani ochish",
+        "markRead": "Oʻqidim",
+        "readFailed": "Belgilab boʻlmadi. Internetni tekshirib, qayta urinib koʻr."
       },
       "attendance": {
         "title": "Davomat",
@@ -2168,7 +2175,18 @@
       "viaQr": "QR orqali",
       "viaManual": "Maktab xodimi belgiladi",
       "now": "Hozir",
-      "next": "Keyingi"
+      "next": "Keyingi",
+      "linkStatus": "Ulanish holati va tuzatish",
+      "link": {
+        "enterCode": "Maktab kodini kiritish",
+        "otherCode": "Boshqa kod kiritish",
+        "status": "Ulanish holati",
+        "codeHint": "Kodni sinf rahbaring beradi. U 24 soat amal qiladi.",
+        "reviewTitle": "Tasdiq kutilmoqda",
+        "reviewBody": "Kodingni maktab tekshiryapti. Ota-onang Parvoz Parentsʼda ulansa yoki maktab tasdiqlasa, boʻlim oʻzi ochiladi.",
+        "correctionTitle": "Maʼlumoting tekshirilmoqda",
+        "correctionBody": "«Maktab yoki sinf notoʻgʻri» deb yozding. Maktab tekshirib chiqquncha boʻlim yopiq turadi."
+      }
     },
     "voice": {
       "title": "Bola ovozi",

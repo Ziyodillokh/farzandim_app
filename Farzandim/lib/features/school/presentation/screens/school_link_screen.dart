@@ -10,10 +10,13 @@
 // moslash varag'i ochiladi, so'ng sahifa `true` bilan yopiladi
 // (chaqiruvchi yangilangan ro'yxatni ko'radi). Xato maydon ostida:
 // noto'g'ri/eskirgan kod, juda ko'p urinish, tarmoq. QR — panel chiqargan
-// `https://parvoz.uz/link?code=...` yoki xom kod (`SchoolInviteScanScreen`):
+// `https://farzandimedu.uz/link?code=...` yoki xom kod (`SchoolInviteScanScreen`):
 // FAQAT havola darrov yuboriladi; xom kod (istalgan begona QR bo'lishi
 // mumkin) maydonga yoziladi va "Ulanish"ni ota-ona bosadi — tasodifiy kod
-// noto'g'ri urinishlar limitini sarflamasin.
+// noto'g'ri urinishlar limitini sarflamasin. Telefon kamerasi bilan
+// skanerlangan havola (deep link) kodni [SchoolLinkScreen.initialCode]
+// orqali maydonga yozadi — yuborishni baribir ota-ona tasdiqlaydi (begona
+// havola ota-onani o'zi bilmagan maktabga ulab qo'ymasin).
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/routing/app_routes.dart';
@@ -49,11 +52,15 @@ TextStyle _pop(double size, {Color c = Colors.white}) =>
 
 /// Taklif kodi bilan maktabga ulanish.
 class SchoolLinkScreen extends ConsumerStatefulWidget {
-  const SchoolLinkScreen({this.scannerBuilder, super.key});
+  const SchoolLinkScreen({this.scannerBuilder, this.initialCode, super.key});
 
   /// QR skaner ekrani; berilmasa kamera skaneri (testlarda kamerasiz
   /// almashtiriladi).
   final WidgetBuilder? scannerBuilder;
+
+  /// Havoladan (`farzandimedu.uz/link?code=…`) kelgan kod — maydon oldindan
+  /// to'ldiriladi, yuborish ota-onaning o'zida.
+  final String? initialCode;
 
   @override
   ConsumerState<SchoolLinkScreen> createState() => _SchoolLinkScreenState();
@@ -67,6 +74,23 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
   /// Raqamli klaviatura (6 xonali kod uchun qulay). Matnga harf kirsa
   /// o'zi `false` bo'ladi; "ABC" / "123" tugmasi uni qo'lda almashtiradi.
   bool _numericPad = true;
+
+  /// Kod havoladan olingan (ekranda izoh ko'rsatiladi).
+  bool _fromLink = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = InviteCode.fromLinkParam(widget.initialCode);
+    if (code == null) return;
+    final text = InviteCode.format(code);
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _numericPad = InviteCode.isNumericInput(text);
+    _fromLink = true;
+  }
 
   bool get _isValid => InviteCode.isValid(_controller.text);
 
@@ -84,6 +108,7 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
   /// harf kiritilsa (yoki yopishtirilsa) klaviatura harfliga o'tadi.
   void _onChanged(String text) => setState(() {
     _error = null;
+    _fromLink = false;
     if (!InviteCode.isNumericInput(text)) _numericPad = false;
   });
 
@@ -196,6 +221,22 @@ class _SchoolLinkScreenState extends ConsumerState<SchoolLinkScreen> {
                   )
                 : null,
           ),
+          if (_fromLink && error == null) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(SolarIconsBold.linkCircle, size: 18, color: _blue),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'school.link.fromLinkHint'.tr(),
+                    style: _pop(13, c: _dim),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (error != null) ...[
             const SizedBox(height: 10),
             Row(
