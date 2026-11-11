@@ -69,6 +69,47 @@ PaymentStatus paymentStatusOf(SchoolPaymentReminder r, DateTime today) {
   return PaymentStatus(PaymentStatusKind.upcoming, days: diff);
 }
 
+/// Maktab sahifasidagi «To'lovlar» plitasi uchun jamlanma.
+@immutable
+class PaymentsSummary {
+  const PaymentsSummary({this.due = 0, this.checking = 0, this.nextInDays});
+
+  /// To'lov kuni kelgan yoki o'tgan (to'xtatilmagan, tekshiruvda emas).
+  final int due;
+
+  /// "To'laganman" so'rovi maktabda ko'rib chiqilmoqda.
+  final int checking;
+
+  /// Eng yaqin kelgusi to'lovgacha kunlar (`null` — kelgusi yo'q).
+  final int? nextInDays;
+}
+
+PaymentsSummary paymentsSummaryOf(
+  List<SchoolPaymentReminder> reminders,
+  DateTime today,
+) {
+  final statuses = [for (final r in reminders) paymentStatusOf(r, today)];
+  final upcoming = [
+    for (final s in statuses)
+      if (s.kind == PaymentStatusKind.upcoming) s.days,
+  ];
+  return PaymentsSummary(
+    due: statuses
+        .where(
+          (s) =>
+              s.kind == PaymentStatusKind.overdue ||
+              s.kind == PaymentStatusKind.today,
+        )
+        .length,
+    checking: statuses
+        .where((s) => s.kind == PaymentStatusKind.checking)
+        .length,
+    nextInDays: upcoming.isEmpty
+        ? null
+        : upcoming.reduce((a, b) => a < b ? a : b),
+  );
+}
+
 /// Tarix yozuvi turi (maktab amali yoki ota-onaning so'rovi).
 enum PaymentEventKind { schoolAction, requestSent, schoolAnswered }
 

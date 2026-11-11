@@ -1795,7 +1795,26 @@
       "unlinkBody": "{school} e'lonlari, davomati va to'lov eslatmalari endi bu ilovaga kelmaydi. Qayta ulanish uchun maktabdan yangi kod olishingiz kerak bo'ladi.",
       "unlinkConfirm": "Uzish",
       "unlinked": "Maktab bilan aloqa uzildi",
-      "pendingReview": "Maktab tasdiqlashini kutmoqda. Tasdiqlangach farzandingiz maʼlumotlari shu yerda koʻrinadi."
+      "pendingReview": "Maktab tasdiqlashini kutmoqda. Tasdiqlangach farzandingiz maʼlumotlari shu yerda koʻrinadi.",
+      "pendingShort": "Tasdiq kutilmoqda",
+      "needsMatch": "Farzandga bog'lash kerak",
+      "schoolKids": "{count} ta farzand",
+      "tiles": {
+        "announcementsNew": "{count} ta yangi",
+        "announcementsNone": "Yangi e'lon yo'q",
+        "paymentsDue": "To'lanmagan",
+        "paymentsDueA11y": "To'lovlar, {count} ta to'lanmagan",
+        "paymentsChecking": "Tekshirilmoqda",
+        "paymentsNext": "{days} kundan keyin",
+        "paymentsNone": "Eslatma yo'q",
+        "paymentsHint": "Eslatmalar va cheklar",
+        "attendanceToday": "Bugun: {came} / {total} keldi",
+        "attendanceA11y": "Davomat, bugun {total} tadan {came} tasi keldi",
+        "attendanceNoLessons": "Bugun dars yo'q",
+        "attendanceHint": "Oylik jadval",
+        "contact": "Bog'lanish",
+        "contactBody": "Sinf rahbari va maktab"
+      }
     },
     "link": {
       "title": "Maktabga ulanish",
@@ -2047,8 +2066,6 @@
     },
     "connect": {
       "title": "Maktab bilan bog'lanish",
-      "cardTitle": "Maktab bilan bog'lanish",
-      "cardBody": "Sinf rahbari, direktor, psixolog va o'qituvchilarga yozing",
       "newReplies": "{count} ta yangi javob",
       "group": {
         "classTeacher": "Sinf rahbari",

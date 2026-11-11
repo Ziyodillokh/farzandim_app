@@ -166,4 +166,32 @@ void main() {
       PaymentAction.created,
     ]);
   });
+
+  group('paymentsSummaryOf (Maktab sahifasidagi «To`lovlar» plitasi)', () {
+    test('to`lov kuni kelgan va o`tganlar — to`lanmagan', () {
+      final summary = paymentsSummaryOf([
+        _reminder(nextDate: '2026-11-09'),
+        _reminder(nextDate: '2026-11-01'),
+        _reminder(nextDate: '2026-11-20'),
+      ], today);
+      expect(summary.due, 2);
+      expect(summary.checking, 0);
+      expect(summary.nextInDays, 11);
+    });
+
+    test('to`xtatilgan va tekshirilayotgan to`lanmagan hisoblanmaydi', () {
+      final summary = paymentsSummaryOf([
+        _reminder(nextDate: '2026-11-01', paused: true),
+        _reminder(nextDate: '2026-11-01', open: true),
+      ], today);
+      expect(summary.due, 0);
+      expect(summary.checking, 1);
+      expect(summary.nextInDays, isNull);
+    });
+
+    test('eslatma yo`q — bo`sh', () {
+      final summary = paymentsSummaryOf(const [], today);
+      expect((summary.due, summary.checking, summary.nextInDays), (0, 0, null));
+    });
+  });
 }

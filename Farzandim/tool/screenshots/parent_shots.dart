@@ -4,6 +4,7 @@
 //   flutter test tool/screenshots/parent_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/p.png \
 //     --dart-define=SHOT_PAGE=school   # start | school | school_empty
+//                                      # | school_due (to'lov kuni o'tgan)
 //                                      # | profile | control_empty | control
 //                                      # | control_switch (farzandlar varag'i)
 //                                      # | announcements | payments
@@ -28,10 +29,12 @@ import 'package:farzandim/features/iq/data/iq_repository.dart';
 import 'package:farzandim/features/kelajak/presentation/providers/kelajak_providers.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
+import 'package:farzandim/features/school/data/models/school_payment.dart';
 import 'package:farzandim/features/school/data/school_connect_repository.dart';
 import 'package:farzandim/features/school/data/school_repository.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_payment_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim/features/settings/data/models/user_session.dart';
 import 'package:farzandim/features/settings/presentation/providers/sessions_provider.dart';
@@ -58,7 +61,7 @@ const _dpr = 2.0;
 
 String _location() => switch (_page) {
   'start' => AppRoutes.start,
-  'school' || 'school_empty' => AppRoutes.school,
+  'school' || 'school_empty' || 'school_due' => AppRoutes.school,
   'profile' => AppRoutes.profile,
   'announcements' => AppRoutes.schoolAnnouncements,
   'payments' ||
@@ -206,6 +209,21 @@ void main() {
           iqSummaryProvider.overrideWith((ref, id) async => demoIq),
           kelajakSummaryProvider.overrideWith((ref, id) async => demoKelajak),
           schoolUnreadCountProvider.overrideWith((ref) async => 2),
+          if (_page == 'school_due')
+            schoolPaymentsProvider.overrideWith(
+              (ref) async => const [
+                SchoolPaymentReminder(
+                  id: 'p-due',
+                  schoolId: 'sc-1',
+                  schoolName: '24-maktab',
+                  nextDate: '2026-11-01',
+                  prepaidMonths: 0,
+                  paused: false,
+                  children: [],
+                  openVerification: false,
+                ),
+              ],
+            ),
           todayAttendanceProvider.overrideWith(
             (ref, id) => AsyncData(
               id == 'st-1'

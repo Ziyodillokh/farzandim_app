@@ -186,3 +186,24 @@ int monthOnTimeStreak(MonthAttendance attendance, {required String today}) {
   }
   return streak;
 }
+
+/// Maktab sahifasidagi «Davomat» plitasi: bugun kelganlar / bugun o'qiydigan
+/// o'quvchilar. [days] — har o'quvchining bugungi kuni (`null` — hali
+/// yuklanmagan yoki topilmagan; `known: false`).
+({int came, int total, bool known}) todayAttendanceCount(
+  Iterable<AttendanceDay?> days,
+) {
+  var came = 0;
+  var total = 0;
+  var known = true;
+  for (final day in days) {
+    if (day == null) {
+      known = false;
+      continue;
+    }
+    if (!day.schoolDay) continue;
+    total++;
+    if (day.record?.status.attended ?? false) came++;
+  }
+  return (came: came, total: total, known: known);
+}

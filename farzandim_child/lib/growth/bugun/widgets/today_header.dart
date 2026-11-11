@@ -1,12 +1,16 @@
-// B01 sarlavhasi: avatar, salomlashuv va ism, bildirishnomalar, SOS.
+// B01 sarlavhasi (G08): salomlashuv va ism, «Aloqa» ikonlari (Ota-onam,
+// Bola ovozi, bildirishnomalar) va SOS.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/notifications/presentation/providers/notifications_providers.dart';
 import 'package:farzandim_child/features/pairing/presentation/providers/pairing_provider.dart';
+import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
+import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Kun vaqtiga qarab salomlashuv kaliti.
 String greetingKey(DateTime now) {
@@ -32,12 +36,9 @@ class TodayHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = firstName(ref.watch(pairingStateProvider).childName);
-    final unread = ref.watch(unreadNotificationsCountProvider).valueOrNull ?? 0;
     final shownName = name.isEmpty ? 'g5.today.friend'.tr() : name;
     return Row(
       children: [
-        _Avatar(initial: shownName.characters.first.toUpperCase()),
-        const SizedBox(width: 12),
         Expanded(
           child: Semantics(
             header: true,
@@ -60,58 +61,125 @@ class TodayHeader extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        GIconButton(
-          icon: GIcons.bell,
-          label: unread > 0
-              ? 'g5.today.notificationsNew'.tr(namedArgs: {'count': '$unread'})
-              : 'g5.today.notifications'.tr(),
-          badge: unread > 0,
-          badgeColor: const Color(0xFF38BDF8),
-          onPressed: () => GrowthLinks.notifications(context),
-        ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
+        const _ContactPill(),
+        const SizedBox(width: 10),
         SosPill(onTap: () => GrowthLinks.sos(context)),
       ],
     );
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initial});
+/// G08: «Aloqa» sarlavhada — «Ota-onam» chati (ota-onaga ulangan bolada),
+/// «Bola ovozi» (maktabga ulangan bolada) va bildirishnomalar bitta shisha
+/// pilyulada. Yangi xabar bo'lsa ikon burchagida nuqta.
+class _ContactPill extends ConsumerWidget {
+  const _ContactPill();
 
-  final String initial;
+  static const _chatDot = Color(0xFFFB7185);
+  static const _bellDot = Color(0xFF38BDF8);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasParent = ref.watch(
+      pairingStateProvider.select((s) => s.childId != null),
+    );
+    final hasSchool = ref.watch(isSchoolLinkedProvider);
+    final chatUnread = hasParent ? ref.watch(parentChatUnreadProvider) : 0;
+    final unread = ref.watch(unreadNotificationsCountProvider).valueOrNull ?? 0;
+    final parent = 'g5.today.contact.parent'.tr();
+    return Container(
+      padding: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        color: const Color(0x0EFFFFFF),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0x1AFFFFFF)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hasParent)
+            _PillIcon(
+              icon: GIcons.chatCircleText,
+              color: GHue.rose.icon,
+              label: chatUnread > 0
+                  ? '$parent, ${'g5.today.contact.parentUnread'.tr(namedArgs: {'n': '$chatUnread'})}'
+                  : parent,
+              dot: chatUnread > 0 ? _chatDot : null,
+              onTap: () => context.push('/voice-chat'),
+            ),
+          if (hasSchool)
+            _PillIcon(
+              icon: GIcons.handHeart,
+              color: GHue.sky.icon,
+              label:
+                  '${'g5.today.contact.voice'.tr()}. ${'g5.today.contact.voiceBody'.tr()}',
+              onTap: () => GrowthLinks.studentVoice(context),
+            ),
+          _PillIcon(
+            icon: GIcons.bell,
+            color: GColors.text,
+            label: unread > 0
+                ? 'g5.today.notificationsNew'.tr(
+                    namedArgs: {'count': '$unread'},
+                  )
+                : 'g5.today.notifications'.tr(),
+            dot: unread > 0 ? _bellDot : null,
+            onTap: () => GrowthLinks.notifications(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PillIcon extends StatelessWidget {
+  const _PillIcon({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onTap,
+    this.dot,
+  });
+
+  final GIconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+
+  /// Yangi xabar nuqtasining rangi (`null` — nuqta yo'q).
+  final Color? dot;
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: 44,
-        height: 44,
-        padding: const EdgeInsets.all(2),
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: SweepGradient(
-            startAngle: 3.66,
-            endAngle: 3.66 + 6.2832,
-            colors: [
-              GColors.sky,
-              Color(0xFF3B6BFF),
-              Color(0xFF1E3A9E),
-              GColors.sky,
-            ],
-          ),
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              center: Alignment(-.4, -.5),
-              colors: [Color(0xFF22366B), Color(0xFF0A1228)],
-            ),
-          ),
+    return GPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: SizedBox.square(
+        // 44 + pilyula chegarasi — bosish maydoni 48px dan kam emas.
+        dimension: 44,
+        child: Stack(
           alignment: Alignment.center,
-          child: Text(initial, style: GText.display(15)),
+          children: [
+            GIcon(icon, size: 21, color: color),
+            if (dot != null)
+              Positioned(
+                top: 9,
+                right: 9,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dot,
+                    border: Border.all(
+                      color: const Color(0xFF0B1226),
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

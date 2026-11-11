@@ -216,4 +216,39 @@ void main() {
       expect(monthOnTimeStreak(month, today: '2026-11-03'), 0);
     });
   });
+
+  group('todayAttendanceCount (Maktab sahifasidagi «Davomat» plitasi)', () {
+    AttendanceDay day({bool school = true, String? status}) =>
+        AttendanceDay.fromJson(
+          _day('2026-11-09', school: school, status: status),
+        );
+
+    test(
+      'kelgan, kechikkan va erta ketgan — keldi; belgilanmagan — hali yo`q',
+      () {
+        final count = todayAttendanceCount([
+          day(status: 'PRESENT'),
+          day(status: 'LATE'),
+          day(status: 'ABSENT'),
+          day(),
+        ]);
+        expect(count, (came: 2, total: 4, known: true));
+      },
+    );
+
+    test('dam olish kuni o`quvchi hisobga kirmaydi', () {
+      expect(
+        todayAttendanceCount([day(school: false), day(status: 'PRESENT')]),
+        (came: 1, total: 1, known: true),
+      );
+    });
+
+    test('kunlardan biri hali yuklanmagan — known: false', () {
+      expect(todayAttendanceCount([null, day(status: 'PRESENT')]), (
+        came: 1,
+        total: 1,
+        known: false,
+      ));
+    });
+  });
 }

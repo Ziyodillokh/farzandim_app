@@ -1,5 +1,5 @@
-// B01 · Bugun — bosh ekran: salomlashuv, ko'rsatkichlar, kunlik vazifa,
-// maktab va kunning savoli. Pastga tortilsa hamma manbalar yangilanadi.
+// B01 · Bugun — bosh ekran: salomlashuv va aloqa ikonlari, ko'rsatkichlar,
+// kunlik vazifa, maktab va kunning savoli. Pastga tortilsa hamma manbalar yangilanadi.
 
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/gamification/presentation/providers/gamification_providers.dart';
@@ -14,7 +14,6 @@ import 'package:farzandim_child/growth/bugun/widgets/stats_strip.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_header.dart';
 import 'package:farzandim_child/growth/bugun/widgets/today_tiles.dart';
 import 'package:flutter/widgets.dart';
-import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -44,7 +43,6 @@ class TodayScreen extends ConsumerWidget {
         SetupReminders(),
         StatsStrip(),
         MissionCard(),
-        ContactTiles(),
         TodayTiles(),
       ],
     );

@@ -4,10 +4,11 @@
 //
 // Sozlamalardagi "Maktab" qatori va dashboard kartasidan ochiladi.
 //   - bog'lanish yo'q → taklif kodi CTA;
-//   - har maktab kartasi: logo, o'quvchilar (bugungi holat, farzandga
-//     moslash) va aloqani uzish (tasdiqlash oynasi bilan);
-//   - bo'limlar: E'lonlar (o'qilmaganlar soni), Davomat, Erta ketish,
-//     To'lovlar;
+//   - "Bugun": har farzandning bugungi holati (P02);
+//   - bo'limlar (2×2): E'lonlar, To'lovlar, Davomat, Bog'lanish — har biri
+//     o'z holati bilan (erta ketish — farzand sahifasida);
+//   - maktablar: yig'iq qator, bosilsa o'quvchilar (farzandga moslash) va
+//     aloqani uzish; e'tibor talab qilgani (tasdiq, moslash) ochiq turadi;
 //   - pull-to-refresh: ro'yxat, davomat va o'qilmaganlar soni;
 //   - `?remind=<studentId>` (push `SCHOOL_MODE_REMIND`) — ro'yxat kelgach
 //     School Mode yo'l-yo'rig'i bir marta ochiladi.
@@ -23,12 +24,11 @@ import 'package:farzandim/features/notifications/presentation/providers/notifica
 import 'package:farzandim/features/notifications/presentation/screens/notifications_sheet.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/school_failure.dart';
-import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_refresh.dart';
-import 'package:farzandim/features/school/presentation/widgets/school_connect_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_link_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_mode_sheet.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_section_tiles.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_today_card.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/features/school/presentation/widgets/student_child_match_sheet.dart';
@@ -44,7 +44,6 @@ import 'package:solar_icons/solar_icons.dart';
 // ════════════ Tokenlar (lokal) ════════════
 const _card = Color(0xFF1A1F23);
 const _cardBorder = Color(0x1FFFFFFF); // oq 12%
-const _chipBg = Color(0xFF1B2128);
 const _sheetBg = Color(0xFF0B1016);
 const _blue = Color(0xFF216BFF);
 const _dim = Color(0x99FFFFFF); // oq 60%
@@ -81,6 +80,17 @@ class SchoolHomeScreen extends ConsumerStatefulWidget {
 class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
   /// Aloqasi uzilayotgan vasiy yozuvi (tugmada spinner).
   String? _unlinkingId;
+
+  /// Foydalanuvchi ochgan / yiqqan maktablar (vasiy yozuvi → ochiqmi).
+  /// Yo'q bo'lsa — e'tibor talab qilgani ochiq, qolgani yig'iq.
+  Map<String, bool> _expanded = const {};
+
+  bool _isExpanded(SchoolLink link) =>
+      _expanded[link.guardianId] ?? schoolLinkNeedsAttention(link);
+
+  void _toggle(SchoolLink link) => setState(
+    () => _expanded = {..._expanded, link.guardianId: !_isExpanded(link)},
+  );
 
   bool _remindHandled = false;
 
@@ -329,32 +339,25 @@ class _SchoolHomeScreenState extends ConsumerState<SchoolHomeScreen> {
           const SizedBox(height: 10),
         ],
         _SectionTitle('home.school.sections'.tr()),
-        const SchoolConnectCard(),
-        const SizedBox(height: 8),
-        _SectionTiles(onAttendance: () => _openAttendance(links.students)),
+        SchoolSectionTiles(
+          students: links.students,
+          onAttendance: () => _openAttendance(links.students),
+        ),
         const SizedBox(height: 22),
         _SectionTitle('home.school.schools'.tr()),
         for (final link in links.links) ...[
           SchoolLinkCard(
             link: link,
             children: links.children,
+            expanded: _isExpanded(link),
+            onToggle: () => _toggle(link),
             unlinking: _unlinkingId == link.guardianId,
             onOpenStudent: _openStudent,
             onMatch: (student) => _openMatch(links, student),
             onUnlink: () => _confirmUnlink(link),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
-        const SizedBox(height: 4),
-        ParvozSecondaryButton(
-          label: 'school.home.addAnother'.tr(),
-          leading: const Icon(
-            SolarIconsBold.addCircle,
-            size: 22,
-            color: Colors.white,
-          ),
-          onPressed: _openLink,
-        ),
       ],
     );
   }
@@ -474,156 +477,6 @@ class _SectionTitle extends StatelessWidget {
           letterSpacing: 1.2,
           color: _dim,
         ),
-      ),
-    );
-  }
-}
-
-/// 2x2 bo'limlar: E'lonlar, Davomat, Erta ketish, To'lovlar.
-class _SectionTiles extends ConsumerWidget {
-  const _SectionTiles({required this.onAttendance});
-
-  final VoidCallback onAttendance;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unread = ref.watch(schoolUnreadCountProvider).valueOrNull ?? 0;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _Tile(
-                icon: SolarIconsBold.letterUnread,
-                label: 'school.announcements.title'.tr(),
-                badge: unread,
-                onTap: () => context.push(AppRoutes.schoolAnnouncements),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Tile(
-                icon: SolarIconsBold.calendarMark,
-                label: 'school.attendance.title'.tr(),
-                onTap: onAttendance,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _Tile(
-                icon: SolarIconsBold.walking,
-                label: 'school.earlyExit.title'.tr(),
-                onTap: () => context.push(AppRoutes.schoolEarlyExits),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Tile(
-                icon: SolarIconsBold.billList,
-                label: 'school.payments.title'.tr(),
-                onTap: () => context.push(AppRoutes.schoolPayments),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.badge = 0,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  /// O'qilmaganlar soni (0 — belgi yo'q).
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    // Ekran o'quvchi: "E'lonlar, 3" — tugma sifatida.
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      value: badge > 0 ? '$badge' : null,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 108,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _card,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: _cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: _chipBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, size: 22, color: Colors.white),
-                  ),
-                  const Spacer(),
-                  if (badge > 0) _Badge(count: badge),
-                ],
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _pop(15, w: FontWeight.w500),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 24),
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _blue,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        style: _pop(12, w: FontWeight.w600),
       ),
     );
   }

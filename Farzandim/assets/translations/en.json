@@ -1795,7 +1795,26 @@
       "unlinkBody": "Announcements, attendance and payment reminders from {school} will no longer come to this app. To reconnect, you will need a new code from the school.",
       "unlinkConfirm": "Disconnect",
       "unlinked": "School disconnected",
-      "pendingReview": "Waiting for the school to confirm. Your child’s details will appear here afterwards."
+      "pendingReview": "Waiting for the school to confirm. Your child’s details will appear here afterwards.",
+      "pendingShort": "Awaiting confirmation",
+      "needsMatch": "Match to your child",
+      "schoolKids": "Children: {count}",
+      "tiles": {
+        "announcementsNew": "{count} new",
+        "announcementsNone": "No new announcements",
+        "paymentsDue": "Unpaid",
+        "paymentsDueA11y": "Payments, {count} unpaid",
+        "paymentsChecking": "Being checked",
+        "paymentsNext": "In {days} days",
+        "paymentsNone": "No reminders",
+        "paymentsHint": "Reminders and receipts",
+        "attendanceToday": "Today: {came} / {total} arrived",
+        "attendanceA11y": "Attendance, {came} of {total} arrived today",
+        "attendanceNoLessons": "No lessons today",
+        "attendanceHint": "Monthly calendar",
+        "contact": "Contact",
+        "contactBody": "Homeroom teacher and school"
+      }
     },
     "link": {
       "title": "Connect to a school",
@@ -2047,8 +2066,6 @@
     },
     "connect": {
       "title": "Contact the school",
-      "cardTitle": "Contact the school",
-      "cardBody": "Write to the class teacher, principal, psychologist or teachers",
       "newReplies": "{count} new replies",
       "group": {
         "classTeacher": "Class teacher",

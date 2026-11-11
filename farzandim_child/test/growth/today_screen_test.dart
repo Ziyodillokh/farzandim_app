@@ -1,13 +1,17 @@
-// B01 · Bugun: kunlik reja holatlari, salomlashuv, boshlash tugmasi, maktab kartasi.
+// B01 · Bugun: kunlik reja holatlari, salomlashuv, aloqa ikonlari (G08),
+// boshlash tugmasi, maktab kartasi.
 
 import 'package:farzandim_child/features/learning/domain/learning_models.dart';
+import 'package:farzandim_child/growth/bugun/widgets/contact_tiles.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/learning/fake_learning_repository.dart';
+import '../features/school/fake_school_repository.dart';
 import '../features/learning/learning_fixtures.dart';
+import 'fake_school_v5.dart';
 import 'g5_overrides.dart';
 import 'g5_test_app.dart';
 
@@ -146,6 +150,64 @@ void main() {
     );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
     await settleG5(tester);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'G08: aloqa sarlavhada — Ota-onam, Bola ovozi, bildirishnomalar',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpG5App(
+        tester,
+        routes: buildGrowthV5Routes(),
+        initialLocation: GrowthV5Routes.today,
+        overrides: [
+          ...g5Overrides(
+            learning: _repo(),
+            unread: 2,
+            school: FakeSchoolRepository(
+              today: kSchoolToday,
+              clock: () => kG5Now,
+            ),
+            schoolAccount: 'child-1',
+          ),
+          parentChatUnreadProvider.overrideWithValue(3),
+        ],
+      );
+
+      expect(
+        find.bySemanticsLabel('Ota-onam, 3 ta yangi xabar'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('^Bola ovozi')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Bildirishnomalar, 2 ta yangi'),
+        findsOneWidget,
+      );
+      // Katta «Aloqa» kartalari B01 da endi yo'q.
+      expect(find.text('Aloqa'), findsNothing);
+      expect(find.text('Yozish'), findsNothing);
+      handle.dispose();
+    },
+  );
+
+  testWidgets('G08: 320px va 1.3 shriftda uchala ikon bilan toshib ketmaydi', (
+    tester,
+  ) async {
+    await pumpG5App(
+      tester,
+      routes: buildGrowthV5Routes(),
+      initialLocation: GrowthV5Routes.today,
+      overrides: g5Overrides(
+        learning: _repo(),
+        unread: 2,
+        school: FakeSchoolRepository(today: kSchoolToday, clock: () => kG5Now),
+        schoolAccount: 'child-1',
+      ),
+      size: const Size(320, 640),
+      textScale: 1.3,
+    );
 
     expect(tester.takeException(), isNull);
   });

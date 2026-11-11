@@ -2,10 +2,12 @@
 // SchoolLinkCard — maktab sahifasidagi bitta maktab (vasiy yozuvi)
 // ─────────────────────────────────────────────────────────────────────
 //
-// Logo + nom + shahar, o'quvchilar (bugungi holat, farzandga moslash) va
-// "Aloqani uzish". O'quvchi qatori bosilsa — uning davomati; moslash
-// tugmasi — moslash varag'i (oilaning boshqa a'zosi moslagan o'quvchida
-// tugma yo'q, faqat izoh).
+// Yig'iq (P02): logo, nom va "Toshkent · 2 ta farzand" (yoki "Tasdiq
+// kutilmoqda" / "Farzandga bog'lash kerak") — bosilsa ochiladi. Ochiq:
+// o'quvchilar (bugungi holat, farzandga moslash) va "Aloqani uzish".
+// O'quvchi qatori bosilsa — uning sahifasi; moslash tugmasi — moslash
+// varag'i (oilaning boshqa a'zosi moslagan o'quvchida tugma yo'q, faqat
+// izoh).
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/utils/extensions.dart';
@@ -27,6 +29,8 @@ const _rowBorder = Color(0x14FFFFFF); // oq 8%
 const _chipBg = Color(0xFF1B2128);
 const _blue = Color(0xFF216BFF);
 const _dim = Color(0x99FFFFFF); // oq 60%
+const _meta2 = Color(0xFF9AA3B5);
+const _amber = Color(0xFFFBBF24);
 
 TextStyle _unb(double size) => GoogleFonts.unbounded(
   fontSize: size,
@@ -42,6 +46,15 @@ TextStyle _pop(
   Color c = Colors.white,
 }) => GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c, height: 1.5);
 
+/// Maktab yozuvi e'tibor talab qiladi (yig'iq holatda yashirilmaydi):
+/// tasdiq kutilmoqda, o'quvchi yo'q yoki o'quvchi farzandga moslanmagan.
+bool schoolLinkNeedsAttention(SchoolLink link) =>
+    link.pendingReview || link.students.isEmpty || _hasUnmatched(link);
+
+/// Bu oilada hech kim farzandga moslamagan o'quvchi bor.
+bool _hasUnmatched(SchoolLink link) =>
+    link.students.any((s) => !s.isMatchedToMine && !s.isMatchedByOther);
+
 class SchoolLinkCard extends StatelessWidget {
   const SchoolLinkCard({
     required this.link,
@@ -49,6 +62,8 @@ class SchoolLinkCard extends StatelessWidget {
     required this.onOpenStudent,
     required this.onMatch,
     required this.onUnlink,
+    required this.onToggle,
+    this.expanded = false,
     this.unlinking = false,
     super.key,
   });
@@ -64,11 +79,14 @@ class SchoolLinkCard extends StatelessWidget {
   /// Aloqa uzilmoqda — tugmada spinner, qayta bosilmaydi.
   final bool unlinking;
 
+  /// Ochiq (o'quvchilar va "Aloqani uzish" ko'rinadi).
+  final bool expanded;
+  final VoidCallback onToggle;
+
   @override
   Widget build(BuildContext context) {
-    final school = link.school;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, expanded ? 6 : 14),
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(24),
@@ -77,51 +95,114 @@ class SchoolLinkCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              SchoolLogo(school: school, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      school.displayName.isEmpty
-                          ? 'school.title'.tr()
-                          : school.displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _unb(16),
-                    ),
-                    if (school.city.isNotEmpty)
-                      Text(school.city, style: _pop(13, c: _dim)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (link.pendingReview)
-            Text('school.home.pendingReview'.tr(), style: _pop(13.5, c: _dim))
-          else if (link.students.isEmpty)
-            Text('school.home.noStudents'.tr(), style: _pop(13.5, c: _dim)),
-          for (final (i, student) in link.students.indexed) ...[
-            if (i > 0) const SizedBox(height: 8),
-            _StudentRow(
-              student: student,
-              children: children,
-              onOpen: () => onOpenStudent(student),
-              onMatch: () => onMatch(student),
-            ),
-          ],
-          Align(
-            alignment: Alignment.centerRight,
-            child: _UnlinkButton(loading: unlinking, onTap: onUnlink),
-          ),
+          _Header(link: link, expanded: expanded, onTap: onToggle),
+          if (expanded) ...[const SizedBox(height: 14), ..._body()],
         ],
       ),
     );
+  }
+
+  List<Widget> _body() {
+    return [
+      if (link.pendingReview)
+        Text('school.home.pendingReview'.tr(), style: _pop(13.5, c: _dim))
+      else if (link.students.isEmpty)
+        Text('school.home.noStudents'.tr(), style: _pop(13.5, c: _dim)),
+      for (final (i, student) in link.students.indexed) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _StudentRow(
+          student: student,
+          children: children,
+          onOpen: () => onOpenStudent(student),
+          onMatch: () => onMatch(student),
+        ),
+      ],
+      Align(
+        alignment: Alignment.centerRight,
+        child: _UnlinkButton(loading: unlinking, onTap: onUnlink),
+      ),
+    ];
+  }
+}
+
+/// Logo, nom va qisqa holat; bosilsa ochiladi / yig'iladi.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.link,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final SchoolLink link;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final school = link.school;
+    final name = school.displayName.isEmpty
+        ? 'school.title'.tr()
+        : school.displayName;
+    final (meta, warn) = _meta();
+    return Semantics(
+      container: true,
+      button: true,
+      expanded: expanded,
+      label: '$name, $meta',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Row(
+          children: [
+            SchoolLogo(school: school),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _unb(16),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _pop(13, c: warn ? _amber : _meta2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              expanded
+                  ? SolarIconsOutline.altArrowUp
+                  : SolarIconsOutline.altArrowDown,
+              size: 20,
+              color: _dim,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Ikkinchi qator: e'tibor talab qilsa — sabab (amber), aks holda
+  /// "Shahar · N ta farzand".
+  (String, bool) _meta() {
+    if (link.pendingReview) return ('school.home.pendingShort'.tr(), true);
+    if (_hasUnmatched(link)) return ('school.home.needsMatch'.tr(), true);
+    final kids = 'school.home.schoolKids'.tr(
+      namedArgs: {'count': '${link.students.length}'},
+    );
+    final city = link.school.city;
+    return (city.isEmpty ? kids : '$city · $kids', false);
   }
 }
 

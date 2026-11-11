@@ -1,7 +1,8 @@
-// B01/B03 · Aloqa: «Ota-onam» (ovozli / video / matnli chat) va «Bola ovozi»
-// (maktab psixologiga maxfiy yozish) — bosh sahifada doim ko'rinadigan ikki
-// katta karta. Faqat mavjudi ko'rsatiladi: chat — ota-onaga ulangan bolada,
-// «Bola ovozi» — maktabga ulangan bolada; bittasi bo'lsa to'liq kenglikda.
+// B03 · Aloqa (1–4-sinf): «Ota-onam» (ovozli / video / matnli chat) va
+// «Bola ovozi» (maktab psixologiga maxfiy yozish) — ikki katta karta. Faqat
+// mavjudi ko'rsatiladi: chat — ota-onaga ulangan bolada, «Bola ovozi» —
+// maktabga ulangan bolada; bittasi bo'lsa to'liq kenglikda. B01 da (G08) ular
+// sarlavhadagi ikonlar.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
