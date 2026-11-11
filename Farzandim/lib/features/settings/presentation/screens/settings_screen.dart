@@ -334,7 +334,8 @@ class _PremiumBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 204,
+      // Kamida 204 — katta shriftda matn sig'maguncha karta o'sadi.
+      constraints: const BoxConstraints(minHeight: 204),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -348,6 +349,8 @@ class _PremiumBanner extends StatelessWidget {
         ),
       ),
       child: Stack(
+        // Mazmun kartaning to'liq balandligini oladi (spaceBetween ishlaydi).
+        fit: StackFit.passthrough,
         children: [
           // Ichki xira rangli porlash (ko'k→siyan→binafsha aurora).
           Positioned(

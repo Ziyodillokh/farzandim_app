@@ -24,6 +24,7 @@ import 'package:farzandim/features/school/presentation/providers/school_provider
 import 'package:farzandim/features/school/presentation/school_format.dart';
 import 'package:farzandim/features/school/presentation/widgets/compose_launcher.dart';
 import 'package:farzandim/features/school/presentation/widgets/overview_cards.dart';
+import 'package:farzandim/features/school/presentation/widgets/overview_header.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
@@ -100,38 +101,7 @@ class _OverviewBody extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 32),
       children: [
-        SkCard(
-          tint: SK.blue,
-          child: Row(
-            children: [
-              SkAvatar(name: student.name, color: SK.blue, size: 54),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      student.name,
-                      style: skDisplay(17, w: FontWeight.w500),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        student.className,
-                        student.schoolName,
-                      ].where((e) => e.isNotEmpty).join(' · '),
-                      style: skText(13, c: SK.dim),
-                    ),
-                  ],
-                ),
-              ),
-              SkTag(
-                label: periodLabel,
-                icon: SolarIconsBold.calendarMinimalistic,
-              ),
-            ],
-          ),
-        ),
+        OverviewHeaderCard(student: student, periodLabel: periodLabel),
         SkSectionLabel('school.overview.attendance'.tr()),
         OverviewAttendanceCard(attendance: overview.attendance),
         const SizedBox(height: 10),

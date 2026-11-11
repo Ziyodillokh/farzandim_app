@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/features/school/data/models/student_overview.dart';
 import 'package:farzandim/features/school/presentation/school_format.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_text_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:solar_icons/solar_icons.dart';
 
@@ -241,8 +242,21 @@ class OverviewWeeksCard extends StatelessWidget {
 
   static const double _chartHeight = 96;
 
+  /// Ustun usti (foiz) va osti (sana) yozuvlari shrifti.
+  static const double _rateFont = 10.5;
+  static const double _dateFont = 9.5;
+  static const double _labelLineHeight = 1.2;
+
+  /// Ustun ustidagi va ostidagi oraliqlar (4 + 6) va yaxlitlash zaxirasi.
+  static const double _labelGaps = 12;
+
   @override
   Widget build(BuildContext context) {
+    // Yozuvlar balandligi shrift kattaligi bilan o'sadi — ustunlar sig'adi.
+    final scaler = MediaQuery.textScalerOf(context);
+    final labels =
+        (scaler.scale(_rateFont) + scaler.scale(_dateFont)) * _labelLineHeight +
+        _labelGaps;
     return SkCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       child: Column(
@@ -255,7 +269,7 @@ class OverviewWeeksCard extends StatelessWidget {
           Text('school.overview.weeksHint'.tr(), style: skText(12, c: SK.dim)),
           const SizedBox(height: 16),
           SizedBox(
-            height: _chartHeight + 34,
+            height: _chartHeight + labels,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -300,13 +314,13 @@ class _WeekBar extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(
+        _OneLine(
           rate == null ? '' : '$rate',
           style: skText(
-            10.5,
+            OverviewWeeksCard._rateFont,
             c: last ? SK.text : SK.dim,
             w: FontWeight.w600,
-            height: 1.2,
+            height: OverviewWeeksCard._labelLineHeight,
           ),
         ),
         const SizedBox(height: 4),
@@ -321,11 +335,31 @@ class _WeekBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
+        _OneLine(
           formatSchoolDayShort(week.weekStart),
-          style: skText(9.5, c: SK.faint, height: 1.2),
+          style: skText(
+            OverviewWeeksCard._dateFont,
+            c: SK.faint,
+            height: OverviewWeeksCard._labelLineHeight,
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// Tor ustun yozuvi: hech qachon ikkiga bo'linmaydi — sig'masa kichrayadi.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, style: style),
     );
   }
 }
@@ -447,22 +481,17 @@ class _TaskRow extends StatelessWidget {
             style: skText(13.5, w: FontWeight.w500, height: 1.35),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  [?teacher, due].join(' · '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: skText(11.5, c: SK.dim, height: 1.35),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SkTag(
-                label: 'school.overview.state.${task.state.name}'.tr(),
-                color: color,
-              ),
-            ],
+          SkTagRow(
+            leading: Text(
+              [?teacher, due].join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: skText(11.5, c: SK.dim, height: 1.35),
+            ),
+            tag: SkTag(
+              label: 'school.overview.state.${task.state.name}'.tr(),
+              color: color,
+            ),
           ),
         ],
       ),

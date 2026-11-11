@@ -18,6 +18,7 @@ import 'package:farzandim/features/school/presentation/widgets/compose_sheet.dar
 import 'package:farzandim/features/school/presentation/widgets/connect_style.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_sheet.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_text_fit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/features/school/presentation/widgets/topic_cards.dart';
 import 'package:flutter/material.dart';
@@ -108,20 +109,24 @@ class _ContactBody extends StatelessWidget {
                   size: 40,
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'school.connect.openChat'.tr(),
-                    style: skText(14.5, w: FontWeight.w600),
-                  ),
-                ),
                 if (contact.unread > 0)
-                  SkTag(label: 'school.connect.newReply'.tr(), color: SK.blue)
-                else
+                  Expanded(
+                    child: SkTagRow(
+                      leading: _openChatLabel(),
+                      tag: SkTag(
+                        label: 'school.connect.newReply'.tr(),
+                        color: SK.blue,
+                      ),
+                    ),
+                  )
+                else ...[
+                  Expanded(child: _openChatLabel()),
                   const Icon(
                     SolarIconsOutline.altArrowRight,
                     size: 20,
                     color: SK.faint,
                   ),
+                ],
               ],
             ),
           ),
@@ -129,13 +134,8 @@ class _ContactBody extends StatelessWidget {
         SkSectionLabel('school.connect.writeSection'.tr()),
         WriteOwnCard(onTap: () => compose(ContactTopic.other)),
         SkSectionLabel('school.connect.orTemplate'.tr()),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.08,
+        SkTwoColumnRows(
+          aspectRatio: 1.08,
           children: [
             for (final topic in topics)
               TopicCard(topic: topic, onTap: () => compose(topic)),
@@ -225,3 +225,10 @@ class _Hero extends StatelessWidget {
     );
   }
 }
+
+Widget _openChatLabel() => Text(
+  'school.connect.openChat'.tr(),
+  maxLines: 2,
+  overflow: TextOverflow.ellipsis,
+  style: skText(14.5, w: FontWeight.w600, height: 1.35),
+);

@@ -14,6 +14,7 @@ import 'package:farzandim/features/school/data/models/school_payment.dart';
 import 'package:farzandim/features/school/presentation/payment_view_models.dart';
 import 'package:farzandim/features/school/presentation/school_format.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_kit.dart';
+import 'package:farzandim/features/school/presentation/widgets/school_text_fit.dart';
 import 'package:farzandim/features/school/presentation/widgets/school_ui.dart';
 import 'package:farzandim/shared/widgets/parvoz_ui.dart';
 import 'package:flutter/material.dart';
@@ -80,14 +81,16 @@ class PaymentStatusCard extends StatelessWidget {
                 ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  r.schoolName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: skText(14.5, w: FontWeight.w600),
+                child: SkTagRow(
+                  leading: Text(
+                    r.schoolName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: skText(14.5, w: FontWeight.w600, height: 1.35),
+                  ),
+                  tag: SkTag(label: paymentStatusLabel(status), color: color),
                 ),
               ),
-              SkTag(label: paymentStatusLabel(status), color: color),
             ],
           ),
           const SizedBox(height: 18),

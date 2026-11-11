@@ -318,19 +318,49 @@ class SkChip extends StatelessWidget {
   }
 }
 
-/// Kichik rangli yorliq (holat, mavzu).
+/// Kichik rangli yorliq (holat, mavzu). [maxLines] — tor joyda matn
+/// nechta qatorga o'ta oladi (odatda bitta).
 class SkTag extends StatelessWidget {
-  const SkTag({required this.label, this.color = SK.sky, this.icon, super.key});
+  const SkTag({
+    required this.label,
+    this.color = SK.sky,
+    this.icon,
+    this.maxLines = 1,
+    super.key,
+  });
 
   final String label;
   final Color color;
   final IconData? icon;
+  final int maxLines;
+
+  static const double _padX = 10;
+  static const double _border = 1;
+  static const double _iconSize = 13;
+  static const double _iconGap = 5;
+
+  TextStyle get _style => skText(12, c: color, w: FontWeight.w600, height: 1.3);
+
+  /// Yorliq bir qatorga to'liq sig'ishi uchun kerak bo'lgan kenglik
+  /// (joriy shrift kattaligi bilan).
+  double naturalWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: _style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final text = painter.width;
+    painter.dispose();
+    final iconPart = icon == null ? 0 : _iconSize + _iconGap;
+    return text + iconPart + 2 * (_padX + _border);
+  }
 
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: _padX, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(999),
@@ -340,15 +370,15 @@ class SkTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 5),
+            Icon(icon, size: _iconSize, color: color),
+            const SizedBox(width: _iconGap),
           ],
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
-              style: skText(12, c: color, w: FontWeight.w600, height: 1.3),
+              style: _style,
             ),
           ),
         ],

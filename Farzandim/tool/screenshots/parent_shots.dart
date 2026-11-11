@@ -12,6 +12,12 @@
 //                                      # | announcements | payments
 //                                      # | early_exits | attendance
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_SCROLL=0
+//     --dart-define=SHOT_WIDTH=360 --dart-define=SHOT_TEXT_SCALE=1.3
+//     --dart-define=SHOT_HEIGHT=2400 --dart-define=SHOT_CHECK_TEXT=true
+//     overview_year — o'quv yili davri (uzun belgi), «Aliyev Ali · 1-A»
+//     SHOT_CHECK_TEXT — sahifadagi so'z o'rtasidan uzilgan matnlarni
+//     «MID-WORD» qatori bilan chiqaradi (uzun SHOT_HEIGHT bilan butun
+//     ro'yxat quriladi).
 
 // ignore_for_file: depend_on_referenced_packages
 
@@ -30,12 +36,15 @@ import 'package:farzandim/features/growth/presentation/providers/growth_provider
 import 'package:farzandim/features/iq/data/iq_repository.dart';
 import 'package:farzandim/features/kelajak/presentation/providers/kelajak_providers.dart';
 import 'package:farzandim/features/school/data/models/school_attendance.dart';
+import 'package:farzandim/features/school/data/models/school_connect.dart';
 import 'package:farzandim/features/school/data/models/school_links.dart';
 import 'package:farzandim/features/school/data/models/school_payment.dart';
+import 'package:farzandim/features/school/data/models/student_overview.dart';
 import 'package:farzandim/features/school/data/school_connect_repository.dart';
 import 'package:farzandim/features/school/data/school_repository.dart';
 import 'package:farzandim/features/school/presentation/providers/school_announcement_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_attendance_providers.dart';
+import 'package:farzandim/features/school/presentation/providers/school_connect_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_payment_providers.dart';
 import 'package:farzandim/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim/features/settings/data/models/user_session.dart';
@@ -51,15 +60,24 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../test/helpers/readable_text.dart';
 import 'parent_fake_school.dart';
 
 const _out = String.fromEnvironment('SHOT_OUT', defaultValue: 'build/p.png');
 const _page = String.fromEnvironment('SHOT_PAGE', defaultValue: 'school');
 const _locale = String.fromEnvironment('SHOT_LOCALE', defaultValue: 'uz');
 const _scroll = int.fromEnvironment('SHOT_SCROLL');
-const _width = 390.0;
-const _height = 844.0;
+final _width = double.parse(
+  const String.fromEnvironment('SHOT_WIDTH', defaultValue: '390'),
+);
+final _height = double.parse(
+  const String.fromEnvironment('SHOT_HEIGHT', defaultValue: '844'),
+);
+const _checkText = bool.fromEnvironment('SHOT_CHECK_TEXT');
 const _dpr = 2.0;
+final _textScale = double.parse(
+  const String.fromEnvironment('SHOT_TEXT_SCALE', defaultValue: '1'),
+);
 
 String _location() => switch (_page) {
   'start' => AppRoutes.start,
@@ -81,7 +99,7 @@ String _location() => switch (_page) {
   'compose' => AppRoutes.schoolContactPath('stf-h', student: 'st-1'),
   'contact_psych' => AppRoutes.schoolContactPath('stf-p', student: 'st-1'),
   'thread' => AppRoutes.schoolThreadPath('th-1'),
-  'overview' => AppRoutes.schoolStudentPath('st-1'),
+  'overview' || 'overview_year' => AppRoutes.schoolStudentPath('st-1'),
   'announcement' => AppRoutes.schoolAnnouncementPath('a-1'),
   _ => AppRoutes.dashboard,
 };
@@ -171,8 +189,9 @@ void main() {
   testWidgets('parent screenshot', (tester) async {
     debugDisableShadows = false;
     tester.view
-      ..physicalSize = const Size(_width * _dpr, _height * _dpr)
+      ..physicalSize = Size(_width * _dpr, _height * _dpr)
       ..devicePixelRatio = _dpr;
+    tester.platformDispatcher.textScaleFactorTestValue = _textScale;
     addTearDown(tester.view.reset);
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
@@ -219,6 +238,24 @@ void main() {
           iqSummaryProvider.overrideWith((ref, id) async => demoIq),
           kelajakSummaryProvider.overrideWith((ref, id) async => demoKelajak),
           schoolUnreadCountProvider.overrideWith((ref) async => 2),
+          if (_page == 'overview_year')
+            studentOverviewProvider.overrideWith(
+              (ref, id) async => StudentOverview(
+                student: const ConnectStudent(
+                  id: 'st-1',
+                  name: 'Aliyev Ali',
+                  className: '1-A',
+                  schoolName: 'Parvoz QA maktabi',
+                ),
+                period: const OverviewPeriod(
+                  isQuarter: false,
+                  from: '2026-09-01',
+                  to: '2026-11-11',
+                ),
+                attendance: demoOverview.attendance,
+                tasks: demoOverview.tasks,
+              ),
+            ),
           if (_page == 'school_due')
             schoolPaymentsProvider.overrideWith(
               (ref) async => const [
@@ -343,6 +380,7 @@ void main() {
         }
       });
     }
+    if (_checkText) _reportMidWordBreaks(tester);
     await tester.runAsync(() async {
       final render =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -354,6 +392,26 @@ void main() {
     });
     debugDisableShadows = true;
   });
+}
+
+/// So'z o'rtasidan uzilgan matnlar (SHOT_CHECK_TEXT).
+void _reportMidWordBreaks(WidgetTester tester) {
+  var found = 0;
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  )) {
+    final breaks = midWordBreaks(paragraph);
+    if (breaks.isEmpty) continue;
+    found++;
+    final text = paragraph.text.toPlainText().replaceAll('\n', ' ');
+    stdout.writeln(
+      'MID-WORD [$_page ${_width.toInt()}px ${_textScale}x] '
+      '«$text» ${paragraph.size.width.toStringAsFixed(0)}px $breaks',
+    );
+  }
+  stdout.writeln(
+    'MID-WORD-TOTAL [$_page ${_width.toInt()}px ${_textScale}x] $found',
+  );
 }
 
 class _FakeSessions extends SessionsNotifier {

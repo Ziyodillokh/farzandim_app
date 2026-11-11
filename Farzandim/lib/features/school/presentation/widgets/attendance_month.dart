@@ -181,7 +181,14 @@ class _CountPill extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text('$label · $count', style: skText(12, height: 1.3)),
+          Flexible(
+            child: Text(
+              '$label · $count',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: skText(12, height: 1.3),
+            ),
+          ),
         ],
       ),
     );
