@@ -3,7 +3,7 @@
 //
 //   FLUTTER_ROOT=/opt/homebrew/share/flutter flutter test tool/screenshots/v5_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/kit.png \
-//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | me | k_login ...
+//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | school_none | school_review | me | k_login ...
 //                                          # all — hammasi bitta jarayonda (SHOT_OUT — papka)
 //     --dart-define=SHOT_SCROLL=0          # ixtiyoriy: pastga siljitish (px)
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_TEXT_SCALE=1.0
@@ -78,7 +78,7 @@ String _location(String page) => switch (page) {
   'kids_wrong' || 'kids_result' => GrowthV5Routes.practice(Subject.math),
   'map' => GrowthV5Routes.subjectMap(Subject.math),
   'topic' => GrowthV5Routes.topic(Subject.math, 't4'),
-  'school' => GrowthV5Routes.school,
+  'school' || 'school_none' || 'school_review' => GrowthV5Routes.school,
   'tasks' => GrowthV5Routes.schoolTasks,
   'task' => GrowthV5Routes.schoolTask('t1'),
   'task_written' => GrowthV5Routes.schoolTask('w1'),
@@ -337,7 +337,10 @@ void _shot(String page) {
                 psychTests: const [kPersonalTest],
                 clock: () => kG5Now,
               ),
-              schoolAccount: 'child-1',
+              // Maktabga ulanmagan bola (M01: kod kiritish / tasdiq kutilmoqda).
+              schoolAccount: _page == 'school_none' || _page == 'school_review'
+                  ? null
+                  : 'child-1',
               topics: FakeTopicsRepository(
                 topics: _sampleTopics,
                 currentTopicId: 't4',
@@ -520,7 +523,7 @@ FakeKirishRepository _kirishRepo() => FakeKirishRepository(
       ? const KirishException(KirishError.codeInvalid)
       : null,
   status: switch (_page) {
-    'k_review' => const LinkStatus(
+    'k_review' || 'school_review' => const LinkStatus(
       student: StudentLinkState.underReview,
       parent: ParentLinkState.pending,
     ),

@@ -5,6 +5,8 @@
 //     --dart-define=SHOT_OUT=/tmp/p.png \
 //     --dart-define=SHOT_PAGE=school   # start | school | school_empty
 //                                      # | school_due (to'lov kuni o'tgan)
+//                                      # | link (kod kiritish) | school_match
+//                                      # | match_sheet (farzandga bog'lash)
 //                                      # | profile | control_empty | control
 //                                      # | control_switch (farzandlar varag'i)
 //                                      # | announcements | payments
@@ -61,7 +63,12 @@ const _dpr = 2.0;
 
 String _location() => switch (_page) {
   'start' => AppRoutes.start,
-  'school' || 'school_empty' || 'school_due' => AppRoutes.school,
+  'school' ||
+  'school_empty' ||
+  'school_due' ||
+  'school_match' ||
+  'match_sheet' => AppRoutes.school,
+  'link' => AppRoutes.schoolLink,
   'profile' => AppRoutes.profile,
   'announcements' => AppRoutes.schoolAnnouncements,
   'payments' ||
@@ -109,9 +116,12 @@ const _school = SchoolInfo(
   city: 'Toshkent',
 );
 
+/// Jasur hali farzandga bog'lanmagan (ota-ona endigina kod bilan ulandi).
+bool get _unmatched => _page == 'school_match' || _page == 'match_sheet';
+
 SchoolLinks _links() => _page == 'school_empty'
     ? SchoolLinks.empty
-    : const SchoolLinks(
+    : SchoolLinks(
         links: [
           SchoolLink(
             guardianId: 'g-1',
@@ -119,7 +129,7 @@ SchoolLinks _links() => _page == 'school_empty'
             relation: GuardianRelation.mother,
             school: _school,
             students: [
-              LinkedStudent(
+              const LinkedStudent(
                 id: 'st-1',
                 fullName: 'Karimova Aziza',
                 className: '6-B',
@@ -130,13 +140,13 @@ SchoolLinks _links() => _page == 'school_empty'
                 id: 'st-2',
                 fullName: 'Karimov Jasur',
                 className: '2-A',
-                linkedBy: LinkedBy.me,
-                childId: 'kid-2',
+                linkedBy: _unmatched ? LinkedBy.none : LinkedBy.me,
+                childId: _unmatched ? null : 'kid-2',
               ),
             ],
           ),
         ],
-        children: [],
+        children: const [],
       );
 
 class _FakeAuth extends StateNotifier<BackendAuthState>
@@ -296,6 +306,23 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+    }
+    if (_page == 'link') {
+      await tester.enterText(find.byType(TextField).first, 'K7MQ4XPA');
+      await tester.pump(const Duration(milliseconds: 300));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    if (_page == 'match_sheet') {
+      final match = find.text("Farzandga bog'lash").first;
+      await tester.ensureVisible(match);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(match);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.text('Jasur').last);
+      await tester.pump(const Duration(milliseconds: 300));
     }
     if (_page == 'control_switch') {
       await tester.tap(find.text('Aziza').first);
