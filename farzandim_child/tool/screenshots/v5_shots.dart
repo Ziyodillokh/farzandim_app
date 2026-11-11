@@ -3,7 +3,7 @@
 //
 //   FLUTTER_ROOT=/opt/homebrew/share/flutter flutter test tool/screenshots/v5_shots.dart \
 //     --dart-define=SHOT_OUT=/tmp/kit.png \
-//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | school_none | school_review | me | k_login ...
+//     --dart-define=SHOT_PAGE=kit          # kit | today | learn | school | school_none | school_review | perm_setup | me | k_login ...
 //                                          # all — hammasi bitta jarayonda (SHOT_OUT — papka)
 //     --dart-define=SHOT_SCROLL=0          # ixtiyoriy: pastga siljitish (px)
 //     --dart-define=SHOT_LOCALE=uz --dart-define=SHOT_TEXT_SCALE=1.0
@@ -19,6 +19,7 @@ import 'package:farzandim_child/features/learning/domain/learning_models.dart';
 import 'package:farzandim_child/core/routing/kelajak_routes.dart';
 import 'package:farzandim_child/features/kelajak/presentation/kelajak_navigation.dart';
 import 'package:farzandim_child/features/kelajak/presentation/providers/kelajak_providers.dart';
+import 'package:farzandim_child/features/permissions/presentation/screens/permission_setup_screen.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/data/account_local_data.dart';
 import 'package:farzandim_child/growth/kirish/data/account_registry.dart';
@@ -34,6 +35,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -65,6 +67,7 @@ const _scale = String.fromEnvironment('SHOT_SCALE', defaultValue: '2');
 const _textScale = String.fromEnvironment('SHOT_TEXT_SCALE', defaultValue: '1');
 
 String _location(String page) => switch (page) {
+  'perm_setup' => '/permission-setup',
   'today' || 'today_setup' => GrowthV5Routes.today,
   'practice' ||
   'practice_selected' ||
@@ -248,6 +251,26 @@ void _shot(String page) {
       _textScale,
     );
     addTearDown(tester.view.reset);
+    if (page == 'perm_setup') {
+      // Ruxsatlar ekrani: to'rttasi yoqilgan, «ilovalar ustida ko'rsatish» yo'q.
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('farzandim/usage_stats'),
+        (call) async => switch (call.method) {
+          'hasPermission' => true,
+          'hasOverlayPermission' => false,
+          _ => null,
+        },
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('farzandim_child/device_admin'),
+        (call) async => true,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('flutter.baseflow.com/permissions/methods'),
+        (call) async => call.method == 'checkPermissionStatus' ? 1 : null,
+      );
+    }
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({
       // Cheklov akkauntga bog'langan: g5Overrides'dagi bola — child-1.
@@ -264,6 +287,7 @@ void _shot(String page) {
     GoogleFonts.config.allowRuntimeFetching = false;
     await tester.runAsync(() async {
       await preloadG5Fonts();
+      if (_page == 'perm_setup') await _loadMaterialIcons();
       await EasyLocalization.ensureInitialized();
       await _seedAccounts(registry);
       if (_page == 'me_lock_on' || _page == 'lock') {
@@ -276,7 +300,14 @@ void _shot(String page) {
     final boundary = GlobalKey();
     final router = GoRouter(
       initialLocation: _location(_page),
-      routes: [...buildGrowthV5Routes(), ...kelajakRoutes],
+      routes: [
+        ...buildGrowthV5Routes(),
+        ...kelajakRoutes,
+        GoRoute(
+          path: '/permission-setup',
+          builder: (_, _) => const PermissionSetupScreen(),
+        ),
+      ],
     );
     final app = EasyLocalization(
       supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
@@ -608,3 +639,16 @@ final _sampleTopics = [
   ),
   topic('t5', 'Nisbat va proporsiya', position: 5),
 ];
+
+/// Eski (Material) ekranlar ikonlari — flutter_test shriftni o'zi yuklamaydi.
+Future<void> _loadMaterialIcons() async {
+  final root =
+      Platform.environment['FLUTTER_ROOT'] ?? '/opt/homebrew/share/flutter';
+  final file = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  if (!file.existsSync()) return;
+  final loader = FontLoader('MaterialIcons')
+    ..addFont(file.readAsBytes().then((b) => ByteData.view(b.buffer)));
+  await loader.load();
+}
