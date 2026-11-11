@@ -2381,7 +2381,7 @@
       "scoreCi": "Standard score: {score} (95% range: {lo}–{hi})",
       "correct": "{correct}/{total} correct · {date}",
       "previous": "Previous result: higher than {p}% of peers ({date})",
-      "retake": "Can retake after {date}",
+      "retake": "Next attempt from {date}",
       "disclaimer": "A screening, not a diagnosis. The result is not a final judgement of your child's ability — mood and tiredness affect it too."
     },
     "band": {

@@ -1688,15 +1688,15 @@
       "rule1": "20 puzzles, from easy to hard",
       "rule2": "No time limit — take your time and think carefully",
       "rule3": "Each puzzle has exactly one correct answer",
-      "rule4": "Answers are saved: you can continue within 24 hours. The test can be taken once every 6 months",
+      "rule4": "Answers are saved: you can continue within 24 hours. You can take the test once a day",
       "continue": "Continue ({n}/{total})",
       "start": "Start the test",
-      "nextAt": "The next test opens after {date}"
+      "nextAt": "Today's test is done. The next one opens on {date}"
     },
     "error": {
       "ageRequired": "The IQ test depends on your age. Please add your age in your profile.",
       "ageOutOfRange": "The IQ test is for ages 9 to 20.",
-      "retakeTooSoon": "You can't retake the test yet.",
+      "retakeTooSoon": "You've already taken the test today. Try again tomorrow.",
       "noItems": "Puzzles for this age aren't ready yet.",
       "sessionClosed": "This test is closed. Please start a new one.",
       "unanswered": "Please answer all puzzles first.",

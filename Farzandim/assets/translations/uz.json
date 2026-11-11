@@ -2381,7 +2381,7 @@
       "scoreCi": "Standart ball: {score} (95% oraliq: {lo}–{hi})",
       "correct": "{correct}/{total} to'g'ri javob · {date}",
       "previous": "Oldingi natija: tengdoshlarining {p}% idan yuqori ({date})",
-      "retake": "Qayta topshirish mumkin: {date} dan keyin",
+      "retake": "Keyingi urinish: {date} dan boshlab",
       "disclaimer": "Skrining, tashxis emas. Natija bolaning qobiliyati haqida yakuniy xulosa emas — kayfiyat va charchoq ham ta'sir qiladi."
     },
     "band": {

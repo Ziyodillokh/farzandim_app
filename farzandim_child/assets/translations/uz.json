@@ -1681,15 +1681,15 @@
       "rule1": "20 ta savol, osondan qiyinga",
       "rule2": "Vaqt cheklanmagan — shoshilmang, diqqat bilan o'ylang",
       "rule3": "Har savolda faqat bitta to'g'ri javob bor",
-      "rule4": "Javoblar saqlanadi: 24 soat ichida davom ettirish mumkin. Test 6 oyda bir marta topshiriladi",
+      "rule4": "Javoblar saqlanadi: 24 soat ichida davom ettirish mumkin. Testni kuniga bir marta yechish mumkin",
       "continue": "Davom ettirish ({n}/{total})",
       "start": "Testni boshlash",
-      "nextAt": "Keyingi test {date} dan keyin ochiladi"
+      "nextAt": "Bugungi test yechildi. Keyingisi {date} kuni ochiladi"
     },
     "error": {
       "ageRequired": "IQ test yoshga qarab tanlanadi. Profilingizda yoshingizni kiriting.",
       "ageOutOfRange": "IQ test 9 yoshdan 20 yoshgacha bo'lganlar uchun.",
-      "retakeTooSoon": "Testni qayta topshirish hali mumkin emas.",
+      "retakeTooSoon": "Bugun test yechildi. Ertaga yana urinib ko'ring.",
       "noItems": "Bu yosh uchun savollar hali tayyor emas.",
       "sessionClosed": "Bu test yopilgan. Yangisini boshlang.",
       "unanswered": "Avval hamma savolga javob bering.",

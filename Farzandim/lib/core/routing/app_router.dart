@@ -51,7 +51,6 @@ import 'package:farzandim/features/home/presentation/start_screen.dart';
 import 'package:farzandim/features/kelajak/presentation/screens/kelajak_screen.dart';
 import 'package:farzandim/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:farzandim/features/legal/presentation/screens/terms_of_service_screen.dart';
-import 'package:farzandim/features/listen/presentation/screens/listen_screen.dart';
 import 'package:farzandim/features/location/presentation/screens/location_history_screen.dart';
 import 'package:farzandim/features/location/presentation/screens/location_map_screen.dart';
 import 'package:farzandim/features/notifications/data/models/app_notification.dart';
@@ -438,17 +437,6 @@ List<RouteBase> buildAppRoutes() {
       pageBuilder: (context, state) => _slidePage(
         ChildCredentialsScreen(childId: state.pathParameters['childId']!),
         key: state.pageKey,
-      ),
-    ),
-
-    // Jonli eshitish — ota-ona bola atrofini JONLI eshitadi (ovoz saqlanmaydi).
-    GoRoute(
-      path: AppRoutes.listenPattern,
-      pageBuilder: (context, state) => _slidePage(
-        ListenScreen(
-          childId: state.pathParameters['childId']!,
-          childName: state.extra is String ? state.extra! as String : '',
-        ),
       ),
     ),
 
