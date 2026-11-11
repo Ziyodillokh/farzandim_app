@@ -3,6 +3,7 @@
 
 import 'package:farzandim_child/design/design.dart';
 import 'package:farzandim_child/features/school/domain/psych_answer.dart';
+import 'package:farzandim_child/features/school/domain/psych_models.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_models.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ _pump(
   WidgetTester tester,
   String location, {
   FakeVoiceRepository? voice,
+  List<PsychAssignmentSummary> psychAssignments = const [kPersonalSummary],
 }) async {
   final v =
       voice ??
@@ -37,7 +39,7 @@ _pump(
       );
   final school = FakeSchoolRepository(
     today: kSchoolToday,
-    psychAssignments: const [kPersonalSummary],
+    psychAssignments: psychAssignments,
     psychTests: const [kPersonalTest],
     clock: () => kG5Now,
   );
@@ -73,6 +75,32 @@ void main() {
     );
     expect(find.text('Psixologga yozish'), findsOneWidget);
     expect(find.text('3 ta faol'), findsOneWidget);
+  });
+
+  testWidgets('H01: mutaxassis yuborgan testlar — sinfga ham, shaxsan ham', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      GrowthV5Routes.voice,
+      psychAssignments: const [kPersonalSummary, _classSummary],
+    );
+
+    expect(find.text('Tayinlangan soʻrov · 3 ta savol'), findsOneWidget);
+    expect(find.text('Sinfing uchun soʻrov · 5 ta savol'), findsOneWidget);
+    expect(find.text('Dilnoza opa yubordi'), findsNWidgets(2));
+
+    await tester.tap(find.text('Tayinlangan soʻrov · 3 ta savol'));
+    await settleG5(tester);
+
+    expect(find.text('Kayfiyat va doʻstlar'), findsOneWidget);
+  });
+
+  testWidgets('H01: ochiq test yo\'q — ro\'yxat ko\'rinmaydi', (tester) async {
+    await _pump(tester, GrowthV5Routes.voice, psychAssignments: const []);
+
+    expect(find.textContaining('ta savol'), findsNothing);
+    expect(find.text('Oylik anonim soʻrov'), findsOneWidget);
   });
 
   testWidgets('H02 → H03 → H09: o\'tkazilgan savol yuborilmaydi', (
@@ -289,3 +317,14 @@ void main() {
     expect(r.messages.map((m) => m.id), ['a', 'b']);
   });
 }
+
+const _classSummary = PsychAssignmentSummary(
+  assignmentId: 'c1',
+  testId: 't-class',
+  kind: PsychKind.emotional,
+  title: 'Sinf kayfiyati',
+  description: '',
+  itemCount: 5,
+  assignedByName: 'Dilnoza opa',
+  estimatedMinutes: 4,
+);

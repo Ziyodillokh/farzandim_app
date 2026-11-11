@@ -109,17 +109,30 @@ void _handleCareMessage(Ref ref, RemoteMessage message, {required bool tap}) {
   }
 }
 
-/// Maktab push'lari (matnsiz): ertangi topshiriq va maktab e'loni — v5 da
-/// tegishli ekran ochiladi.
+/// Maktab push'lari (matnsiz): ertangi topshiriq, maktab e'loni, mutaxassis
+/// yuborgan test va maktab so'rovnomasi — v5 da tegishli ekran ochiladi.
 void _handleSchoolTap(Ref ref, RemoteMessage message) {
   final location = switch (message.data['type']) {
     'HOMEWORK_DUE' => GrowthV5Routes.schoolTasks,
     'SCHOOL_ANNOUNCEMENT' => GrowthV5Routes.notices,
+    'PSYCH_ASSIGNMENT' => GrowthV5Routes.voice,
+    'CARE_SURVEY' => GrowthV5Routes.voiceSurvey,
     _ => null,
   };
   if (location == null) return;
   final router = ref.read(routerProvider)..go(GrowthV5Routes.school);
   unawaited(router.push(location));
+}
+
+/// `PSYCH_ASSIGNMENT` / `CARE_SURVEY` keldi — ilova ochiq bo'lsa testlar va
+/// so'rovnoma ro'yxati yangilanadi (bola kutib turmasin).
+void _handlePsychRefresh(Ref ref, RemoteMessage message) {
+  switch (message.data['type']) {
+    case 'PSYCH_ASSIGNMENT':
+      ref.invalidate(psychAssignmentsProvider);
+    case 'CARE_SURVEY':
+      ref.invalidate(voiceSurveyProvider);
+  }
 }
 
 /// `SCHOOL_LINK` — maktab ulanish so'rovini hal qildi (tasdiq / rad / tuzatish
@@ -189,6 +202,7 @@ final fcmInitializerProvider = FutureProvider<void>((ref) async {
     _handleLocationRequest(ref, msg);
     _handleCareMessage(ref, msg, tap: false);
     _handleSchoolLink(ref, msg, tap: false);
+    _handlePsychRefresh(ref, msg);
   };
   service.onMessageTap = (msg) {
     _handleUnlockDecision(ref, msg);

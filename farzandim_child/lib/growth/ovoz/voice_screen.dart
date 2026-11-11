@@ -1,13 +1,18 @@
 // H01 · Bola ovozi: ikkita teng eshik — oylik anonim so'rov (H02) va
 // psixologdan shaxsiy yordam (H04) — hamda «Murojaatlarim» (H06). Anonim
 // so'rov va shaxsiy murojaat bir-biriga hech qachon aralashmaydi.
+// Mutaxassis yuborgan ochiq testlar (sinfga yoki shaxsan) tepada ro'yxat
+// bo'lib turadi — «Sizga yangi test yuborildi» push'i shu yerga olib keladi.
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/design/design.dart';
+import 'package:farzandim_child/features/school/domain/psych_models.dart';
+import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim_child/growth/growth_links.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_models.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_outbox.dart';
 import 'package:farzandim_child/growth/ovoz/data/voice_repository.dart';
+import 'package:farzandim_child/growth/ovoz/help_screen.dart';
 import 'package:farzandim_child/growth/ovoz/voice_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +24,9 @@ class VoiceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final survey = ref.watch(voiceSurveyProvider);
+    final tests =
+        ref.watch(psychAssignmentsProvider).valueOrNull ??
+        const <PsychAssignmentSummary>[];
     final requests = ref.watch(voiceRequestsProvider).valueOrNull;
     final pending = ref.watch(voiceOutboxProvider).valueOrNull ?? const [];
     final active =
@@ -39,8 +47,10 @@ class VoiceScreen extends ConsumerWidget {
         ),
         onRefresh: () async => ref
           ..invalidate(voiceSurveyProvider)
+          ..invalidate(psychAssignmentsProvider)
           ..invalidate(voiceRequestsProvider),
         children: [
+          if (tests.isNotEmpty) _OpenTests(tests: tests),
           _DoorCard(
             icon: GIcons.listChecks,
             hue: GHue.teal,
@@ -112,6 +122,48 @@ class VoiceScreen extends ConsumerWidget {
     return state.answered
         ? 'g5.voice.hub.surveyDone'.tr()
         : 'g5.voice.hub.surveyNone'.tr();
+  }
+}
+
+/// Mutaxassis yuborgan ochiq testlar. Nomi ko'rsatilmaydi (shaxsiy yordam
+/// ekranidagidek neytral) — test ichida ochiladi.
+class _OpenTests extends StatelessWidget {
+  const _OpenTests({required this.tests});
+
+  final List<PsychAssignmentSummary> tests;
+
+  @override
+  Widget build(BuildContext context) {
+    return GSection(
+      title: 'g5.voice.hub.testsTitle'.tr(),
+      child: GList(
+        children: [
+          for (final a in tests)
+            GListItem(
+              leading: const GTile(
+                icon: GIcons.clipboardText,
+                hue: GHue.teal,
+                size: 40,
+              ),
+              title:
+                  (a.isPersonal
+                          ? 'g5.voice.help.personalTitle'
+                          : 'g5.voice.hub.classTestTitle')
+                      .tr(namedArgs: {'count': '${a.itemCount}'}),
+              subtitle: a.assignedByName == null
+                  ? null
+                  : 'g5.voice.help.personalBy'.tr(
+                      namedArgs: {'name': a.assignedByName!},
+                    ),
+              onTap: () => GrowthLinks.voicePersonal(
+                context,
+                a.assignmentId,
+                legacy: needsLegacyRunner(a),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

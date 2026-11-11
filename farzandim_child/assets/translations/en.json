@@ -2241,7 +2241,9 @@
         "requests": "My requests",
         "requestsActive": "{count} active",
         "requestsNone": "None yet",
-        "alwaysOpen": "Personal help is open before and after the survey."
+        "alwaysOpen": "Personal help is open before and after the survey.",
+        "testsTitle": "Tests for you",
+        "classTestTitle": "Class survey · {count} questions"
       },
       "intro": {
         "title": "Monthly anonymous survey",

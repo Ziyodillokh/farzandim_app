@@ -2234,7 +2234,9 @@
         "requests": "Murojaatlarim",
         "requestsActive": "{count} ta faol",
         "requestsNone": "Hali yoʻq",
-        "alwaysOpen": "Shaxsiy yordam soʻrovdan oldin ham, keyin ham ochiq."
+        "alwaysOpen": "Shaxsiy yordam soʻrovdan oldin ham, keyin ham ochiq.",
+        "testsTitle": "Senga yuborilgan testlar",
+        "classTestTitle": "Sinfing uchun soʻrov · {count} ta savol"
       },
       "intro": {
         "title": "Oylik anonim soʻrov",
