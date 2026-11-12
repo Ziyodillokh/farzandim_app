@@ -49,13 +49,14 @@ Schedule _schoolRoutine({
 RestrictionPlan _plan(
   List<Schedule> routines, {
   List<String> fullBlocks = const [],
+  DateTime? fetchedAt,
 }) => RestrictionPlan(
   fullBlocks: fullBlocks,
   limitEntries: const ['com.youtube:30'],
   policies: const [],
   routines: routines,
   blockAll: false,
-  fetchedAt: DateTime(2026, 11, 12, 7),
+  fetchedAt: fetchedAt ?? DateTime(2026, 11, 12, 7),
 );
 
 void main() {
@@ -268,6 +269,25 @@ void main() {
       expect(outcome.blocked, {'com.x', 'com.game'});
       expect(outcome.school?.until, '12:30');
       expect(RestrictionPlan.tryFromJson('buzilgan'), isNull);
+    },
+  );
+
+  test(
+    'eski kesh: o\'tgan hafta olingan maktab jadvali shu hafta kunida qo\'llanmaydi',
+    () {
+      // Telefon 7 kun oflayn: payshanba jadvali keyingi payshanbada qayta
+      // yoqilmasin (bayram, istisno, jadval o'zgargan bo'lishi mumkin).
+      final plan = _plan(
+        [_schoolRoutine(zone: _zone)],
+        fullBlocks: const ['com.parent.blocked'],
+        fetchedAt: DateTime(2026, 11, 5, 7),
+      );
+
+      final outcome = applyPlan(plan, lesson);
+
+      expect(outcome.school, isNull);
+      expect(outcome.blocked, {'com.parent.blocked'});
+      expect(activeSchoolZone(plan, lesson), isNull);
     },
   );
 

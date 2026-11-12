@@ -126,8 +126,20 @@ class RestrictionOutcome {
   final SchoolBlock? school;
 }
 
+/// Maktab jadvali faqat olingan kunida amal qiladi: server uni shu kun uchun
+/// hisoblaydi (bayram, istisno, favqulodda holat). Uzoq oflayn telefonda
+/// o'tgan haftaning jadvali shu hafta kunida qayta yoqilmasin.
+bool _isPlanDay(RestrictionPlan plan, DateTime now) {
+  final fetched = plan.fetchedAt.toLocal();
+  final today = now.toLocal();
+  return fetched.year == today.year &&
+      fetched.month == today.month &&
+      fetched.day == today.day;
+}
+
 /// Hozir faol va hudud talab qiladigan maktab jadvalining hududi (yo'q — null).
 SchoolZone? activeSchoolZone(RestrictionPlan plan, DateTime now) {
+  if (!_isPlanDay(plan, now)) return null;
   for (final r in plan.routines) {
     if (r.isSchoolMode &&
         isRoutineActive(r, now) &&
@@ -153,9 +165,11 @@ RestrictionOutcome applyPlan(
   final categories = <String>{};
   final allowed = <String>{};
   String? until;
+  final schoolToday = _isPlanDay(plan, now);
   for (final r in plan.routines) {
     if (!isRoutineActive(r, now)) continue;
     if (r.isSchoolMode) {
+      if (!schoolToday) continue;
       final meta = r.schoolMode;
       if (meta?.zone != null && !insideZone) continue;
       schoolPackages.addAll(r.blockedApps);
