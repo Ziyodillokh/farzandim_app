@@ -39,6 +39,13 @@ class UsageSyncService {
   /// yetib bordimi. `false` bo'lsa sinxron tez-tez qayta urinadi.
   bool _installedSynced = false;
 
+  /// Oxirgi yuklangan ro'yxatdagi paketlar. Bugungi foydalanishda ro'yxatda
+  /// yo'q paket (yangi o'rnatilgan ilova) ko'rinsa — ro'yxat DARHOL qayta
+  /// yuklanadi (avval 24 soat kutardi: maktab / ota-ona toifa bloki yangi
+  /// o'yinga kechikib tushardi). Har paket uchun bir marta.
+  final Set<String> _knownPackages = {};
+  final Set<String> _refreshedFor = {};
+
   void start() {
     debugPrint('=== UsageSyncService.start (Backend) childId=$_childId ===');
 
@@ -137,6 +144,20 @@ class UsageSyncService {
       // chiqadi, 2 daqiqagacha emas.
       if (!_installedSynced) {
         unawaited(_syncInstalledApps());
+      } else {
+        final fresh = stats
+            .map((s) => s.packageName)
+            .where(
+              (p) => !_knownPackages.contains(p) && !_refreshedFor.contains(p),
+            )
+            .toList(growable: false);
+        if (fresh.isNotEmpty) {
+          _refreshedFor.addAll(fresh);
+          debugPrint(
+            'UsageSync: yangi ilova ${fresh.length} ta — ro\'yxat qayta yuklanadi',
+          );
+          unawaited(_syncInstalledApps());
+        }
       }
     } catch (e) {
       debugPrint('UsageSync usage xato: $e');
@@ -179,6 +200,11 @@ class UsageSyncService {
         apps: batch,
       );
       debugPrint('UsageSync: installed ${batch.length} ta upsert — ok=$ok');
+      if (ok) {
+        _knownPackages
+          ..clear()
+          ..addAll(apps.map((a) => a.packageName));
+      }
       if (ok && !_installedSynced) {
         _installedSynced = true;
         _scheduleInstalledSync(); // 2 daqiqa → 24 soat

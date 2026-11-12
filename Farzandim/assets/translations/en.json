@@ -722,7 +722,9 @@
       "accessibility": "Accessibility",
       "granted": "Granted",
       "denied": "Denied",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "usage": "Usage access",
+      "overlay": "Display over other apps"
     },
     "headerTitle": "Device settings",
     "sectionDevice": "DEVICE",
@@ -2058,7 +2060,7 @@
     },
     "mode": {
       "permissionTitle": "School: phone mode",
-      "permissionBodyAndroid": "For the lesson-time phone mode to work, open the Parvoz child app on {child}'s phone and turn on the Accessibility permission.",
+      "permissionBodyAndroid": "For the lesson-time phone mode to work, open the Parvoz child app on {child}'s phone and turn on two permissions: Usage access and Display over other apps.",
       "permissionBodyIos": "For the lesson-time phone mode to work, open the Parvoz child app on {child}'s iPhone and allow Screen Time.",
       "permissionHint": "You can check whether the permission is on in the child's settings.",
       "openSettings": "Child settings",

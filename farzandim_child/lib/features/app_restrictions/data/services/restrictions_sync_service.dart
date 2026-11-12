@@ -27,11 +27,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:farzandim_child/features/app_restrictions/data/repositories/backend_app_limit_repository.dart';
 import 'package:farzandim_child/features/app_restrictions/data/repositories/backend_device_policy_repository.dart';
+import 'package:farzandim_child/features/app_restrictions/data/services/restriction_plan.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/restrictions_sync.dart';
+import 'package:farzandim_child/features/app_restrictions/data/services/school_zone.dart';
 import 'package:farzandim_child/features/schedules/data/models/schedule.dart';
 import 'package:farzandim_child/features/schedules/data/repositories/backend_routine_repository.dart';
 import 'package:farzandim_child/features/schedules/data/repositories/backend_schedule_repository.dart';
@@ -54,7 +57,15 @@ class RestrictionsSyncService implements RestrictionsSync {
   /// "Barcha ilovalarni blokla" ning oxirgi ma'lum qiymati. Qurilma-siyosati
   /// so'rovi tarmoq xatosida `null` qaytarsa shu keshdan o'qiladi.
   static const _prefsKeyBlockAllCache = 'restriction.block_all_apps_cache';
-  static const _wildcardAll = '*';
+
+  /// Oxirgi muvaffaqiyatli reja (oflaynda qayta qo'llanadi).
+  static const _prefsKeyPlan = 'restriction.plan_cache';
+
+  /// Maktab bloki (native overlay va toifa bo'yicha blok o'qiydi).
+  static const _prefsKeySchoolPackages = 'restriction.school_packages';
+  static const _prefsKeySchoolCategories = 'restriction.school_categories';
+  static const _prefsKeySchoolAllowed = 'restriction.school_allowed';
+  static const _prefsKeySchoolUntil = 'restriction.school_until';
 
   /// Background periodic sync oralig'i (soniya). Bloklar/limitlar shu muddatda
   /// kuchga kiradi (native poll — har 1 sek — allaqachon tez).
@@ -98,166 +109,145 @@ class RestrictionsSyncService implements RestrictionsSync {
   Future<void> _syncNow() async {
     if (_childId == null) return;
     try {
-      // Parallel fetch — uchchalasi mustaqil.
-      final results = await Future.wait([
-        _scheduleRepo.getSchedules(_childId!),
-        _appLimitRepo.getLimits(_childId!),
-        _routineRepo.getRoutines(_childId!),
-      ]);
-      final policies = results[0] as List<AppSchedulePolicy>?;
-      final limits = results[1] as List<AppLimit>?;
-      final routines = results[2] as List<Schedule>?;
-
-      // ⛔ FAIL-CLOSED — tarmoq uzilgan bo'lsa prefs'ga UMUMAN TEGMAYMIZ.
-      //
-      // Avval repolar xatoda bo'sh ro'yxat qaytarardi va bu yer uni "ota-ona
-      // hech narsani bloklamagan" deb tushunib `blocked_packages`ni bo'sh
-      // string bilan qayta yozardi → bola aviarejimni yoqsa ~15 soniyada
-      // BARCHA bloklar o'chib ketardi (to'liq bypass). Endi bittasi ham
-      // `null` bo'lsa (= "bilmayman") eski, oxirgi ma'lum bloklar kuchda
-      // qoladi — bloklash internetsiz ham ishlaydi.
-      if (policies == null || limits == null || routines == null) {
+      final prefs = await SharedPreferences.getInstance();
+      final fetched = await _fetchPlan(prefs);
+      if (fetched != null) {
+        await prefs.setString(_prefsKeyPlan, fetched.plan.toJsonString());
+        // "Notanish manbalardan ilovalar" — xato bo'lsa eski qiymat saqlanadi.
+        if (fetched.blockUnknown != null) {
+          await prefs.setBool(_prefsKeyBlockUnknown, fetched.blockUnknown!);
+        }
+      }
+      // ⛔ FAIL-CLOSED: tarmoq bo'lmasa OXIRGI reja hozirgi vaqtga qayta
+      // qo'llanadi (dars oynasi oflaynda ham boshlanadi). Reja hech qachon
+      // olinmagan bo'lsa — prefs'ga umuman tegmaymiz (eski bloklar qoladi).
+      final plan =
+          fetched?.plan ??
+          RestrictionPlan.tryFromJson(prefs.getString(_prefsKeyPlan));
+      if (plan == null) {
         debugPrint(
-          'RestrictionsSync: tarmoq yo\'q — eski bloklar saqlanadi '
-          '(prefs o\'zgartirilmadi)',
+          'RestrictionsSync: tarmoq yo\'q va reja keshi yo\'q — prefs o\'zgarmadi',
         );
         return;
       }
-
-      // Qurilma siyosati (blockUnknownSources + blockAllApps) — bitta so'rov.
-      final policy = await _devicePolicyRepo.getDevicePolicy(_childId!);
-
-      // 1. Schedule window'da BLOCK bormi?
-      final isWindowBlock = _isCurrentlyBlockedByWindow(policies);
-
-      // 2. AppLimit'larni ikki ro'yxatga ajratish:
-      //    - to'liq block (dailyLimitMs == 0) → blocked_packages
-      //    - vaqt cheklovi (dailyLimitMs > 0) → limits
-      final blockedPkgs = <String>[];
-      final limitEntries = <String>[];
-      for (final l in limits) {
-        if (!l.isActive) continue;
-        if (l.isFullBlock) {
-          blockedPkgs.add(l.packageName);
-        } else if (l.dailyLimitMinutes > 0) {
-          limitEntries.add('${l.packageName}:${l.dailyLimitMinutes}');
-        }
-      }
-
-      // 3. Schedule whole-window BLOCK bo'lsa `*` qo'shish (native
-      //    plugin'da wildcard "har qanday foreground'ni block").
-      if (isWindowBlock) {
-        blockedPkgs.add(_wildcardAll);
-      }
-
-      // 3a. "Barcha ilovalarni bloklash" (ota-ona dashboard toggle'i) — barcha
-      //     foreground ilovani bloklaydi (`*` wildcard, window BLOCK bilan bir
-      //     xil mexanizm).
-      //
-      //     Qurilma-siyosati so'rovi ALOHIDA yiqilishi mumkin (yuqoridagi 3 ta
-      //     ro'yxat kelgan bo'lsa ham). Bunda `null` keladi — u holda oxirgi
-      //     ma'lum qiymatni prefs keshidan olamiz, aks holda ota-ona yoqqan
-      //     "hammasini blokla" tarmoq uzilishida jimgina o'chib qolardi.
-      final prefsForPolicy = await SharedPreferences.getInstance();
-      final fetchedBlockAll = policy.blockAllApps;
-      if (fetchedBlockAll != null) {
-        await prefsForPolicy.setBool(_prefsKeyBlockAllCache, fetchedBlockAll);
-      }
-      final blockAll =
-          fetchedBlockAll ??
-          (prefsForPolicy.getBool(_prefsKeyBlockAllCache) ?? false);
-      if (blockAll) {
-        blockedPkgs.add(_wildcardAll);
-      }
-
-      // 3b. Jadval (Routine) "Ilova cheklovlar" — hozir aktiv oynadagi har
-      //     routine'ning tanlangan ilovalarini bloklaymiz (per-app). Native
-      //     RestrictionService blocked_packages'ni o'qib enforce qiladi.
-      blockedPkgs.addAll(_routineActiveBlockedApps(routines));
-
-      // 4. SharedPreferences yozish (comma-separated, takrorsiz).
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKeyBlocked, blockedPkgs.toSet().join(','));
-      await prefs.setString(_prefsKeyLimits, limitEntries.join(','));
-
-      // 5. "Notanish manbalardan ilovalar" siyosati — native
-      //    RestrictionService shu flag'ni o'qib Play'dan boshqa manbadagi
-      //    ilovalarni bloklaydi. Xato bo'lsa eski qiymat saqlanadi.
-      if (policy.blockUnknownSources != null) {
-        await prefs.setBool(_prefsKeyBlockUnknown, policy.blockUnknownSources!);
-      }
-
-      debugPrint(
-        'RestrictionsSync: schedules=${policies.length} '
-        'limits=${limits.length} '
-        'blockedPkgs=${blockedPkgs.length} '
-        'limitEntries=${limitEntries.length} '
-        'windowBlock=$isWindowBlock',
-      );
+      await _apply(prefs, plan, offline: fetched == null);
     } catch (e) {
       debugPrint('RestrictionsSync xato: $e');
     }
   }
 
-  /// Hozirgi vaqt biror Schedule BLOCK window ichidami?
-  static bool _isCurrentlyBlockedByWindow(List<AppSchedulePolicy> policies) {
-    final now = DateTime.now();
-    final nowMinutes = now.hour * 60 + now.minute;
-    final isoWeekday = now.weekday; // 1..7
+  /// Tarmoqdan reja. Uch asosiy ro'yxatdan biri kelmasa — `null` ("bilmayman",
+  /// "cheklov yo'q" EMAS). Qurilma siyosati alohida yiqilsa — keshdan.
+  Future<({RestrictionPlan plan, bool? blockUnknown})?> _fetchPlan(
+    SharedPreferences prefs,
+  ) async {
+    final results = await Future.wait([
+      _scheduleRepo.getSchedules(_childId!),
+      _appLimitRepo.getLimits(_childId!),
+      _routineRepo.getRoutines(_childId!),
+    ]);
+    final policies = results[0] as List<AppSchedulePolicy>?;
+    final limits = results[1] as List<AppLimit>?;
+    final routines = results[2] as List<Schedule>?;
+    if (policies == null || limits == null || routines == null) return null;
 
-    for (final p in policies) {
-      if (!p.isActive) continue;
-      if (!p.daysOfWeek.contains(isoWeekday)) continue;
-      final startMin = _parseHhMm(p.startTime);
-      final endMin = _parseHhMm(p.endTime);
-      if (startMin == null || endMin == null) continue;
-      if (_isInWindow(nowMinutes, startMin, endMin) && p.action == 'BLOCK') {
-        return true;
+    // Qurilma siyosati (blockUnknownSources + blockAllApps) — bitta so'rov.
+    // Yiqilsa `null` — "barchasini blokla" oxirgi ma'lum qiymati keshdan.
+    final policy = await _devicePolicyRepo.getDevicePolicy(_childId!);
+    final fetchedBlockAll = policy.blockAllApps;
+    if (fetchedBlockAll != null) {
+      await prefs.setBool(_prefsKeyBlockAllCache, fetchedBlockAll);
+    }
+    final blockAll =
+        fetchedBlockAll ?? (prefs.getBool(_prefsKeyBlockAllCache) ?? false);
+
+    // AppLimit: to'liq blok (dailyLimitMs == 0) va vaqt cheklovi.
+    final fullBlocks = <String>[];
+    final limitEntries = <String>[];
+    for (final l in limits) {
+      if (!l.isActive) continue;
+      if (l.isFullBlock) {
+        fullBlocks.add(l.packageName);
+      } else if (l.dailyLimitMinutes > 0) {
+        limitEntries.add('${l.packageName}:${l.dailyLimitMinutes}');
       }
     }
-    return false;
+    return (
+      plan: RestrictionPlan(
+        fullBlocks: fullBlocks,
+        limitEntries: limitEntries,
+        policies: policies,
+        routines: routines,
+        blockAll: blockAll,
+        fetchedAt: DateTime.now(),
+      ),
+      blockUnknown: policy.blockUnknownSources,
+    );
   }
 
-  /// Hozir aktiv jadval (Routine) oynalaridagi "Ilova cheklovlar" paketlari.
-  /// isActive + bugungi kun + vaqt oynasi ichida bo'lsa shu routine'ning
-  /// blockedApps'i qaytariladi (per-app blok).
-  static List<String> _routineActiveBlockedApps(List<Schedule> routines) {
+  /// Rejani hozirgi vaqtga qo'llab prefs'ga yozadi (native RestrictionService
+  /// har soniyada o'qiydi). Maktab hududi talab qilinsa — qurilmaning o'zi
+  /// aniqlaydi ([SchoolZone]).
+  Future<void> _apply(
+    SharedPreferences prefs,
+    RestrictionPlan plan, {
+    required bool offline,
+  }) async {
     final now = DateTime.now();
-    final nowMinutes = now.hour * 60 + now.minute;
-    final isoWeekday = now.weekday; // 1..7
-    final result = <String>[];
-    for (final r in routines) {
-      if (!r.isActive) continue;
-      if (r.blockedApps.isEmpty) continue;
-      // Weekday enum index 0 = monday = ISO 1.
-      if (!r.weekdays.any((w) => w.index + 1 == isoWeekday)) continue;
-      final startMin = r.startHour * 60 + r.startMinute;
-      final endMin = r.endHour * 60 + r.endMinute;
-      if (_isInWindow(nowMinutes, startMin, endMin)) {
-        result.addAll(r.blockedApps);
-      }
+    var insideZone = true;
+    final zone = activeSchoolZone(plan, now);
+    if (zone != null) {
+      // Boshqa isolate (LocationService) yozgan nuqtani ko'rish uchun.
+      await prefs.reload();
+      final decision = decideZone(
+        zone: zone,
+        fix: SchoolZoneStore.readFix(prefs),
+        memory: SchoolZoneStore.readMemory(prefs),
+        now: now,
+        locationOn: await _locationOn(),
+      );
+      await SchoolZoneStore.writeMemory(prefs, decision.memory);
+      insideZone = decision.inside;
     }
-    return result;
+    final outcome = applyPlan(plan, now, insideZone: insideZone);
+
+    await prefs.setString(_prefsKeyBlocked, outcome.blocked.join(','));
+    await prefs.setString(_prefsKeyLimits, outcome.limits.join(','));
+    // Maktab bloki: overlay matni ("Dars vaqti", tugash vaqti, "Ruxsat so'rash"
+    // yo'q) va server ro'yxatiga hali tushmagan ilovani toifa bo'yicha bloklash.
+    final school = outcome.school;
+    await prefs.setString(
+      _prefsKeySchoolPackages,
+      school?.packages.join(',') ?? '',
+    );
+    await prefs.setString(
+      _prefsKeySchoolCategories,
+      school?.categories.join(',') ?? '',
+    );
+    await prefs.setString(
+      _prefsKeySchoolAllowed,
+      school?.allowedApps.join('\n') ?? '',
+    );
+    await prefs.setString(_prefsKeySchoolUntil, school?.until ?? '');
+
+    debugPrint(
+      'RestrictionsSync: offline=$offline policies=${plan.policies.length} '
+      'limits=${plan.limitEntries.length} blocked=${outcome.blocked.length} '
+      'school=${school != null} zone=${zone != null ? (insideZone ? 'ichida' : 'tashqarida') : '-'}',
+    );
   }
 
-  static int? _parseHhMm(String hhmm) {
-    final parts = hhmm.split(':');
-    if (parts.length != 2) return null;
-    final h = int.tryParse(parts[0]);
-    final m = int.tryParse(parts[1]);
-    if (h == null || m == null) return null;
-    return h * 60 + m;
-  }
-
-  /// Vaqt window ichidami (wrap-around qo'llab-quvvatlanadi).
-  /// Masalan: 22:00–06:00 — kechqurun va ertalab.
-  static bool _isInWindow(int nowMinutes, int startMin, int endMin) {
-    if (startMin == endMin) return false;
-    if (startMin < endMin) {
-      return nowMinutes >= startMin && nowMinutes < endMin;
+  /// Joylashuv xizmati va ruxsati bormi (bilib bo'lmasa — bor deb, qaror
+  /// nuqta yangiligiga tayanadi).
+  static Future<bool> _locationOn() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return false;
+      final permission = await Geolocator.checkPermission();
+      return permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+    } catch (_) {
+      return true;
     }
-    // Wrap-around (kechadan ertalabga).
-    return nowMinutes >= startMin || nowMinutes < endMin;
   }
 
   @override

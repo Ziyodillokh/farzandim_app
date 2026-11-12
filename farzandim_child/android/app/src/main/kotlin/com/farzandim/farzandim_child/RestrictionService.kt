@@ -86,6 +86,8 @@ class RestrictionService : Service() {
         // vaqt tugadi.
         private const val REASON_BLOCKED = "blocked"
         private const val REASON_LIMIT = "limit"
+        // Maktab School Mode (dars vaqti) — "Ruxsat so'rash" yo'q, tugash vaqti bilan.
+        private const val REASON_SCHOOL = "school"
 
         // Limitga shu vaqt qolganda bolaga "vaqting tugayapti" ogohlantirish
         // (kuniga bir marta/ilova) — bola qo'shimcha vaqt so'rashga ulgursin.
@@ -102,6 +104,14 @@ class RestrictionService : Service() {
         private const val PREFS_NAME = "FlutterSharedPreferences"
         private const val PREFS_KEY_BLOCKED = "flutter.restriction.blocked_packages"
         private const val PREFS_KEY_LIMITS = "flutter.restriction.limits"
+
+        // Maktab bloki (Dart RestrictionsSyncService yozadi; dars emas — bo'sh):
+        // server bloklagan paketlar, bloklanadigan toifalar, ruxsat etilgan
+        // ilovalar nomi (har qatorda bittasi, kichik harfda) va tugash vaqti.
+        private const val PREFS_KEY_SCHOOL_PACKAGES = "flutter.restriction.school_packages"
+        private const val PREFS_KEY_SCHOOL_CATEGORIES = "flutter.restriction.school_categories"
+        private const val PREFS_KEY_SCHOOL_ALLOWED = "flutter.restriction.school_allowed"
+        private const val PREFS_KEY_SCHOOL_UNTIL = "flutter.restriction.school_until"
 
         // O'yin (CATEGORY_GAME) foreground'ga chiqqanda shu prefs queue'ga
         // JSON string sifatida yoziladi. Dart bg isolate (~60s) o'qib, tozalab,
@@ -231,6 +241,11 @@ class RestrictionService : Service() {
     // o'zgarmaydi, shuning uchun bir marta hisoblab keshlaymiz (har 3s
     // PackageManager chaqirmaslik uchun).
     private val unknownSourceCache = HashMap<String, Boolean>()
+
+    // Maktab toifa-bloki keshlari: paket → toifa ("" — toifasiz / tizim);
+    // paket → solishtirish uchun ilova nomi.
+    private val schoolCategoryCache = HashMap<String, String>()
+    private val appLabelCache = HashMap<String, String>()
 
     // O'yin aniqlash keshlari: paket → o'yinmi; paket → oxirgi queue vaqti;
     // oxirgi foreground paket (edge-trigger — faqat YANGI ochilganda queue).
@@ -408,8 +423,9 @@ class RestrictionService : Service() {
         val blocked = readBlockedPackages()
         val limits = readLimits() // Map<String, Int> minutes
         val blockUnknown = readBlockUnknown()
+        val school = readSchoolBlock()
 
-        if (blocked.isEmpty() && limits.isEmpty() && !blockUnknown) {
+        if (blocked.isEmpty() && limits.isEmpty() && !blockUnknown && school == null) {
             hideOverlay()
             return
         }
@@ -438,8 +454,25 @@ class RestrictionService : Service() {
         //    "*" wildcard — Schedule whole-window BLOCK (Sprint 4.4.25).
         //    Har qanday foreground'ga overlay.
         if (foreground in blocked || "*" in blocked) {
-            ensureOverlay(foreground)
+            val reason =
+                if (school != null && foreground in school.packages) REASON_SCHOOL else REASON_BLOCKED
+            ensureOverlay(foreground, reason)
             return
+        }
+
+        // 1b. Maktab (dars vaqti): server ro'yxatiga hali tushmagan ilova —
+        //     masalan bugun o'rnatilgan o'yin — qurilma toifasi bo'yicha
+        //     darhol bloklanadi. Faqat foydalanuvchi o'rnatgan ilovalar
+        //     (server ham tizim ilovalarini toifa bo'yicha bloklamaydi);
+        //     maktab ruxsat bergan ilova (nomi bo'yicha) — o'tkaziladi.
+        if (school != null && school.categories.isNotEmpty()) {
+            val category = schoolCategoryOf(foreground)
+            if (category != null && category in school.categories &&
+                appLabelKey(foreground) !in school.allowed
+            ) {
+                ensureOverlay(foreground, REASON_SCHOOL)
+                return
+            }
         }
 
         // 2. Time-based limit check
@@ -540,6 +573,82 @@ class RestrictionService : Service() {
             false
         }
     }
+
+    private data class SchoolBlock(
+        val packages: Set<String>,
+        val categories: Set<String>,
+        val allowed: Set<String>,
+        val until: String,
+    )
+
+    /** Hozirgi maktab bloki (dars vaqti emas yoki hududdan tashqarida — null). */
+    private fun readSchoolBlock(): SchoolBlock? {
+        val prefs: SharedPreferences =
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val until = prefs.getString(PREFS_KEY_SCHOOL_UNTIL, null)?.trim().orEmpty()
+        if (until.isEmpty()) return null
+        fun list(key: String, sep: String): Set<String> =
+            (prefs.getString(key, null) ?: "").split(sep)
+                .mapNotNull { it.trim().ifBlank { null } }
+                .toSet()
+        return SchoolBlock(
+            packages = list(PREFS_KEY_SCHOOL_PACKAGES, ","),
+            categories = list(PREFS_KEY_SCHOOL_CATEGORIES, ","),
+            allowed = list(PREFS_KEY_SCHOOL_ALLOWED, "\n"),
+            until = until,
+        )
+    }
+
+    /**
+     * Server toifasi bilan bir xil (GAME / SOCIAL / VIDEO) yoki null. Tizim
+     * ilovalari — null. O'yin: manifest kategoriyasi, FLAG_IS_GAME yoki o'yin
+     * engine'i (gameCache — fon oqimida hisoblanadi; tayyor bo'lmasa keyingi
+     * poll'da aniqlanadi, shuning uchun noma'lum natija keshlanmaydi).
+     */
+    private fun schoolCategoryOf(pkg: String): String? {
+        schoolCategoryCache[pkg]?.let { return it.ifEmpty { null } }
+        val category = try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            @Suppress("DEPRECATION")
+            val gameFlag = (ai.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+            if ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0) {
+                ""
+            } else if (gameCache[pkg] == true || gameFlag ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    ai.category == ApplicationInfo.CATEGORY_GAME)
+            ) {
+                "GAME"
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                ai.category == ApplicationInfo.CATEGORY_SOCIAL
+            ) {
+                "SOCIAL"
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                ai.category == ApplicationInfo.CATEGORY_VIDEO
+            ) {
+                "VIDEO"
+            } else {
+                ""
+            }
+        } catch (e: Exception) {
+            ""
+        }
+        if (category.isNotEmpty() || gameCache.containsKey(pkg)) {
+            schoolCategoryCache[pkg] = category
+        }
+        return category.ifEmpty { null }
+    }
+
+    /** Ilova nomi solishtirish uchun (kichik harf, bo'shliqlar yig'ilgan). */
+    private fun appLabelKey(pkg: String): String =
+        appLabelCache.getOrPut(pkg) {
+            try {
+                val ai = packageManager.getApplicationInfo(pkg, 0)
+                packageManager.getApplicationLabel(ai).toString()
+                    .trim().lowercase().replace(Regex("\\s+"), " ")
+            } catch (e: Exception) {
+                ""
+            }
+        }
 
     private fun readBlockedPackages(): Set<String> {
         val prefs: SharedPreferences =
@@ -982,6 +1091,7 @@ class RestrictionService : Service() {
         reason: String,
     ): View {
         val isLimit = reason == REASON_LIMIT
+        val isSchool = reason == REASON_SCHOOL
         val ctx = this
 
         // Telefon tungi rejimda ekanmi? (kunduzgi = oq, tungi = qora).
@@ -1025,6 +1135,8 @@ class RestrictionService : Service() {
         val title = TextView(ctx).apply {
             text = if (isLimit) {
                 i18n("limitReached", "Bugungi vaqt tugadi")
+            } else if (isSchool) {
+                i18n("schoolTitle", "Dars vaqti")
             } else {
                 i18n("blocked", "Ilova bloklangan")
             }
@@ -1043,6 +1155,16 @@ class RestrictionService : Service() {
                     "Bu ilova uchun bugungi vaqting tugadi.\n" +
                         "Ko'proq vaqt uchun ota-onangdan so'ra.",
                 )
+            } else if (isSchool) {
+                val until = readSchoolBlock()?.until.orEmpty()
+                if (until.isEmpty()) {
+                    i18n("schoolSubNoTime", "Maktab dars vaqtida bu ilovani cheklagan.")
+                } else {
+                    i18n(
+                        "schoolSub",
+                        "Maktab dars vaqtida bu ilovani cheklagan.\n{time} dan keyin ochiladi.",
+                    ).replace("{time}", until)
+                }
             } else {
                 i18n(
                     "blockedSub",
@@ -1095,12 +1217,15 @@ class RestrictionService : Service() {
             okButton,
             LinearLayout.LayoutParams(0, dp(56), 1f),
         )
-        buttonRow.addView(
-            requestButton,
-            LinearLayout.LayoutParams(0, dp(56), 1f).apply {
-                marginStart = dp(12)
-            },
-        )
+        // Maktab bloki ota-onadan so'rab ochilmaydi — faqat "OK".
+        if (!isSchool) {
+            buttonRow.addView(
+                requestButton,
+                LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+                    marginStart = dp(12)
+                },
+            )
+        }
 
         // ── Yig'ish ──────────────────────────────────────────────────
         val content: View = if (isLandscape) {

@@ -26,6 +26,7 @@ class ChildDeviceInfo {
     this.backgroundAllowed,
     this.accessibilityEnabled,
     this.usagePermission,
+    this.overlayPermission,
     this.screenTimePermission,
   });
 
@@ -71,6 +72,10 @@ class ChildDeviceInfo {
   /// PACKAGE_USAGE_STATS ("Foydalanish ma'lumotlari") ruxsati — ekran vaqti /
   /// ilova statistikasi manbasi. `false` bo'lsa ota-onada ekran vaqti bo'sh.
   final bool? usagePermission;
+
+  /// Android: "Boshqa ilovalar ustidan ko'rsatish" — blok ekrani shusiz
+  /// chiqmaydi (cheklovlar va School Mode). Eski bola ilovasi yubormaydi.
+  final bool? overlayPermission;
 
   /// iPhone: Apple Screen Time (Family Controls) ruxsati berilganmi. Faqat
   /// iOS bola qurilmasi yuboradi — Android'da `null` (eski backendda ham).
@@ -129,6 +134,7 @@ class ChildDeviceInfo {
         other.backgroundAllowed == backgroundAllowed &&
         other.accessibilityEnabled == accessibilityEnabled &&
         other.usagePermission == usagePermission &&
+        other.overlayPermission == overlayPermission &&
         other.screenTimePermission == screenTimePermission;
   }
 
@@ -147,6 +153,7 @@ class ChildDeviceInfo {
     backgroundAllowed,
     accessibilityEnabled,
     usagePermission,
+    overlayPermission,
     screenTimePermission,
   );
 }

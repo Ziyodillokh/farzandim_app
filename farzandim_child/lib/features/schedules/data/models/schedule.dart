@@ -7,6 +7,7 @@
 // kerak emas.
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:farzandim_child/features/schedules/data/models/school_mode_meta.dart';
 
 enum ScheduleType { school, sport, sleep, meal, custom }
 
@@ -52,6 +53,10 @@ class Schedule {
   /// alohida nom bilan ko'rsatiladi; cheklov oddiy jadvaldek qo'llanadi.
   final bool isSchoolMode;
 
+  /// School Mode tafsiloti (toifalar, ruxsat etilganlar, hudud) — faqat
+  /// maktab jadvalida; eski server yubormasa `null`.
+  final SchoolModeMeta? schoolMode;
+
   const Schedule({
     required this.id,
     required this.title,
@@ -64,6 +69,7 @@ class Schedule {
     required this.isActive,
     this.blockedApps = const [],
     this.isSchoolMode = false,
+    this.schoolMode,
   });
 
   /// Backend REST `Routine` JSON'idan parse (Sprint 4.4.9 Day 3).
@@ -106,8 +112,32 @@ class Schedule {
           .map((e) => '$e')
           .toList(growable: false),
       isSchoolMode: json['source'] == kSchoolModeSource,
+      schoolMode: json['schoolMode'] is Map<String, dynamic>
+          ? SchoolModeMeta.fromJson(json['schoolMode'] as Map<String, dynamic>)
+          : null,
     );
   }
+
+  /// Oflayn kesh uchun — `fromBackendJson` qayta o'qiy oladigan shakl.
+  Map<String, dynamic> toBackendJson() => {
+    'id': id,
+    'title': title,
+    'type': switch (type) {
+      ScheduleType.sleep => 'SLEEP',
+      ScheduleType.school => 'SCHOOL',
+      ScheduleType.sport => 'SPORT',
+      ScheduleType.meal || ScheduleType.custom => 'OTHER',
+    },
+    'startHour': startHour,
+    'startMinute': startMinute,
+    'endHour': endHour,
+    'endMinute': endMinute,
+    'weekdays': weekdays.map((w) => w.index + 1).toList(),
+    'isActive': isActive,
+    'blockedApps': blockedApps,
+    if (isSchoolMode) 'source': kSchoolModeSource,
+    if (schoolMode != null) 'schoolMode': schoolMode!.toJson(),
+  };
 
   static ScheduleType _backendTypeToFrontend(String backendType) {
     switch (backendType) {

@@ -804,7 +804,10 @@
     "ok": "OK",
     "requestAccess": "Request access",
     "timeRunningOut": "Time is running out",
-    "timeRunningOutBody": "About 10 minutes left for {label} today. Tap to ask your parent for more time."
+    "timeRunningOutBody": "About 10 minutes left for {label} today. Tap to ask your parent for more time.",
+    "schoolTitle": "Class time",
+    "schoolSub": "Your school limits this app during lessons.\nIt opens after {time}.",
+    "schoolSubNoTime": "Your school limits this app during lessons."
   },
   "consent": {
     "title": "This app works with your parent's permission",

@@ -804,7 +804,10 @@
     "ok": "OK",
     "requestAccess": "Ruxsat so'rash",
     "timeRunningOut": "Vaqting tugayapti",
-    "timeRunningOutBody": "{label} uchun bugungi vaqtingga ~10 daqiqa qoldi. Ko'proq vaqt uchun bosib ota-onangdan so'ra."
+    "timeRunningOutBody": "{label} uchun bugungi vaqtingga ~10 daqiqa qoldi. Ko'proq vaqt uchun bosib ota-onangdan so'ra.",
+    "schoolTitle": "Dars vaqti",
+    "schoolSub": "Maktab dars vaqtida bu ilovani cheklagan.\n{time} dan keyin ochiladi.",
+    "schoolSubNoTime": "Maktab dars vaqtida bu ilovani cheklagan."
   },
   "consent": {
     "title": "Bu ilova ota-onangiz ruxsati bilan ishlaydi",

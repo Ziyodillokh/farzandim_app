@@ -81,6 +81,9 @@ class BackgroundService {
         'requestAccess',
         'timeRunningOut',
         'timeRunningOutBody',
+        'schoolTitle',
+        'schoolSub',
+        'schoolSubNoTime',
       ];
       for (final k in overlayKeys) {
         await prefs.setString('restriction.i18n.$k', 'blockScreen.$k'.tr());

@@ -722,7 +722,9 @@
       "accessibility": "Maxsus imkoniyatlar",
       "granted": "Berilgan",
       "denied": "Rad etilgan",
-      "unknown": "Noma'lum"
+      "unknown": "Noma'lum",
+      "usage": "Foydalanish ma'lumotlari",
+      "overlay": "Boshqa ilovalar ustidan ko'rsatish"
     },
     "headerTitle": "Qurilma sozlamalari",
     "sectionDevice": "QURILMA",
@@ -2058,7 +2060,7 @@
     },
     "mode": {
       "permissionTitle": "Maktab: telefon tartibi",
-      "permissionBodyAndroid": "Dars vaqtidagi telefon tartibi ishlashi uchun {child} telefonida Parvoz bola ilovasini oching va «Maxsus imkoniyatlar» ruxsatini yoqing.",
+      "permissionBodyAndroid": "Dars vaqtidagi telefon tartibi ishlashi uchun {child} telefonida Parvoz bola ilovasini oching va ikki ruxsatni yoqing: «Foydalanish ma'lumotlariga kirish» va «Boshqa ilovalar ustidan ko'rsatish».",
       "permissionBodyIos": "Dars vaqtidagi telefon tartibi ishlashi uchun {child} iPhone'ida Parvoz bola ilovasini oching va «Ekran vaqti» ruxsatini bering.",
       "permissionHint": "Ruxsat yoqilganini bola sozlamalarida ko'rishingiz mumkin.",
       "openSettings": "Bola sozlamalari",

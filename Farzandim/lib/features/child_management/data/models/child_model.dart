@@ -82,6 +82,8 @@ class Child {
     final accessibilityEnabled = json['accessibilityEnabled'] as bool?;
     // Ekran vaqti manbasi — PACKAGE_USAGE_STATS ruxsati.
     final usagePermission = json['usagePermission'] as bool?;
+    // Blok ekrani ruxsati ("ustida ko'rsatish") — eski backend yubormaydi.
+    final overlayPermission = json['overlayPermission'] as bool?;
     // iPhone: Screen Time (Family Controls) ruxsati. Eski backend yubormaydi →
     // `null` ("noma'lum"); Android bolada ham doim `null`.
     final screenTimePermission = json['screenTimePermission'] as bool?;
@@ -98,6 +100,7 @@ class Child {
         backgroundAllowed != null ||
         accessibilityEnabled != null ||
         usagePermission != null ||
+        overlayPermission != null ||
         screenTimePermission != null;
     return Child(
       id: json['id'] as String,
@@ -131,6 +134,7 @@ class Child {
               backgroundAllowed: backgroundAllowed,
               accessibilityEnabled: accessibilityEnabled,
               usagePermission: usagePermission,
+              overlayPermission: overlayPermission,
               screenTimePermission: screenTimePermission,
             )
           : null,

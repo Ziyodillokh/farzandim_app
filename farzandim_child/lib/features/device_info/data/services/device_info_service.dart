@@ -109,6 +109,9 @@ class DeviceInfoService {
         // Ekran vaqti / ilova statistikasi shu ruxsatsiz yig'ilmaydi —
         // ota-onaga aniq sabab ("ulanmagan" emas, "ruxsat yo'q").
         if (perms.usage != null) 'usagePermission': perms.usage,
+        // Blok ekrani (overlay) shu ruxsatsiz chiqmaydi — maktab panelida
+        // "Ruxsat yo'q" aynan shu bo'yicha ko'rinadi.
+        if (perms.overlay != null) 'overlayPermission': perms.overlay,
       };
       await dio.post<void>('/children/$childId/device-info', data: body);
     } catch (e) {
@@ -205,6 +208,7 @@ class DeviceInfoService {
       bool? background,
       bool? accessibility,
       bool? usage,
+      bool? overlay,
     })
   >
   _collectPermissions() async {
@@ -235,6 +239,10 @@ class DeviceInfoService {
           : null,
       // PACKAGE_USAGE_STATS — ekran vaqti manbasi.
       usage: hasAndroidControls ? await safe(_usageStats.hasPermission) : null,
+      // SYSTEM_ALERT_WINDOW — "Boshqa ilovalar ustidan ko'rsatish" (blok ekrani).
+      overlay: hasAndroidControls
+          ? await safe(() => Permission.systemAlertWindow.isGranted)
+          : null,
     );
   }
 

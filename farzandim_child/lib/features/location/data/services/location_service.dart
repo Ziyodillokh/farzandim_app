@@ -29,6 +29,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:farzandim_child/features/app_restrictions/data/services/school_zone.dart';
 import 'package:farzandim_child/core/auth/token_storage.dart';
 import 'package:farzandim_child/core/network/dio_client.dart';
 import 'package:farzandim_child/core/offline/offline_buffer.dart';
@@ -315,6 +316,17 @@ class LocationService {
 
   Future<void> _writeToFirestore(Position position) async {
     if (_parentUid == null || _childId == null) return;
+
+    // ── 0) Maktab hududi (School Mode «faqat hududda») ───────────────
+    // Har nuqta qurilmada saqlanadi — cheklov sync'i hududni shu bilan
+    // tekshiradi (aniqlik filtri o'sha yerda). Serverga bu maqsadda hech
+    // narsa yuborilmaydi.
+    await SchoolZoneStore.recordFix(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracyM: position.accuracy,
+      at: position.timestamp,
+    );
 
     // ── 1) ANIQLIK darvozasi (SHARTSIZ) ──────────────────────────────
     // Avval "yaqinda yuborilgan bo'lsa" shartli edi: 90 soniyada bir marta
