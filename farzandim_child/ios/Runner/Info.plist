@@ -100,13 +100,13 @@
 		<!-- Faqat standart HTTPS/TLS — eksport hujjati talab qilinmaydi. -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
-		<!-- Fon rejimlari: joylashuv + push + audiokitob background playback -->
+		<!-- Fon rejimlari: joylashuv + push + fetch. `audio` olib tashlandi (1.0.20):
+		     audio_service yo'q, fonda hech narsa ijro etilmaydi — App Review 2.5.4. -->
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>location</string>
 			<string>remote-notification</string>
 			<string>fetch</string>
-			<string>audio</string>
 		</array>
 	</dict>
 </plist>

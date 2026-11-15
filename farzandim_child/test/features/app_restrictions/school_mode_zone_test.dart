@@ -49,19 +49,23 @@ Schedule _schoolRoutine({
 RestrictionPlan _plan(
   List<Schedule> routines, {
   List<String> fullBlocks = const [],
-  DateTime? fetchedAt,
+  String planDay = '2026-11-12',
 }) => RestrictionPlan(
   fullBlocks: fullBlocks,
   limitEntries: const ['com.youtube:30'],
   policies: const [],
   routines: routines,
   blockAll: false,
-  fetchedAt: fetchedAt ?? DateTime(2026, 11, 12, 7),
+  planDay: planDay,
 );
 
+/// Toshkent devor vaqti → lahza (test mashinasi vaqt mintaqasidan qat'i nazar).
+DateTime _tkt(int y, int m, int d, int h, [int min = 0]) =>
+    DateTime.utc(y, m, d, h, min).subtract(const Duration(hours: 5));
+
 void main() {
-  // Payshanba (ISO 4), 10:00.
-  final lesson = DateTime(2026, 11, 12, 10);
+  // Payshanba (ISO 4), 10:00 Toshkent.
+  final lesson = _tkt(2026, 11, 12, 10);
 
   group('decideZone', () {
     test('hududda: radius + aniqlik ichida', () {
@@ -222,8 +226,8 @@ void main() {
     test('dars tugagach yoki boshqa kuni — maktab bloki yo\'q', () {
       final plan = _plan([_schoolRoutine()]);
 
-      expect(applyPlan(plan, DateTime(2026, 11, 12, 13)).school, isNull);
-      expect(applyPlan(plan, DateTime(2026, 11, 13, 10)).school, isNull);
+      expect(applyPlan(plan, _tkt(2026, 11, 12, 13)).school, isNull);
+      expect(applyPlan(plan, _tkt(2026, 11, 13, 10)).school, isNull);
     });
 
     test('ota-ona vaqt oynasi BLOCK — wildcard', () {
@@ -243,13 +247,11 @@ void main() {
         ],
         routines: const [],
         blockAll: false,
-        fetchedAt: DateTime(2026, 11, 12),
+        planDay: '2026-11-12',
       );
 
-      expect(applyPlan(plan, DateTime(2026, 11, 12, 22)).blocked, {
-        kWildcardAll,
-      });
-      expect(applyPlan(plan, DateTime(2026, 11, 12, 10)).blocked, isEmpty);
+      expect(applyPlan(plan, _tkt(2026, 11, 12, 22)).blocked, {kWildcardAll});
+      expect(applyPlan(plan, _tkt(2026, 11, 12, 10)).blocked, isEmpty);
     });
   });
 
@@ -280,7 +282,7 @@ void main() {
       final plan = _plan(
         [_schoolRoutine(zone: _zone)],
         fullBlocks: const ['com.parent.blocked'],
-        fetchedAt: DateTime(2026, 11, 5, 7),
+        planDay: '2026-11-05',
       );
 
       final outcome = applyPlan(plan, lesson);

@@ -26,19 +26,33 @@ final backendUnlockRequestRepositoryProvider =
 /// Ota-ona tasdiqlagan, hali amal qilayotgan qo'shimcha vaqt.
 @immutable
 class ActiveUnlockGrant {
-  const ActiveUnlockGrant({required this.expiresAt, required this.remaining});
+  const ActiveUnlockGrant({
+    required this.expiresAt,
+    required this.remaining,
+    this.packageName,
+    this.kind,
+  });
 
   factory ActiveUnlockGrant.fromJson(Map<String, dynamic> json) {
+    final pkg = json['packageName'];
     return ActiveUnlockGrant(
       expiresAt: DateTime.parse(json['expiresAt'] as String),
       remaining: Duration(
         seconds: (json['remainingSeconds'] as num?)?.toInt() ?? 0,
       ),
+      packageName: pkg is String && pkg.isNotEmpty ? pkg : null,
+      kind: json['kind'] as String?,
     );
   }
 
   final DateTime expiresAt;
   final Duration remaining;
+
+  /// 'APP' grant'ning paketi; 'SCREEN_TIME' uchun `null`.
+  final String? packageName;
+
+  /// 'APP' | 'SCREEN_TIME' (eski server — `null`).
+  final String? kind;
 }
 
 class BackendUnlockRequestRepository {

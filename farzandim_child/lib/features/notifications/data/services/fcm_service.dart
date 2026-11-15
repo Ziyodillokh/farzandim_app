@@ -26,6 +26,7 @@ import 'package:farzandim_child/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,18 +35,23 @@ const String _defaultChannelId = 'farzandim_child_default';
 String _defaultChannelName = 'notifications.channel.name'.tr();
 String _defaultChannelDesc = 'notifications.channel.desc'.tr();
 
-/// Data-only FCM background handler — app fon/yopiq holatda keladi.
-/// 'location_wake': ota-ona xaritani ochdi, bitta yangi fix yuboriladi.
-/// 'restrictions_sync' (iOS): ota-ona blok/limit/rejimni o'zgartirdi —
-/// Family Controls siyosati darhol yangilanadi (Android'da buni doimiy
-/// fon servisi qiladi).
+/// Data-only FCM background handler — FAQAT iOS (main.dart faqat iOS'da
+/// ro'yxatdan o'tkazadi). 'location_wake': ota-ona xaritani ochdi, bitta
+/// yangi fix yuboriladi. 'restrictions_sync': ota-ona blok/limit/rejimni
+/// o'zgartirdi — Family Controls siyosati darhol yangilanadi.
+///
+/// Android (1.0.20): fon data push'larini native FarzandimMessagingService
+/// FGS isolate'iga uzatadi (`parvoz:restrictions_sync`, `parvoz:location_wake`)
+/// — uchinchi Flutter engine (eskirgan prefs, o'z token yangilovchisi bilan)
+/// ochilmaydi. Eski versiya saqlab qolgan callback handle tufayli baribir
+/// chaqirilsa — darhol chiqadi.
 /// Alohida isolate'da ishlaydi — Firebase init majburiy. Best-effort:
 /// xato bo'lsa jim chiqadi, crash yo'q.
 @pragma('vm:entry-point')
 Future<void> fcmBackgroundHandler(RemoteMessage message) async {
   silenceDebugPrintInRelease();
-  if (message.data['type'] == 'restrictions_sync' &&
-      PlatformCapabilities.isIOS) {
+  if (!PlatformCapabilities.isIOS) return;
+  if (message.data['type'] == 'restrictions_sync') {
     try {
       await IosRestrictionsSyncService.syncInBackground();
     } catch (e) {
@@ -113,7 +119,7 @@ class FcmService {
       // location_wake — ota-ona xaritani ochdi, yangi fix yuboriladi.
       // Data-only xabar — notification ko'rsatilmaydi.
       if (message.data['type'] == 'location_wake') {
-        unawaited(LocationService.sendWakeFix());
+        unawaited(_handleLocationWake());
         return;
       }
       onForegroundMessage?.call(message);
@@ -139,6 +145,21 @@ class FcmService {
       }
     } catch (e) {
       debugPrint('FCM getInitialMessage xato: $e');
+    }
+  }
+
+  /// Android'da FGS ishlayotgan bo'lsa fix'ni native → FGS yo'li
+  /// (`parvoz:location_wake`) yuboradi — UI ikkinchi GPS so'rovini ochmaydi.
+  /// FGS yo'q bo'lsa (yoki iOS) — avvalgidek shu yerda.
+  static Future<void> _handleLocationWake() async {
+    try {
+      if (PlatformCapabilities.hasForegroundService &&
+          await FlutterForegroundTask.isRunningService) {
+        return;
+      }
+      await LocationService.sendWakeFix();
+    } catch (e) {
+      debugPrint('FCM location_wake xato: $e');
     }
   }
 

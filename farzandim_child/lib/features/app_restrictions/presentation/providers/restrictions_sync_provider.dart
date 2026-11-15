@@ -33,6 +33,8 @@ final restrictionsSyncServiceProvider = Provider<RestrictionsSync>((ref) {
           appLimitRepo: ref.watch(backendAppLimitRepositoryProvider),
           routineRepo: ref.watch(backendRoutineRepositoryProvider),
           devicePolicyRepo: ref.watch(backendDevicePolicyRepositoryProvider),
+          // Ota-ona tasdiqlagan qo'shimcha vaqt (restriction.grants) yangilansin.
+          unlockRepo: ref.watch(backendUnlockRequestRepositoryProvider),
         );
   ref.onDispose(service.dispose);
   return service;

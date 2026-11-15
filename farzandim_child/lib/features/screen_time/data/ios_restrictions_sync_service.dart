@@ -55,9 +55,10 @@ class IosRestrictionsSyncService implements RestrictionsSync {
        _channel = channel,
        _clock = clock ?? DateTime.now;
 
-  /// Ilova ochiq paytdagi davriy yangilash. Ilova yopiq bo'lsa jadvallarni
-  /// kengaytma bajaradi, "darhol bloklash" esa WS/push bilan keladi.
-  static const syncInterval = Duration(seconds: 60);
+  /// Ilova ochiq paytdagi zaxira yangilash. O'zgarishlar jim push
+  /// (`restrictions_sync`) va WS bilan darhol keladi; jadval chegaralarini
+  /// kengaytma o'zi bajaradi — tez-tez so'rash shart emas.
+  static const syncInterval = Duration(minutes: 5);
   static const _prefsKeyBlockAllCache = 'screenTime.blockAllCache.v1';
   static const _prefsKeyBlockUninstallCache =
       'screenTime.blockUninstallCache.v1';
@@ -142,7 +143,7 @@ class IosRestrictionsSyncService implements RestrictionsSync {
     unawaited(sync());
     _timer = Timer.periodic(syncInterval, (_) => unawaited(sync()));
     // Fondan qaytganda darhol — iOS fonda taymer/WS'ni to'xtatgan bo'lishi
-    // mumkin, ota-ona o'zgarishi 60 s kutmasin.
+    // mumkin, ota-ona o'zgarishi zaxira taymerni kutmasin.
     _lifecycle ??= AppLifecycleListener(onResume: () => unawaited(sync()));
   }
 

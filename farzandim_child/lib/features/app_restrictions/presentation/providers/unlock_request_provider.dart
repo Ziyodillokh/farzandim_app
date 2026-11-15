@@ -3,9 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:farzandim_child/core/routing/app_router.dart';
 import 'package:farzandim_child/features/app_restrictions/data/repositories/backend_unlock_request_repository.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/unlock_request_bridge.dart';
+import 'package:farzandim_child/features/app_restrictions/presentation/providers/shell_ready_gate.dart';
 import 'package:farzandim_child/features/app_restrictions/presentation/widgets/unlock_request_modal.dart';
 import 'package:farzandim_child/shared/widgets/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,11 +19,10 @@ final unlockRequestFlowProvider = Provider<UnlockRequestFlow>((ref) {
   final repo = ref.watch(backendUnlockRequestRepositoryProvider);
 
   return ({String? packageName}) async {
-    final ctx = ref
-        .read(routerProvider)
-        .routerDelegate
-        .navigatorKey
-        .currentContext;
+    // Modal faqat splash va PIN qulfi o'tgach, yangi sahifa chizilgan
+    // navigatorda ochiladi — aks holda splash'ning go()'si uni yopib, so'rov
+    // jimgina yo'qolardi. Shu paytgacha so'rov shu yerda kutib turadi.
+    final ctx = await ref.read(shellReadyGateProvider).waitForContext();
     if (ctx == null || !ctx.mounted) return;
 
     // Bola qancha vaqt va nima uchun so'rashini kiritadi.
@@ -54,8 +53,16 @@ final unlockRequestBridgeProvider = Provider<UnlockRequestBridge>((ref) {
   return UnlockRequestBridge((packageName) => flow(packageName: packageName));
 });
 
-/// App ochilganда bir marta — native kutilayotgan unlock so'rovini tekshiradi.
+/// App ochilganda bir marta — native kutilayotgan unlock so'rovini tekshiradi.
 /// `main.dart` ChildApp'da `ref.watch(unlockPendingCheckProvider)`.
+///
+/// Ko'prik darhol yaratiladi (ilova ochiq paytdagi `onUnlockRequested`
+/// push'lari ham ushlanadi), lekin native paket faqat splash va PIN qulfi
+/// o'tib, yangi sahifa chizilgach so'raladi: o'qish uni native tomonda
+/// o'chiradi, shundan keyin modal shu zahoti tayyor navigatorda ochiladi.
 final unlockPendingCheckProvider = FutureProvider<void>((ref) async {
-  await ref.read(unlockRequestBridgeProvider).checkPending();
+  final bridge = ref.read(unlockRequestBridgeProvider);
+  final gate = ref.read(shellReadyGateProvider);
+  if (await gate.waitForContext() == null) return;
+  await bridge.checkPending();
 });

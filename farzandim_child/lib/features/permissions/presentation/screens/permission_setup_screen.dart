@@ -4,14 +4,19 @@
 //
 // Asosiy: Joylashuv, Bildirishnomalar, Ilova statistikasi.
 // Yordamchi: Boshqa ilovalarni ko'rsatish (overlay), Quvvatni
-//            optimallashtirmaslik (battery).
+//            optimallashtirmaslik (battery), Avtomatik ishga tushish (faqat
+//            o'z «autostart» taqiqi bor telefonlarda — Xiaomi, Tecno, ...).
 // Har birida yashil toggle — bosilsa tegishli tizim so'rovi ochiladi.
 // Lifecycle resume → recheck. Hammasi yoqilgach "Keyingisi" (ko'k) faollashadi.
+// Avtomatik ishga tushish va o'chirishni taqiqlash — ixtiyoriy, kutmaydi.
 // Web preview'da permission API yo'q — mock toggle + tugma doim faol.
+
+import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/uninstall_protection_service.dart';
 import 'package:farzandim_child/features/app_restrictions/data/services/usage_stats_service.dart';
+import 'package:farzandim_child/features/permissions/data/oem_background_service.dart';
 import 'package:farzandim_child/features/permissions/presentation/screens/location_disclosure_screen.dart';
 import 'package:farzandim_child/features/permissions/presentation/widgets/permission_setup_widgets.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -32,6 +37,7 @@ class PermissionSetupScreen extends ConsumerStatefulWidget {
 class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
     with WidgetsBindingObserver {
   final UsageStatsService _svc = UsageStatsService();
+  final OemBackgroundService _oem = const OemBackgroundService();
 
   bool _location = false; // Joylashuv (locationAlways)
   bool _notif = false; // Bildirishnomalar
@@ -42,6 +48,12 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
   // ⏸️ _a11y VAQTINCHA OLIB TASHLANDI — qarang shu fayldagi eski
   // "_requestAccessibility" o'rnidagi izoh va AndroidManifest.xml.
 
+  // Avtomatik ishga tushish (OEM): qator faqat shunday ekrani bor telefonda.
+  // Tizim holatni aytmaydi — sozlamadan qaytgach bola «Yoqdim» deb tasdiqlaydi.
+  bool _autostartAvailable = false;
+  bool _autostartConfirmed = false;
+  bool _autostartOpened = false; // sozlamaga o'tildi — qaytganda so'raymiz
+
   bool _checking = false;
 
   @override
@@ -49,6 +61,7 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _checkAll();
+    unawaited(_loadAutostart());
   }
 
   @override
@@ -59,7 +72,47 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkAll();
+    if (state != AppLifecycleState.resumed) return;
+    _checkAll();
+    if (_autostartOpened) {
+      _autostartOpened = false;
+      unawaited(_confirmAutostart());
+    }
+  }
+
+  Future<void> _loadAutostart() async {
+    final available = await _oem.hasAutostartScreen();
+    final confirmed = available && await _oem.isAutostartConfirmed();
+    if (!mounted) return;
+    setState(() {
+      _autostartAvailable = available;
+      _autostartConfirmed = confirmed;
+    });
+  }
+
+  /// Ishlab chiqaruvchining «avtomatik ishga tushish» sozlamasi. Ochilmasa
+  /// ham bola uni o'zi topib yoqqan bo'lishi mumkin — darhol so'raymiz.
+  Future<void> _openAutostart() async {
+    final opened = await _oem.openAutostart();
+    if (!mounted) return;
+    if (opened) {
+      _autostartOpened = true;
+      return;
+    }
+    await _confirmAutostart();
+  }
+
+  Future<void> _confirmAutostart() async {
+    final done = await showPermQuestionDialog(
+      context,
+      title: 'permissionSetup.autostartAskTitle'.tr(),
+      body: 'permissionSetup.autostartAskBody'.tr(),
+      cancel: 'permissionSetup.autostartNotYet'.tr(),
+      confirm: 'permissionSetup.autostartDone'.tr(),
+    );
+    if (!done || !mounted) return;
+    await _oem.confirmAutostart();
+    if (mounted) setState(() => _autostartConfirmed = true);
   }
 
   Future<bool> _safeStatus(Future<PermissionStatus> Function() fn) async {
@@ -179,48 +232,14 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
   /// Fon joylashuvi tizim dialogisiz beriladigan holat uchun qisqa yo'riqnoma
   /// (Android 11+), so'ng ilova sozlamalarini ochadi.
   Future<void> _showAlwaysLocationHint() async {
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF12171E),
-        title: Text(
-          'permissionSetup.alwaysLocTitle'.tr(),
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          'permissionSetup.alwaysLocBody'.tr(),
-          style: GoogleFonts.poppins(
-            color: PermColors.dim,
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'permissionSetup.alwaysLocLater'.tr(),
-              style: GoogleFonts.poppins(color: PermColors.dim),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'permissionSetup.alwaysLocOpen'.tr(),
-              style: GoogleFonts.poppins(
-                color: PermColors.blueLight,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final proceed = await showPermQuestionDialog(
+      context,
+      title: 'permissionSetup.alwaysLocTitle'.tr(),
+      body: 'permissionSetup.alwaysLocBody'.tr(),
+      cancel: 'permissionSetup.alwaysLocLater'.tr(),
+      confirm: 'permissionSetup.alwaysLocOpen'.tr(),
     );
-    if (proceed ?? false) await openAppSettings();
+    if (proceed) await openAppSettings();
   }
 
   // Majburiy ruxsatlar: joylashuv/foydalanish/overlay/batareya + BILDIRISHNOMA.
@@ -342,6 +361,15 @@ class _PermissionSetupScreenState extends ConsumerState<PermissionSetupScreen>
                                 setMock: (b) => _battery = b,
                               ),
                             ),
+                            // Avtomatik ishga tushish (OEM) — batareya
+                            // qatoridan keyin (bola allaqachon sozlamalarda).
+                            if (_autostartAvailable)
+                              PermRow(
+                                icon: Icons.restart_alt_rounded,
+                                title: 'permissionSetup.autostartName'.tr(),
+                                value: _autostartConfirmed,
+                                onChanged: _openAutostart,
+                              ),
                             // O'chirishni taqiqlash — Device Admin. Yoqilsa
                             // bola ilovani ota-ona ruxsatisiz o'chira olmaydi.
                             PermRow(

@@ -405,6 +405,14 @@ String _clock(Duration d) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
+/// Muqova shu baravar kattaroq qutida dekod qilinadi: kvadratni `cover` bilan
+/// to'ldirganda 2:1 gacha nisbatdagi rasmning (yotiq video kadri, tik kitob
+/// muqovasi) qisqa tomoni ham ekrandagi o'lchamdan kichik qolmaydi.
+const _kCoverDecodeScale = 2.0;
+
+/// Muqova paydo bo'lishi (avvalgi CachedNetworkImage fade'iga mos).
+const _kCoverFade = Duration(milliseconds: 500);
+
 /// Muqova: rasm bo'lsa rasm, bo'lmasa rangli plita.
 class _Cover extends StatelessWidget {
   const _Cover({
@@ -424,15 +432,32 @@ class _Cover extends StatelessWidget {
     final tile = GTile(icon: icon, hue: hue, size: size);
     final src = url?.trim() ?? '';
     if (src.isEmpty) return tile;
+    // Ro'yxat muqovasi ekrandagi o'lchamda dekod qilinadi: to'liq o'lchamli
+    // 1200×1600 muqova xotirada ~7.7 MB edi. `fit` nisbatni saqlaydi (eni va
+    // bo'yi `exact` bilan berilsa rasm cho'zilib qolardi).
+    final box =
+        (size * _kCoverDecodeScale * MediaQuery.devicePixelRatioOf(context))
+            .round();
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * .31),
-      child: CachedNetworkImage(
-        imageUrl: src,
+      child: Image(
+        image: ResizeImage(
+          CachedNetworkImageProvider(src),
+          width: box,
+          height: box,
+          policy: ResizeImagePolicy.fit,
+        ),
         width: size,
         height: size,
         fit: BoxFit.cover,
-        placeholder: (_, _) => tile,
-        errorWidget: (_, _, _) => tile,
+        frameBuilder: (_, image, frame, wasSynchronouslyLoaded) =>
+            wasSynchronouslyLoaded
+            ? image
+            : AnimatedSwitcher(
+                duration: _kCoverFade,
+                child: frame == null ? tile : image,
+              ),
+        errorBuilder: (_, _, _) => tile,
       ),
     );
   }

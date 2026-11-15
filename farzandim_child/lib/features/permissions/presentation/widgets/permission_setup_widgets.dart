@@ -228,6 +228,60 @@ class PermNextButton extends StatelessWidget {
   }
 }
 
+// ════════════ Ikki tugmali savol oynasi ════════════
+/// Ruxsatlar ekrani uslubidagi savol: [confirm] bosilsa `true`, [cancel] yoki
+/// tashqariga bosilsa `false`.
+Future<bool> showPermQuestionDialog(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String cancel,
+  required String confirm,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF12171E),
+      title: Text(
+        title,
+        style: GoogleFonts.poppins(
+          color: Colors.white,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      content: Text(
+        body,
+        style: GoogleFonts.poppins(
+          color: PermColors.dim,
+          fontSize: 14,
+          height: 1.5,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(
+            cancel,
+            style: GoogleFonts.poppins(color: PermColors.dim),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(
+            confirm,
+            style: GoogleFonts.poppins(
+              color: PermColors.blueLight,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
 // ════════════ Burchak ko'k yog'du ════════════
 class PermCornerGlow extends StatelessWidget {
   const PermCornerGlow({super.key});

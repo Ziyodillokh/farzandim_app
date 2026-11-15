@@ -92,14 +92,12 @@ dependencies:
 
   # Audio player
   just_audio: ^0.9.42
-  # Background audio (audiokitob) — telefon qulflanganda/fondan ham davom
-  # etadi (Android: foreground service + media notification). MUHIM:
-  # `just_audio_background` EMAS — o'sha paket global platformani
-  # almashtirib boshqa `just_audio` player'larni (ovozli xabar chat)
-  # sindiradi. Custom handler (`audiobooks/data/services/
-  # audiobook_audio_handler.dart`) `audio_service`ning o'zini to'g'ridan-
-  # to'g'ri, faqat SHU player uchun ishlatadi.
-  audio_service: ^0.18.15
+  # ⚠️ audio_service OLIB TASHLANDI (1.0.20). U har bir Flutter engine'ga
+  # (FGS, FCM) ulanib AudioService'ni bog'lardi va fon jarayonida ilovaning
+  # main()'ini YASHIRIN ikkinchi nusxada ishga tushirardi (ikki barobar fon
+  # tarmoq trafigi, +15-40 MB xotira). MainActivity AudioServiceFragmentActivity
+  # bo'lmagani uchun fon audio baribir ishlamas edi. Audiokitob ilova ochiq
+  # paytda just_audio orqali ijro etiladi. Qayta qo'shmang.
 
   # Quiz / contest UX
   confetti: ^0.7.0
@@ -165,6 +163,12 @@ dependency_overrides:
   # Android Health Connect o'zgarishsiz. Batafsil: third_party/health/pubspec.yaml
   health:
     path: third_party/health
+  # flutter_foreground_task 8.17.0 — Android qismi YAMALGAN vendor nusxa:
+  # doimiy WakeLock/WifiLock yo'q, FGS turi ish vaqtida tanlanadi
+  # (specialUse [+ location]), fon start yo'llari jarayonni yiqitmaydi.
+  # Batafsil: third_party/flutter_foreground_task/PARVOZ_PATCHES.md
+  flutter_foreground_task:
+    path: third_party/flutter_foreground_task
 
 dev_dependencies:
   flutter_test:
@@ -184,12 +188,13 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icons/         # child_logo_icon.png, child_app_logo.png
+    - assets/icons/         # growth_logo.png, flag_*.svg (+ launcher/splash generator manbalari)
     - assets/mascot/        # FARO maskot (PNG + SVG) — 2026-05-14
     - assets/illustrations/ # Growth sahifalari illyustratsiyalari (maketdan)
     - assets/default_avatars/ # jins+yoshga mos default avatar (rasm yo'q bo'lsa)
     - assets/translations/  # uz.json, ru.json, en.json — easy_localization
-    - assets/videos/        # sample.mp4 — mock video placeholder (offline)
+    # assets/videos/ (sample.mp4, 1.6 MB) OLIB TASHLANDI (1.0.20): mock video
+    # 2026-06-13 dan beri hech qayerda ishlatilmasdi — APK'ni bekorga og'irlashtirardi.
     # Shriftlar BUNDLE (2026-08-12). google_fonts paketi shu papkadagi
     # `<Oila>-<Variant>.ttf` fayllarni asset manifest orqali topadi va
     # internetsiz ishlatadi. main.dart'da `allowRuntimeFetching = false`

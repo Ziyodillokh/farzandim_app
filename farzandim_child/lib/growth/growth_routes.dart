@@ -69,6 +69,7 @@ import 'package:farzandim_child/growth/oqish/practice/practice_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_map_screen.dart';
 import 'package:farzandim_child/growth/oqish/topics/topic_screen.dart';
 import 'package:farzandim_child/growth/shell/growth_shell.dart';
+import 'package:farzandim_child/growth/shell/uninstall_guard_sync.dart';
 import 'package:flutter/foundation.dart';
 import 'package:farzandim_child/growth/common/media_visibility.dart';
 import 'package:go_router/go_router.dart';
@@ -216,7 +217,10 @@ abstract final class GrowthV5Routes {
 
 List<RouteBase> buildGrowthV5Routes() => [
   StatefulShellRoute.indexedStack(
-    builder: (context, state, shell) => GrowthShell(navigationShell: shell),
+    // Qobiq ochilganda va ilovaga qaytilganda «O'chirishni taqiqlash»
+    // siyosati ham qo'llanadi (fn-uninstall-guard-regression).
+    builder: (context, state, shell) =>
+        UninstallGuardSync(child: GrowthShell(navigationShell: shell)),
     branches: [
       for (final (index, path) in GrowthV5Routes.tabRoots.indexed)
         StatefulShellBranch(

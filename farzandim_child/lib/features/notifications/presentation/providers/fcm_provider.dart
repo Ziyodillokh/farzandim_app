@@ -6,10 +6,11 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim_child/core/routing/app_router.dart';
-import 'package:farzandim_child/features/app_restrictions/presentation/providers/restrictions_sync_provider.dart';
+import 'package:farzandim_child/features/background/data/services/parvoz_messages.dart';
 import 'package:farzandim_child/features/location/presentation/widgets/location_enable_modal.dart';
 import 'package:farzandim_child/features/notifications/data/repositories/backend_fcm_repository.dart';
 import 'package:farzandim_child/features/notifications/data/services/fcm_service.dart';
+import 'package:farzandim_child/features/pairing/presentation/providers/background_owner_provider.dart';
 import 'package:farzandim_child/features/school/presentation/providers/school_providers.dart';
 import 'package:farzandim_child/growth/growth_routes.dart';
 import 'package:farzandim_child/growth/kirish/link_screens.dart';
@@ -28,11 +29,20 @@ final fcmServiceProvider = Provider<FcmService>((ref) {
   return service;
 });
 
-/// `restrictions_sync` (darhol blok / kategoriya / limit o'zgardi) — fon'da
-/// ham limitни darhol qayta yuklaydi (#15). Jim (UI ko'rsatmaydi).
+/// `restrictions_sync` (darhol blok / kategoriya / limit o'zgardi) — limitni
+/// darhol qayta yuklaydi (#15). Jim (UI ko'rsatmaydi).
 void _handleRestrictionsSync(Ref ref, RemoteMessage message) {
   if (message.data['type'] != 'restrictions_sync') return;
-  unawaited(ref.read(restrictionsSyncServiceProvider).sync());
+  _requestRestrictionsSync(ref);
+}
+
+/// Cheklovlarni qayta yuklash — fon ishlarining yagona egasiga: Android'da
+/// FGS ishlasa unga (`parvoz:restrictions_sync`, native push yo'li bilan
+/// birga 2 s debounce), aks holda UI isolate; iOS — Family Controls sinxroni.
+void _requestRestrictionsSync(Ref ref) {
+  unawaited(
+    ref.read(backgroundOwnerProvider).forward(ParvozMessages.restrictionsSync),
+  );
 }
 
 /// Eslatma (study/health/content) push BOSILGANDA — tegishli ekranga olib
@@ -156,7 +166,7 @@ void _handleChatTap(Ref ref, RemoteMessage message) {
 void _handleUnlockDecision(Ref ref, RemoteMessage message) {
   if (message.data['type'] != 'unlock_decision') return;
   // Limit darhol yangilansin (server effektiv limitga grantni qo'shgan).
-  unawaited(ref.read(restrictionsSyncServiceProvider).sync());
+  _requestRestrictionsSync(ref);
 
   final ctx = ref
       .read(routerProvider)

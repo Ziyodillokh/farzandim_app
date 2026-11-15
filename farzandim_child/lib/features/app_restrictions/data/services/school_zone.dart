@@ -3,8 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────
 //
 // Qaror QURILMANING o'zida: LocationService har joylashuv nuqtasini prefs'ga
-// yozadi (`recordFix`), cheklov sync'i (15 s) shu nuqta bilan hududni
-// tekshiradi. Joylashuv maktabga bu maqsadda yuborilmaydi.
+// yozadi (`recordFix`), cheklov sync'i shu nuqta bilan hududni tekshiradi
+// (yangi nuqta kelganda, ekran yoqilganda, 5 daqiqalik tick'da va chiqish
+// kutish muddati tugaganda). Joylashuv maktabga bu maqsadda yuborilmaydi.
 //
 // Qoidalar (`decideZone`):
 //   - joylashuv o'chiq / nuqta yo'q yoki 20 daqiqadan eski → HUDUDDA deb
@@ -182,6 +183,20 @@ abstract final class SchoolZoneStore {
   static const fixKey = 'school_zone.fix';
   static const memoryKey = 'school_zone.memory';
 
+  /// Shu isolate'da oxirgi yozilgan nuqta — deyarli bir xil nuqtalar har
+  /// safar butun prefs faylini qayta yozmasin.
+  static ZoneFix? _lastWritten;
+
+  /// Yangi nuqta yozilganda (shu isolate'da) chaqiriladi — cheklov sync'i
+  /// hudud oynasi faol bo'lsa qarorni darhol qayta hisoblaydi.
+  static final List<void Function()> _listeners = [];
+
+  static void addFixListener(void Function() listener) =>
+      _listeners.add(listener);
+
+  static void removeFixListener(void Function() listener) =>
+      _listeners.remove(listener);
+
   /// LocationService har nuqtada chaqiradi (aniqligi yomon bo'lsa ham —
   /// qarorda filtrlanadi). Xato jim (joylashuv yozuvini buzmaydi).
   static Future<void> recordFix({
@@ -190,18 +205,51 @@ abstract final class SchoolZoneStore {
     required double accuracyM,
     required DateTime at,
   }) async {
+    final fix = ZoneFix(
+      latitude: latitude,
+      longitude: longitude,
+      accuracyM: accuracyM,
+      at: at,
+    );
+    if (_isRedundant(fix)) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final fix = ZoneFix(
-        latitude: latitude,
-        longitude: longitude,
-        accuracyM: accuracyM,
-        at: at,
-      );
       await prefs.setString(fixKey, jsonEncode(fix.toJson()));
+      _lastWritten = fix;
     } catch (e) {
       debugPrint('SchoolZoneStore.recordFix: $e');
+      return;
     }
+    for (final listener in List.of(_listeners)) {
+      try {
+        listener();
+      } catch (e) {
+        debugPrint('SchoolZoneStore listener xato: $e');
+      }
+    }
+  }
+
+  /// Oxirgi yozilgandan 30 s ichida, 25 m dan kam siljigan va aniqligi
+  /// sezilarli yaxshilanmagan nuqta — qarorni o'zgartirmaydi.
+  static bool _isRedundant(ZoneFix fix) {
+    final last = _lastWritten;
+    if (last == null) return false;
+    final age = fix.at.difference(last.at);
+    if (age.isNegative || age > const Duration(seconds: 30)) return false;
+    if (fix.accuracyM * 2 < last.accuracyM) return false;
+    return distanceMeters(
+          fix.latitude,
+          fix.longitude,
+          last.latitude,
+          last.longitude,
+        ) <
+        25;
+  }
+
+  @visibleForTesting
+  static void debugReset() {
+    _lastWritten = null;
+    _listeners.clear();
   }
 
   static ZoneFix? readFix(SharedPreferences prefs) =>
@@ -210,8 +258,15 @@ abstract final class SchoolZoneStore {
   static ZoneMemory readMemory(SharedPreferences prefs) =>
       ZoneMemory.fromJson(_decode(prefs.getString(memoryKey)));
 
-  static Future<void> writeMemory(SharedPreferences prefs, ZoneMemory memory) =>
-      prefs.setString(memoryKey, jsonEncode(memory.toJson()));
+  /// Faqat o'zgarganda yoziladi (har yozuv — butun prefs fayli).
+  static Future<void> writeMemory(
+    SharedPreferences prefs,
+    ZoneMemory memory,
+  ) async {
+    final raw = jsonEncode(memory.toJson());
+    if (prefs.getString(memoryKey) == raw) return;
+    await prefs.setString(memoryKey, raw);
+  }
 
   static Object? _decode(String? raw) {
     if (raw == null || raw.isEmpty) return null;

@@ -7,10 +7,12 @@
 // Chaqiruvchilar (pairing, WS, FCM) qaysi platforma ekanini bilmaydi.
 
 abstract interface class RestrictionsSync {
-  /// Pairing tugagach chaqiriladi — darhol sync + davriy yangilash.
+  /// Pairing tugagach chaqiriladi — darhol sync. Android'da davriy so'rov
+  /// yo'q (BackgroundJobs tick/ekran/push), iOS'da — 5 daqiqalik taymer.
   void start({required String childId});
 
-  /// WS/FCM hodisasida darhol yangilash.
+  /// WS/FCM hodisasida darhol yangilash (Android: 2 s ichidagi turtkilar
+  /// bittaga yig'iladi).
   Future<void> sync();
 
   void dispose();
