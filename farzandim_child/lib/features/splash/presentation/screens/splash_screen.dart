@@ -25,6 +25,7 @@
 // taqiqlaydi — ruxsatlar ekrani faqat BIR MARTA (tanishtiruv) ko'rsatiladi,
 // keyin har doim /dashboard.
 
+import 'package:farzandim_child/features/permissions/data/oem_background_service.dart';
 import 'package:farzandim_child/core/auth/session_events.dart';
 import 'package:farzandim_child/core/auth/token_storage.dart';
 import 'package:farzandim_child/core/platform/platform_capabilities.dart';
@@ -110,7 +111,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       Permission.notification.status.then((s) => s.isGranted),
     ]);
     final allGranted = checks.every((granted) => granted);
-    return allGranted ? '/dashboard' : '/permission-setup';
+    if (!allGranted) return '/permission-setup';
+    // Xiaomi/Tecno/Oppo va h.k.: «Avtomatik ishga tushish» yoqilmasa tizim
+    // ilovani o'ldirib, qayta yoqmaydi. Eski o'rnatishlar ruxsat ekranini
+    // boshqa ko'rmaydi — shu qator uchun bir marta ochamiz.
+    final nudge = shouldNudgeAutostart(
+      hasAutostartScreen: await const OemBackgroundService().hasAutostartScreen(),
+      confirmed: prefs.getBool(kOemAutostartConfirmedKey) ?? false,
+      alreadyNudged: prefs.getBool(kOemAutostartNudgedKey) ?? false,
+    );
+    if (nudge) {
+      await prefs.setBool(kOemAutostartNudgedKey, true);
+      return '/permission-setup';
+    }
+    return '/dashboard';
   }
 
   /// Growth v5 kirish qarorlari. `null` — odatiy (qurilma egasi) oqim davom

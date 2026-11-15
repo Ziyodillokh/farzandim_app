@@ -27,6 +27,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Bola «Yoqdim» deb tasdiqlagan (native'da `flutter.oem_autostart_confirmed`).
 const kOemAutostartConfirmedKey = 'oem_autostart_confirmed';
 
+/// Ruxsatlari allaqachon to'liq telefonda ruxsat ekrani avtozapusk uchun bir
+/// marta ochilgan (eski o'rnatishlar bu qatorni boshqa yo'l bilan ko'rmaydi).
+const kOemAutostartNudgedKey = 'oem_autostart_nudged';
+
+/// Splash: barcha ruxsatlar bor, lekin avtozapusk hali tasdiqlanmagan va
+/// eslatma ko'rsatilmagan bo'lsa — ruxsat ekrani BIR MARTA ochiladi.
+bool shouldNudgeAutostart({
+  required bool hasAutostartScreen,
+  required bool confirmed,
+  required bool alreadyNudged,
+}) => hasAutostartScreen && !confirmed && !alreadyNudged;
+
 class OemBackgroundService {
   const OemBackgroundService({MethodChannel channel = _defaultChannel})
     : _channel = channel;
