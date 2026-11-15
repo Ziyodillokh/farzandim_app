@@ -39,20 +39,22 @@ void main() {
           lastSeenAt: seen,
         );
 
-    test('heartbeat 2 daqiqa ICHIDA + ulangan → ONLINE', () {
-      // Ostona backend ConnectionMonitor (120s) bilan moslashtirildi (3→2 daq).
+    test('heartbeat 15 daqiqa ICHIDA + ulangan → ONLINE', () {
+      // Bola ilovasi heartbeat'i ~5 daqiqada (Doze'da ~10 daqiqagacha) keladi;
+      // ostona backend ConnectionMonitor (900s) bilan bir xil.
       final c = child(
         connected: true,
-        seen: DateTime.now().subtract(const Duration(minutes: 1)),
+        seen: DateTime.now().subtract(const Duration(minutes: 10)),
       );
+      expect(kChildOnlineWindow, const Duration(minutes: 15));
       expect(c.isLiveOnline, isTrue);
       expect(c.isConnectionLost, isFalse);
     });
 
-    test('heartbeat 2 daqiqadan ESKI + ulangan → ALOQA UZILDI', () {
+    test('heartbeat 15 daqiqadan ESKI + ulangan → ALOQA UZILDI', () {
       final c = child(
         connected: true,
-        seen: DateTime.now().subtract(const Duration(minutes: 3)),
+        seen: DateTime.now().subtract(const Duration(minutes: 16)),
       );
       expect(c.isLiveOnline, isFalse);
       expect(c.isConnectionLost, isTrue);

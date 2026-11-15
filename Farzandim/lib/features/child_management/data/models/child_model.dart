@@ -3,6 +3,10 @@ import 'package:farzandim/features/child_management/data/models/default_avatar.d
 import 'package:farzandim/features/child_management/data/models/gender.dart';
 import 'package:flutter/foundation.dart';
 
+/// Bola qurilmasi shu muddatda heartbeat yuborgan bo'lsa "onlayn" hisoblanadi
+/// (backend `CONNECTION_LOST_SECONDS` = 900 s bilan bir xil).
+const Duration kChildOnlineWindow = Duration(minutes: 15);
+
 /// Bola ma'lumotlari modeli.
 ///
 /// **Immutable** — bir marta yaratilgach o'zgarmaydi. Mutate qilish o'rniga
@@ -277,27 +281,29 @@ class Child {
   // ─── Jonli holat (heartbeat-aware) ──────────────────────────────────
   // Avval status har joyda har xil edi: dashboard/ro'yxat faqat `isConnected`
   // (pairing bayrog'i) ga qarardi → aloqa uzilsa ham "yashil" ko'rinardi.
-  // Endi YAGONA mantiq: "online" = ulangan VA oxirgi heartbeat 3 daqiqa ichida.
-  // Ostona backend ConnectionMonitor (CONNECTION_LOST_SECONDS≈120s) bilan
-  // moslashtirilgan: dashboard "aloqa uzildi" holati va ota-onaga keladigan
-  // "aloqa uzildi" push deyarli bir vaqtda chiqadi (avval 5 daq edi — UI hali
-  // "online" ko'rsatib turganda push kelib nomuvofiqlik bo'lardi).
+  // Endi YAGONA mantiq: "online" = ulangan VA oxirgi heartbeat
+  // [kChildOnlineWindow] ichida. Ostona backend ConnectionMonitor
+  // (CONNECTION_LOST_SECONDS=900s) bilan AYNAN mos: dashboard "aloqa uzildi"
+  // holati va ota-onaga keladigan "aloqa uzildi" push bir vaqtda chiqadi.
+  //
+  // Nega 15 daqiqa: bola ilovasi 1.0.20 dan telefon uxlashiga yo'l qo'yadi
+  // (batareya), heartbeat har ~5 daqiqada keladi va Doze'da ~10 daqiqagacha
+  // cho'zilishi mumkin. 2 daqiqalik eski ostona bunda soxta "aloqa uzildi"
+  // berardi.
 
   /// Bola qurilmasi HOZIR jonli onlaynmi — `isConnected` (pairing) VA oxirgi
-  /// heartbeat (`lastSeenAt`/`deviceInfo.lastSeen`) 2 daqiqa ichida bo'lishi
-  /// shart. Heartbeat to'xtasa `false`. Ostona backend ConnectionMonitor
-  /// (CONNECTION_LOST_SECONDS=120s) bilan AYNAN mos — avval 3 daqiqa edi va
-  /// backend "aloqa uzildi" push yuborganda UI hali "online" ko'rsatib turardi.
+  /// heartbeat (`lastSeenAt`/`deviceInfo.lastSeen`) [kChildOnlineWindow]
+  /// ichida bo'lishi shart. Heartbeat to'xtasa `false`.
   bool get isLiveOnline {
     final seen = lastSeenAt ?? deviceInfo?.lastSeen;
     return isConnected &&
         seen != null &&
-        DateTime.now().difference(seen) < const Duration(minutes: 2);
+        DateTime.now().difference(seen) < kChildOnlineWindow;
   }
 
-  /// Ulangan, lekin heartbeat 3 daqiqadan beri jim — "Aloqa uzildi" holati
-  /// (oddiy "Ulanmagan"dan farqli; PDF M11). `false` bo'lsa: yo jonli onlayn,
-  /// yo umuman ulanmagan.
+  /// Ulangan, lekin heartbeat [kChildOnlineWindow] dan beri jim — "Aloqa
+  /// uzildi" holati (oddiy "Ulanmagan"dan farqli; PDF M11). `false` bo'lsa:
+  /// yo jonli onlayn, yo umuman ulanmagan.
   bool get isConnectionLost => isConnected && !isLiveOnline;
 
   // ─── Platforma (iOS / Android) ──────────────────────────────────────
