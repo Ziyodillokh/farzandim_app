@@ -9,6 +9,7 @@
 // | push                         | ekran                                  |
 // |------------------------------|----------------------------------------|
 // | school_attendance            | o'quvchi davomati, `date` oyi          |
+// |  … + paymentReminderId       | to'lovlar («To'lov qilish» tugmasi)    |
 // | school_early_exit            | erta ketish so'rovlari                 |
 // | SCHOOL_ANNOUNCEMENT          | e'lonlar, shu e'lon ochilgan holda     |
 // | SCHOOL_REMINDER              | — (faqat bildirishnoma matni)          |
@@ -83,6 +84,14 @@ String? _monthOf(String? day) =>
 SchoolPushTarget? schoolPushTarget(AppNotification n) {
   switch (n.type) {
     case NotificationType.schoolAttendance:
+      // «Keldi» xabari ostida to'lov eslatmasi (sana yaqin yoki o'tib ketgan) —
+      // tugma to'lovlarga olib boradi (u yerda «To'laganman, tekshiring»).
+      if (n.paymentReminderId != null) {
+        return const SchoolPushTarget(
+          route: AppRoutes.schoolPayments,
+          labelKey: 'notifications.actions.payNow',
+        );
+      }
       final studentId = n.studentId;
       if (studentId == null) return _schoolHome;
       return SchoolPushTarget(

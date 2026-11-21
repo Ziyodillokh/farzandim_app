@@ -44,6 +44,21 @@ void main() {
       );
     });
 
+    test('«keldi» ostida to`lov eslatmasi — «To`lov qilish» to`lovlarga', () {
+      final n = _push(
+        'school_attendance',
+        data: {
+          'kind': 'ARRIVED',
+          'studentId': 'st-1',
+          'date': '2026-10-20',
+          'paymentReminderId': 'pay-1',
+          'paymentDue': '2026-10-22',
+        },
+      );
+      expect(schoolRouteFor(n), AppRoutes.schoolPayments);
+      expect(schoolPushTarget(n)?.labelKey, 'notifications.actions.payNow');
+    });
+
     test('sana yo`q yoki buzuq — joriy oy (parametrsiz)', () {
       for (final date in [null, '', '20.10.2026', '2026-10']) {
         final n = _push(
