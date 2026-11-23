@@ -436,7 +436,7 @@ void main() {
     expect(zoneFixes, hasLength(1));
   });
 
-  test('iOS: AppleSettings — fon yangilanishi yoqiq, avto-pauza o\'chiq', () {
+  test('iOS: AppleSettings — fon oqimi YO\'Q (App Review 2.5.4), avto-pauza o\'chiq', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
 
     final stationary =
@@ -446,11 +446,12 @@ void main() {
 
     expect(stationary.accuracy, LocationAccuracy.medium);
     expect(stationary.distanceFilter, 50);
-    expect(stationary.allowBackgroundLocationUpdates, isTrue);
+    expect(stationary.allowBackgroundLocationUpdates, isFalse);
+    expect(stationary.showBackgroundLocationIndicator, isFalse);
     expect(stationary.pauseLocationUpdatesAutomatically, isFalse);
     expect(trip.accuracy, LocationAccuracy.high);
     expect(trip.distanceFilter, 20);
-    expect(trip.allowBackgroundLocationUpdates, isTrue);
+    expect(trip.allowBackgroundLocationUpdates, isFalse);
     expect(trip.pauseLocationUpdatesAutomatically, isFalse);
 
     debugDefaultTargetPlatformOverride = null;

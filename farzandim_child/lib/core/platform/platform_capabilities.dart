@@ -38,8 +38,9 @@ abstract final class PlatformCapabilities {
   /// preview'da UI avvalgidek ko'rinadi (namoyish rejimi).
   static bool get hasAppUsageStats => !isIOS;
 
-  /// Doimiy foreground service (Android). iOS'da fon joylashuvi
-  /// geolocator (`allowBackgroundLocationUpdates`) orqali ishlaydi.
+  /// Doimiy foreground service (Android). iOS'da doimiy fon joylashuvi YO'Q
+  /// (App Review 2.5.4): ilova ochiqligida oqim, fonda esa "significant-change"
+  /// hodisasi (AppDelegate) bitta aniq fix'ni uyg'otadi.
   static bool get hasForegroundService => isAndroid;
 
   /// Health Connect (Android). iOS'da qadamlar CoreMotion (pedometer) orqali.

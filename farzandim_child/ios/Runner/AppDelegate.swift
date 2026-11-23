@@ -39,19 +39,50 @@ import UserNotifications
     // ochiq paytda ham chiqsin va bosilganda javob kelsin (FlutterAppDelegate
     // hodisalarni plaginlarga uzatadi).
     UNUserNotificationCenter.current().delegate = self
-    locationRelauncher.start()
+    locationRelauncher.start(messenger: flutterEngine.binaryMessenger)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
 
-/// "Har doim" joylashuv ruxsati bo'lsa — sezilarli joy o'zgarishi monitoringi.
-/// Ilova yopilgan/xotiradan chiqarilgan bo'lsa iOS uni shu hodisa bilan fonda
-/// qayta ishga tushiradi: Dart `main()` ishlaydi, joylashuv oqimi va cheklovlar
-/// sync'i qayta boshlanadi. Joylashuvning o'zi geolocator orqali yuboriladi.
+/// "Har doim" joylashuv ruxsati bo'lsa — sezilarli joy o'zgarishi monitoringi
+/// (taxm. 500 m). `UIBackgroundModes`da `location` YO'Q (App Review 2.5.4):
+/// doimiy fon oqimi o'rniga iOS shu hodisa bilan ilovani fonda qisqa uyg'otadi
+/// (yopilgan bo'lsa qayta ishga tushiradi). Har hodisada Dart'ga
+/// `significantChange` yuboriladi — u bitta aniq fix olib ota-onaga jo'natadi;
+/// shu vaqt uchun fon vazifasi ochiladi. Dart hali tayyor bo'lmasa (fonda
+/// qayta ishga tushish) hodisa kutib turadi: `consumePendingWake` uni bir marta
+/// beradi, `wakeHandled` fon vazifasini yopadi. Koordinatalar uzatilmaydi.
 private final class LocationRelauncher: NSObject, CLLocationManagerDelegate {
-  private let manager = CLLocationManager()
+  private static let channelName = "uz.parvoz.growth/location"
 
-  func start() {
+  private let manager = CLLocationManager()
+  private var channel: FlutterMethodChannel?
+  private var isDartReady = false
+  private var hasPendingWake = false
+  private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+
+  func start(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: Self.channelName, binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(false)
+        return
+      }
+      switch call.method {
+      case "consumePendingWake":
+        self.isDartReady = true
+        let pending = self.hasPendingWake
+        self.hasPendingWake = false
+        if !pending { self.endBackgroundTask() }
+        result(pending)
+      case "wakeHandled":
+        self.endBackgroundTask()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    self.channel = channel
     manager.delegate = self
     update()
   }
@@ -60,9 +91,32 @@ private final class LocationRelauncher: NSObject, CLLocationManagerDelegate {
     update()
   }
 
-  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    beginBackgroundTask()
+    guard isDartReady, let channel else {
+      hasPendingWake = true
+      return
+    }
+    channel.invokeMethod("significantChange", arguments: nil) { [weak self] _ in
+      self?.endBackgroundTask()
+    }
+  }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+
+  /// Dart fix olib yuborguncha (≤ ~30 s) iOS ilovani to'xtatmasin.
+  private func beginBackgroundTask() {
+    guard backgroundTask == .invalid else { return }
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "parvoz.location") {
+      [weak self] in self?.endBackgroundTask()
+    }
+  }
+
+  private func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
+  }
 
   private func update() {
     guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }

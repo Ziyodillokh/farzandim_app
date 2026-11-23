@@ -100,11 +100,12 @@
 		<!-- Faqat standart HTTPS/TLS — eksport hujjati talab qilinmaydi. -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
-		<!-- Fon rejimlari: joylashuv + push + fetch. `audio` olib tashlandi (1.0.20):
-		     audio_service yo'q, fonda hech narsa ijro etilmaydi — App Review 2.5.4. -->
+		<!-- Fon rejimlari: push + fetch. `audio` (1.0.20) va `location` (build 10)
+		     olib tashlandi — App Review 2.5.4: doimiy fon joylashuvi talab
+		     qilinmaydi. Fonda joylashuv "significant-change" xizmati orqali keladi
+		     (AppDelegate.LocationRelauncher) — bu rejimsiz ishlaydi. -->
 		<key>UIBackgroundModes</key>
 		<array>
-			<string>location</string>
 			<string>remote-notification</string>
 			<string>fetch</string>
 		</array>

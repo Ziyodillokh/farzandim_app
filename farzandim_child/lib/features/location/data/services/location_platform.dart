@@ -9,6 +9,7 @@ import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -35,14 +36,16 @@ abstract final class LocationPlatform {
       );
     }
     if (PlatformCapabilities.isIOS) {
-      // Fon joylashuvi avvalgidek: UIBackgroundModes `location`,
-      // fon yangilanishi yoqiq, avto-pauza o'chiq.
+      // App Review 2.5.4: doimiy fon joylashuvi YO'Q (`UIBackgroundModes`da
+      // `location` yo'q) — oqim faqat ilova ochiqligida. Fonda nuqta
+      // [listenSignificantChanges] orqali keladi.
       return AppleSettings(
         accuracy: accuracy,
         distanceFilter: spec.distanceFilterM,
         activityType: ActivityType.other,
         pauseLocationUpdatesAutomatically: false,
-        allowBackgroundLocationUpdates: true,
+        allowBackgroundLocationUpdates: false,
+        showBackgroundLocationIndicator: false,
       );
     }
     return LocationSettings(
@@ -53,6 +56,34 @@ abstract final class LocationPlatform {
 
   static Stream<Position> positions(LocationMode mode) =>
       Geolocator.getPositionStream(locationSettings: settingsFor(mode));
+
+  static const MethodChannel _iosLocation = MethodChannel(
+    'uz.parvoz.growth/location',
+  );
+
+  /// iOS: AppDelegate'dagi "significant-change" hodisasi (taxm. 500 m
+  /// siljish; ilova yopiq bo'lsa ham iOS uni fonda uyg'otadi) — [onChange]
+  /// bitta aniq fix yuboradi. Dart tayyor bo'lguncha kelgan hodisa native
+  /// tomonda kutib turadi va shu yerda bir marta o'qiladi. Boshqa
+  /// platformalarda — hech narsa.
+  static Future<void> listenSignificantChanges(
+    Future<void> Function() onChange,
+  ) async {
+    if (!PlatformCapabilities.isIOS) return;
+    _iosLocation.setMethodCallHandler((call) async {
+      if (call.method == 'significantChange') await onChange();
+    });
+    try {
+      final pending =
+          await _iosLocation.invokeMethod<bool>('consumePendingWake') ?? false;
+      if (pending) {
+        await onChange();
+        await _iosLocation.invokeMethod<void>('wakeHandled');
+      }
+    } catch (e) {
+      debugPrint('LocationPlatform: significant-change ulanmadi: $e');
+    }
+  }
 
   /// Bitta fix ([limit] ichida) yoki null.
   static Future<LocationSample?> oneShot(

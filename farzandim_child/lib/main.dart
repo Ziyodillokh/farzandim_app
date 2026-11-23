@@ -29,6 +29,8 @@ import 'package:farzandim_child/features/app_update/presentation/providers/app_u
 import 'package:farzandim_child/features/background/data/services/background_service.dart';
 import 'package:farzandim_child/features/notifications/data/services/fcm_service.dart';
 import 'package:farzandim_child/features/notifications/presentation/providers/fcm_provider.dart';
+import 'package:farzandim_child/features/location/data/services/location_platform.dart';
+import 'package:farzandim_child/features/location/data/services/location_service.dart';
 import 'package:farzandim_child/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -147,6 +149,12 @@ Future<void> main() async {
   if (!kIsWeb) {
     BackgroundService.init();
   }
+
+  // iOS: fonda joylashuv faqat "significant-change" hodisasi bilan keladi
+  // (App Review 2.5.4 — doimiy fon joylashuvi yo'q). Kutmaydi.
+  unawaited(
+    LocationPlatform.listenSignificantChanges(LocationService.sendWakeFix),
+  );
 
   // ESLATMA: offline buffer'ni endi fon ishlarining yagona egasi (FGS
   // isolate'i yoki u ishlamasa UI isolate'dagi BackgroundJobs) flush qiladi —

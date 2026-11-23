@@ -21,10 +21,12 @@
 // Bitta isolate'da bitta faol nusxa: keyingi start() oldingisini to'xtatadi,
 // boshqa nusxaga kelgan onTick/onWake faol nusxaga uzatiladi.
 //
-// iOS: oqim fonda ham ishlaydi (allowBackgroundLocationUpdates, avto-pauza
-// o'chiq — avvalgidek). "While in use" ruxsatida iOS fonda oqimni qayta
-// ochishga yo'l qo'ymaydi — rejim almashuvi faqat ilova ochiq yoki "Har doim"
-// ruxsatida; aks holda keyingi tick/ochilishgacha kutadi.
+// iOS (App Review 2.5.4): `UIBackgroundModes`da `location` YO'Q — oqim faqat
+// ilova ochiqligida ishlaydi. Fonda iOS "significant-change" hodisasi bilan
+// ilovani qisqa uyg'otadi (AppDelegate → `uz.parvoz.growth/location`) va
+// [sendWakeFix] bitta aniq fix yuboradi ("Har doim" ruxsati kerak). Rejim
+// almashuvi faqat ilova ochiq yoki "Har doim" ruxsatida; aks holda keyingi
+// tick/ochilishgacha kutadi.
 //
 // Koordinatalar log'ga YOZILMAYDI (bola joylashuvi — maxfiy ma'lumot).
 
