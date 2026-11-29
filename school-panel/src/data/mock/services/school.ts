@@ -1,4 +1,4 @@
-import type { Holiday, School, Shift } from '@/data/contracts';
+import type { Holiday, School, SchoolPublicPageView, Shift } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import {
   holidayInputSchema,
@@ -8,6 +8,7 @@ import {
   type SchoolProfileInput,
   type SchoolZoneInput,
 } from '@/data/schemas/school';
+import { publicPageSchema, publicPageUrl, readPublicPage, type PublicPageInput } from '@/data/schemas/public-page';
 import { parseOrThrow } from '@/data/schemas/validate';
 import { assertCan, currentActor, latency, writeAudit } from '../context';
 import { getTables, transact } from '../db';
@@ -16,7 +17,34 @@ import { getTables, transact } from '../db';
 const LOGO_PATTERN = /^data:image\/(png|jpeg|webp|svg\+xml);base64,/;
 const MAX_LOGO_BYTES = 350_000;
 
+/** Demo maktab QR'i farzandimedu.uz'dagi namuna sahifani ochadi (`/k/?s=DEMO`). */
+export const DEMO_PUBLIC_ID = 'DEMO';
+
+function publicView(school: School): SchoolPublicPageView {
+  const publicId = school.publicId ?? DEMO_PUBLIC_ID;
+  return { publicId, url: publicPageUrl(publicId), page: readPublicPage(school.publicPage) };
+}
+
 export const schoolService = {
+  /** Karta QR'i va «Maktab haqida» sahifasi (Sozlamalar). */
+  async getPublicPage(): Promise<SchoolPublicPageView> {
+    await latency(30, 80);
+    assertCan(currentActor(), 'settings.manage');
+    return publicView(getTables().school);
+  },
+
+  async updatePublicPage(input: PublicPageInput): Promise<SchoolPublicPageView> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'settings.manage');
+    const page = parseOrThrow(publicPageSchema, input);
+    return transact((t) => {
+      t.school = { ...t.school, publicId: t.school.publicId ?? DEMO_PUBLIC_ID, publicPage: page };
+      writeAudit(t, actor, 'SETTINGS', 'school.publicPage', 'Maktabning ochiq sahifasi (karta QR) yangilandi', t.school.id, null, null, {});
+      return publicView(t.school);
+    });
+  },
+
   /** Maktab profili — ochiq (kirish sahifasidagi nom va logo uchun ham). */
   async get(): Promise<{ school: School; shifts: Shift[]; holidays: Holiday[] }> {
     await latency(30, 80);

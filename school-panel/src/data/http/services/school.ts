@@ -1,9 +1,12 @@
-import type { Holiday, School, Shift } from '@/data/contracts';
+import type { Holiday, School, SchoolPublicPageView, Shift } from '@/data/contracts';
+import type { PublicPageInput } from '@/data/schemas/public-page';
 import type { schoolService } from '@/data/mock/services/school';
 import type { HolidayInput, SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
 import { http } from '../client';
 
 export const schoolHttp: typeof schoolService = {
+  getPublicPage: () => http<SchoolPublicPageView>('GET', '/school/public-page'),
+  updatePublicPage: (input: PublicPageInput) => http<SchoolPublicPageView>('PUT', '/school/public-page', { body: input }),
   get: () => http<{ school: School; shifts: Shift[]; holidays: Holiday[] }>('GET', '/school/info'),
   updateProfile: (input: SchoolProfileInput) => http<School>('PUT', '/school/info', { body: input }),
   setLogo: (logo: string | null) => http<School>('PUT', '/school/logo', { body: { logo } }),

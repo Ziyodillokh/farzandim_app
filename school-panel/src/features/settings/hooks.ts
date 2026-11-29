@@ -1,9 +1,10 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { api } from '@/data/api';
+import type { PublicPageInput } from '@/data/schemas/public-page';
 import type { SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
 import { useI18n } from '@/i18n';
 import { errorKey } from '@/lib/errors';
@@ -42,6 +43,18 @@ export function useSetZone() {
 export function useClearZone() {
   const { t } = useI18n();
   return useSettingsMutation(() => api.school.clearZone(), () => t('settings.zone.removed'));
+}
+
+export const publicPageKeys = { all: ['school', 'public-page'] as const };
+
+/** Karta QR'i: identifikator birinchi ochilganda yaratiladi va o'zgarmaydi. */
+export function usePublicPage() {
+  return useQuery({ queryKey: publicPageKeys.all, queryFn: () => api.school.getPublicPage(), staleTime: 60_000 });
+}
+
+export function useUpdatePublicPage() {
+  const { t } = useI18n();
+  return useSettingsMutation((input: PublicPageInput) => api.school.updatePublicPage(input), () => t('settings.publicPage.saved'));
 }
 
 /** Demo ma'lumotlarni tiklash (sinxron servis) — barcha so'rovlar yangilanadi. */

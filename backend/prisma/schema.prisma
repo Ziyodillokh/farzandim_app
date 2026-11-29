@@ -2159,6 +2159,10 @@ model School {
   kioskSecret      String       @map("kiosk_secret")
   /// NFC kartalar (NTAG 424 DNA) kalitlari uchun bosh kalit — shifrlangan (SchoolCryptoService); birinchi kerak bo'lganda yaratiladi.
   cardKey          String?      @map("card_key")
+  /// Karta QR'idagi ochiq identifikator (8 belgi) — `farzandimedu.uz/k/?s=<publicId>`; birinchi kerak bo'lganda yaratiladi.
+  publicId         String?      @unique @map("public_id")
+  /// Ochiq sahifa matnlari («Maktab haqida»): src/school/structure/public-page.ts sxemasi.
+  publicPage       Json?        @map("public_page")
   status           SchoolStatus @default(ACTIVE)
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")

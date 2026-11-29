@@ -26,17 +26,20 @@ import { StudentsModule } from './students/students.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { SchoolInfoController } from './structure/school-info.controller';
 import { SchoolInfoService } from './structure/school-info.service';
+import { PublicPageController } from './structure/public-page.controller';
+import { PublicPageService } from './structure/public-page.service';
 
 @Module({
   imports: [SchoolCoreModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule],
   controllers: [
     SchoolAuthController,
     SchoolInfoController,
+    PublicPageController,
     ClassesController,
     StaffController,
     AuditController,
     ProfileController,
   ],
-  providers: [SchoolAuthService, SchoolInfoService, ClassesService, StaffService, AuditService, ProfileService],
+  providers: [SchoolAuthService, SchoolInfoService, PublicPageService, ClassesService, StaffService, AuditService, ProfileService],
 })
 export class SchoolModule {}

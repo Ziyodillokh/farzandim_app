@@ -32,6 +32,7 @@ export const errors: DeepString<typeof uz> = {
     tooLong: 'Максимум {max} символов',
     invalidPhone: 'Телефон: +998 XX XXX XX XX',
     invalidEmail: 'Неверный email',
+    invalidHandle: 'Например: @maktab14 или t.me/maktab14 (3–40 букв, цифр, _ или .)',
     invalidUrl: 'Ссылка должна начинаться с https://',
     invalidTime: 'Время: ЧЧ:ММ',
     invalidDate: 'Неверная дата',
