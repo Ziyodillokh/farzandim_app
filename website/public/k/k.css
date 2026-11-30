@@ -125,7 +125,7 @@ html[data-view=detail] .bg .earth{opacity:.3}
 .tile.p .tic{background:linear-gradient(160deg,rgba(86,224,216,.26),rgba(86,224,216,.04));box-shadow:inset 0 0 0 1px rgba(86,224,216,.3)}
 .tile.p .tic img{width:30px;height:30px;border-radius:9px}
 .tile b{display:block;font-family:var(--disp);font-weight:600;font-size:clamp(12px,3.6vw,15px);letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
-.tile small{display:block;min-height:2.8em;margin-top:5px;padding-right:34px;color:var(--mute);font-size:12.5px;line-height:1.4}
+.tile small{display:block;min-height:4.2em;margin-top:5px;padding-right:34px;color:var(--mute);font-size:12.5px;line-height:1.4}
 .tile .go{position:absolute;right:14px;bottom:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
   background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--ring);transition:transform .35s var(--spring),background .2s}
 .tile .go .i{width:16px;height:16px}
