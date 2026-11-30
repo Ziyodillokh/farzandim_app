@@ -15,7 +15,7 @@ export type FreshnessResult = 'OK' | 'REGENERATED';
 const DAY_MS = 86_400_000;
 
 /** Saqlanadigan maktab maydonlari (brend va sozlamalar). */
-type Brand = Pick<School, 'name' | 'shortName' | 'city' | 'logo' | 'phone' | 'address' | 'lateAfterMinutes'>;
+type Brand = Pick<School, 'name' | 'shortName' | 'city' | 'logo' | 'phone' | 'address' | 'lateAfterMinutes' | 'publicId' | 'publicPage'>;
 
 /** Ikki sana orasidagi to'liq kunlar (yo'nalishsiz). */
 export function daysBetween(a: IsoDate, b: IsoDate): number {
@@ -38,6 +38,8 @@ function brandOf(school: School): Brand {
     phone: school.phone,
     address: school.address,
     lateAfterMinutes: school.lateAfterMinutes,
+    publicId: school.publicId,
+    publicPage: school.publicPage,
   };
 }
 

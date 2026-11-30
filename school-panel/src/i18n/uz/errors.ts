@@ -30,6 +30,7 @@ export const errors = {
     invalidPhone: 'Telefon: +998 XX XXX XX XX',
     invalidEmail: 'Email noto\'g\'ri',
     invalidUrl: 'Havola https:// bilan boshlanishi kerak',
+    invalidHandle: 'Masalan: @maktab14 yoki t.me/maktab14 (3–40 ta harf, raqam, _ yoki .)',
     invalidTime: 'Vaqt: SS:DD',
     invalidDate: 'Sana noto\'g\'ri',
     endBeforeStart: 'Tugash vaqti boshlanishdan keyin bo\'lishi kerak',

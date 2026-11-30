@@ -169,6 +169,7 @@ export const audit = {
     school_logoRemove: 'Maktab logosi olib tashlandi',
     school_zone: 'Maktab hududi belgilandi (radius {radius} m)',
     school_zoneRemove: 'Maktab hududi olib tashlandi',
+    school_publicPage: 'Karta QR sahifasi yangilandi',
     card_assign: 'Karta {number} biriktirildi: {name}',
     card_block: 'Karta {number} bloklandi: {name}',
     card_unblock: 'Karta {number} qayta faollashtirildi: {name}',

@@ -1,3 +1,4 @@
+import type { PublicPage } from '@/data/schemas/public-page';
 import type { HhMm, Id, IsoDate, IsoWeekday } from './common';
 
 export type School = {
@@ -17,7 +18,14 @@ export type School = {
   latitude?: number | null;
   longitude?: number | null;
   zoneRadiusM?: number | null;
+  /** Karta QR'idagi ochiq identifikator (birinchi ochilganda yaratiladi). */
+  publicId?: string | null;
+  /** Ochiq sahifa matnlari (`publicPageSchema`). */
+  publicPage?: unknown;
 };
+
+/** Sozlamalar → «Karta QR kodi»: QR manzili va «Maktab haqida» sahifasi. */
+export type SchoolPublicPageView = { publicId: string; url: string; page: PublicPage };
 
 export type BellPeriodKind = 'LESSON' | 'BREAK';
 export type BellPeriod = { no: number; start: HhMm; end: HhMm; kind: BellPeriodKind };
