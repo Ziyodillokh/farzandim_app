@@ -193,9 +193,10 @@
   function cardHero(s) {
     var face = el('div', { 'class': 'face' }, [
       el('div', { 'class': 'top' }, [
-        el('div', { 'class': 'seal' }, [logo(s), el('span', { 'class': 'kicker', text: t('kicker') })]),
+        el('span', { 'class': 'kicker', text: t('kicker') }),
         el('span', { 'class': 'nfc', 'aria-hidden': 'true' }, [icon('nfc')])
       ]),
+      el('div', { 'class': 'crest' }, [logo(s)]),
       el('div', { 'class': 'who' }, [
         el('h1', { 'class': nameClass(s.name), text: s.name }),
         (s.city || s.demo) ? el('div', { 'class': 'city' }, [s.city ? icon('pin') : null, s.city || null, s.demo ? el('span', { 'class': 'badge', text: t('demo') }) : null]) : null
