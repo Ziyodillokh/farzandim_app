@@ -28,10 +28,10 @@
       title: 'Maktab kartasi — Parvoz', kicker: 'Maktab kartasi', demo: 'Namuna', back: 'Orqaga', share: 'Ulashish', copied: 'Havola nusxalandi',
       owner: 'Bu karta shu maktab oʻquvchisiga tegishli.',
       sTile: 'Maktab haqida', sTileSub: 'Yoʻnalishlar, dars vaqti va aloqa', pTile: 'Parvoz haqida', pTileSub: 'Karta nima uchun kerak',
-      foundT: 'Kartani topib oldingizmi?', foundS: 'Maktabga qaytarib bering. Rahmat!', call: 'Qoʻngʻiroq',
+      foundT: 'Kartani topdingizmi?', foundS: 'Maktabga qaytarib bering. Rahmat!', call: 'Qoʻngʻiroq',
       cardT: 'Bu maktab kartasi', cardS: 'Oʻquvchi shu karta bilan maktabga kiradi. Topib olgan boʻlsangiz, eng yaqin maktabga topshiring. Rahmat!',
       notFound: 'Bu kartaga biriktirilgan maktab topilmadi.', netError: 'Internet sekin yoki yoʻq. Yana bir urinib koʻring.', retry: 'Qayta urinish',
-      since: '{y}-yildan beri', aboutT: 'Maktab haqida qisqacha', more: 'Davomini oʻqish', less: 'Yigʻish', factsT: 'Asosiy maʼlumot',
+      since: '{y}-yildan beri', aboutT: 'Biz haqimizda', more: 'Davomini oʻqish', less: 'Yigʻish', factsT: 'Asosiy maʼlumot',
       founded: 'Tashkil topgan', grades: 'Sinflar', languages: 'Taʼlim tili', hours: 'Ish vaqti', director: 'Direktor', city: 'Shahar',
       highlightsT: 'Nimasi bilan ajralib turadi', contactsT: 'Bogʻlanish', phone: 'Telefon', address: 'Manzil', map: 'Xarita', mapLong: 'Yandex Xaritalarda ochish',
       website: 'Sayt', telegram: 'Telegram', instagram: 'Instagram', email: 'Email',
@@ -52,9 +52,9 @@
         ['mobile', 'Darsda telefon jim', 'Dars vaqtida maktab belgilagan ilovalar ochilmaydi. Tanaffusda hammasi odatdagidek.'],
         ['pin', 'Qayerdaligi', 'Farzandingiz hozir qayerdaligini xaritada koʻrasiz. Buni faqat siz koʻrasiz, maktab emas.'],
         ['sos', 'SOS tugmasi', 'Bola bitta tugmani bossa, ikkala ota-onaga ham joylashuvi bilan xabar boradi.'],
-        ['book', 'Boʻsh vaqtga foydali mashgʻulot', 'Parvoz Growth ilovasida audiokitoblar, video darslar va testlar bor. Bola oʻqigani uchun ball yigʻadi.']
+        ['book', 'Foydali boʻsh vaqt', 'Parvoz Growth ilovasida audiokitoblar, video darslar va testlar bor. Bola oʻqigani uchun ball yigʻadi.']
       ],
-      trustT: 'Kartada shaxsiy maʼlumot yoʻq',
+      trustT: 'Shaxsiy maʼlumot yoʻq',
       trustS: 'Kartaga ism ham, telefon raqam ham yozilmagan. Ichida faqat raqam bor, u kimga tegishli ekanini maktab biladi. Karta yoʻqolsa, maktab uni darhol bloklaydi.',
       appsT: 'Qanday boshlash mumkin', appsLead: 'Parvoz Parents ilovasini oʻrnating va maktab bergan taklif kodini kiriting. Hammasi ikki daqiqa.',
       parents: 'Parvoz Parents', parentsSub: 'Ota-ona telefoniga', growth: 'Parvoz Growth', growthSub: 'Farzandning Android telefoniga',
@@ -66,11 +66,11 @@
     ru: {
       title: 'Школьная карта — Parvoz', kicker: 'Школьная карта', demo: 'Образец', back: 'Назад', share: 'Поделиться', copied: 'Ссылка скопирована',
       owner: 'Эта карта принадлежит ученику этой школы.',
-      sTile: 'О школе', sTileSub: 'Направления, расписание и контакты', pTile: 'О Parvoz', pTileSub: 'Зачем нужна эта карта',
+      sTile: 'О школе', sTileSub: 'Расписание, кружки и контакты', pTile: 'О Parvoz', pTileSub: 'Зачем нужна эта карта',
       foundT: 'Нашли карту?', foundS: 'Пожалуйста, верните её в школу. Спасибо!', call: 'Позвонить',
       cardT: 'Это школьная карта', cardS: 'По этой карте ученик проходит в школу. Если вы её нашли, отдайте в ближайшую школу. Спасибо!',
       notFound: 'Школа для этой карты не найдена.', netError: 'Интернет слабый или его нет. Попробуйте ещё раз.', retry: 'Повторить',
-      since: 'с {y} года', aboutT: 'Коротко о школе', more: 'Читать дальше', less: 'Свернуть', factsT: 'Главное',
+      since: 'с {y} года', aboutT: 'О нас', more: 'Читать дальше', less: 'Свернуть', factsT: 'Главное',
       founded: 'Основана', grades: 'Классы', languages: 'Язык обучения', hours: 'Часы работы', director: 'Директор', city: 'Город',
       highlightsT: 'Чем отличается', contactsT: 'Связаться', phone: 'Телефон', address: 'Адрес', map: 'Карта', mapLong: 'Открыть в Яндекс Картах',
       website: 'Сайт', telegram: 'Telegram', instagram: 'Instagram', email: 'Email',
@@ -91,9 +91,9 @@
         ['mobile', 'На уроке телефон молчит', 'Во время уроков приложения, которые выбрала школа, не открываются. На перемене всё как обычно.'],
         ['pin', 'Где сейчас ребёнок', 'Вы видите на карте, где ребёнок. Это видите только вы, школа — нет.'],
         ['sos', 'Кнопка SOS', 'Ребёнок нажимает одну кнопку, и обоим родителям приходит сигнал с геолокацией.'],
-        ['book', 'Полезное свободное время', 'В приложении Parvoz Growth есть аудиокниги, видеоуроки и тесты. За учёбу ребёнок получает баллы.']
+        ['book', 'Полезный досуг', 'В приложении Parvoz Growth есть аудиокниги, видеоуроки и тесты. За учёбу ребёнок получает баллы.']
       ],
-      trustT: 'На карте нет личных данных',
+      trustT: 'Личных данных нет',
       trustS: 'На карте не записаны ни имя, ни телефон. Внутри только номер, а чей он, знает школа. Если карта потерялась, школа сразу её заблокирует.',
       appsT: 'Как начать', appsLead: 'Установите Parvoz Parents и введите код приглашения от школы. Всё займёт пару минут.',
       parents: 'Parvoz Parents', parentsSub: 'Для телефона родителя', growth: 'Parvoz Growth', growthSub: 'Для Android-телефона ребёнка',
@@ -193,12 +193,12 @@
   function cardHero(s) {
     var face = el('div', { 'class': 'face' }, [
       el('div', { 'class': 'top' }, [
-        el('div', { 'class': 'seal' }, [logo(s), el('span', { 'class': 'kicker', text: t('kicker') }), s.demo ? el('span', { 'class': 'badge', text: t('demo') }) : null]),
+        el('div', { 'class': 'seal' }, [logo(s), el('span', { 'class': 'kicker', text: t('kicker') })]),
         el('span', { 'class': 'nfc', 'aria-hidden': 'true' }, [icon('nfc')])
       ]),
       el('div', { 'class': 'who' }, [
         el('h1', { 'class': nameClass(s.name), text: s.name }),
-        s.city ? el('div', { 'class': 'city' }, [icon('pin'), s.city]) : null
+        (s.city || s.demo) ? el('div', { 'class': 'city' }, [s.city ? icon('pin') : null, s.city || null, s.demo ? el('span', { 'class': 'badge', text: t('demo') }) : null]) : null
       ]),
       el('div', { 'class': 'sheen' }), el('div', { 'class': 'glare' })
     ]);
@@ -392,38 +392,61 @@
   }
 
   // ── Effektlar ────────────────────────────────────────────────
+  /**
+   * Karta egilishi: maqsad qiymatga har kadrda yumshoq yaqinlashadi (giroskop shovqini silliqlanadi),
+   * faqat transform o'zgaradi — qayta chizish yo'q, GPU'da ishlaydi.
+   */
   function setupTilt() {
     var card = app.querySelector('.card3d');
     if (!card || REDUCED) return;
     var stage = card.parentNode;
-    var raf = 0, rx = 0, ry = 0, mx = 50, my = 30;
-    function apply() { raf = 0; card.style.setProperty('--rx', rx + 'deg'); card.style.setProperty('--ry', ry + 'deg'); card.style.setProperty('--mx', mx + '%'); card.style.setProperty('--my', my + '%'); }
-    function set(px, py) { // px, py: -1..1
-      rx = (-py * 9).toFixed(2); ry = (px * 11).toFixed(2); mx = (50 + px * 45).toFixed(1); my = (40 + py * 40).toFixed(1);
-      if (!raf) raf = requestAnimationFrame(apply);
+    var glare = card.querySelector('.glare');
+    var sheen = card.querySelector('.sheen');
+    var cur = { x: 0, y: 0 }, goal = { x: 0, y: 0 };
+    var raf = 0, active = false, idle = 0;
+    var MAX_X = 8, MAX_Y = 10, EASE = 0.12;
+
+    function frame() {
+      cur.x += (goal.x - cur.x) * EASE;
+      cur.y += (goal.y - cur.y) * EASE;
+      card.style.transform = 'perspective(1100px) rotateX(' + (-cur.y * MAX_X).toFixed(2) + 'deg) rotateY(' + (cur.x * MAX_Y).toFixed(2) + 'deg)';
+      if (glare) glare.style.transform = 'translate3d(' + (cur.x * 22).toFixed(1) + '%,' + (cur.y * 18).toFixed(1) + '%,0)';
+      if (Math.abs(goal.x - cur.x) > 0.001 || Math.abs(goal.y - cur.y) > 0.001) raf = requestAnimationFrame(frame);
+      else raf = 0;
     }
-    function reset() { card.classList.remove('live'); set(0, 0); }
+    function aim(x, y) {
+      goal.x = Math.max(-1, Math.min(1, x)); goal.y = Math.max(-1, Math.min(1, y));
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+    function wake() {
+      if (!active) { active = true; if (sheen) sheen.style.animationPlayState = 'paused'; }
+      clearTimeout(idle);
+      idle = setTimeout(function () { active = false; if (sheen) sheen.style.animationPlayState = ''; }, 2500);
+    }
     function move(e) {
+      if (e.pointerType === 'touch' && !e.isPrimary) return;
       var r = card.getBoundingClientRect();
-      card.classList.add('live');
-      set(Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)));
+      wake(); aim((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1);
     }
-    stage.addEventListener('pointermove', move);
-    stage.addEventListener('pointerleave', reset);
-    stage.addEventListener('pointercancel', reset);
-    stage.addEventListener('pointerup', reset);
+    function release() { aim(0, 0); }
+    stage.addEventListener('pointermove', move, { passive: true });
+    stage.addEventListener('pointerleave', release);
+    stage.addEventListener('pointercancel', release);
+    stage.addEventListener('pointerup', release);
+
     var base = null;
     function orient(e) {
       if (e.gamma == null || e.beta == null) return;
       if (base === null) base = e.beta;
-      card.classList.add('live');
-      set(Math.max(-1, Math.min(1, e.gamma / 25)), Math.max(-1, Math.min(1, (e.beta - base) / 25)));
+      base += (e.beta - base) * 0.004; // telefon holati asta o'zgarsa, «nol» ham unga moslashadi
+      wake(); aim(e.gamma / 22, (e.beta - base) / 22);
     }
     // Android: ruxsatsiz; iOS ruxsat so'raydi — u yerda faqat barmoq bilan.
     if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-      window.addEventListener('deviceorientation', orient);
+      window.addEventListener('deviceorientation', orient, { passive: true });
       cleanups.push(function () { window.removeEventListener('deviceorientation', orient); });
     }
+    cleanups.push(function () { cancelAnimationFrame(raf); clearTimeout(idle); });
   }
 
   function setupReveal() {
