@@ -54,8 +54,8 @@
         ['sos', 'SOS tugmasi', 'Bola bitta tugmani bossa, ikkala ota-onaga ham joylashuvi bilan xabar boradi.'],
         ['book', 'Foydali boʻsh vaqt', 'Parvoz Growth ilovasida audiokitoblar, video darslar va testlar bor. Bola oʻqigani uchun ball yigʻadi.']
       ],
-      trustT: 'Shaxsiy maʼlumot yoʻq',
-      trustS: 'Kartaga ism ham, telefon raqam ham yozilmagan. Ichida faqat raqam bor, u kimga tegishli ekanini maktab biladi. Karta yoʻqolsa, maktab uni darhol bloklaydi.',
+      trustT: 'Chipda faqat raqam',
+      trustS: 'Karta ichidagi chipga ism, rasm yoki telefon yozilmaydi, unda faqat raqam bor. Bu raqam kimga tegishli ekanini maktab biladi. Karta yoʻqolsa, maktab uni darhol bloklaydi.',
       appsT: 'Qanday boshlash mumkin', appsLead: 'Parvoz Parents ilovasini oʻrnating va maktab bergan taklif kodini kiriting. Hammasi ikki daqiqa.',
       parents: 'Parvoz Parents', parentsSub: 'Ota-ona telefoniga', growth: 'Parvoz Growth', growthSub: 'Farzandning Android telefoniga',
       site: 'Saytimizga oʻtish',
@@ -93,8 +93,8 @@
         ['sos', 'Кнопка SOS', 'Ребёнок нажимает одну кнопку, и обоим родителям приходит сигнал с геолокацией.'],
         ['book', 'Полезный досуг', 'В приложении Parvoz Growth есть аудиокниги, видеоуроки и тесты. За учёбу ребёнок получает баллы.']
       ],
-      trustT: 'Личных данных нет',
-      trustS: 'На карте не записаны ни имя, ни телефон. Внутри только номер, а чей он, знает школа. Если карта потерялась, школа сразу её заблокирует.',
+      trustT: 'В чипе только номер',
+      trustS: 'В чип карты не записываются ни имя, ни фото, ни телефон, только номер. Чей это номер, знает школа. Если карта потерялась, школа сразу её заблокирует.',
       appsT: 'Как начать', appsLead: 'Установите Parvoz Parents и введите код приглашения от школы. Всё займёт пару минут.',
       parents: 'Parvoz Parents', parentsSub: 'Для телефона родителя', growth: 'Parvoz Growth', growthSub: 'Для Android-телефона ребёнка',
       site: 'Перейти на наш сайт',
@@ -193,9 +193,10 @@
   function cardHero(s) {
     var face = el('div', { 'class': 'face' }, [
       el('div', { 'class': 'top' }, [
-        el('div', { 'class': 'seal' }, [logo(s), el('span', { 'class': 'kicker', text: t('kicker') })]),
+        el('span', { 'class': 'kicker', text: t('kicker') }),
         el('span', { 'class': 'nfc', 'aria-hidden': 'true' }, [icon('nfc')])
       ]),
+      el('div', { 'class': 'crest' }, [logo(s)]),
       el('div', { 'class': 'who' }, [
         el('h1', { 'class': nameClass(s.name), text: s.name }),
         (s.city || s.demo) ? el('div', { 'class': 'city' }, [s.city ? icon('pin') : null, s.city || null, s.demo ? el('span', { 'class': 'badge', text: t('demo') }) : null]) : null
