@@ -168,3 +168,51 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 .seg { display: flex; padding: 4px; border-radius: 15px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
 .seg > span { flex: 1; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .seg > span.on { background: rgba(255,255,255,.1); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+
+/* ══ v2: kam matn, ko'proq vizual ═══════════════════════ */
+/* Suzuvchi pill-dock: faol tab kengayadi (ikonka + nom), qolganlari faqat ikonka. */
+.pdock { position: absolute; left: 22px; right: 22px; bottom: 26px; height: 66px; border-radius: 33px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 9px;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(10,15,32,.95); box-shadow: 0 22px 40px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.08); }
+.pdock .t { position: relative; height: 48px; min-width: 52px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #8E9BBA; }
+.pdock .t .ic { font-size: 25px; }
+.pdock .t.on { padding: 0 18px 0 16px; color: #DCE7FF; font-size: 14.5px; font-weight: 600;
+  background: linear-gradient(180deg, rgba(79,134,255,.30), rgba(79,134,255,.12)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.34); }
+.pdock .t.on .ic { color: #A9C4FF; }
+.pdock .t .cnt { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; color: #fff; background: #3D6FF2; box-shadow: 0 0 0 2.5px #0b1022; }
+.pdock .t .cnt.hot { background: #F43F5E; }
+
+/* Halqa (donut) */
+.ring { --p: 90; --c1: #4F86FF; --c2: #7DD3FC; position: relative; width: 72px; height: 72px; border-radius: 50%; flex: none;
+  background: conic-gradient(from -90deg, var(--c1), var(--c2) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); display: grid; place-items: center; }
+.ring > div { width: 58px; height: 58px; border-radius: 50%; background: #0c1328; display: grid; place-items: center; text-align: center; }
+.ring.big { width: 92px; height: 92px; } .ring.big > div { width: 76px; height: 76px; }
+
+/* Avatar to'plami */
+.avs { display: flex; } .avs .av { width: 32px; height: 32px; font-size: 11px; letter-spacing: -.02em; box-shadow: 0 0 0 2.5px #0c1226, inset 0 0 0 1px rgba(150,185,255,.35); }
+.avs .av + .av { margin-left: -5px; }
+
+/* Raqamli tugma (stat tile) */
+.stat { flex: 1; min-width: 0; padding: 14px 12px 12px; border-radius: 22px; }
+.stat .n { font-family: Unbounded; font-weight: 600; font-size: 26px; letter-spacing: -.02em; margin-top: 12px; line-height: 1; }
+.stat .l { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 500; white-space: nowrap; }
+.stat .hot { position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 5px; background: #F43F5E; box-shadow: 0 0 0 4px rgba(244,63,94,.18); }
+
+/* Dars tasmasi */
+.strip { display: flex; gap: 8px; }
+.lsn { width: 74px; flex: none; padding: 10px 10px 11px; border-radius: 18px; text-align: left; }
+.lsn .no { font-family: Unbounded; font-weight: 600; font-size: 13px; color: var(--faint); }
+.lsn .cl { font-weight: 700; font-size: 15px; margin-top: 8px; color: var(--text); }
+.lsn .tm { font-size: 12px; color: var(--faint); margin-top: 2px; }
+.lsn.done .cl { color: var(--faint); }
+.lsn.now .no { color: #A9C4FF; }
+
+/* Ichki yorliqli maydon */
+.ffield { height: 62px; border-radius: 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--field-border); padding: 9px 16px; display: flex; align-items: center; gap: 12px; }
+.ffield .ic { font-size: 21px; color: var(--faint); }
+.ffield .k { font-size: 12px; color: var(--faint); font-weight: 500; }
+.ffield .v { font-size: 16px; color: var(--text); margin-top: 2px; }
+.ffield.focus { box-shadow: inset 0 0 0 1.5px rgba(140,180,255,.75), 0 0 0 4px rgba(79,134,255,.14); }
+.icon-btn { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; position: relative; flex: none; }
+.icon-btn .ic { font-size: 22px; }
+.icon-btn .cnt { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; color: #fff; background: #F43F5E; box-shadow: 0 0 0 2.5px #050915; }
+.scanline { position: absolute; left: 14px; right: 14px; top: 48%; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, #7DD3FC, transparent); box-shadow: 0 0 14px 2px rgba(125,211,252,.55); }
