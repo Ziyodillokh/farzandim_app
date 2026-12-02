@@ -379,6 +379,183 @@ E31 = phone(
 )
 
 
+# ─── v3: tushunarlilik + vizual (kirish va «Bugun») ────────────────────
+def steps(n: int, total: int = 4) -> str:
+    segs = ''.join(f'<span style="flex:1;height:4px;border-radius:2px;background:{"#7DA6FF" if i < n else "rgba(255,255,255,.1)"}"></span>' for i in range(total))
+    return (f'<div style="display:flex;align-items:center;gap:12px;height:44px"><span style="color:var(--label)">{ic("caretLeft", 22)}</span>'
+            f'<div style="flex:1;display:flex;gap:6px">{segs}</div><span class="t-xs" style="width:28px;text-align:right">{n}/{total}</span></div>')
+
+
+def how_step(no: str, icon: str, label: str) -> str:
+    return (f'<div style="flex:1;text-align:center"><div style="position:relative;display:inline-block">{tile(icon, "blue", "sm")}'
+            f'<span style="position:absolute;top:-6px;right:-8px;width:18px;height:18px;border-radius:9px;background:#1e2b52;color:#A9C4FF;font-size:10.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #0b1124">{no}</span></div>'
+            f'<div style="font-size:12.5px;font-weight:600;color:var(--label);margin-top:8px;line-height:1.3">{label}</div></div>')
+
+
+E01 = phone(
+    '<div style="padding-top:22px">'
+    f'<div style="display:flex;align-items:center;gap:14px">{tile("chalkboardTeacher", "blue", "lg")}'
+    '<div><div class="h2">Parvoz Ustoz</div><div class="t-sm" style="margin-top:4px">Oʻqituvchi ilovasi</div></div></div>'
+    '<div class="h1" style="margin-top:30px;font-size:22px">Maktab bergan QR kod bilan ulaning</div>'
+    '<div class="glass" style="margin-top:18px;padding:16px 10px;display:flex;gap:4px">'
+    + how_step('1', 'identificationBadge', 'Maktab paneli QR beradi')
+    + how_step('2', 'scan', 'Siz skanerlaysiz')
+    + how_step('3', 'lockSimple', 'PIN qoʻyasiz')
+    + '</div>'
+    f'<div class="glass" style="margin:16px auto 0;width:212px;height:212px;border-radius:30px;display:grid;place-items:center">{corners(140)}</div></div>'
+    + bottom(f'<div class="btn btn-primary">{ic("scan")}QR kodni skanerlash</div>'
+             '<div style="display:flex;gap:10px;margin-top:12px">'
+             f'<div class="btn btn-glass glass" style="flex:1;font-size:15px">{ic("keyboard")}Kod bilan</div>'
+             f'<div class="btn btn-glass glass" style="flex:1;font-size:15px">{ic("userCircle")}Login bilan</div></div>', 26),
+)
+
+E01K = phone(
+    steps(1)
+    + '<div class="h1" style="margin-top:18px">Ulanish kodi</div>'
+    '<div class="t-sm" style="margin-top:8px">«Ilovaga ulash» varagʻidagi 10 belgili kod</div>'
+    + code_boxes2()
+    + '<div style="display:flex;gap:8px;justify-content:center;margin-top:18px">'
+    f'<span class="pill h-slate">{ic("clockCountdown")}72 soat amal qiladi</span><span class="pill h-slate">{ic("lockSimple")}Bir martalik</span></div>'
+    + bottom('<div class="btn btn-primary">Davom etish</div>'),
+)
+
+E02 = phone(
+    steps(1)
+    + '<div class="h1" style="margin-top:18px">Login va parol</div>'
+    '<div class="t-sm" style="margin-top:8px;margin-bottom:8px">QR boʻlmasa. 2FA kodi telefoningizdagi ilovada</div>'
+    + ff('Maktab kodi', '24-MKT', 'identificationBadge')
+    + ff('Login', 'm.tosheva', 'userCircle')
+    + ff('Parol', '••••••••••', 'lockSimple', right='<span style="color:var(--link);font-weight:600;font-size:13px">Koʻrsatish</span>')
+    + ff('2FA kodi', '481 220', 'shieldCheck', focus=True, mono=True)
+    + bottom('<div class="btn btn-primary">Kirish</div>'),
+)
+
+
+def hat(icon: str, hue: str, cls: str, role: str, sub: str) -> str:
+    return (f'<div class="li" style="min-height:58px">{tile(icon, hue, "sm")}<div class="main"><div class="title">{cls} · {role}</div>'
+            f'<div class="sub">{sub}</div></div></div>')
+
+
+E03 = phone(
+    steps(2)
+    + '<div style="display:flex;align-items:center;gap:16px;margin-top:20px"><div class="av lg" style="width:72px;height:72px;font-size:24px">MT</div>'
+    '<div><div class="eyebrow">Bu sizmisiz?</div><div class="h2" style="margin-top:6px">Malika Tosheva</div>'
+    f'<div class="t-sm" style="display:flex;gap:5px;align-items:center;margin-top:4px">{ic("mapPin", 14)}24-maktab · Yunusobod</div></div></div>'
+    '<div class="eyebrow" style="margin:26px 2px 10px">Vakolatlaringiz · 3</div><div class="glass">'
+    + hat('student', 'sky', '6-B', 'Sinf rahbari', 'Davomat, erta ketish, eʼlon')
+    + hat('mathOperations', 'blue', '6-B', 'Matematika', 'Uy ishi, ota-ona xabarlari')
+    + hat('mathOperations', 'blue', '7-A', 'Matematika', 'Uy ishi, ota-ona xabarlari')
+    + '</div>'
+    f'<div class="t-xs" style="display:flex;gap:6px;align-items:center;margin-top:12px;padding:0 2px">{ic("deviceMobile", 15)}Shu telefonga bogʻlanadi</div>'
+    + bottom('<div class="btn btn-primary">Ha, bu men</div><div class="btn btn-ghost" style="margin-top:2px">Men emasman</div>', 22),
+)
+
+E03P = phone(
+    steps(3)
+    + '<div style="text-align:center;margin-top:28px">'
+    '<div class="h2">PIN kod oʻylang</div>'
+    '<div class="t-sm" style="margin-top:6px">6 raqam · ilovani har ochganda soʻraladi</div>'
+    '<div class="dots" style="margin-top:26px"><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div></div>'
+    f'<div style="margin-top:40px">{keypad("", ic("backspace", 28))}</div>'
+    '<div class="glass" style="margin-top:26px;border-radius:20px"><div class="li" style="min-height:58px">'
+    f'{tile("fingerprint", "blue", "sm")}<div class="main"><div class="title">Barmoq izi bilan ochish</div><div class="sub">PIN oʻrniga</div></div><span class="switch"></span></div></div>',
+)
+
+
+def rule2(icon: str, hue: str, title: str, sub: str) -> str:
+    return (f'<div style="display:flex;align-items:center;gap:14px;padding:10px 0">{tile(icon, hue, "sm")}'
+            f'<div><div style="font-size:15.5px;font-weight:600">{title}</div><div class="t-sm" style="margin-top:2px">{sub}</div></div></div>')
+
+
+E04 = phone(
+    steps(4)
+    + '<div style="margin-top:18px">'
+    '<div class="h1">Xabarlar faqat kerak paytda</div>'
+    '<div class="t-sm" style="margin-top:8px">Sokin soatlarni maktab belgilaydi</div>'
+    + day_bar()
+    + '<div style="margin-top:14px">'
+    + rule2('lightning', 'rose', 'Shoshilinch — darhol', 'Erta ketish, davomat')
+    + rule2('coffee', 'sky', 'Qolgani — tanaffusda', 'Darsda bezovta qilmaydi')
+    + rule2('lockSimple', 'slate', 'Qulf ekranida ism yoʻq', 'Faqat sinf va mavzu')
+    + '</div></div>'
+    + bottom('<div class="btn btn-primary">Bildirishnomalarni yoqish</div><div class="btn btn-ghost" style="margin-top:2px">Keyinroq</div>', 22),
+)
+
+
+def lsn3(no: str, subj_icon: str, cl: str, tm: str, state: str) -> str:
+    cls = {'done': 'glass done', 'now': 'feat now', '': 'glass'}[state]
+    mark = ic('checkCircle', 15, '#5FD6A8') if state == 'done' else ''
+    foot = '<span style="color:#A9C4FF;font-weight:600"> · keyingi</span>' if state == 'now' else ''
+    return (f'<div class="lsn {cls}" style="width:100px"><div style="display:flex;justify-content:space-between;align-items:center">'
+            f'<span class="no" style="white-space:nowrap">{no}-dars</span>{mark}</div>'
+            f'<div class="cl" style="display:flex;align-items:center;gap:6px">{ic(subj_icon, 16, "#A0C0FF")}{cl}</div>'
+            f'<div class="tm" style="white-space:nowrap">{tm}{foot}</div></div>')
+
+
+def stat3(icon: str, hue: str, n: str, label: str, sub: str, hot: bool = False) -> str:
+    h = '<span class="hot"></span>' if hot else ''
+    return (f'<div class="stat glass">{h}{tile(icon, hue, "sm")}<div class="n">{n}</div><div class="l" style="color:var(--text);font-weight:600">{label}</div>'
+            f'<div class="t-xs" style="margin-top:2px">{sub}</div></div>')
+
+
+def legend_dot(color: str, label: str) -> str:
+    return f'<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--body)"><span style="width:8px;height:8px;border-radius:4px;background:{color}"></span>{label}</span>'
+
+
+BUGUN2 = (
+    '<div style="display:flex;align-items:center;gap:12px"><div class="av">MT</div>'
+    '<div style="flex:1;min-width:0"><div class="t-sm">Payshanba, 3-dekabr</div>'
+    '<div class="h3" style="font-size:18px;margin-top:2px">Xayrli tong, Malika</div></div>'
+    f'<div class="icon-btn glass">{ic("bell")}<span class="cnt">4</span></div></div>'
+    # Keyingi dars
+    '<div class="feat" style="margin-top:16px;padding:16px;display:flex;align-items:center;gap:16px">'
+    '<div class="ring" style="--p:30"><div><div><div class="num" style="font-size:22px;line-height:1">7</div><div class="t-xs">daq</div></div></div></div>'
+    '<div style="flex:1;min-width:0"><div class="eyebrow" style="color:#A9C4FF">Keyingi dars</div>'
+    '<div style="font-size:18px;font-weight:700;margin-top:6px">7-A · Matematika</div>'
+    f'<div class="t-sm" style="display:flex;gap:12px;margin-top:4px"><span style="display:flex;gap:4px;align-items:center">{ic("clock", 15)}10:20–11:05</span>'
+    f'<span style="display:flex;gap:4px;align-items:center">{ic("mapPin", 15)}214-xona</span></div></div></div>'
+    # Davomat
+    '<div class="glass" style="margin-top:12px;padding:16px">'
+    '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:15px;font-weight:700">6-B · bugungi davomat</div>'
+    f'<span style="display:flex;align-items:center;gap:2px;color:var(--link);font-weight:600;font-size:13.5px">Roʻyxat{ic("caretRight", 15)}</span></div>'
+    '<div style="display:flex;align-items:center;gap:16px;margin-top:12px">'
+    '<div class="ring" style="--p:90;--c1:#10B981;--c2:#34D399"><div><div class="num" style="font-size:19px;line-height:1">27</div><div class="t-xs">/ 30</div></div></div>'
+    '<div style="display:flex;flex-direction:column;gap:7px">'
+    + legend_dot('#34D399', '26 keldi') + legend_dot('#FFB88C', '1 kechikdi') + legend_dot('#94A3B8', '3 kutilmoqda')
+    + '</div><div class="avs" style="margin-left:auto;align-self:flex-end"><div class="av warm">AK</div><div class="av teal">SY</div><div class="av rose">DR</div></div></div></div>'
+    # Qaror kutmoqda
+    '<div class="eyebrow" style="margin:18px 2px 10px">Qaror kutmoqda</div>'
+    '<div style="display:flex;gap:10px">'
+    + stat3('personSimpleWalk', 'rose', '1', 'Erta ketish', 'soʻrovi · hozir', True)
+    + stat3('chatCircleText', 'blue', '3', 'Yangi xabar', 'ota-onalardan')
+    + stat3('camera', 'teal', '12', 'Uy ishi', 'tekshirishga')
+    + '</div>'
+    # Darslar
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px"><span class="eyebrow">Bugungi darslar · 5</span></div>'
+    '<div class="strip">'
+    + lsn3('1', 'mathOperations', '6-B', '08:30', 'done') + lsn3('2', 'mathOperations', '7-A', '09:25', 'done')
+    + lsn3('3', 'mathOperations', '7-A', '10:20', 'now') + lsn3('4', 'mathOperations', '6-B', '11:15', '')
+    + '</div>'
+)
+
+E06 = phone(BUGUN2, pdock('Bugun', COUNTS))
+
+# E07 yangi «Bugun» ustida qayta quriladi
+E07 = phone(
+    BUGUN2,
+    pdock('Bugun', COUNTS)
+    + '<div class="scrim"></div><div class="sheet"><div class="grab"></div>'
+    '<div class="h2">7-A · Matematika</div>'
+    f'<div style="display:flex;gap:8px;margin-top:12px"><span class="pill h-slate">{ic("clock")}10:20</span>'
+    f'<span class="pill h-slate">{ic("mapPin")}214</span><span class="pill h-green">{ic("doorOpen")}27/28 ichkarida</span></div>'
+    '<div style="display:flex;gap:10px;margin-top:18px">'
+    f'<div class="glass" style="flex:1;padding:16px;border-radius:22px">{tile("camera", "teal")}<div style="font-size:15px;font-weight:700;margin-top:12px">Uy ishi berish</div><div class="t-xs" style="margin-top:3px">Rasm bilan · 2 bosish</div></div>'
+    f'<div class="glass" style="flex:1;padding:16px;border-radius:22px">{tile("usersThree", "blue")}<div style="font-size:15px;font-weight:700;margin-top:12px">Roʻyxat</div><div class="t-xs" style="margin-top:3px">28 oʻquvchi</div></div></div>'
+    f'<div class="glass" style="margin-top:10px;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px">{ic("personSimpleWalk", 20, "#FFD480")}'
+    '<span style="font-size:14px;font-weight:600;flex:1">Sardor 11:00 da ketadi</span><span class="pill h-gold">Tasdiqlangan</span></div></div>',
+)
+
+
 # ─── Dizayn tizimi ─────────────────────────────────────────────────────
 def swatch(color: str, name: str, hexv: str) -> str:
     return (f'<div style="width:112px"><div style="height:64px;border-radius:14px;background:{color};box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"></div>'
@@ -421,7 +598,7 @@ SYSTEM = (
 
 def build() -> str:
     boards_a = ''.join([
-        board('E01', 'Ulanish', 'U01', 'QR asosiy yoʻl; kod va login — zaxira.', E01, ['Kamera ruxsati yoʻq → «Kod bilan» asosiy tugma']),
+        board('E01', 'Ulanish', 'U01', 'Ilova nima ekani va 3 qadam bir qarashda; QR — asosiy yoʻl.', E01, ['Kamera ruxsati yoʻq → «Kod bilan» asosiy tugma']),
         board('E01·b', 'Kod', 'U01', '10 belgi (4–3–3), bir martalik.', E01K, ['Xato: «Kod notoʻgʻri»', '6-xato → kod bloklanadi']),
         board('E02', 'Login', 'U02', 'Zaxira yoʻl; 2FA majburiy.', E02, ['2FA yoʻq → «Panelda 2FA ni yoqing»']),
         board('E03', 'Tasdiqlash', 'U01 · U03', 'Ism, maktab, vakolatlar. «Ha» — qurilma bogʻlanadi.', E03, ['Vakolat yoʻq → E31']),
@@ -430,7 +607,7 @@ def build() -> str:
         board('E05', 'Qulf', 'U04', 'Ochilishda va 5 daqiqa fondan keyin.', E05, ['10 xato PIN → tozalanadi']),
     ])
     boards_b = ''.join([
-        board('E06', '«Bugun»', 'U10 · U12', 'Tanaffus halqasi, sinf donut, 3 ta raqam, darslar tasmasi.', E06, ['Fan oʻqituvchisida sinf kartasi yoʻq', 'Internet yoʻq → oxirgi maʼlumot + belgi']),
+        board('E06', '«Bugun»', 'U10 · U12', 'Keyingi dars, sinf davomati (izohli), qaror kutayotgan 3 ish, darslar tasmasi.', E06, ['Fan oʻqituvchisida davomat kartasi yoʻq', 'Internet yoʻq → oxirgi maʼlumot + belgi']),
         board('E07', 'Dars varagʻi', 'U20 · U37', 'Dars kartasidan: uy ishi 2 bosishda, roʻyxat.', E07, ['1-darsda «Yoʻqlama» qoʻshiladi (MVP-2)']),
         board('E08', 'Bildirishnomalar', 'U44', 'Ism yoʻq; ochilganda tafsilot. ✓✓ — hammasi oʻqildi.', E08),
     ])
@@ -445,7 +622,7 @@ def build() -> str:
 <p>Kirish, «Bugun», «Xabarlar». «Tungi shisha» v4 · Phosphor Duotone. Demo: Malika Tosheva — 6-B sinf rahbari, matematika.</p>
 <div class="legend"><span><span class="badge">1</span>Kirish va xavfsizlik</span><span><span class="badge">2</span>«Bugun»</span><span><span class="badge">3</span>«Xabarlar» va holatlar</span>
 <span style="color:var(--faint)">2-qism: «Uy ishi», «Sinflarim» · 3-qism: «Yoʻqlama», «Sababli», «Profil»</span></div></header>
-<section class="band"><h2>1 · Kirish va xavfsizlik</h2><p>QR → tasdiq → PIN → bildirishnoma. ≤8 bosish.</p><div class="row">{boards_a}</div></section>
+<section class="band"><h2>1 · Kirish va xavfsizlik</h2><p>4 qadam: ulanish → tasdiq → PIN → bildirishnoma. Tepada qadam koʻrsatkichi. ≤8 bosish.</p><div class="row">{boards_a}</div></section>
 <section class="band"><h2>2 · «Bugun»</h2><p>Bir qarashda: hozir, sinf, qarorlar, darslar.</p><div class="row">{boards_b}</div></section>
 <section class="band"><h2>3 · «Xabarlar» va holatlar</h2><p>Javob — tanaffusda, 20 soniyada.</p><div class="row">{boards_c}</div></section>
 <section class="band"><h2>Dizayn tizimi</h2><p>Growth ilovasidagi tokenlar (farzandim_child/lib/design/tokens.dart).</p><div class="row"><div class="board" id="SYS" style="width:860px"><div class="artboard">{SYSTEM}</div></div></div></section>
