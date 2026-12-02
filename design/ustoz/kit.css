@@ -92,7 +92,7 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 .btn-sm .ic { font-size: 17px; }
 
 /* ── Chip, pill, badge ──────────────────────────────── */
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 13px; font-size: 13px; font-weight: 600; white-space: nowrap;
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 600; white-space: nowrap;
   background: color-mix(in srgb, var(--h) 14%, transparent); color: var(--hl); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 32%, transparent); }
 .chip .ic { font-size: 15px; }
 .chip.plain { --h: #94A3B8; --hl: #C3CDE6; }
@@ -104,12 +104,13 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--primary); flex: none; }
 
 /* ── Ro'yxat qatori ─────────────────────────────────── */
-.li { display: flex; align-items: center; gap: 12px; padding: 13px 16px; min-height: 64px; }
-.li + .li { border-top: 1px solid var(--divider); }
+.li { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 64px; }
+.li.one { min-height: 56px; }
+.li + .li::before { content: ""; position: absolute; top: 0; right: 0; left: var(--inset, 64px); height: 1px; background: rgba(255,255,255,.07); }
 .li .main { flex: 1; min-width: 0; }
 .li .title { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li .sub { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.li .chev { color: var(--chev); font-size: 18px; }
+.chev { color: var(--chev); font-size: 18px; display: inline-flex; flex: none; }
 
 /* ── Maydonlar ──────────────────────────────────────── */
 .field { height: 56px; border-radius: 16px; background: var(--field); box-shadow: inset 0 0 0 1px var(--field-border); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text); font-size: 16px; }
@@ -129,10 +130,10 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 .dock-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(180deg, rgba(5,9,21,0), rgba(5,9,21,.94) 55%); z-index: 4; }
 
 /* ── Varaq (bottom sheet) ───────────────────────────── */
-.scrim { position: absolute; inset: 0; background: rgba(2,4,11,.66); z-index: 6; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; z-index: 7; padding: 10px 20px 40px;
+.scrim { position: absolute; inset: 0; background: rgba(2,4,11,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); z-index: 6; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; z-index: 7; padding: 8px 20px 28px;
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.015)), #0b1124; box-shadow: 0 -20px 60px -20px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.1); }
-.grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(237,242,255,.25); margin: 0 auto 16px; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: rgba(237,242,255,.22); margin: 0 auto 18px; }
 
 /* ── Avatar ─────────────────────────────────────────── */
 .av { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; color: #DCE7FF;
@@ -158,28 +159,27 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 /* ── Xabar pufakchalari, kalit, segment ─────────────── */
 .msg { max-width: 290px; padding: 11px 14px; border-radius: 20px; font-size: 15px; line-height: 1.42; color: var(--body); }
 .msg.in { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); border-bottom-left-radius: 7px; }
-.msg.out { margin-left: auto; color: #fff; background: linear-gradient(180deg, rgba(79,134,255,.92), rgba(47,91,234,.92)); border-bottom-right-radius: 7px; }
+.msg.out { margin-left: auto; color: #F3F6FF; background: linear-gradient(180deg, rgba(79,134,255,.36), rgba(47,91,234,.26)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.24); border-bottom-right-radius: 7px; }
 .msg .meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11.5px; margin-top: 4px; color: var(--faint); }
-.msg.out .meta { color: rgba(255,255,255,.78); }
+.msg.out .meta { color: rgba(220,231,255,.72); }
 .switch { width: 48px; height: 28px; border-radius: 14px; background: var(--primary); position: relative; flex: none; }
 .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; }
 .switch.off { background: rgba(255,255,255,.14); }
 .switch.off::after { right: auto; left: 3px; }
 .seg { display: flex; padding: 4px; border-radius: 15px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
-.seg > span { flex: 1; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg > span { flex: 1; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .seg > span.on { background: rgba(255,255,255,.1); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 
 /* ══ v2: kam matn, ko'proq vizual ═══════════════════════ */
 /* Suzuvchi pill-dock: faol tab kengayadi (ikonka + nom), qolganlari faqat ikonka. */
-.pdock { position: absolute; left: 22px; right: 22px; bottom: 26px; height: 66px; border-radius: 33px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 9px;
-  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(10,15,32,.95); box-shadow: 0 22px 40px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.08); }
-.pdock .t { position: relative; height: 48px; min-width: 52px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #8E9BBA; }
-.pdock .t .ic { font-size: 25px; }
-.pdock .t.on { padding: 0 18px 0 16px; color: #DCE7FF; font-size: 14.5px; font-weight: 600;
-  background: linear-gradient(180deg, rgba(79,134,255,.30), rgba(79,134,255,.12)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.34); }
+.pdock { position: absolute; left: 20px; right: 20px; bottom: 24px; height: 64px; border-radius: 32px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(12,18,38,.80); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 26px 44px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.075), inset 0 1px 0 rgba(255,255,255,.10); }
+.pdock .t { position: relative; height: 48px; min-width: 60px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #94A1C0; }
+.pdock .t .ic { font-size: 24px; }
+.pdock .t.on { padding: 0 18px 0 14px; color: #EEF3FF; font-size: 14.5px; font-weight: 600;
+  background: linear-gradient(180deg, rgba(79,134,255,.30), rgba(79,134,255,.13)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.30), inset 0 1px 0 rgba(255,255,255,.10), 0 8px 18px -10px rgba(47,99,245,.7); }
 .pdock .t.on .ic { color: #A9C4FF; }
-.pdock .t .cnt { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; color: #fff; background: #3D6FF2; box-shadow: 0 0 0 2.5px #0b1022; }
-.pdock .t .cnt.hot { background: #F43F5E; }
 
 /* Halqa (donut) */
 .ring { --p: 90; --c1: #4F86FF; --c2: #7DD3FC; position: relative; width: 72px; height: 72px; border-radius: 50%; flex: none;
@@ -212,7 +212,86 @@ body { background: #02040b; color: var(--text); font-family: Onest, system-ui, s
 .ffield .k { font-size: 12px; color: var(--faint); font-weight: 500; }
 .ffield .v { font-size: 16px; color: var(--text); margin-top: 2px; }
 .ffield.focus { box-shadow: inset 0 0 0 1.5px rgba(140,180,255,.75), 0 0 0 4px rgba(79,134,255,.14); }
-.icon-btn { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; position: relative; flex: none; }
-.icon-btn .ic { font-size: 22px; }
-.icon-btn .cnt { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; color: #fff; background: #F43F5E; box-shadow: 0 0 0 2.5px #050915; }
+
 .scanline { position: absolute; left: 14px; right: 14px; top: 48%; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, #7DD3FC, transparent); box-shadow: 0 0 14px 2px rgba(125,211,252,.55); }
+
+/* ══ v4 · sayqal: yagona navigatsiya, amal zonasi, identifikatsiya, halo ══ */
+.eyebrow { white-space: nowrap; }
+.ct { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.ic.mono i { display: none; }
+
+/* Hisoblagich (dock, qo'ng'iroq): bitta uslub, fon rangidagi halqa bilan */
+.cnt { position: absolute; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; color: #fff; background: #3D6FF2; box-shadow: 0 0 0 2px var(--ring, #050915); font-variant-numeric: tabular-nums; }
+.cnt.hot { background: #F43F5E; }
+.pdock .t .cnt { top: 6px; left: calc(50% + 3px); --ring: #10172f; }
+.icon-btn .cnt { top: -2px; right: -2px; }
+
+/* Sarlavha tugmalari: vizual 44, bosish zonasi 48 (qator balandligi 48) */
+.back, .icon-btn { position: relative; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; flex: none; color: var(--text);
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), 0 10px 20px -12px rgba(0,0,0,.9); }
+.back .ic { font-size: 20px; }
+.icon-btn .ic { font-size: 21px; }
+
+/* Navigatsiya qatori (ichki ekran) va katta sarlavha (tab ildizi) */
+.nav { display: flex; align-items: center; gap: 12px; height: 48px; }
+.nav > .t { flex: 1; min-width: 0; font-family: Unbounded; font-weight: 600; font-size: 20px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.lt > .h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Qadam ko'rsatkichi */
+.stepbar { flex: 1; display: flex; gap: 6px; }
+.stepbar > span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.10); }
+.stepbar > span.on { background: #7DA6FF; }
+.stepno { width: 28px; text-align: right; font-size: 12px; font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Bo'lim yorlig'i: 24 tepada, 10 pastda */
+.sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 4px 10px; }
+.sec > span:first-child { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+.lnk { display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 600; color: var(--link); white-space: nowrap; }
+
+/* Pastki amal zonasi: bir xil chekinish + yumshoq soya (kontent ostidan o'tadi) */
+.actions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 28px 20px 28px;
+  background: linear-gradient(180deg, rgba(5,9,21,0), rgba(5,9,21,.86) 34%, rgba(5,9,21,.94)); }
+.actions .pair { display: flex; gap: 12px; }
+.actions .btn + .btn, .actions .btn + .pair, .actions .card + .btn { margin-top: 12px; }
+.actions .btn + .btn-ghost { margin-top: 4px; }
+.actions .pair > .btn { margin-top: 0; }
+.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+.btn-danger { background: rgba(244,63,94,.13); color: #FFA6B8; box-shadow: inset 0 0 0 1px rgba(244,63,94,.38); }
+.btn-tint { height: 40px; border-radius: 13px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; flex: none;
+  background: color-mix(in srgb, var(--h) 18%, transparent); color: var(--hl); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 42%, transparent); }
+.btn-tint .ic { font-size: 17px; }
+
+/* Shaxs sarlavhasi: avatar 64 + ism (bir qator) + meta */
+.ident { display: flex; align-items: center; gap: 16px; }
+.ident > .av { width: 64px; height: 64px; border-radius: 32px; font-size: 22px; }
+.ident > div:last-child { flex: 1; min-width: 0; }
+.ident .nm { font-family: Unbounded; font-weight: 600; font-size: 20px; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ident .mt { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+/* Halo: natija va to'siq ekranlari uchun sokin markaz */
+.halo { position: relative; width: 152px; height: 152px; margin: 0 auto; display: grid; place-items: center; }
+.halo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--h) 20%, transparent), transparent 75%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 12%, transparent); }
+.halo::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 26%, transparent); }
+.halo > .tile { position: relative; z-index: 1; }
+
+/* Varaq sarlavhasi */
+.sh { display: flex; align-items: center; gap: 12px; }
+.sh > div { min-width: 0; }
+
+/* Dars tasmasi ekran chetigacha chiqadi va so'nadi — aylantirish mumkinligi seziladi */
+.strip-wrap { margin-right: -20px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent); mask-image: linear-gradient(90deg, #000 78%, transparent); }
+
+/* Kun chizig'i (sokin soatlar) */
+.dayline { position: relative; display: flex; height: 40px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.dayline > span { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.dayline .q { background: rgba(79,134,255,.10); color: #A0B6E8; }
+.dayline .w { background: linear-gradient(180deg, rgba(125,211,252,.28), rgba(125,211,252,.14)); color: #CDEEFF; box-shadow: inset 1px 0 0 rgba(125,211,252,.35), inset -1px 0 0 rgba(125,211,252,.35); }
+.ticks { position: relative; height: 16px; margin-top: 8px; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ticks > span { position: absolute; top: 0; transform: translateX(-50%); }
+.ticks > span:first-child { transform: none; } .ticks > span:last-child { transform: translateX(-100%); }
+
+/* Pleyer: hikoya uslubidagi progress */
+.story { display: flex; gap: 4px; }
+.story > span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
+.story > span.on { background: #DCE7FF; }

@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import build as k  # noqa: E402  (1-qism yordamchilari: ic, tile, phone, pdock, ...)
-from build import ic, tile, phone, board, bottom, pdock, ff, steps, COUNTS  # noqa: E402
+from build import (ic, tile, pill, chev, phone, board, bottom, pdock, ff, steps, COUNTS, nav, top, sec, ibtn,  # noqa: E402
+                   link, ident, sheet, sheet_head, note, GHOST_GAP, LINK)
 
 k.ICONS.update({'pencilSimple': (0xE3B5, 0xE3B4), 'trash': (0xE4A7, 0xE4A6)})
 
@@ -21,12 +22,12 @@ COUNTS2 = {'Xabarlar': (3, False), 'Bugun': (1, True)}
 
 
 def head(title: str, right: str = '', back: bool = True) -> str:
-    b = f'<span style="color:var(--label)">{ic("caretLeft", 24)}</span>' if back else ''
-    return f'<div style="display:flex;align-items:center;gap:10px;min-height:46px">{b}<div class="h2" style="flex:1">{title}</div>{right}</div>'
+    """Eski nom saqlangan (3-qism import qiladi): endi yagona nav()/top()."""
+    return nav(title, right) if back else top(title, right)
 
 
-def lbl(text: str, top: int = 18) -> str:
-    return f'<div class="eyebrow" style="margin:{top}px 2px 10px">{text}</div>'
+def lbl(text: str, top_: int = 24) -> str:
+    return sec(text)
 
 
 def bar(p: int, c1: str = '#4F86FF', c2: str = '#7DD3FC') -> str:
@@ -40,20 +41,18 @@ def picked(on: bool) -> str:
 
 # ─── E12 · «Uy ishi» ───────────────────────────────────────────────────
 def task(cls: str, title: str, due: str, due_hue: str, got: int, total: int, review: int) -> str:
-    rv = (f'<span class="pill h-teal">{ic("camera")}{review} tekshirishga</span>' if review
-          else f'<span class="pill h-green">{ic("checkCircle")}Tekshirildi</span>')
-    return (f'<div class="glass" style="padding:14px 16px;margin-top:10px"><div style="display:flex;align-items:center;gap:8px">'
-            f'<span class="t-xs" style="flex:1">{cls}</span><span class="pill h-{due_hue}">{ic("calendarCheck")}{due}</span></div>'
-            f'<div style="font-size:16px;font-weight:700;margin-top:8px" class="nowrap">{title}</div>'
+    rv = pill('teal', 'camera', f'{review} tekshirishga') if review else pill('green', 'checkCircle', 'Tekshirildi')
+    return (f'<div class="glass" style="padding:14px 16px;margin-top:12px"><div style="display:flex;align-items:center;gap:8px">'
+            f'<span class="t-xs" style="flex:1">{cls}</span>{pill(due_hue, "calendarCheck", due)}</div>'
+            f'<div class="ct nowrap" style="margin-top:8px">{title}</div>'
             f'{bar(int(got / total * 100))}<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">'
             f'<span class="t-sm"><b style="color:var(--text)">{got}</b> / {total} topshirdi</span>{rv}</div></div>')
 
 
 E12 = phone(
-    '<div style="display:flex;align-items:center;justify-content:space-between"><div class="h1">Uy ishi</div>'
-    f'<div class="icon-btn" style="background:linear-gradient(180deg,#4F86FF,#2F5BEA);color:#fff;box-shadow:0 10px 22px -10px rgba(47,99,245,.8)">{ic("plus")}</div></div>'
-    '<div class="feat" style="margin-top:16px;padding:16px;display:flex;align-items:center;gap:14px">'
-    f'{tile("camera", "teal", "lg")}<div style="flex:1;min-width:0"><div class="eyebrow">Tekshirishga</div>'
+    top('Uy ishi', ibtn('plus', color=LINK))
+    + '<div class="feat" style="margin-top:16px;padding:16px;display:flex;align-items:center;gap:14px">'
+    f'{tile("camera", "teal", "lg")}<div style="flex:1;min-width:0"><div class="eyebrow" style="color:{LINK}">Tekshirishga</div>'
     '<div style="display:flex;align-items:baseline;gap:6px;margin-top:4px"><span class="num" style="font-size:28px">12</span><span class="t-sm">ta yangi ish</span></div></div>'
     '<span class="btn btn-sm btn-primary">Boshlash</span></div>'
     + lbl('Mening topshiriqlarim')
@@ -76,9 +75,9 @@ E13 = phone(
     + '<div class="ffield focus" style="margin-top:12px;height:auto;align-items:flex-start;padding:12px 16px">'
     f'{ic("bookOpenText")}<div style="flex:1"><div class="k">Topshiriq</div><div class="v" style="line-height:1.4">45-bet, 3–7-misollar. Yechimini daftarga yozing.</div>'
     '<div class="t-xs" style="text-align:right;margin-top:6px">47 / 300</div></div></div>'
-    + lbl('Muddat', 16)
+    + lbl('Muddat')
     + '<div style="display:flex;gap:8px">' + due_chip('Keyingi dars', 'Shanba, 10:20', True) + due_chip('Ertaga', 'Juma', False) + due_chip('Boshqa', 'sana', False) + '</div>'
-    + '<div class="glass" style="margin-top:14px;border-radius:18px"><div class="li" style="min-height:58px">'
+    + '<div class="glass" style="margin-top:12px;border-radius:20px"><div class="li">'
     f'{tile("camera", "teal", "sm")}<div class="main"><div class="title">Rasm bilan tekshiraman</div><div class="sub">Oʻquvchi daftarni suratga oladi</div></div><span class="switch"></span></div></div>'
     + bottom('<div class="btn btn-primary">Berish · 28 oʻquvchi</div>'),
 )
@@ -94,89 +93,94 @@ PAPER = (
     '<div>5) 1/2 + 1/3 = 5/6</div><div>6) 2/3 + 1/6 = 5/6</div><div>7) 3/4 + 1/8 = 7/8</div></div></div>'
 )
 
+STORY = '<div class="story" style="margin-top:12px">' + ''.join(f'<span class="{"on" if i < 3 else ""}"></span>' for i in range(12)) + '</div>'
+
 PLAYER_BODY = (
-    '<div style="display:flex;align-items:center;gap:10px">'
-    f'<div class="icon-btn glass">{ic("x")}</div><div style="flex:1;min-width:0;text-align:center">'
-    '<div style="font-size:15px;font-weight:700">Aziza Karimova</div><div class="t-xs" style="margin-top:2px">Kasrlarni qoʻshish · 3 / 12</div></div>'
-    f'<div class="icon-btn glass">{ic("dotsThreeVertical")}</div></div>'
-    '<div style="position:relative;margin:22px 10px 0;height:520px;border-radius:18px">' + PAPER + '</div>'
+    '<div class="nav">' + ibtn('x') + '<div style="flex:1;min-width:0;text-align:center">'
+    '<div class="nowrap" style="font-size:15px;font-weight:700">Aziza Karimova</div><div class="t-xs" style="margin-top:2px">Kasrlarni qoʻshish · 3 / 12</div></div>'
+    + ibtn('dotsThreeVertical') + '</div>'
+    + STORY
+    + '<div style="position:relative;margin:20px 10px 0;height:500px;border-radius:18px">' + PAPER + '</div>'
     '<div style="display:flex;justify-content:center;gap:6px;margin-top:14px"><span style="width:18px;height:6px;border-radius:3px;background:#DCE7FF"></span>'
     '<span style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3)"></span></div>'
 )
 
 E14 = phone(
     PLAYER_BODY
-    + bottom('<div style="display:flex;gap:10px">'
+    + bottom('<div class="pair">'
              f'<div class="btn btn-glass glass" style="flex:1">{ic("arrowUUpLeft")}Qaytarish</div>'
-             f'<div class="btn btn-primary" style="flex:1.3">{ic("checkCircle")}Qabul</div></div>', 26),
+             f'<div class="btn btn-primary" style="flex:1.3">{ic("checkCircle")}Qabul</div></div>'),
 )
 
 # ─── E14b · Qaytarish sababi ───────────────────────────────────────────
 def reason(label: str, on: bool) -> str:
-    return f'<span style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:15px;font-size:14.5px;font-weight:600;{picked(on)}">{label}</span>'
+    return f'<span style="display:inline-flex;align-items:center;height:48px;padding:0 16px;border-radius:16px;font-size:14.5px;font-weight:600;white-space:nowrap;{picked(on)}">{label}</span>'
 
 
 E14B = phone(
     PLAYER_BODY,
-    '<div class="scrim"></div><div class="sheet"><div class="grab"></div>'
-    '<div class="h2">Nega qaytaryapsiz?</div><div class="t-sm" style="margin-top:6px">Sabab oʻquvchiga koʻrinadi</div>'
-    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">'
-    + reason('Toʻliq emas', True) + reason('Xato bor', False) + reason('Oʻqib boʻlmaydi', False) + reason('Boshqa topshiriq', False)
-    + '</div>'
-    '<div class="field" style="margin-top:14px"><span class="ph">Izoh (ixtiyoriy)</span></div>'
-    '<div class="btn btn-primary" style="margin-top:16px">Qaytarish</div></div>',
+    sheet(
+        sheet_head('arrowUUpLeft', 'orange', 'Aziza Karimova · 3 / 12', 'Nega qaytaryapsiz?')
+        + f'<div class="t-sm" style="display:flex;gap:6px;align-items:center;margin-top:12px">{ic("info", 15)}Sabab oʻquvchiga koʻrinadi</div>'
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">'
+        + reason('Toʻliq emas', True) + reason('Xato bor', False) + reason('Oʻqib boʻlmaydi', False) + reason('Boshqa topshiriq', False)
+        + '</div>'
+        '<div class="field" style="margin-top:12px"><span class="ph">Izoh (ixtiyoriy)</span></div>'
+        '<div class="btn btn-primary" style="margin-top:16px">Qaytarish</div>'
+    ),
 )
 
 # ─── E16 · «Sinflarim» ─────────────────────────────────────────────────
-def class_card(cls: str, chips: str, ring_p: int, ring_n: str, ring_t: str, rows: str) -> str:
-    return (f'<div class="glass" style="padding:16px;margin-top:12px"><div style="display:flex;align-items:center;gap:14px">'
+def class_card(cls: str, roles: str, ring_p: int, ring_n: str, ring_t: str, pills: str) -> str:
+    return (f'<div class="glass" style="padding:16px;margin-top:12px"><div style="display:flex;align-items:center;gap:16px">'
             f'<div class="ring" style="--p:{ring_p};--c1:#10B981;--c2:#34D399;width:64px;height:64px"><div style="width:52px;height:52px">'
             f'<div><div class="num" style="font-size:16px;line-height:1">{ring_n}</div><div class="t-xs">{ring_t}</div></div></div></div>'
             f'<div style="flex:1;min-width:0"><div class="h2" style="font-size:22px">{cls}</div>'
-            f'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">{chips}</div></div>'
-            f'<span style="color:var(--chev)">{ic("caretRight", 20)}</span></div>{rows}</div>')
+            f'<div class="t-sm nowrap" style="margin-top:4px">{roles}</div></div>{chev()}</div>'
+            f'<div class="divider" style="margin:14px -16px 12px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">{pills}</div></div>')
 
 
 DOCK3 = COUNTS2 | {'Uy ishi': (12, False)}
 
 E16 = phone(
-    '<div class="h1">Sinflarim</div>'
-    + class_card('6-B', f'<span class="pill h-sky">{ic("student")}Sinf rahbari</span><span class="pill h-blue">{ic("mathOperations")}Matematika</span>',
-                 90, '27', '/ 30', '<div class="divider" style="margin:14px -16px 12px"></div>'
-                 '<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill h-slate">3 kutilmoqda</span><span class="pill h-gold">1 erta ketadi</span></div>')
-    + class_card('7-A', f'<span class="pill h-blue">{ic("mathOperations")}Matematika</span>',
-                 96, '27', '/ 28', '<div class="divider" style="margin:14px -16px 12px"></div>'
-                 '<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill h-teal">12 tekshirishga</span><span class="pill h-gold">1 erta ketadi</span></div>')
-    + '<div class="t-xs" style="display:flex;gap:6px;align-items:center;margin-top:14px;padding:0 2px">'
-    f'{ic("info", 15)}Halqa — bugun eshikdan kirganlar</div>',
+    top('Sinflarim')
+    + class_card('6-B', f'<span style="color:#92DAFF;font-weight:600">Sinf rahbari</span> · Matematika', 90, '27', '/ 30',
+                 pill('slate', 'hourglass', '3 kutilmoqda') + pill('gold', 'personSimpleWalk', '1 erta ketadi'))
+    + class_card('7-A', 'Matematika', 96, '27', '/ 28',
+                 pill('teal', 'camera', '12 tekshirishga') + pill('gold', 'personSimpleWalk', '1 erta ketadi'))
+    + note('info', 'Halqa — bugun eshikdan kirganlar', 14),
     pdock('Sinflarim', DOCK3),
 )
 
 # ─── E17 · Sinf sahifasi (sinf rahbari) ────────────────────────────────
 def act(icon: str, hue: str, title: str, sub: str, badge: str = '') -> str:
-    b = f'<span class="pill h-rose" style="position:absolute;top:12px;right:12px">{badge}</span>' if badge else ''
-    return (f'<div class="glass" style="position:relative;padding:14px;border-radius:20px">{b}{tile(icon, hue, "sm")}'
-            f'<div style="font-size:15px;font-weight:700;margin-top:10px">{title}</div><div class="t-xs" style="margin-top:2px">{sub}</div></div>')
+    b = f'<span style="position:absolute;top:14px;right:14px">{pill("rose", "lightning", badge)}</span>' if badge else ''
+    return (f'<div class="glass" style="position:relative;padding:16px;border-radius:20px">{b}{tile(icon, hue, "sm")}'
+            f'<div class="ct" style="font-size:15px;margin-top:12px">{title}</div><div class="t-xs" style="margin-top:2px">{sub}</div></div>')
 
 
-def pupil(av: str, avc: str, name: str, sub: str, pill: str) -> str:
-    return (f'<div class="li" style="min-height:60px;padding:10px 16px"><div class="av sm {avc}">{av}</div><div class="main">'
-            f'<div class="title">{name}</div><div class="sub">{sub}</div></div>{pill}</div>')
+def pupil(av: str, avc: str, name: str, sub: str, right: str) -> str:
+    return (f'<div class="li"><div class="av sm {avc}">{av}</div><div class="main">'
+            f'<div class="title">{name}</div><div class="sub">{sub}</div></div>{right}</div>')
+
+
+WAIT = pill('slate', 'hourglass', 'Kutilmoqda')
+CAME = pill('green', 'checkCircle', 'Keldi')
 
 
 E17 = phone(
-    head('6-B', f'<span class="pill h-sky">{ic("student")}Sinf rahbari</span>')
+    head('6-B', pill('sky', 'student', 'Sinf rahbari'))
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'
     + act('usersThree', 'green', 'Davomat', '27 / 30 keldi')
     + act('personSimpleWalk', 'rose', 'Erta ketish', '1 soʻrov', 'Hozir')
     + act('megaphone', 'blue', 'Sinfga eʼlon', 'Ota-onalarga')
     + act('clockCountdown', 'gold', 'Istisno', 'Ilovalar bloki')
     + '</div>'
-    + lbl('Oʻquvchilar · 30')
+    + sec('Oʻquvchilar · 30', link('Hammasi'))
     + '<div class="glass">'
-    + pupil('AK', 'warm', 'Karimova Aziza', 'Eshikdan kirmagan', '<span class="pill h-slate">Kutilmoqda</span>')
-    + pupil('SY', 'teal', 'Yusupova Sarvinoz', 'Eshikdan kirmagan', '<span class="pill h-slate">Kutilmoqda</span>')
-    + pupil('AB', '', 'Abdullayev Bobur', 'Kirdi 07:48', f'<span class="pill h-green">{ic("checkCircle")}Keldi</span>')
+    + pupil('AK', 'warm', 'Karimova Aziza', 'Eshikdan kirmagan', WAIT)
+    + pupil('SY', 'teal', 'Yusupova Sarvinoz', 'Eshikdan kirmagan', WAIT)
+    + pupil('AB', '', 'Abdullayev Bobur', 'Kirdi 07:48', CAME)
     + '</div>',
     pdock('Sinflarim', DOCK3),
 )
@@ -195,38 +199,39 @@ def mark_btns(active: str = '') -> str:
 
 
 def waiting(av: str, avc: str, name: str, sub: str, active: str = '') -> str:
-    return (f'<div style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><div class="av sm {avc}">{av}</div>'
-            f'<div style="flex:1;min-width:0"><div class="title" style="font-size:15px;font-weight:600">{name}</div><div class="t-xs">{sub}</div></div></div>{mark_btns(active)}</div>')
+    return (f'<div style="padding:12px 14px 14px"><div style="display:flex;align-items:center;gap:12px"><div class="av sm {avc}">{av}</div>'
+            f'<div style="flex:1;min-width:0"><div class="title nowrap" style="font-size:15px;font-weight:600">{name}</div><div class="t-xs nowrap">{sub}</div></div></div>{mark_btns(active)}</div>')
 
 
 E18 = phone(
-    head('6-B · davomat', '<span class="t-sm" style="white-space:nowrap">Bugun</span>')
-    + '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
-    f'<span class="pill h-green">{ic("checkCircle")}26 keldi</span><span class="pill h-orange">{ic("clock")}1 kechikdi</span>'
-    f'<span class="pill h-slate">{ic("hourglass")}3 kutilmoqda</span></div>'
-    + lbl('Kutilmoqda · 3', 16)
+    head('6-B · davomat', pill('slate', 'calendarCheck', 'Bugun'))
+    + '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">'
+    + pill('green', 'checkCircle', '26 keldi') + pill('orange', 'clock', '1 kechikdi') + pill('slate', 'hourglass', '3 kutilmoqda') + '</div>'
+    + lbl('Kutilmoqda · 3')
     + '<div class="glass">'
     + waiting('AK', 'warm', 'Karimova Aziza', 'Ota-ona: 2-darsdan keyin keladi', 'Sababli')
     + '<div class="divider"></div>'
     + waiting('SY', 'teal', 'Yusupova Sarvinoz', 'Eshikdan kirmagan')
     + '</div>'
-    + lbl('Keldi · 26', 16)
+    + sec('Keldi · 26', link('Hammasi'))
     + '<div class="glass">'
-    + pupil('AB', '', 'Abdullayev Bobur', '07:48', f'<span class="pill h-green">{ic("checkCircle")}Keldi</span>')
+    + pupil('AB', '', 'Abdullayev Bobur', 'Kirdi 07:48', CAME)
+    + pupil('AM', 'teal', 'Alimova Madina', 'Kirdi 07:51', CAME)
+    + pupil('BO', 'warm', 'Boboyev Otabek', 'Kirdi 08:04', pill('orange', 'clock', 'Kechikdi'))
     + '</div>',
 )
 
 # ─── E19 · Oʻquvchi kartasi ────────────────────────────────────────────
 def kv(icon: str, k_: str, v: str) -> str:
-    return (f'<div class="li" style="min-height:56px;padding:10px 16px">{ic(icon, 20, "#8592B2")}<div class="main"><div class="sub" style="margin:0">{k_}</div>'
+    return (f'<div class="li" style="--inset:48px">{ic(icon, 20, "#8592B2")}<div class="main"><div class="sub" style="margin:0">{k_}</div>'
             f'<div class="title" style="font-size:15px;margin-top:2px">{v}</div></div></div>')
 
 
 E19 = phone(
     head('')
-    + '<div style="display:flex;align-items:center;gap:16px;margin-top:4px"><div class="av lg warm" style="width:72px;height:72px;font-size:24px">AK</div>'
-    '<div><div class="h2">Karimova Aziza</div><div class="t-sm" style="margin-top:4px">6-B · P-1043</div>'
-    f'<div style="display:flex;gap:6px;margin-top:8px"><span class="pill h-sky">{ic("sealCheck")}Sababli</span></div></div></div>'
+    + '<div style="margin-top:16px">'
+    + ident('AK', 'warm', 'Karimova Aziza', '6-B · P-1043', f'<div style="display:flex;margin-top:8px">{pill("sky", "sealCheck", "Sababli")}</div>')
+    + '</div>'
     + lbl('Bugun')
     + '<div class="glass">' + kv('doorOpen', 'Eshik', 'Hali kirmagan') + kv('thermometer', 'Sabab', 'Shifokor · 2-darsdan keyin') + '</div>'
     + lbl('Vasiylar')
@@ -237,24 +242,24 @@ E19 = phone(
 
 # ─── E20 · Erta ketish ─────────────────────────────────────────────────
 def info_row(icon: str, k_: str, v: str, accent: str = '') -> str:
-    a = f'<span class="pill h-rose">{accent}</span>' if accent else ''
-    return (f'<div class="li" style="min-height:56px;padding:10px 0">{ic(icon, 20, "#8592B2")}<div class="main"><div class="sub" style="margin:0">{k_}</div>'
+    a = pill('rose', 'clockCountdown', accent) if accent else ''
+    return (f'<div class="li" style="--inset:32px;min-height:60px;padding:10px 0">{ic(icon, 20, "#8592B2")}<div class="main"><div class="sub" style="margin:0">{k_}</div>'
             f'<div class="title" style="font-size:15px;margin-top:2px">{v}</div></div>{a}</div>')
 
 
 E20 = phone(
     k.BUGUN2,
     pdock('Bugun', COUNTS)
-    + '<div class="scrim"></div><div class="sheet"><div class="grab"></div>'
-    + f'<div style="display:flex;align-items:center;gap:12px">{tile("personSimpleWalk", "rose")}<div><div class="eyebrow" style="color:#FFA0B4">Erta ketish soʻrovi</div>'
-    '<div class="h2" style="margin-top:4px">Karimov Aziz · 6-B</div></div></div>'
-    '<div style="margin-top:10px">'
-    + info_row('clock', 'Ketish vaqti', '12:00', '45 daq qoldi')
-    + info_row('userCircle', 'Olib ketadi', 'Karimov Akmal · otasi')
-    + info_row('info', 'Sabab', 'Shifokor qabuli')
-    + '</div>'
-    '<div style="display:flex;gap:10px;margin-top:16px">'
-    f'<div class="btn btn-glass glass" style="flex:1">Rad etish</div><div class="btn btn-primary" style="flex:1.4">{ic("fingerprint")}Tasdiqlash</div></div></div>',
+    + sheet(
+        sheet_head('personSimpleWalk', 'rose', 'Erta ketish soʻrovi', 'Karimov Aziz · 6-B')
+        + '<div style="margin-top:8px">'
+        + info_row('clock', 'Ketish vaqti', '12:00', '45 daq qoldi')
+        + info_row('userCircle', 'Olib ketadi', 'Karimov Akmal · otasi')
+        + info_row('info', 'Sabab', 'Shifokor qabuli')
+        + '</div>'
+        '<div style="display:flex;gap:12px;margin-top:16px">'
+        f'<div class="btn btn-glass glass" style="flex:1">Rad etish</div><div class="btn btn-primary" style="flex:1.4">{ic("fingerprint")}Tasdiqlash</div></div>'
+    ),
 )
 
 # ─── E21 · Istisno ─────────────────────────────────────────────────────
@@ -265,16 +270,16 @@ def preset(label: str, sub: str, on: bool) -> str:
 
 E21 = phone(
     head('Istisno')
-    + '<div class="t-sm" style="margin-top:2px">Ilovalar bloki vaqtincha ochiladi</div>'
-    + '<div class="glass" style="margin-top:16px;border-radius:18px"><div class="li" style="min-height:62px">'
+    + f'<div class="t-sm" style="display:flex;gap:6px;align-items:center;margin-top:8px;padding:0 4px">{ic("clockCountdown", 15)}Ilovalar bloki vaqtincha ochiladi</div>'
+    + '<div class="glass" style="margin-top:16px;border-radius:20px"><div class="li">'
     '<div class="av sm teal">SY</div><div class="main"><div class="title">Yusupova Sarvinoz</div><div class="sub">6-B</div></div>'
-    '<span style="color:var(--link);font-weight:600;font-size:14px">Almashtirish</span></div></div>'
-    + lbl('Qancha vaqt', 18)
+    f'<span style="color:{LINK};font-weight:600;font-size:14px">Almashtirish</span></div></div>'
+    + lbl('Qancha vaqt')
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
     + preset('15 daqiqa', 'hozirdan', False) + preset('1 dars', '10:20–11:05', True)
     + preset('Kun oxirigacha', 'bugun', False) + preset('Boshqa vaqt', 'bugun ichida', False)
     + '</div>'
-    + '<div class="ffield focus" style="margin-top:14px">' + ic('pencilSimple') + '<div style="flex:1"><div class="k">Sabab</div><div class="v">Onlayn test uchun</div></div></div>'
+    + '<div class="ffield focus" style="margin-top:12px">' + ic('pencilSimple') + '<div style="flex:1"><div class="k">Sabab</div><div class="v">Onlayn test uchun</div></div></div>'
     + bottom('<div class="btn btn-primary">Ruxsat berish</div>'),
 )
 
@@ -287,11 +292,11 @@ def tpl(icon: str, hue: str, label: str, on: bool = False) -> str:
 
 E22 = phone(
     steps(1, 2)
-    + '<div class="h1" style="margin-top:14px">Sinfga eʼlon</div>'
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">'
+    + '<div class="h1" style="margin-top:20px">Sinfga eʼlon</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px">'
     + tpl('calendarCheck', 'blue', 'Majlis', True) + tpl('megaphone', 'gold', 'Tadbir') + tpl('bookOpenText', 'teal', 'Uy ishi') + tpl('pencilSimple', 'slate', 'Boshqa')
     + '</div>'
-    + '<div class="ffield" style="margin-top:14px">' + ic('pencilSimple') + '<div style="flex:1"><div class="k">Sarlavha</div><div class="v">Ota-onalar majlisi</div></div></div>'
+    + '<div class="ffield" style="margin-top:12px">' + ic('pencilSimple') + '<div style="flex:1"><div class="k">Sarlavha</div><div class="v">Ota-onalar majlisi</div></div></div>'
     + '<div class="ffield focus" style="margin-top:12px;height:auto;align-items:flex-start;padding:12px 16px">'
     + ic('bookOpenText') + '<div style="flex:1"><div class="k">Matn</div><div class="v" style="line-height:1.4">Shanba, 6-dekabr, 10:00 da 214&#8209;xonada majlis boʻladi. Iltimos, kelinglar.</div>'
     '<div class="t-xs" style="text-align:right;margin-top:6px">72 / 1000</div></div></div>'
@@ -310,13 +315,13 @@ def when(label: str, on: bool) -> str:
 
 E22B = phone(
     steps(2, 2)
-    + '<div class="h1" style="margin-top:14px">Kimga boradi?</div>'
-    + '<div style="display:flex;gap:8px;margin-top:16px">'
-    + aud('usersThree', 'blue', '28', 'ota-ona') + aud('warningCircle', 'orange', '2', 'ilovasiz oila') + aud('student', 'slate', 'Yoʻq', 'oʻquvchilarga')
+    + '<div class="h1" style="margin-top:20px">Kimga boradi?</div>'
+    + '<div style="display:flex;gap:10px;margin-top:20px">'
+    + aud('usersThree', 'blue', '28', 'ota-ona') + aud('warningCircle', 'orange', '2', 'ilovasiz oila') + aud('student', 'slate', '0', 'oʻquvchiga')
     + '</div>'
-    + '<div class="glass" style="margin-top:14px;padding:14px 16px;border-radius:18px"><div class="t-xs">6-B · Ota-onalar majlisi</div>'
+    + '<div class="glass" style="margin-top:12px;padding:14px 16px;border-radius:20px"><div class="t-xs">6-B · Ota-onalar majlisi</div>'
     '<div style="font-size:14px;margin-top:6px;color:var(--body);line-height:1.4">Shanba, 6-dekabr, 10:00 da 214&#8209;xonada majlis boʻladi…</div></div>'
-    + lbl('Qachon', 18)
+    + lbl('Qachon')
     + '<div style="display:flex;gap:8px">' + when('Hozir', False) + when('Bugun 18:00', True) + when('Ertaga 07:30', False) + '</div>'
     + bottom('<div class="btn btn-primary">Yuborish · 28 ota-ona</div>'),
 )
