@@ -1,0 +1,170 @@
+/* Parvoz Ustoz — «Tungi shisha» v4 dizayn kiti. Tokenlar farzandim_child/lib/design/tokens.dart bilan bir xil. */
+@font-face { font-family: Onest; src: url(fonts/Onest-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Onest; src: url(fonts/Onest-Medium.ttf); font-weight: 500; }
+@font-face { font-family: Onest; src: url(fonts/Onest-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Onest; src: url(fonts/Onest-Bold.ttf); font-weight: 700; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded-Medium.ttf); font-weight: 500; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded-Bold.ttf); font-weight: 700; }
+@font-face { font-family: PhDuo; src: url(fonts/Phosphor-Duotone.ttf); }
+
+:root {
+  --bg: #050915; --text: #EDF2FF; --body: #D6DEF0; --muted: #97A5C4; --faint: #8592B2; --label: #C3CDE6;
+  --chev: #7F8DAD; --link: #A9C4FF; --primary: #4F86FF; --primary-mid: #2F5BEA; --primary-deep: #2448C9;
+  --sky: #7DD3FC; --success: #34D399; --warning: #F5B13D; --danger: #E11D48; --divider: rgba(255,255,255,.06);
+  --field: rgba(255,255,255,.043); --field-border: rgba(255,255,255,.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #02040b; color: var(--text); font-family: Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* ── Kanvas ─────────────────────────────────────────── */
+.canvas { padding: 56px 64px 96px; }
+.canvas > header h1 { font-family: Unbounded; font-weight: 600; font-size: 30px; letter-spacing: -.02em; }
+.canvas > header p { color: var(--muted); font-size: 15px; margin-top: 8px; max-width: 980px; line-height: 1.5; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 18px; color: var(--label); font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.band { margin-top: 56px; }
+.band > h2 { font-family: Unbounded; font-weight: 600; font-size: 19px; color: var(--text); }
+.band > p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.row { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 24px; align-items: flex-start; }
+.board { width: 390px; }
+.board .note { margin-top: 14px; background: #0c1328; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--body); }
+.board .note b { color: var(--text); font-weight: 600; }
+.board .note .ids { color: var(--link); font-weight: 600; font-size: 12px; letter-spacing: .02em; display: block; margin-bottom: 4px; }
+.board .note ul { margin: 6px 0 0 16px; color: var(--muted); }
+
+/* ── Telefon ────────────────────────────────────────── */
+.phone { position: relative; width: 390px; height: 844px; border-radius: 46px; overflow: hidden; background: var(--bg);
+  background-image: radial-gradient(120% 60% at 15% -8%, rgba(79,134,255,.20), transparent 58%), radial-gradient(90% 50% at 110% 28%, rgba(14,165,233,.09), transparent 60%), radial-gradient(80% 40% at 50% 112%, rgba(47,91,234,.10), transparent 60%);
+  box-shadow: 0 0 0 10px #0b0f1c, 0 0 0 11px rgba(255,255,255,.08), 0 40px 80px -30px rgba(0,0,0,.9); }
+.status { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.status .r { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.status .sig { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+.status .sig i { width: 3px; border-radius: 1px; background: var(--text); }
+.status .bat { width: 25px; height: 12px; border: 1.5px solid rgba(237,242,255,.75); border-radius: 4px; position: relative; }
+.status .bat::after { content: ""; position: absolute; inset: 1.5px; width: 70%; background: var(--text); border-radius: 1.5px; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(237,242,255,.55); z-index: 9; }
+.scr { position: absolute; top: 50px; left: 0; right: 0; bottom: 0; padding: 14px 20px 0; overflow: hidden; }
+
+/* ── Tipografiya ────────────────────────────────────── */
+.h1 { font-family: Unbounded; font-weight: 600; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; }
+.h2 { font-family: Unbounded; font-weight: 600; font-size: 20px; line-height: 1.25; letter-spacing: -.02em; }
+.h3 { font-family: Unbounded; font-weight: 500; font-size: 15px; line-height: 1.3; letter-spacing: -.01em; }
+.t-body { font-size: 15px; line-height: 1.45; color: var(--body); }
+.t-sm { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.t-xs { font-size: 11.5px; line-height: 1.35; color: var(--faint); letter-spacing: .01em; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }
+.num { font-family: Unbounded; font-weight: 600; letter-spacing: -.02em; }
+.nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Ikonka (Phosphor Duotone: asosiy + .3 ikkinchi qatlam) ── */
+.ic { position: relative; display: inline-block; width: 1em; height: 1em; font-family: PhDuo; font-style: normal; line-height: 1; flex: none; }
+.ic b, .ic i { position: absolute; inset: 0; font-weight: normal; font-style: normal; }
+.ic i { opacity: .3; }
+
+/* ── Shisha ─────────────────────────────────────────── */
+.glass { position: relative; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.014)), rgba(11,16,34,.62); box-shadow: 0 18px 40px -22px rgba(0,0,0,.85); }
+.glass::before, .feat::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.glass::before { background: linear-gradient(165deg, rgba(255,255,255,.17), rgba(255,255,255,.043) 30%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.07)); }
+.feat { position: relative; border-radius: 22px; background: linear-gradient(180deg, rgba(120,160,255,.10), rgba(255,255,255,.015)), rgba(11,17,38,.66); box-shadow: 0 18px 40px -22px rgba(0,0,0,.85); }
+.feat::before { background: linear-gradient(160deg, rgba(150,185,255,.5), rgba(150,185,255,.1) 32%, rgba(255,255,255,.03) 68%, rgba(150,185,255,.18)); }
+.pad { padding: 16px; }
+.divider { height: 1px; background: var(--divider); }
+
+/* ── Ikonka plitkasi (rang 30% → 4%, 1px halqa) ─────── */
+.tile { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 23px; flex: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 30%, transparent), color-mix(in srgb, var(--h) 4%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 38%, transparent); color: var(--hl); }
+.tile.sm { width: 36px; height: 36px; border-radius: 12px; font-size: 19px; }
+.tile.lg { width: 64px; height: 64px; border-radius: 20px; font-size: 32px; }
+.h-blue { --h: #4F86FF; --hl: #A0C0FF; } .h-green { --h: #10B981; --hl: #80E4BA; } .h-orange { --h: #F97316; --hl: #FFB88C; }
+.h-rose { --h: #F43F5E; --hl: #FFA0B4; } .h-gold { --h: #F59E0B; --hl: #FFD480; } .h-teal { --h: #14B8A6; --hl: #70E8D8; }
+.h-sky { --h: #0EA5E9; --hl: #92DAFF; } .h-slate { --h: #94A3B8; --hl: #B2BED6; }
+
+/* ── Tugmalar ───────────────────────────────────────── */
+.btn { height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 600; width: 100%; }
+.btn .ic { font-size: 21px; }
+.btn-primary { background: linear-gradient(180deg, var(--primary), var(--primary-mid) 55%, var(--primary-deep)); color: #fff; box-shadow: 0 14px 28px -12px rgba(47,99,245,.8), inset 0 1px 0 rgba(255,255,255,.22); }
+.btn-glass { color: var(--text); }
+.btn-ghost { color: var(--link); height: 48px; font-weight: 600; font-size: 15px; }
+.btn-sm { height: 40px; border-radius: 13px; font-size: 14px; padding: 0 14px; width: auto; }
+.btn-sm .ic { font-size: 17px; }
+
+/* ── Chip, pill, badge ──────────────────────────────── */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 13px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--h) 14%, transparent); color: var(--hl); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 32%, transparent); }
+.chip .ic { font-size: 15px; }
+.chip.plain { --h: #94A3B8; --hl: #C3CDE6; }
+.pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 9px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--h) 16%, transparent); color: var(--hl); }
+.pill .ic { font-size: 14px; }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
+.badge.red { background: #F43F5E; }
+.dot { width: 8px; height: 8px; border-radius: 4px; background: var(--primary); flex: none; }
+
+/* ── Ro'yxat qatori ─────────────────────────────────── */
+.li { display: flex; align-items: center; gap: 12px; padding: 13px 16px; min-height: 64px; }
+.li + .li { border-top: 1px solid var(--divider); }
+.li .main { flex: 1; min-width: 0; }
+.li .title { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .sub { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .chev { color: var(--chev); font-size: 18px; }
+
+/* ── Maydonlar ──────────────────────────────────────── */
+.field { height: 56px; border-radius: 16px; background: var(--field); box-shadow: inset 0 0 0 1px var(--field-border); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text); font-size: 16px; }
+.field .ic { font-size: 20px; color: var(--faint); }
+.field.focus { box-shadow: inset 0 0 0 1.5px rgba(140,180,255,.75), 0 0 0 4px rgba(79,134,255,.14); }
+.field .ph { color: var(--faint); }
+.label { font-size: 13px; font-weight: 600; color: var(--label); margin-bottom: 8px; }
+
+/* ── Dock (pastki tablar) ───────────────────────────── */
+.dock.glass { background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.014)), rgba(10,15,32,.94); }
+.dock { position: absolute; left: 14px; right: 14px; bottom: 26px; height: 72px; border-radius: 26px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px; z-index: 5; }
+.dock .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 19px; color: var(--faint); font-size: 11.5px; font-weight: 600; }
+.dock .tab .ic { font-size: 24px; }
+.dock .tab.on { color: var(--text); background: linear-gradient(180deg, rgba(79,134,255,.26), rgba(79,134,255,.08)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.28); }
+.dock .tab.on .ic { color: #A9C4FF; }
+.dock .tab .badge { position: absolute; top: 5px; left: 50%; margin-left: 6px; height: 18px; min-width: 18px; font-size: 10.5px; }
+.dock-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(180deg, rgba(5,9,21,0), rgba(5,9,21,.94) 55%); z-index: 4; }
+
+/* ── Varaq (bottom sheet) ───────────────────────────── */
+.scrim { position: absolute; inset: 0; background: rgba(2,4,11,.66); z-index: 6; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; z-index: 7; padding: 10px 20px 40px;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.015)), #0b1124; box-shadow: 0 -20px 60px -20px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.1); }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(237,242,255,.25); margin: 0 auto 16px; }
+
+/* ── Avatar ─────────────────────────────────────────── */
+.av { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; color: #DCE7FF;
+  background: linear-gradient(160deg, rgba(79,134,255,.45), rgba(36,72,201,.25)); box-shadow: inset 0 0 0 1px rgba(150,185,255,.35); }
+.av.lg { width: 88px; height: 88px; border-radius: 44px; font-size: 28px; }
+.av.sm { width: 36px; height: 36px; font-size: 13px; }
+.av.warm { background: linear-gradient(160deg, rgba(245,158,11,.40), rgba(249,115,22,.18)); box-shadow: inset 0 0 0 1px rgba(255,212,128,.35); color: #FFE2B0; }
+.av.teal { background: linear-gradient(160deg, rgba(20,184,166,.40), rgba(14,165,233,.18)); box-shadow: inset 0 0 0 1px rgba(112,232,216,.35); color: #C9F5EE; }
+.av.rose { background: linear-gradient(160deg, rgba(244,63,94,.38), rgba(225,29,72,.16)); box-shadow: inset 0 0 0 1px rgba(255,160,180,.35); color: #FFD0DA; }
+
+/* ── PIN klaviatura ─────────────────────────────────── */
+.dots { display: flex; gap: 16px; justify-content: center; }
+.dots span { width: 14px; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px rgba(237,242,255,.45); }
+.dots span.on { background: var(--text); box-shadow: none; }
+.keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px 30px; justify-content: center; }
+.key { width: 76px; height: 76px; border-radius: 38px; display: grid; place-items: center; font-family: Unbounded; font-weight: 500; font-size: 26px; color: var(--text); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.key.ghost { background: transparent; box-shadow: none; font-size: 28px; color: var(--label); }
+
+/* ── Progress ───────────────────────────────────────── */
+.bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--primary), var(--sky)); }
+
+/* ── Xabar pufakchalari, kalit, segment ─────────────── */
+.msg { max-width: 290px; padding: 11px 14px; border-radius: 20px; font-size: 15px; line-height: 1.42; color: var(--body); }
+.msg.in { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); border-bottom-left-radius: 7px; }
+.msg.out { margin-left: auto; color: #fff; background: linear-gradient(180deg, rgba(79,134,255,.92), rgba(47,91,234,.92)); border-bottom-right-radius: 7px; }
+.msg .meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11.5px; margin-top: 4px; color: var(--faint); }
+.msg.out .meta { color: rgba(255,255,255,.78); }
+.switch { width: 48px; height: 28px; border-radius: 14px; background: var(--primary); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; }
+.switch.off { background: rgba(255,255,255,.14); }
+.switch.off::after { right: auto; left: 3px; }
+.seg { display: flex; padding: 4px; border-radius: 15px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.seg > span { flex: 1; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg > span.on { background: rgba(255,255,255,.1); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
