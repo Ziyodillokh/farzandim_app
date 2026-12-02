@@ -10,21 +10,20 @@ import { Button } from '@/components/ui/button';
 import type { CardReservation } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { formatCardNumber } from '@/lib/card-number';
-import { downloadCsv } from '@/lib/csv';
-import { printColumns } from '../batch-csv';
 import { useCancelReservation, useCardReservations } from '../batch-hooks';
 import { BindStationDialog } from './bind-station-dialog';
 import { ImportCardsDialog } from './import-cards-dialog';
+import { PrintExportDialog } from './print-export-dialog';
 import { ReserveCardsDialog } from './reserve-cards-dialog';
 
-type BatchDialog = 'reserve' | 'station' | 'import' | null;
+type BatchDialog = 'reserve' | 'print' | 'station' | 'import' | null;
 
 /**
  * Karta partiyasi (kartalar maktabga tayyor holda): 1) sinflarga raqam berish, 2) bosmaxona
  * uchun CSV, 3) chop etilgan kartalarni ketma-ket tegizib yoki ta'minotchi fayli bilan bog'lash.
  */
 export function CardBatchView() {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const reservations = useCardReservations();
   const cancel = useCancelReservation();
   const [dialog, setDialog] = useState<BatchDialog>(null);
@@ -73,7 +72,7 @@ export function CardBatchView() {
           <Button
             variant="outline"
             disabled={items.length === 0}
-            onClick={() => downloadCsv(`karta-partiya-${formatDate(new Date(), 'yyyy-MM-dd')}`, items, printColumns(t))}
+            onClick={() => setDialog('print')}
           >
             <Download />
             {t('cards.batch.export')}
@@ -104,6 +103,7 @@ export function CardBatchView() {
       )}
 
       <ReserveCardsDialog open={dialog === 'reserve'} onOpenChange={closeDialog} />
+      <PrintExportDialog open={dialog === 'print'} onOpenChange={closeDialog} items={items} />
       <BindStationDialog open={dialog === 'station'} onOpenChange={closeDialog} items={items} />
       <ImportCardsDialog open={dialog === 'import'} onOpenChange={closeDialog} />
       <ConfirmDialog
