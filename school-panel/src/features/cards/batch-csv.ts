@@ -1,22 +1,59 @@
 import type { CardImportRow, CardReservation } from '@/data/contracts';
 import { normalizeReaderUid } from '@/data/schemas/cards';
-import { formatCardNumber } from '@/lib/card-number';
 import type { CsvColumn } from '@/lib/csv';
 
 /**
- * Karta partiyasi fayllari: bosmaxona ro'yxati (eksport) va ta'minotchi fayli (raqam ↔ UID, import).
+ * Karta partiyasi fayllari: bosmaxona shabloni (eksport) va ta'minotchi fayli (raqam ↔ UID, import).
  */
 
-type Translate = (key: 'cards.batch.csv.number' | 'cards.batch.csv.barcode' | 'cards.batch.csv.student' | 'cards.batch.csv.className' | 'cards.batch.csv.code') => string;
+/** Bosmaxona shabloni sarlavhalari — bosmaxona fayli bilan bir xil, interfeys tiliga bog'liq emas. */
+export const PRINT_HEADERS = ['№', 'STUDENT ID', 'Ism', 'Familiya', 'Berilgan sana'] as const;
 
-/** Bosmaxona ro'yxati: kartaga bosiladigan raqam (5+5), shtrix-kod uchun yaxlit raqam, ism, sinf. */
-export function printColumns(t: Translate): CsvColumn<CardReservation>[] {
+/** Bosmaxona ro'yxatining bitta qatori: tartib raqami (1 dan) va navbatdagi karta. */
+export type PrintRow = { index: number; reservation: CardReservation };
+
+/** Otasining ismi belgisi: «o'g'li / qizi» yoki -ovich / -evna kabi qo'shimcha. */
+const PATRONYMIC_WORD = /^(o['ʻ’`]?g['ʻ’`]?li|ug['ʻ’`]?li|qizi|kizi)$/i;
+const PATRONYMIC_SUFFIX = /(ovich|evich|ovna|evna)$/i;
+
+/**
+ * «Familiya Ism [Otasining ismi]» → { familiya, ism }, katta harflarda (shablondagidek).
+ * Otasining ismi kartaga bosilmaydi; ikki so'zli ism (otasining ismi belgisi bo'lmasa) saqlanadi.
+ */
+export function splitStudentName(fullName: string): { familiya: string; ism: string } {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { familiya: '', ism: '' };
+  if (words.length === 1) return { familiya: '', ism: words[0].toUpperCase() };
+  const [familiya, ...rest] = words;
+  const hasPatronymic =
+    rest.length >= 2 && (PATRONYMIC_WORD.test(rest[rest.length - 1]) || rest.slice(1).some((w) => PATRONYMIC_SUFFIX.test(w)));
+  const ism = hasPatronymic ? rest[0] : rest.join(' ');
+  return { familiya: familiya.toUpperCase(), ism: ism.toUpperCase() };
+}
+
+/** "2026-11-24" → "24.11.2026"; noto'g'ri qiymat — bo'sh satr. */
+export function formatIssuedDate(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+}
+
+/** Navbatdagi kartalar → tartib raqamli qatorlar (jadvaldagi tartibda). */
+export function printRows(items: readonly CardReservation[]): PrintRow[] {
+  return items.map((reservation, i) => ({ index: i + 1, reservation }));
+}
+
+/**
+ * Bosmaxona shabloni: № · STUDENT ID (kartaga bosiladigan 10 xonali raqam) · Ism · Familiya ·
+ * Berilgan sana (eksportda tanlanadi, har qatorga bir xil).
+ */
+export function printTemplateColumns(issuedOn: string): CsvColumn<PrintRow>[] {
+  const date = formatIssuedDate(issuedOn);
   return [
-    { header: t('cards.batch.csv.number'), value: (r) => formatCardNumber(r.number) },
-    { header: t('cards.batch.csv.barcode'), value: (r) => r.number },
-    { header: t('cards.batch.csv.student'), value: (r) => r.studentName },
-    { header: t('cards.batch.csv.className'), value: (r) => r.className },
-    { header: t('cards.batch.csv.code'), value: (r) => r.studentCode },
+    { header: PRINT_HEADERS[0], value: (r) => r.index },
+    { header: PRINT_HEADERS[1], value: (r) => r.reservation.number },
+    { header: PRINT_HEADERS[2], value: (r) => splitStudentName(r.reservation.studentName).ism },
+    { header: PRINT_HEADERS[3], value: (r) => splitStudentName(r.reservation.studentName).familiya },
+    { header: PRINT_HEADERS[4], value: () => date },
   ];
 }
 
