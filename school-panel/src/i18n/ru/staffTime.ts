@@ -70,6 +70,9 @@ export const staffTime: DeepString<typeof uz> = {
   },
   cards: {
     add: 'Привязать карту',
+    register: 'Список карт (Excel)',
+    registerFile: 'parvoz-karty-sotrudnikov',
+    registerSheet: 'Карты сотрудников',
     empty: 'Карт сотрудников пока нет',
     emptyHint: 'Привяжите карту сотруднику — приход и уход будут записываться при касании на входе.',
     columns: { number: 'Номер карты', staff: 'Сотрудник', status: 'Статус', issued: 'Выдана', lastTap: 'Последнее касание' },
@@ -103,6 +106,7 @@ export const staffTime: DeepString<typeof uz> = {
     photos: 'Фото (ZIP)',
     photosHint: 'Архив фото: {count}, имя файла — номер карты (столбец «Rasm» в таблице).',
     photosNone: 'У сотрудников в очереди нет фото — добавьте фото в профиле сотрудника',
+    photosSkipped: 'Не удалось прочитать фото ({count}), они не вошли в архив: {names}. Загрузите фото заново в профиле сотрудника.',
     station: 'Привязка по очереди',
     import: 'Файл поставщика',
     waiting: 'В очереди: {count}',

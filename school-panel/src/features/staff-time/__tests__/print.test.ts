@@ -4,6 +4,7 @@ import type { StaffCardReservation } from '@/data/contracts';
 import { getTables, transact } from '@/data/mock/db';
 import { freshDb, loginAs } from '@/data/mock/__tests__/helpers';
 import { staffCardBatchService } from '@/data/mock/services/staff-card-batches';
+import { staffService } from '@/data/mock/services/staff';
 import { staffTimeService } from '@/data/mock/services/staff-time';
 import { buildXlsx, zipStore } from '@/lib/xlsx';
 import { readXlsxRows } from '@/lib/xlsx-read';
@@ -31,16 +32,23 @@ describe('xodim kartalari: bosmaxona fayllari', () => {
     ]);
   });
 
-  it('rasmlar arxivi: har bir rasm «<raqam>.jpg», noto\'g\'ri rasm tashlanadi', async () => {
-    const zip = await staffPhotosZip(
+  it('rasmlar arxivi: har bir rasm «<raqam>.jpg»; buzuq / o\'girilmagan rasm tashlanadi, qolganlari arxivda', async () => {
+    const result = await staffPhotosZip(
       [
         { number: '4821093753', photo: 'data:image/jpeg;base64,/9j/AAEC' },
         { number: '1234567897', photo: 'not-a-data-url' },
+        { number: '1111111111', photo: 'data:image/png;base64,iVBORw==' },
+        { number: '2222222222', photo: 'data:image/webp;base64,UklG' },
       ],
-      async (p) => p,
+      async (p) => {
+        if (p.includes('webp')) throw new Error('decode failed');
+        return p; // PNG o'girilmay qaytdi — .jpg deb yozilmasligi kerak
+      },
     );
     const expected = zipStore([{ name: '4821093753.jpg', data: new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x01, 0x02]) }]);
-    expect(Array.from(zip)).toEqual(Array.from(expected));
+    expect(Array.from(result.zip)).toEqual(Array.from(expected));
+    expect(result.files).toBe(1);
+    expect(result.skipped).toEqual(['1234567897', '1111111111', '2222222222']);
   });
 });
 
@@ -91,5 +99,16 @@ describe('xodim kartalari partiyasi (demo servis)', () => {
 
     loginAs('ACCOUNTANT');
     await expect(staffCardBatchService.list()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('faolsizlantirilgan xodim bosmaxona navbatidan chiqadi, raqami bo\'shaydi', async () => {
+    const t = getTables();
+    const withCard = new Set(t.staffCards.filter((c) => c.status === 'ACTIVE').map((c) => c.staffId));
+    const [leaver, stayer] = t.staff.filter((s) => s.active && !s.username && !withCard.has(s.id));
+    await staffCardBatchService.reserve([leaver!.id, stayer!.id]);
+
+    await staffService.setActive(leaver!.id, false);
+
+    expect((await staffCardBatchService.list()).map((r) => r.staffId)).toEqual([stayer!.id]);
   });
 });

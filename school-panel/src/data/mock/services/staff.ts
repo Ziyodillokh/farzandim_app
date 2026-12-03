@@ -227,6 +227,8 @@ export const staffService = {
       if (before.username) throw new ServiceError('CONFLICT', 'demo account');
       const next: Staff = { ...before, active };
       t.staff = t.staff.map((s) => (s.id === id ? next : s));
+      // Bosmaxona navbatidan chiqadi: faolsiz xodimga karta chop etilmaydi, raqam bo'shaydi.
+      if (!active) t.staffCardReservations = (t.staffCardReservations ?? []).filter((r) => r.staffId !== id);
       writeAudit(
         t,
         actor,

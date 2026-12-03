@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CreditCard, MoreHorizontal, Plus, Power, Trash2 } from 'lucide-react';
+import { Ban, CreditCard, FileSpreadsheet, MoreHorizontal, Plus, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCan } from '@/auth/use-session';
@@ -14,13 +14,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import type { StaffCard } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { formatCardNumber } from '@/lib/card-number';
+import { downloadXlsx } from '@/lib/xlsx';
 import { useBlockStaffCard, useRemoveStaffCard, useStaffCards, useUnblockStaffCard } from '../hooks';
 import { AssignStaffCardDialog } from './assign-staff-card-dialog';
 import { StaffBatchSection } from './staff-batch-section';
 
 const STATUS_TONE = { ACTIVE: 'success', LOST: 'warning', BLOCKED: 'destructive' } as const;
 
-/** Xodim kartalari: ro'yxat, biriktirish, bloklash / qayta faollashtirish, bosmaxona fayli. */
+/** Xodim kartalari: bosmaxona navbati, ro'yxat (Excel), biriktirish, bloklash / qayta faollashtirish. */
 export function CardsTab() {
   const { t, formatDate } = useI18n();
   const can = useCan();
@@ -32,6 +33,17 @@ export function CardsTab() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [removing, setRemoving] = useState<StaffCard | null>(null);
   const list = cards.data ?? [];
+
+  /** Berilgan (faol) kartalar ro'yxati — hisob-kitob va tekshiruv uchun. */
+  const downloadRegister = () => {
+    const active = list.filter((c) => c.status === 'ACTIVE').sort((a, b) => a.staffName.localeCompare(b.staffName, 'uz'));
+    downloadXlsx(t('staffTime.cards.registerFile'), {
+      name: t('staffTime.cards.registerSheet'),
+      header: ['№', t('staffTime.cards.columns.number'), t('staffTime.export.name'), t('staffTime.export.position'), t('staffTime.cards.columns.issued')],
+      rows: active.map((c, i) => [i + 1, formatCardNumber(c.number), c.staffName, c.position, formatDate(c.issuedAt, 'dd.MM.yyyy')]),
+      widths: [6, 16, 34, 28, 14],
+    });
+  };
 
   const columns: Column<StaffCard>[] = [
     { key: 'number', header: t('staffTime.cards.columns.number'), cell: (c) => <span className="whitespace-nowrap font-mono font-medium tabular-nums">{formatCardNumber(c.number)}</span> },
@@ -106,6 +118,10 @@ export function CardsTab() {
     <>
       {canManage && <StaffBatchSection />}
       <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <Button variant="outline" disabled={!list.some((c) => c.status === 'ACTIVE')} onClick={downloadRegister}>
+          <FileSpreadsheet />
+          {t('staffTime.cards.register')}
+        </Button>
         {canManage && (
           <Button onClick={() => setAssignOpen(true)}>
             <Plus />

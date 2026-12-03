@@ -19,6 +19,8 @@ import { StaffCardsService } from './staff-cards.service';
 
 const include = { staff: { select: { id: true, fullName: true, position: true, role: true, active: true } } } as const;
 type Row = Prisma.SchoolStaffCardReservationGetPayload<{ include: typeof include }>;
+/** Rasm bor — bo'sh satr ham «rasm yo'q» (jadvaldagi «Rasm» ustuni va ZIP bir xil bo'lishi uchun). */
+const HAS_PHOTO: Prisma.SchoolStaffWhereInput = { photo: { not: null }, NOT: { photo: '' } };
 
 function toView(row: Row, withPhoto: ReadonlySet<string>) {
   return {
@@ -114,7 +116,7 @@ export class StaffCardReservationsService {
   async photos(actor: SchoolActor) {
     assertCan(actor, 'staffTime.manage');
     const rows = await this.prisma.schoolStaffCardReservation.findMany({
-      where: { schoolId: actor.schoolId, staff: { photo: { not: null } } },
+      where: { schoolId: actor.schoolId, staff: HAS_PHOTO },
       select: { number: true, staff: { select: { photo: true } } },
     });
     return { items: rows.map((r) => ({ number: r.number, photo: r.staff.photo ?? '' })).filter((r) => r.photo) };
@@ -137,7 +139,7 @@ export class StaffCardReservationsService {
 
   private async withPhoto(staffIds: string[]): Promise<Set<string>> {
     if (staffIds.length === 0) return new Set();
-    const rows = await this.prisma.schoolStaff.findMany({ where: { id: { in: staffIds }, photo: { not: null } }, select: { id: true } });
+    const rows = await this.prisma.schoolStaff.findMany({ where: { id: { in: staffIds }, ...HAS_PHOTO }, select: { id: true } });
     return new Set(rows.map((r) => r.id));
   }
 }

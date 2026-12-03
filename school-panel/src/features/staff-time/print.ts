@@ -34,7 +34,7 @@ export function dataUrlBytes(dataUrl: string): Uint8Array | null {
   return out;
 }
 
-/** Rasm JPEG emas (PNG / WebP) bo'lsa — brauzerda JPEG'ga o'giriladi (bosmaxona bir xil formatni oladi). */
+/** Rasm JPEG emas (PNG / WebP) bo'lsa — brauzerda JPEG'ga o'giriladi; o'girib bo'lmasa — xato (rasm tashlab ketiladi). */
 async function toJpegDataUrl(dataUrl: string): Promise<string> {
   if (dataUrl.startsWith('data:image/jpeg')) return dataUrl;
   const image = new Image();
@@ -44,21 +44,35 @@ async function toJpegDataUrl(dataUrl: string): Promise<string> {
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return dataUrl;
+  if (!ctx) throw new Error('canvas 2d context unavailable');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(image, 0, 0);
   return canvas.toDataURL('image/jpeg', 0.95);
 }
 
-/** Rasmlar arxivi: `<raqam>.jpg` fayllari (JPEG'ga o'girilgan). */
-export async function staffPhotosZip(photos: ReadonlyArray<{ number: string; photo: string }>, convert = toJpegDataUrl): Promise<Uint8Array<ArrayBuffer>> {
-  const files: Array<{ name: string; data: Uint8Array }> = [];
-  for (const p of photos) {
-    const bytes = dataUrlBytes(await convert(p.photo));
-    if (bytes) files.push({ name: photoFileName(p.number), data: bytes });
+/** JPEG baytlari yoki null (o'girish / o'qish xatosi — bitta buzuq rasm butun arxivni to'xtatmaydi). */
+async function jpegBytes(photo: string, convert: (dataUrl: string) => Promise<string>): Promise<Uint8Array | null> {
+  try {
+    const jpeg = await convert(photo);
+    return jpeg.startsWith('data:image/jpeg;') ? dataUrlBytes(jpeg) : null;
+  } catch {
+    return null;
   }
-  return zipStore(files);
+}
+
+export type PhotosZip = { zip: Uint8Array<ArrayBuffer>; files: number; skipped: string[] };
+
+/** Rasmlar arxivi: `<raqam>.jpg` fayllari (JPEG'ga o'girilgan); o'qib bo'lmaganlar raqami `skipped`da. */
+export async function staffPhotosZip(photos: ReadonlyArray<{ number: string; photo: string }>, convert = toJpegDataUrl): Promise<PhotosZip> {
+  const files: Array<{ name: string; data: Uint8Array }> = [];
+  const skipped: string[] = [];
+  for (const p of photos) {
+    const bytes = await jpegBytes(p.photo, convert);
+    if (bytes) files.push({ name: photoFileName(p.number), data: bytes });
+    else skipped.push(p.number);
+  }
+  return { zip: zipStore(files), files: files.length, skipped };
 }
 
 export function downloadBytes(filename: string, bytes: Uint8Array<ArrayBuffer>, type: string): void {

@@ -67,6 +67,9 @@ export const staffTime = {
   },
   cards: {
     add: 'Karta biriktirish',
+    register: 'Kartalar ro\'yxati (Excel)',
+    registerFile: 'parvoz-xodim-kartalari',
+    registerSheet: 'Xodim kartalari',
     empty: 'Hali xodim kartasi yo\'q',
     emptyHint: 'Xodimga karta biriktiring — kirishda tegizilganda kelish va ketish o\'zi yoziladi.',
     columns: { number: 'Karta raqami', staff: 'Xodim', status: 'Holat', issued: 'Berilgan', lastTap: 'Oxirgi tegish' },
@@ -100,6 +103,7 @@ export const staffTime = {
     photos: 'Rasmlar (ZIP)',
     photosHint: 'Rasmlar arxivi: {count} ta, fayl nomi — karta raqami (jadvaldagi «Rasm» ustuni).',
     photosNone: 'Navbatdagi xodimlarda rasm yo\'q — rasmni xodim profilida qo\'ying',
+    photosSkipped: '{count} ta rasmni o\'qib bo\'lmadi va arxivga kirmadi: {names}. Rasmni xodim profilida qayta yuklang.',
     station: 'Ketma-ket biriktirish',
     import: 'Ta\'minotchi fayli',
     waiting: 'Navbatda: {count} ta',

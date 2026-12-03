@@ -47,8 +47,12 @@ export function StaffBatchSection() {
   const downloadPhotos = async () => {
     setZipping(true);
     try {
-      const photos = await api.staffCardBatches.photos();
-      downloadBytes('xodim-rasmlari.zip', await staffPhotosZip(photos), 'application/zip');
+      const { zip, files, skipped } = await staffPhotosZip(await api.staffCardBatches.photos());
+      if (files > 0) downloadBytes('xodim-rasmlari.zip', zip, 'application/zip');
+      if (skipped.length > 0) {
+        const names = skipped.map((n) => items.find((i) => i.number === n)?.staffName ?? formatCardNumber(n));
+        toast.warning(t('staffTime.batch.photosSkipped', { count: skipped.length, names: names.join(', ') }));
+      }
     } catch (error) {
       toast.error(t(errorKey(error)));
     } finally {

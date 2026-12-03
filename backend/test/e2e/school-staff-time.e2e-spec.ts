@@ -14,7 +14,7 @@ describe('Xodimlar davomati', () => {
   let w: World;
   let accountant: Session;
 
-  const api = (s: Session, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+  const api = (s: Session, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
     t.app.inject({ method, url: `/api/school${url}`, headers: { authorization: `Bearer ${s.token}` }, ...(payload && { payload }) });
   const tap = (uid: string) => api(w.duty, 'POST', '/attendance/kiosk/card-tap', { uid, kioskId: 'gate-1' });
 
@@ -180,6 +180,19 @@ describe('Xodimlar davomati', () => {
 
     expect((await api(accountant, 'GET', '/staff-time/reservations')).statusCode).toBe(403);
     expect((await api(w.teacher, 'POST', '/staff-time/reservations', { staffIds: ids })).statusCode).toBe(403);
+  });
+
+  it('bosmaxona navbati: faolsizlantirilgan xodim chiqadi, bo\'sh rasm — «rasm yo\'q»', async () => {
+    await t.prisma.schoolStaff.update({ where: { id: w.duty.staffId }, data: { photo: '' } });
+    const ids = [w.teacher.staffId, w.duty.staffId];
+    const items: Array<{ staffId: string; hasPhoto: boolean }> = (await api(w.director, 'POST', '/staff-time/reservations', { staffIds: ids })).json().items;
+    expect(items.find((i) => i.staffId === w.duty.staffId)?.hasPhoto).toBe(false);
+    expect((await api(w.director, 'GET', '/staff-time/reservations/photos')).json().items).toEqual([]);
+
+    expect((await api(w.director, 'PATCH', `/staff/${w.teacher.staffId}/active`, { active: false })).statusCode).toBe(200);
+
+    expect((await api(w.director, 'GET', '/staff-time/reservations')).json().items.map((i: { staffId: string }) => i.staffId)).toEqual([w.duty.staffId]);
+    expect(await t.prisma.schoolStaffCardReservation.count({ where: { staffId: w.teacher.staffId } })).toBe(0);
   });
 
   it('sozlama: kelish oralig\'i; bloklangan karta va faolsizlantirilgan xodim — BLOCKED', async () => {
