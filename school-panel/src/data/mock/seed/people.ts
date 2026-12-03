@@ -16,6 +16,8 @@ export const FIXED_STAFF = {
   psychologistDeputy: 'stf-psychologist-2',
   duty: 'stf-duty',
   accountant: 'stf-accountant',
+  /** Fan o'qituvchisi (demo hisob `ustoz`, TZ P08): 7-A, 8-A, 9-A da fizika — sinf rahbari emas. */
+  teacher: 'stf-teacher',
 } as const;
 
 function phone(rng: Random): string {
@@ -213,7 +215,7 @@ export function buildPeople(classes: SchoolClass[], academicYear: number, baseIs
     }
   }
 
-  staff.push(buildDeputyPsychologist(), buildAccountant());
+  staff.push(buildDeputyPsychologist(), buildAccountant(), buildDemoTeacher());
 
   return { staff, students, guardians, families };
 }
@@ -232,6 +234,24 @@ export function buildDeputyPsychologist(): Staff {
     email: 'psychologist-2@pnm.demo.uz',
     classIds: [],
     username: null,
+    active: true,
+  };
+}
+
+/** Demo fan o'qituvchisining sinflari: 7-A (sinf rahbari demo hisobi bilan bir sinf) va yuqori sinflar. */
+export const DEMO_TEACHER_CLASS_IDS: readonly string[] = ['cls-7a', 'cls-8a', 'cls-9a'];
+
+/** Fan o'qituvchisi (demo hisob `ustoz`). RNG ishlatilmaydi — seed determinizmi o'zgarmaydi; yuklama sinflardan quriladi. */
+export function buildDemoTeacher(): Staff {
+  return {
+    id: FIXED_STAFF.teacher,
+    fullName: 'Qodirov Jasur Baxtiyorovich',
+    position: 'Fizika o\'qituvchisi',
+    role: 'TEACHER',
+    phone: '+998 90 555 05 06',
+    email: 'teacher@pnm.demo.uz',
+    classIds: [...DEMO_TEACHER_CLASS_IDS],
+    username: 'ustoz',
     active: true,
   };
 }

@@ -1,7 +1,8 @@
 // «Parvoz Ustoz» ilovasi (MOBILE sessiya) chaqira oladigan yo'llar — TZ P06. Ro'yxat QOTIRILGAN:
 // `test/e2e/school-mobile-routes.e2e-spec.ts` ilovadagi barcha `@MobileAllowed()` yo'llarni topadi va aynan shu ro'yxat
 // bilan solishtiradi. Yangi mobil yo'l faqat shu faylga ham yozilganda o'tadi — ko'rib chiqishda telefonga nima
-// ochilayotgani bir joyda ko'rinadi.
+// ochilayotgani bir joyda ko'rinadi. `permission` yo'l AT-S4 matritsasiga ham qo'shiladi (`school-scope-matrix.e2e-spec.ts`,
+// `PROBES[].mobileRoute`) — aks holda test qizaradi (TZ P08).
 
 /** `self` — xodimning o'zi haqida (ruxsatsiz); `permission` — yo'l `@SchoolPermissions(...)` bilan himoyalangan bo'lishi shart. */
 export type MobileRouteAccess = 'self' | 'permission';

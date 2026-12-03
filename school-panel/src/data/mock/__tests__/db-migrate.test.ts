@@ -48,6 +48,24 @@ describe('demo bazasi migratsiyasi', () => {
     expect(migrate(migrated)).toBe(migrated);
   });
 
+  it('demo fan o\'qituvchisi (`ustoz`): avvalgi bazaga xodim va 7-A, 8-A, 9-A dagi fizika yuklamasi qo\'shiladi', () => {
+    const fresh = createFreshSnapshot(new Date(2026, 9, 14, 10));
+    const legacy = {
+      ...fresh,
+      tables: {
+        ...fresh.tables,
+        staff: fresh.tables.staff.filter((s) => s.id !== 'stf-teacher'),
+        teachingAssignments: fresh.tables.teachingAssignments.filter((a) => a.staffId !== 'stf-teacher'),
+      },
+    };
+    const migrated = migrate(legacy);
+    expect(migrated.tables.staff.find((s) => s.id === 'stf-teacher')).toMatchObject({ role: 'TEACHER', username: 'ustoz', classIds: ['cls-7a', 'cls-8a', 'cls-9a'] });
+    const rows = (db: typeof fresh) => db.tables.teachingAssignments.filter((a) => a.staffId === 'stf-teacher');
+    expect(rows(migrated)).toEqual(rows(fresh));
+    expect(rows(migrated).map((a) => [a.classId, a.subject])).toEqual([['cls-7a', 'PHYSICS'], ['cls-8a', 'PHYSICS'], ['cls-9a', 'PHYSICS']]);
+    expect(migrate(migrated)).toBe(migrated);
+  });
+
   it('yangi baza o\'zgarmaydi (idempotent)', () => {
     const fresh = createFreshSnapshot(new Date(2026, 9, 14, 10));
     expect(migrate(fresh)).toBe(fresh);

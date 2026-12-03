@@ -1,6 +1,6 @@
 # «Parvoz Ustoz» — qurish rejasi (5 bosqich)
 
-Holat: 2026-12-03 · Asos: [konsepsiya va TZ](https://claude.ai/artifact/LrEztmDU3JTifFqig8in2M) (U/E/P/Q/R raqamlari shu hujjatdan), dizayn kanvasi `feat/ustoz-design` → `design/ustoz/` (1–4 qism).
+Holat: 2026-12-04 · Asos: [konsepsiya va TZ](https://claude.ai/artifact/LrEztmDU3JTifFqig8in2M) (U/E/P/Q/R raqamlari shu hujjatdan), dizayn kanvasi `feat/ustoz-design` → `design/ustoz/` (1–4 qism).
 
 O'qituvchi ilovasi 5 bosqichda quriladi. Har bosqich alohida PR'lar bilan tugaydi: testlar o'tgan, ko'rib chiqilgan, birlashtirilgan va
 ishlab turgan natija bilan. Keyingi bosqich oldingisi yopilmaguncha boshlanmaydi. Server birinchi bo'ladi: ilova xavfsiz va to'g'ri vakolatli API
@@ -92,9 +92,9 @@ Holat:
 | PR | Ishlar | Holat |
 |----|--------|-------|
 | #51 | P01–P05, P07, P10 | birlashtirildi, ishlab turibdi (2026-12-03) |
-| keyingi | P06 | tayyorlanmoqda |
-| keyingi | P14, P15, «Dars yuklamasi» | navbatda |
-| keyingi | P08 | navbatda |
+| #52 | P06 | birlashtirildi, ishlab turibdi (2026-12-04) |
+| #53, #54 | P14, P15, «Dars yuklamasi» | birlashtirildi, ishlab turibdi (2026-12-04) |
+| keyingi | P08 — AT-S4 matritsasi, `ustoz` demo hisobi | tekshiruvda |
 
 P09 (`hasAccount` QR orqali faollashganlarni ham sanaydi) 2-bosqichga ko'chdi: u P12 (QR faollashtirish) bilan birga ma'noga ega.
 

@@ -14,7 +14,7 @@ export function freshDb(): void {
 }
 
 /** Demo hisob bilan "kirish" (DIRECTOR | ADMIN | HOMEROOM | PSYCHOLOGIST | DUTY | ACCOUNTANT). */
-export function loginAs(role: Exclude<RoleKey, 'TEACHER'>): void {
+export function loginAs(role: RoleKey): void {
   const account = DEMO_ACCOUNTS.find((a) => a.role === role);
   if (!account) throw new Error(role);
   __setSessionForTests({ staffId: account.staffId, username: account.username, role: account.role, loggedInAt: new Date().toISOString() });

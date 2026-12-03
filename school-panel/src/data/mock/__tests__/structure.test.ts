@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { DEMO_ACCOUNTS } from '@/auth/demo-accounts';
 import { PERMISSIONS } from '@/auth/permissions';
 import { getTables } from '../db';
 import { classesService } from '../services/classes';
@@ -174,7 +175,7 @@ describe('xodimlar', () => {
     expect(lastAudit()).toMatchObject({ action: 'staff.deactivate', before: { active: true }, after: { active: false } });
     const summary = await staffService.summary();
     expect(summary.inactive).toBe(1);
-    expect(summary.demo).toBe(6);
+    expect(summary.demo).toBe(DEMO_ACCOUNTS.length);
     expect(summary.byRole.DIRECTOR).toBe(1);
   });
 
