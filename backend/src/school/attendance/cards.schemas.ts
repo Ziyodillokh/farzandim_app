@@ -3,7 +3,8 @@
 // `url` — kartadagi NDEF manzil (NTAG 424 DNA bo'lsa imzolangan kod bilan).
 
 import { z } from 'zod';
-import { msg } from '../common/school-zod';
+import { hhmmSchema, isoDateSchema, msg } from '../common/school-zod';
+import { STAFF_EXCUSES } from './staff-time';
 
 export const CARD_STATUSES = ['ACTIVE', 'LOST', 'BLOCKED'] as const;
 export const CARD_BLOCK_REASONS = ['LOST', 'BLOCKED'] as const;
@@ -72,3 +73,38 @@ export const cardImportSchema = z.object({
     .min(1, msg.required)
     .max(MAX_IMPORT_ROWS, msg.tooLong),
 });
+
+// ─── Xodimlar: karta va ish vaqti (panel `school-panel/src/data/schemas/staff-time.ts`) ──────────
+
+export const staffCardAssignSchema = z
+  .object({ staffId: idSchema, uid: uidSchema, url: urlSchema })
+  .refine(hasCardData, { message: msg.cardUid, path: ['uid'] });
+
+/** Haqiqiy kalendar sanasi: «2026-02-31», «2026-13-45» — rad. */
+export const calendarDateSchema = isoDateSchema.refine((d) => {
+  const at = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === d;
+}, msg.date);
+
+export const staffDayQuerySchema = z.object({ date: calendarDateSchema.optional() });
+
+export const staffMonthQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, msg.date)
+    .optional(),
+});
+
+const noteSchema = z.string().trim().max(200, msg.tooLong).optional();
+
+/**
+ * Qo'lda tuzatish: TIMES — kelgan/ketgan vaqt (karta unutilgan); EXCUSED — sababli kun;
+ * CLEAR — yozuvni o'chirish (kun «kelmadi» bo'lib qoladi).
+ */
+export const staffDayCorrectSchema = z.discriminatedUnion('kind', [
+  z
+    .object({ kind: z.literal('TIMES'), inAt: hhmmSchema, outAt: hhmmSchema.optional(), note: noteSchema })
+    .refine((d) => !d.outAt || d.outAt > d.inAt, { message: msg.endBeforeStart, path: ['outAt'] }),
+  z.object({ kind: z.literal('EXCUSED'), excuse: z.enum(STAFF_EXCUSES, { error: msg.required }), note: noteSchema }),
+  z.object({ kind: z.literal('CLEAR') }),
+]);

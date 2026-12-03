@@ -18,14 +18,15 @@ import { freshDb, loginAs } from './helpers';
 const can = (p: Parameters<typeof roleHas>[1]) => roleHas('ACCOUNTANT', p);
 
 describe('buxgalter: rol va menyu', () => {
-  it('butun maktab doirasida, faqat bosh sahifa va to\'lovlar ruxsatlari', () => {
+  it('butun maktab doirasida: bosh sahifa, to\'lovlar va xodimlar tabeli (faqat ko\'rish)', () => {
     expect(ROLES.ACCOUNTANT.scope).toBe('SCHOOL');
-    expect([...ROLES.ACCOUNTANT.permissions].sort()).toEqual(['dashboard.view', 'payments.manage', 'payments.view']);
+    expect([...ROLES.ACCOUNTANT.permissions].sort()).toEqual(['dashboard.view', 'payments.manage', 'payments.view', 'staffTime.view']);
+    expect(roleHas('ACCOUNTANT', 'staffTime.manage')).toBe(false);
   });
 
-  it('menyuda: Bosh sahifa, To\'lovlar va Tekshiruv so\'rovlari (Smart Reminder bo\'limisiz)', () => {
+  it('menyuda: Bosh sahifa, To\'lovlar, Tekshiruv so\'rovlari (Smart Reminder bo\'limisiz) va Xodimlar davomati', () => {
     const paths = buildNav(can).flatMap((s) => s.items.map((i) => i.path));
-    expect(paths).toEqual(['/dashboard', '/reminders/payments', '/reminders/verifications']);
+    expect(paths).toEqual(['/dashboard', '/reminders/payments', '/reminders/verifications', '/staff-attendance']);
   });
 
   it('direktor menyusi o\'zgarmaydi: to\'lovlar va tekshiruvlar Smart Reminder ichida', () => {
@@ -41,7 +42,7 @@ describe('buxgalter: rol va menyu', () => {
     }
     const hint = forbiddenHints('ACCOUNTANT', '/students');
     expect(hint.adviceKey).toBe('auth.forbiddenAdvice.STAFF');
-    expect(hint.links.map((l) => l.path)).toEqual(['/reminders/payments', '/reminders/verifications']);
+    expect(hint.links.map((l) => l.path)).toEqual(['/staff-attendance', '/reminders/payments', '/reminders/verifications']);
   });
 });
 

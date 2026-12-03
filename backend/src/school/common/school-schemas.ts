@@ -18,6 +18,9 @@ export const schoolProfileSchema = z.object({
   phone: z.string().trim().max(24, msg.tooLong).default(''),
   academicYear: requiredText(12),
   lateAfterMinutes: z.coerce.number().int().min(0).max(60),
+  /** Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak. */
+  /** Berilmasa — saqlangan qiymat o'zgarmaydi (eski panel oynasi uni 15 ga qaytarmasin). */
+  staffArrivalLeadMinutes: z.coerce.number().int().min(0).max(120).optional(),
 });
 
 export const holidayInputSchema = z.object({ date: isoDateSchema, name: requiredText(60) });

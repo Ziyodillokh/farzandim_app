@@ -5,6 +5,7 @@ import type { Tables } from '../tables';
 import { buildAccess } from './access';
 import { buildParentThreads } from './parent-threads';
 import { buildCards } from './cards';
+import { buildStaffCards } from './staff-cards';
 import { buildAudit, buildEarlyExits } from './audit';
 import { buildCareRequests, buildCareSettings, buildQuestions, buildSurveys } from './care';
 import { buildAnnouncements, buildPayments, buildReminders, buildVerifications } from './comms';
@@ -77,6 +78,8 @@ export function generateSeed(seed: number, now: Date): Tables {
     cards: buildCards(people.students),
     cardTaps: [],
     cardReservations: [],
+    staffCards: buildStaffCards(people.staff),
+    staffDays: [],
     sim: { date: '', processedUntilMinute: -1 },
   };
 }

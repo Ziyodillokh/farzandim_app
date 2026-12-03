@@ -26,6 +26,7 @@ import { schoolMode } from './schoolMode';
 import { settings } from './settings';
 import { shell } from './shell';
 import { staff } from './staff';
+import { staffTime } from './staffTime';
 import { students } from './students';
 import { timetable } from './timetable';
 
@@ -42,6 +43,7 @@ export const uz = {
   classes,
   parents,
   staff,
+  staffTime,
   attendance,
   schoolMode,
   messages,

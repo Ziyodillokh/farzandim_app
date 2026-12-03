@@ -14,10 +14,28 @@ import { schoolProfileSchema } from '@/data/schemas/school';
 import { useI18n } from '@/i18n';
 import { useUpdateProfile } from '../hooks';
 
-type FormValues = { name: string; shortName: string; city: string; address: string; phone: string; academicYear: string; lateAfterMinutes: number };
+type FormValues = {
+  name: string;
+  shortName: string;
+  city: string;
+  address: string;
+  phone: string;
+  academicYear: string;
+  lateAfterMinutes: number;
+  staffArrivalLeadMinutes: number;
+};
 
 function toValues(s: School): FormValues {
-  return { name: s.name, shortName: s.shortName, city: s.city, address: s.address, phone: s.phone, academicYear: s.academicYear, lateAfterMinutes: s.lateAfterMinutes };
+  return {
+    name: s.name,
+    shortName: s.shortName,
+    city: s.city,
+    address: s.address,
+    phone: s.phone,
+    academicYear: s.academicYear,
+    lateAfterMinutes: s.lateAfterMinutes,
+    staffArrivalLeadMinutes: s.staffArrivalLeadMinutes ?? 15,
+  };
 }
 
 export function ProfileCard({ school }: { school: School }) {
@@ -74,6 +92,19 @@ export function ProfileCard({ school }: { school: School }) {
           >
             <div className="relative">
               <Input id="school-late" type="number" min={0} max={60} className="pr-16" {...form.register('lateAfterMinutes', { valueAsNumber: true })} />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                {t('settings.profile.minutes')}
+              </span>
+            </div>
+          </FormField>
+          <FormField
+            label={t('staffTime.settings.lead')}
+            htmlFor="school-staff-lead"
+            error={errors.staffArrivalLeadMinutes ? { message: t('staffTime.settings.leadRange') } : undefined}
+            hint={t('staffTime.settings.leadHint')}
+          >
+            <div className="relative">
+              <Input id="school-staff-lead" type="number" min={0} max={120} className="pr-16" {...form.register('staffArrivalLeadMinutes', { valueAsNumber: true })} />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                 {t('settings.profile.minutes')}
               </span>

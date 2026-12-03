@@ -1,0 +1,158 @@
+// Xodimlar davomati: xodim kartasi (o'quvchi kartasi bilan bitta chip maydoni), kiosk tegishi
+// (keldi / ketdi / takror / kechikish), kunlik holat, oylik tabel, tuzatish va ruxsatlar.
+
+import { resetDb } from './db';
+import { at, DAY, seedWorld, Session, sessionFor, setNow, staffSession, World } from './school-attendance-fixtures';
+import { createTestApp, TestApp } from './test-app';
+
+const UID_T = '04:aa:bb:cc:dd:ee:01';
+const UID_H = '04:aa:bb:cc:dd:ee:02';
+const UID_S = '04:aa:bb:cc:dd:ee:03';
+
+describe('Xodimlar davomati', () => {
+  let t: TestApp;
+  let w: World;
+  let accountant: Session;
+
+  const api = (s: Session, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
+    t.app.inject({ method, url: `/api/school${url}`, headers: { authorization: `Bearer ${s.token}` }, ...(payload && { payload }) });
+  const tap = (uid: string) => api(w.duty, 'POST', '/attendance/kiosk/card-tap', { uid, kioskId: 'gate-1' });
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb(t.prisma);
+    w = await seedWorld(t);
+    accountant = await staffSession(t, w.schoolId, 'ACCOUNTANT', 'buxgalter');
+    // Xodimlar oy boshidan beri ishlaydi (tabeldagi «kelmadi» hisobi uchun).
+    await t.prisma.schoolStaff.updateMany({ where: { schoolId: w.schoolId }, data: { createdAt: new Date('2026-09-01T00:00:00Z') } });
+    setNow(t, at(DAY, '07:30'));
+  });
+
+  afterAll(() => t.close());
+
+  it('karta: xodimga biriktirish, o\'quvchi kartasi bilan bitta chip maydoni, ruxsatlar', async () => {
+    const card = await api(w.director, 'POST', '/staff-time/cards', { staffId: w.teacher.staffId, uid: UID_T });
+    expect(card.statusCode).toBe(201);
+    expect(card.json()).toMatchObject({ uid: '04AABBCCDDEE01', status: 'ACTIVE', staffId: w.teacher.staffId, number: expect.stringMatching(/^[1-9]\d{9}$/), replacedNumber: null });
+
+    const onStudent = await api(w.director, 'POST', '/cards', { studentId: w.vali, uid: UID_T });
+    expect(onStudent.statusCode).toBe(409);
+    expect(onStudent.json()).toMatchObject({ code: 'CARD_TAKEN' });
+    expect((await api(w.director, 'POST', '/cards', { studentId: w.vali, uid: UID_S })).statusCode).toBe(201);
+    const onStaff = await api(w.admin, 'POST', '/staff-time/cards', { staffId: w.homeroom.staffId, uid: UID_S });
+    expect(onStaff.statusCode).toBe(409);
+    expect(onStaff.json()).toMatchObject({ code: 'CARD_TAKEN' });
+
+    expect((await api(w.duty, 'POST', '/staff-time/cards', { staffId: w.homeroom.staffId, uid: UID_H })).statusCode).toBe(403);
+    expect((await api(accountant, 'POST', '/staff-time/cards', { staffId: w.homeroom.staffId, uid: UID_H })).statusCode).toBe(403);
+    expect((await api(accountant, 'GET', '/staff-time/cards')).json().items).toHaveLength(1);
+    expect((await api(w.teacher, 'GET', '/staff-time/cards')).statusCode).toBe(403);
+  });
+
+  it('kiosk: keldi (vaqtida / kech), 1 daqiqa ichida takror, ketdi; kunlik holat va tabel', async () => {
+    const teacherCard = (await api(w.director, 'POST', '/staff-time/cards', { staffId: w.teacher.staffId, uid: UID_T })).json();
+    await api(w.director, 'POST', '/staff-time/cards', { staffId: w.homeroom.staffId, uid: UID_H });
+    // O'qituvchi kartani oy boshida olgan — «kelmadi» 1-oktyabrdan hisoblanadi; rahbarniki bugun.
+    await t.prisma.schoolStaffCard.update({ where: { id: teacherCard.id }, data: { issuedAt: new Date('2026-10-01T03:00:00Z') } });
+
+    setNow(t, at(DAY, '07:40'));
+    const inTap = (await tap(UID_T)).json();
+    expect(inTap).toMatchObject({ result: 'IN', status: 'PRESENT', lateMinutes: 0, student: null, staff: { id: w.teacher.staffId } });
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'NONE' });
+
+    setNow(t, at(DAY, '08:05'));
+    expect((await tap(UID_H)).json()).toMatchObject({ result: 'IN', status: 'LATE', lateMinutes: 20 });
+
+    setNow(t, at(DAY, '16:10'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'OUT' });
+    const log = await t.prisma.schoolCardTap.findMany({ where: { holderStaffId: w.teacher.staffId }, orderBy: { tappedAt: 'asc' } });
+    expect(log.map((r) => r.result)).toEqual(['IN', 'NONE', 'OUT']);
+    expect(await t.prisma.schoolAttendance.count()).toBe(0);
+
+    setNow(t, at(DAY, '16:20'));
+    const day = (await api(w.director, 'GET', '/staff-time/day')).json();
+    expect(day).toMatchObject({ date: DAY, leadMinutes: 15 });
+    const byId = new Map(day.items.map((i: { staffId: string }) => [i.staffId, i]));
+    expect(byId.get(w.teacher.staffId)).toMatchObject({
+      state: 'LEFT',
+      expectedAt: '07:45',
+      card: { status: 'ACTIVE' },
+      day: { status: 'PRESENT', inAt: '07:40', outAt: '16:10', inside: false, workedMinutes: 510, source: 'CARD' },
+    });
+    expect(byId.get(w.homeroom.staffId)).toMatchObject({ state: 'IN', day: { status: 'LATE', lateMinutes: 20, inside: true, workedMinutes: null } });
+    // Kartasi yo'q xodim «kelmadi» emas — ma'lumot yo'q (tabel buzilmaydi).
+    expect(byId.get(w.director.staffId)).toMatchObject({ state: 'NO_CARD', day: null, card: null });
+    expect(day.summary).toMatchObject({ total: 7, present: 2, late: 1, inside: 1, left: 1, absent: 0, noCard: 5 });
+
+    const month = (await api(accountant, 'GET', '/staff-time/month?month=2026-10')).json();
+    expect(month.dates).toHaveLength(31);
+    const teacherRow = month.rows.find((r: { staffId: string }) => r.staffId === w.teacher.staffId);
+    // 1–19 oktyabr: 19 kun − 3 yakshanba = 16 ish kuni yozuvsiz (20-oktyabr — bugun, hisobga kirmaydi).
+    expect(teacherRow.totals).toEqual({ present: 1, late: 0, lateMinutes: 0, excused: 0, absent: 16, workedMinutes: 510 });
+    expect(teacherRow.days[DAY]).toMatchObject({ inAt: '07:40', outAt: '16:10' });
+    const homeroomRow = month.rows.find((r: { staffId: string }) => r.staffId === w.homeroom.staffId);
+    expect(homeroomRow.totals).toMatchObject({ present: 1, late: 1, absent: 0 });
+    const directorRow = month.rows.find((r: { staffId: string }) => r.staffId === w.director.staffId);
+    expect(directorRow).toMatchObject({ workdays: [], totals: { absent: 0 } });
+
+    // Kartani bir oz kech tegizgan: kecha karta olgan, bugun kelmagan — endi «kelmadi».
+    setNow(t, at('2026-10-21', '10:00'));
+    const next = (await api(w.director, 'GET', '/staff-time/day')).json();
+    expect(next.items.find((i: { staffId: string }) => i.staffId === w.homeroom.staffId)).toMatchObject({ state: 'ABSENT' });
+    setNow(t, at(DAY, '16:20'));
+
+    const mine = (await api(w.teacher, 'GET', '/staff-time/me?month=2026-10')).json();
+    expect(mine.row).toMatchObject({ staffId: w.teacher.staffId, totals: { present: 1 } });
+    expect((await api(w.teacher, 'GET', '/staff-time/day')).statusCode).toBe(403);
+  });
+
+  it('tuzatish: sababli kun, qo\'lda vaqt, o\'chirish; kelajak sanasi va ruxsat', async () => {
+    setNow(t, at(DAY, '12:00'));
+    const excused = await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'EXCUSED', excuse: 'SICK', note: 'Kasallik varaqasi' });
+    expect(excused.statusCode).toBe(200);
+    expect(excused.json()).toMatchObject({ status: 'EXCUSED', excuse: 'SICK', source: 'MANUAL' });
+
+    const manual = (await api(w.admin, 'PUT', `/staff-time/days/${w.duty.staffId}/${DAY}`, { kind: 'TIMES', inAt: '07:58', outAt: '11:30' })).json();
+    expect(manual).toMatchObject({ status: 'LATE', lateMinutes: 13, inAt: '07:58', outAt: '11:30', workedMinutes: 212, source: 'MANUAL' });
+
+    const day = (await api(w.director, 'GET', '/staff-time/day')).json();
+    const states = new Map(day.items.map((i: { staffId: string; state: string }) => [i.staffId, i.state]));
+    expect(states.get(w.admin.staffId)).toBe('EXCUSED');
+    expect(states.get(w.duty.staffId)).toBe('LEFT');
+
+    expect((await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'CLEAR' })).json()).toBeNull();
+    expect(await t.prisma.schoolStaffDay.count({ where: { staffId: w.admin.staffId } })).toBe(0);
+    expect(await t.prisma.schoolAuditLog.count({ where: { action: 'staffTime.correct' } })).toBe(3);
+
+    expect((await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/2026-10-21`, { kind: 'CLEAR' })).statusCode).toBe(400);
+    expect((await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/2026-02-31`, { kind: 'CLEAR' })).statusCode).toBe(400);
+    expect((await api(w.director, 'GET', '/staff-time/day?date=2026-13-45')).statusCode).toBe(400);
+    expect((await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'TIMES', inAt: '09:00', outAt: '08:00' })).statusCode).toBe(400);
+    expect((await api(accountant, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'CLEAR' })).statusCode).toBe(403);
+  });
+
+  it('sozlama: kelish oralig\'i; bloklangan karta va faolsizlantirilgan xodim — BLOCKED', async () => {
+    await t.prisma.school.update({ where: { id: w.schoolId }, data: { staffArrivalLeadMinutes: 30 } });
+    // Eski panel oynasi maydonsiz saqlasa — sozlama o'zgarmaydi.
+    const info = (await api(w.director, 'GET', '/info')).json().school;
+    const profile = { name: info.name, shortName: info.shortName, city: info.city || 'Toshkent', address: info.address, phone: info.phone, academicYear: info.academicYear, lateAfterMinutes: info.lateAfterMinutes };
+    expect((await api(w.director, 'PUT', '/info', profile)).statusCode).toBe(200);
+    expect((await t.prisma.school.findUniqueOrThrow({ where: { id: w.schoolId } })).staffArrivalLeadMinutes).toBe(30);
+    const card = (await api(w.director, 'POST', '/staff-time/cards', { staffId: w.teacher.staffId, uid: UID_T })).json();
+    setNow(t, at(DAY, '07:40'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'IN', status: 'LATE', lateMinutes: 10 });
+
+    await api(w.director, 'POST', `/staff-time/cards/${card.id}/block`, { reason: 'LOST' });
+    setNow(t, at(DAY, '12:00'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'BLOCKED' });
+
+    const director = await sessionFor(t, w.director.staffId);
+    expect((await api(director, 'POST', `/staff-time/cards/${card.id}/unblock`)).json()).toMatchObject({ status: 'ACTIVE' });
+    await t.prisma.schoolStaff.update({ where: { id: w.teacher.staffId }, data: { active: false } });
+    setNow(t, at(DAY, '12:05'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'BLOCKED' });
+  });
+});

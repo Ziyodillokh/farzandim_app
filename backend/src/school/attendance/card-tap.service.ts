@@ -5,7 +5,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SchoolAttendance, SchoolCardTapResult } from '@prisma/client';
+import { Prisma, SchoolAttendance, SchoolCardTapResult } from '@prisma/client';
 import { EnvConfig } from '../../common/config/env.schema';
 import { PrismaService } from '../../common/database/prisma.service';
 import { buildSignedChildAvatarUrl } from '../../common/helpers/child-avatar-signature';
@@ -21,6 +21,7 @@ import { studentName } from './attendance-view';
 import { AttendanceClock, hhmmToMinutes, isSchoolDay, minutesToHhmm, tashkentMinute } from './attendance-time';
 import { CardKeyService } from './card-keys.service';
 import { cardTapSchema } from './cards.schemas';
+import { StaffDaysService } from './staff-days.service';
 
 /** Bir o'qigichda shu oraliqda ikki xil karta — "shubhali". */
 export const SUSPICIOUS_WINDOW_MS = 3_000;
@@ -40,9 +41,24 @@ export interface CardTapView {
   cardNumber: string | null;
   /** `photoUrl` — bola Parvoz ilovasida rasm qo'ygan bo'lsa (navbatchi ekranida, imzolangan qisqa muddatli havola). */
   student: { id: string; firstName: string; lastName: string; studentCode: string; photoUrl: string | null } | null;
+  /** Xodim kartasi: ism, lavozim va rasm (navbatchi kartani boshqa odam tegizmaganini ko'radi). */
+  staff: { id: string; fullName: string; position: string; photo: string | null; portrait: string | null } | null;
   className: string;
   status: string | null;
+  /** Xodim kechikkan daqiqalar (kunning birinchi kirishida). */
+  lateMinutes?: number;
 }
+
+const staffTapSelect = {
+  id: true,
+  fullName: true,
+  position: true,
+  photo: true,
+  portrait: true,
+  active: true,
+  classes: { select: { classId: true } },
+} as const;
+type StaffCardTap = Prisma.SchoolStaffCardGetPayload<{ include: { staff: { select: typeof staffTapSelect } } }>;
 
 @Injectable()
 export class CardTapService {
@@ -53,6 +69,7 @@ export class CardTapService {
     private readonly arrival: AttendanceArrivalService,
     private readonly movement: AttendanceMovementService,
     private readonly config: ConfigService<EnvConfig, true>,
+    private readonly staffDays: StaffDaysService,
   ) {}
 
   async tap(actor: SchoolActor, input: unknown): Promise<CardTapView> {
@@ -61,7 +78,7 @@ export class CardTapService {
     const now = this.clock.now();
     const tappedAt = this.tapTime(data.tappedAt, now);
     const kioskId = data.kioskId || actor.staffId;
-    const base = { time: minutesToHhmm(Math.floor(tashkentMinute(tappedAt))), suspicious: false, cardNumber: null, student: null, className: '', status: null };
+    const base = { time: minutesToHhmm(Math.floor(tashkentMinute(tappedAt))), suspicious: false, cardNumber: null, student: null, staff: null, className: '', status: null };
 
     const identity = await this.keys.identify(actor.schoolId, data);
     if (!identity) return this.log(actor, { ...base, result: 'INVALID' }, { tappedAt, kioskId });
@@ -73,7 +90,14 @@ export class CardTapService {
       },
     });
     const meta = { tappedAt, kioskId, uid: identity.uid };
-    if (!card) return this.log(actor, { ...base, result: 'UNKNOWN' }, meta);
+    if (!card) {
+      const staffCard = await this.prisma.schoolStaffCard.findUnique({
+        where: { schoolId_uid: { schoolId: actor.schoolId, uid: identity.uid } },
+        include: { staff: { select: staffTapSelect } },
+      });
+      if (!staffCard) return this.log(actor, { ...base, result: 'UNKNOWN' }, meta);
+      return this.staffTap(actor, staffCard, identity, base, meta);
+    }
 
     const student = card.student;
     const cls = student.class;
@@ -126,6 +150,46 @@ export class CardTapService {
     }
     await this.prisma.schoolCard.update({ where: { id: card.id }, data: { lastTapAt: tappedAt } });
     return this.log(actor, { ...known, suspicious, result, status }, cardMeta);
+  }
+
+  /**
+   * Xodim kartasi: imzo va hisoblagich o'quvchi kartasi kabi tekshiriladi; keyin ish kuni (keldi / ketdi /
+   * qaytdi). Dars vaqtidan tashqari ham qayd etiladi (xodim erta keladi, kech qoladi); ota-onaga xabar yo'q.
+   */
+  private async staffTap(
+    actor: SchoolActor,
+    card: StaffCardTap,
+    identity: { kind: string; counter: number | null },
+    base: Omit<CardTapView, 'result'>,
+    meta: { tappedAt: Date; kioskId: string; uid: string },
+  ): Promise<CardTapView> {
+    const { staff } = card;
+    const known: Omit<CardTapView, 'result'> = {
+      ...base,
+      cardNumber: card.number,
+      staff: { id: staff.id, fullName: staff.fullName, position: staff.position, photo: staff.photo, portrait: staff.portrait },
+    };
+    const cardMeta = { ...meta, cardId: card.id, holderStaffId: staff.id };
+    if (card.kind === 'SUN' && identity.kind !== 'SUN') return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+    if (identity.counter !== null) {
+      const { count } = await this.prisma.schoolStaffCard.updateMany({
+        where: { id: card.id, OR: [{ lastCounter: null }, { lastCounter: { lt: identity.counter } }] },
+        data: { lastCounter: identity.counter },
+      });
+      if (count === 0) return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+    }
+    if (card.status !== 'ACTIVE' || !staff.active) return this.log(actor, { ...known, result: 'BLOCKED' }, cardMeta);
+    const suspicious = await this.isSuspicious(actor.schoolId, meta.kioskId, card.id, meta.tappedAt);
+    // Jurnal yozuvi `staffDays.tap` tranzaksiyasi ichida (1 daqiqalik qayta tegish qoidasi poygasiz).
+    const { result, day } = await this.staffDays.tap(actor.schoolId, staff, meta.tappedAt, {
+      cardId: card.id,
+      uid: meta.uid,
+      kioskId: meta.kioskId,
+      actorStaffId: actor.staffId,
+      suspicious,
+    });
+    await this.prisma.schoolStaffCard.update({ where: { id: card.id }, data: { lastTapAt: meta.tappedAt } });
+    return { ...known, suspicious, result, status: day?.status ?? null, lateMinutes: day?.lateMinutes ?? 0 };
   }
 
   /** Oflayn navbat vaqti: 12 soatdan eski — rad; kelajakdagi (soat farqi) — hozir. */
@@ -206,7 +270,7 @@ export class CardTapService {
   private async log(
     actor: SchoolActor,
     view: CardTapView,
-    meta: { tappedAt: Date; kioskId: string; uid?: string; cardId?: string; studentId?: string },
+    meta: { tappedAt: Date; kioskId: string; uid?: string; cardId?: string; studentId?: string; holderStaffId?: string },
   ): Promise<CardTapView> {
     await this.prisma.schoolCardTap.create({
       data: {
@@ -214,6 +278,7 @@ export class CardTapService {
         tappedAt: meta.tappedAt,
         cardId: meta.cardId ?? null,
         studentId: meta.studentId ?? null,
+        holderStaffId: meta.holderStaffId ?? null,
         uid: meta.uid ?? null,
         result: view.result,
         suspicious: view.suspicious,

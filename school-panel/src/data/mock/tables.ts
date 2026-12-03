@@ -2,6 +2,8 @@ import type {
   Announcement,
   CardKind,
   CardStatus,
+  StaffDayStatus,
+  StaffExcuse,
   CardTapResult,
   AttendanceEvent,
   AttendanceRecord,
@@ -70,6 +72,38 @@ export type MockCardTap = {
   result: CardTapResult;
   suspicious: boolean;
   kioskId: string;
+  /** Xodim kartasi tegizilgan bo'lsa — karta egasi. */
+  holderStaffId?: string | null;
+};
+
+/** Xodim NFC kartasi (mock). */
+export type MockStaffCard = {
+  id: string;
+  number: string;
+  uid: string;
+  kind: CardKind;
+  status: CardStatus;
+  staffId: string;
+  issuedAt: string;
+  lastTapAt: string | null;
+  blockedAt: string | null;
+  blockedReason: string | null;
+};
+
+/** Xodimning ish kuni (mock, backend `school_staff_days`). */
+export type MockStaffDay = {
+  id: string;
+  staffId: string;
+  date: string;
+  status: StaffDayStatus;
+  inAt: string | null;
+  outAt: string | null;
+  lastInAt: string | null;
+  lateMinutes: number;
+  source: 'CARD' | 'MANUAL';
+  excuse: StaffExcuse | null;
+  note: string | null;
+  updatedById: string | null;
 };
 
 /**
@@ -130,6 +164,10 @@ export type Tables = {
   cardTaps: MockCardTap[];
   /** Karta partiyasi: bosmaxonaga yuboriladigan, chipi hali bog'lanmagan raqamlar. */
   cardReservations: MockCardReservation[];
+  /** Xodim kartalari va ish kunlari (tabel). `staffSim` — demo simulyatori qaysi kungacha yurgan. */
+  staffCards: MockStaffCard[];
+  staffDays: MockStaffDay[];
+  staffSim?: { date: string };
   /** Simulyator holati: qaysi sana va qaysi daqiqagacha qayta ishlangan. */
   sim: { date: string; processedUntilMinute: number };
 };

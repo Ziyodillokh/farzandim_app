@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock4, Info, LogOut, WifiOff, XCircle, ty
 import { useEffect, useState } from 'react';
 
 import type { AttendanceStatus } from '@/data/contracts';
+import { lateText } from '@/features/staff-time/format';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +16,8 @@ export type CardRejection = 'UNKNOWN' | 'BLOCKED' | 'INVALID' | 'OUTSIDE';
 export type KioskOutcome =
   | { kind: 'success'; name: string; className: string; status: AttendanceStatus; time: string; already: boolean; suspicious?: boolean; photoUrl?: string | null }
   | { kind: 'left'; name: string; className: string; time: string; photoUrl?: string | null }
+  /** Xodim kartasi: IN — keldi yoki qaytdi, OUT — ketdi, NONE — 1 daqiqa ichida qayta tegish. */
+  | { kind: 'staff'; direction: 'IN' | 'OUT' | 'NONE'; name: string; position: string; time: string; lateMinutes: number; suspicious: boolean; photo: string | null }
   | { kind: 'card'; result: CardRejection; name: string | null }
   | { kind: 'queued' }
   | { kind: 'notFound'; code: string }
@@ -36,6 +39,10 @@ function lookFor(outcome: KioskOutcome): Look {
       return outcome.status === 'LATE' ? LOOKS.late : LOOKS.present;
     case 'left':
       return { ...LOOKS.already, icon: LogOut };
+    case 'staff':
+      if (outcome.direction === 'OUT') return { ...LOOKS.already, icon: LogOut };
+      if (outcome.direction === 'NONE') return LOOKS.already;
+      return outcome.lateMinutes > 0 ? LOOKS.late : LOOKS.present;
     case 'queued':
       return { ...LOOKS.late, icon: WifiOff };
     default:
@@ -79,11 +86,44 @@ function SuccessBody({ outcome, look }: { outcome: Extract<KioskOutcome, { kind:
   );
 }
 
+/** Xodim: rasm (navbatchi kartani boshqa odam tegizmaganini ko'radi), ism, lavozim, vaqt, kechikish. */
+function StaffBody({ outcome, look }: { outcome: Extract<KioskOutcome, { kind: 'staff' }>; look: Look }) {
+  const { t } = useI18n();
+  const title =
+    outcome.direction === 'OUT'
+      ? t('staffTime.kiosk.bye')
+      : outcome.direction === 'NONE'
+        ? t('staffTime.kiosk.already')
+        : outcome.lateMinutes > 0
+          ? t('staffTime.kiosk.welcomeLate', { late: lateText(outcome.lateMinutes, t) })
+          : t('staffTime.kiosk.welcome');
+  return (
+    <>
+      <StudentPhoto url={outcome.photo} name={outcome.name} />
+      <p className="mt-6 text-lg font-semibold text-white/70">{title}</p>
+      <p className="mt-2 font-display text-4xl font-semibold leading-tight md:text-5xl">{outcome.name}</p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-base">
+        <span className={cn('rounded-full px-4 py-1.5 font-semibold', look.ring)}>{t('staffTime.kiosk.badge')}</span>
+        {outcome.position && <span className="rounded-full bg-white/10 px-4 py-1.5 font-semibold">{outcome.position}</span>}
+        <span className="rounded-full bg-white/10 px-4 py-1.5 font-mono font-semibold tabular-nums">{outcome.time}</span>
+      </div>
+      {outcome.suspicious && (
+        <p className="mx-auto mt-4 flex max-w-md items-center justify-center gap-2 rounded-2xl bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-200">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          {t('cards.kiosk.suspicious')}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Body({ outcome, look }: { outcome: KioskOutcome; look: Look }) {
   const { t } = useI18n();
   switch (outcome.kind) {
     case 'success':
       return <SuccessBody outcome={outcome} look={look} />;
+    case 'staff':
+      return <StaffBody outcome={outcome} look={look} />;
     case 'left':
       return (
         <>

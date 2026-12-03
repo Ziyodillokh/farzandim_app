@@ -11,7 +11,8 @@ import { getTables, transact } from '../db';
 import { studentName } from '../lookups';
 import type { MockCard, MockCardReservation, MockCardTap, Tables } from '../tables';
 import { recordArrival } from './attendance';
-import { randomCardNumber } from '@/lib/card-number';
+import { assertChipFree, nextCardNumber } from '../card-ids';
+import { staffCardTap } from './staff-time';
 
 /**
  * NFC kartalar (demo): backend `cards.service.ts` / `card-tap.service.ts` bilan bir xil qoidalar.
@@ -45,12 +46,9 @@ function findCard(t: Tables, actor: Actor, id: string): MockCard {
   return card;
 }
 
-/** Yangi tasodifiy 10 xonali raqam (backend bilan bir xil qoida): kartalar va partiya bilan takrorlanmaydi. */
+/** Yangi tasodifiy 10 xonali raqam (backend bilan bir xil qoida): kartalar (o'quvchi va xodim) va partiya bilan takrorlanmaydi. */
 export function nextNumber(t: Tables): string {
-  const used = new Set([...t.cards, ...t.cardReservations].map((c) => c.number));
-  let number = randomCardNumber();
-  while (used.has(number)) number = randomCardNumber();
-  return number;
+  return nextCardNumber(t);
 }
 
 /**
@@ -58,7 +56,7 @@ export function nextNumber(t: Tables): string {
  * karta band bo'lsa — rad; o'quvchining faol kartasi «almashtirildi» deb bloklanadi.
  */
 export function issueCard(t: Tables, actor: Actor, student: Student, uid: string, reservation?: MockCardReservation): AssignedCard {
-  if (t.cards.some((c) => c.uid === uid)) throw new ServiceError('CONFLICT', 'card taken', 'CARD_TAKEN');
+  assertChipFree(t, uid);
   if (reservation) t.cardReservations = t.cardReservations.filter((r) => r.id !== reservation.id);
   const number = reservation?.number ?? nextNumber(t);
   const now = clockNow().toISOString();
@@ -74,6 +72,28 @@ export function issueCard(t: Tables, actor: Actor, student: Student, uid: string
 function logTap(t: Tables, tap: Omit<MockCardTap, 'id'>): void {
   t.cardTaps.push({ id: newId('tap'), ...tap });
   if (t.cardTaps.length > MAX_TAPS) t.cardTaps.splice(0, t.cardTaps.length - MAX_TAPS);
+}
+
+/** Xodim kartasi (backend `CardTapService.staffTap`): keldi / ketdi / qaytdi; ota-onaga xabar yo'q. */
+function staffTap(t: Tables, uid: string, kioskId: string, base: CardTapView, now: Date, today: string, minute: number): CardTapView {
+  const card = (t.staffCards ?? []).find((c) => c.uid === uid);
+  const log = (view: CardTapView, holderStaffId: string | null) => {
+    logTap(t, { tappedAt: now.toISOString(), cardId: card?.id ?? null, studentId: null, uid, result: view.result, suspicious: view.suspicious, kioskId, holderStaffId });
+    if (card) card.lastTapAt = now.toISOString();
+    return view;
+  };
+  if (!card) return log({ ...base, result: 'UNKNOWN' }, null);
+  const staff = t.staff.find((s) => s.id === card.staffId);
+  const known: CardTapView = {
+    ...base,
+    cardNumber: card.number,
+    staff: staff ? { id: staff.id, fullName: staff.fullName, position: staff.position, photo: staff.photo ?? null, portrait: staff.portrait ?? null } : null,
+  };
+  if (card.status !== 'ACTIVE' || !staff || !staff.active) return log({ ...known, result: 'BLOCKED' }, card.staffId);
+  const previous = [...t.cardTaps].reverse().find((tap) => tap.kioskId === kioskId && tap.cardId);
+  const suspicious = Boolean(previous && previous.cardId !== card.id && now.getTime() - Date.parse(previous.tappedAt) <= SUSPICIOUS_WINDOW_MS);
+  const { result, day } = staffCardTap(t, staff, now, today, minute);
+  return log({ ...known, suspicious, result, status: day?.status ?? null, lateMinutes: day?.lateMinutes ?? 0 }, staff.id);
 }
 
 export const cardsService = {
@@ -198,7 +218,7 @@ export const cardsService = {
     const minute = clockMinute();
     const today = clockToday();
     return transact((t) => {
-      const base: CardTapView = { result: 'INVALID', time: minutesToHhmm(Math.floor(minute)), suspicious: false, cardNumber: null, student: null, className: '', status: null };
+      const base: CardTapView = { result: 'INVALID', time: minutesToHhmm(Math.floor(minute)), suspicious: false, cardNumber: null, student: null, staff: null, className: '', status: null };
       const done = (view: CardTapView, card?: MockCard) => {
         logTap(t, { tappedAt: now.toISOString(), cardId: card?.id ?? null, studentId: card?.studentId ?? null, uid, result: view.result, suspicious: view.suspicious, kioskId });
         if (card) card.lastTapAt = now.toISOString();
@@ -206,7 +226,7 @@ export const cardsService = {
       };
       if (!uid) return done(base);
       const card = t.cards.find((c) => c.uid === uid);
-      if (!card) return done({ ...base, result: 'UNKNOWN' });
+      if (!card) return staffTap(t, uid, kioskId, base, now, today, minute);
       const student = t.students.find((s) => s.id === card.studentId);
       const cls = student ? t.classes.find((c) => c.id === student.classId) : undefined;
       const shift = cls ? t.shifts.find((s) => s.id === cls.shiftId) : undefined;

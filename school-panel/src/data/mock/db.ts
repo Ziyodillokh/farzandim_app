@@ -12,6 +12,8 @@ import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
 import { buildParentThreads } from './seed/parent-threads';
 import { buildCards } from './seed/cards';
+import { buildStaffCards } from './seed/staff-cards';
+import { DEFAULT_STAFF_LEAD_MINUTES } from './staff-time';
 import { buildNotifications } from './seed/notifications';
 import { buildTimetables } from './seed/timetable';
 import type { DbSnapshot, Tables } from './tables';
@@ -205,6 +207,16 @@ function withAccountant(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, staff: assignAllPortraits([...db.tables.staff, accountant]) } };
 }
 
+/**
+ * Xodimlar davomati: avval saqlangan bazaga xodim kartalari, bo'sh ish kunlari jadvali va maktabga
+ * «smena boshidan necha daqiqa oldin» sozlamasi (standart 15). Buxgalterdan keyin — u ham kartali.
+ */
+function withStaffTime(db: DbSnapshot): DbSnapshot {
+  if (db.tables.staffCards) return db;
+  const school = { ...db.tables.school, staffArrivalLeadMinutes: db.tables.school.staffArrivalLeadMinutes ?? DEFAULT_STAFF_LEAD_MINUTES };
+  return { ...db, tables: { ...db.tables, school, staffCards: buildStaffCards(db.tables.staff), staffDays: [] } };
+}
+
 const MIGRATIONS: readonly Migration[] = [
   withPortraits,
   withAssessments,
@@ -219,6 +231,7 @@ const MIGRATIONS: readonly Migration[] = [
   withCards,
   withCardReservations,
   withAccountant,
+  withStaffTime,
 ];
 
 export function migrate(db: DbSnapshot): DbSnapshot {

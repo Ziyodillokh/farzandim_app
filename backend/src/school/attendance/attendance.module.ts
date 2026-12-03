@@ -28,6 +28,9 @@ import { CardTapService } from './card-tap.service';
 import { CardsController } from './cards.controller';
 import { CardReservationsService } from './card-reservations.service';
 import { CardsService } from './cards.service';
+import { StaffCardsService } from './staff-cards.service';
+import { StaffDaysService } from './staff-days.service';
+import { StaffTimeController } from './staff-time.controller';
 
 @Module({
   imports: [SchoolCoreModule, FcmModule, SchoolModeModule],
@@ -38,6 +41,7 @@ import { CardsService } from './cards.service';
     AttendanceChildController,
     AttendanceParentController,
     CardsController,
+    StaffTimeController,
   ],
   providers: [
     AttendanceClock,
@@ -58,6 +62,8 @@ import { CardsService } from './cards.service';
     CardsService,
     CardReservationsService,
     CardTapService,
+    StaffCardsService,
+    StaffDaysService,
   ],
   exports: [AttendanceBoardService],
 })
