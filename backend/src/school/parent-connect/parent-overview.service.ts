@@ -9,6 +9,7 @@ import { loadHolidays } from '../attendance/attendance-lookups';
 import { dateRange, isSchoolDay } from '../attendance/attendance-time';
 import { attendedRate } from '../attendance/attendance-view';
 import { notFound } from '../common/school-errors';
+import { LIVE_ASSIGNMENT } from '../learning/assignment-visibility';
 import { WRITTEN_KIND } from '../learning/school-learning.schemas';
 import {
   attendanceCounts,
@@ -106,7 +107,7 @@ export class ParentOverviewService {
     const empty = { total: 0, submitted: 0, accepted: 0, returned: 0, pending: 0, overdue: 0, classSubmitRate: null, items: [] };
     if (!classId) return empty;
     const assignments = await this.prisma.schoolLearningAssignment.findMany({
-      where: { schoolId, materialKind: WRITTEN_KIND, classIds: { has: classId }, createdAt: { gte: new Date(`${from}T00:00:00+05:00`) } },
+      where: { ...LIVE_ASSIGNMENT, schoolId, materialKind: WRITTEN_KIND, classIds: { has: classId }, createdAt: { gte: new Date(`${from}T00:00:00+05:00`) } },
       orderBy: { dueDate: 'asc' },
       select: { id: true, title: true, dueDate: true, byStaffId: true },
     });

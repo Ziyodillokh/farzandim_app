@@ -1,16 +1,25 @@
-import type { HomeworkSubmission, StudentSubmissionRow, SubmissionRecord } from '@/data/contracts';
+import { roleHas } from '@/auth/permissions';
+import type { HomeworkSubmission, LearningAssignment, StudentSubmissionRow, SubmissionRecord } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { type ReviewInput, reviewInputSchema, WRITTEN_MATERIAL_ID } from '@/data/schemas/learning';
 import { parseOrThrow } from '@/data/schemas/validate';
-import { allowedClassIds, assertCan, assertClassInScope, currentActor, latency, writeAudit } from '../context';
+import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, latency, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { buildIndexes, compareClasses, studentFullName, studentName } from '../lookups';
 import { notebookPhotoUrl } from '../seed/notebook-photo';
 import { nowLocalIso } from './comms-shared';
 
 /**
+ * Topshiriqni boshqarish (tekshirish, o'chirish) — muallif yoki butun maktab rahbariyati (direktor / admin), backend
+ * `canManageAssignment` bilan bir xil (TZ P03): boshqa sinf rahbari yoki o'qituvchi birovning topshirig'iga tegmaydi.
+ */
+export function canManageAssignment(actor: Actor, assignment: Pick<LearningAssignment, 'byStaffId'>): boolean {
+  return roleHas(actor.role, 'learning.assign') && (assignment.byStaffId === actor.staffId || allowedClassIds(actor) === null);
+}
+
+/**
  * Yozma vazifa topshiriqlari. Ko'rish — `learning.view` (sinf rahbari: faqat o'z sinfi o'quvchilari),
- * tekshirish (qabul / izoh bilan qaytarish) — `learning.assign` (topshiriq berish bilan bir xil).
+ * tekshirish (qabul / izoh bilan qaytarish) — `canManageAssignment`.
  * Rasm havolalari o'qishda yasaladi (haqiqiy rejimda — ~1 soatlik imzolangan URL).
  */
 
@@ -62,8 +71,9 @@ export const learningSubmissionsService = {
       const record = t.submissions.find((s) => s.id === submissionId);
       const student = record ? t.students.find((s) => s.id === record.studentId) : undefined;
       if (!record || !student) throw new ServiceError('NOT_FOUND', submissionId);
-      assertClassInScope(actor, student.classId);
       const assignment = t.assignments.find((a) => a.id === record.assignmentId);
+      if (!assignment || !canManageAssignment(actor, assignment)) throw new ServiceError('FORBIDDEN', submissionId);
+      assertClassInScope(actor, student.classId);
       const next: SubmissionRecord = { ...record, status: data.status, reviewedAt: nowLocalIso(), reviewNote: data.note?.trim() || null };
       t.submissions = t.submissions.map((s) => (s.id === submissionId ? next : s));
       const name = studentFullName(student);

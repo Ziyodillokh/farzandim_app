@@ -101,3 +101,30 @@ test('direktor: barcha sinflar topshiriqlarini ko\'radi va tekshira oladi', asyn
   await expect(drawer.getByText(/tekshirish uchun ruxsatingiz yo.q/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("sinf rahbarida topshiriqlarni o'tkazish tugmasi yo'q (faqat direktor / admin)", async ({ page }) => {
+  await login(page, 'sinf7a', 'Sinf2026');
+  await page.goto(url('/learning'));
+  await page.getByRole('tab', { name: 'Topshiriqlar' }).click();
+  await expect(page.getByRole('button', { name: 'Topshiriq berish' })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Topshiriqlarni o'tkazish" })).toHaveCount(0);
+});
+
+test("direktor: ketayotgan xodimning topshiriqlarini boshqa o'qituvchiga o'tkazadi", async ({ page }) => {
+  const errors = trackErrors(page);
+  await login(page, 'direktor', 'Direktor2026');
+  await page.goto(url('/learning'));
+  await page.getByRole('tab', { name: 'Topshiriqlar' }).click();
+  await page.getByRole('button', { name: "Topshiriqlarni o'tkazish" }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: "O'tkazish" })).toBeDisabled();
+  await dialog.getByLabel('Kimdan').click();
+  await page.getByRole('option', { name: /Toshmatov Sardor/ }).click();
+  await dialog.getByLabel('Kimga').click();
+  await page.getByRole('option', { name: /Rasulova Malika/ }).click();
+  await dialog.getByRole('button', { name: "O'tkazish" }).click();
+  await expect(dialog).toBeHidden();
+  // Admin topshiriqlari boshqa sinflarni ham qamraydi — 7-A dan tashqaridagilari qoladi.
+  await expect(page.getByText(/dars bermaydi/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

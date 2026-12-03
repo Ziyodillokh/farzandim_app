@@ -48,6 +48,8 @@ export const errors = {
     invalidStaff: 'Faqat faol psixolog xodimni tanlash mumkin',
     duplicate: 'Qiymat takrorlangan',
     invalid: 'Qiymat notoʻgʻri',
+    transferTarget: 'Topshiriq bera oladigan faol oʻqituvchini tanlang',
+    transferSame: 'Boshqa xodimni tanlang',
     outOfRange: 'Qiymat ruxsat etilgan oraliqdan tashqarida',
     invalidLogin: 'Login 4–24 belgidan iborat: kichik lotin harfi bilan boshlanadi, keyin harf, raqam, nuqta yoki pastki chiziq',
   },

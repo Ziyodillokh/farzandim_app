@@ -1,6 +1,6 @@
 import type { HomeworkSubmission, LearningAssignment, LearningMaterial, StudentSubmissionRow } from '@/data/contracts';
 import type { learningService } from '@/data/mock/services/learning';
-import type { AssignmentInput, MaterialFilter, MaterialInput, ReviewInput } from '@/data/schemas/learning';
+import type { AssignmentInput, AssignmentTransferInput, AssignmentTransferResult, MaterialFilter, MaterialInput, ReviewInput } from '@/data/schemas/learning';
 import { http } from '../client';
 
 type Learning = typeof learningService;
@@ -25,6 +25,7 @@ export const learningHttp: Learning = {
   classOptions: () => http<Result<'classOptions'>>('GET', `${BASE}/class-options`),
   createAssignment: (input: AssignmentInput) => http<LearningAssignment>('POST', `${BASE}/assignments`, { body: input }),
   deleteAssignment: (assignmentId) => http<void>('DELETE', `${BASE}/assignments/${id(assignmentId)}`),
+  transferAssignments: (input: AssignmentTransferInput) => http<AssignmentTransferResult>('POST', `${BASE}/assignments/transfer`, { body: input }),
   createMaterial: (input: MaterialInput) => http<LearningMaterial>('POST', `${BASE}/materials`, { body: input }),
   updateMaterial: (materialId, input: MaterialInput) => http<LearningMaterial>('PUT', `${BASE}/materials/${id(materialId)}`, { body: input }),
   archiveMaterial: (materialId) => http<void>('DELETE', `${BASE}/materials/${id(materialId)}`),

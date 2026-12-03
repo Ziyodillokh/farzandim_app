@@ -1,8 +1,9 @@
-import { roleHas } from '@/auth/permissions';
+import { roleHas, ROLES } from '@/auth/permissions';
 import type { AssignmentKind, ClassActivity, IsoDate, LearningAssignment, LearningMaterial, Subject } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import {
   assignmentInputSchema,
+  assignmentTransferSchema,
   isSchoolMaterialId,
   materialFilterSchema,
   materialInputSchema,
@@ -10,6 +11,8 @@ import {
   SUBJECTS,
   WRITTEN_MATERIAL_ID,
   type AssignmentInput,
+  type AssignmentTransferInput,
+  type AssignmentTransferResult,
   type MaterialFilter,
   type MaterialInput,
 } from '@/data/schemas/learning';
@@ -24,7 +27,7 @@ import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActo
 import { getTables, transact } from '../db';
 import { buildIndexes, classSizes, compareClasses } from '../lookups';
 import type { Tables } from '../tables';
-import { learningSubmissionsService } from './learning-submissions';
+import { canManageAssignment, learningSubmissionsService } from './learning-submissions';
 
 /**
  * Growth Learning (maktab tomoni). Faollik — faqat SINF darajasida (shaxsiy reyting yo'q).
@@ -66,7 +69,10 @@ export type AssignmentRow = LearningAssignment & {
   classNames: string[];
   byName: string;
   overdue: boolean;
+  /** Muallif yoki direktor / admin (TZ P03). */
   canDelete: boolean;
+  /** Yozma ishlarni tekshirish — o'chirish bilan bir xil qoida. */
+  canReview: boolean;
   /** Maktab materiali (LESSON): "O'qidim" belgilagan o'quvchilar soni; boshqalarda `null`. */
   readCount?: number | null;
 };
@@ -147,11 +153,6 @@ function findOwnMaterial(t: Tables, actor: Actor, id: string): LearningMaterial 
   if (!material) throw new ServiceError('NOT_FOUND', id);
   if (!canEditMaterial(actor, material)) throw new ServiceError('FORBIDDEN', id);
   return material;
-}
-
-function canDeleteAssignment(actor: Actor, assignment: LearningAssignment): boolean {
-  const allowed = allowedClassIds(actor);
-  return !allowed || assignment.classIds.every((id) => allowed.includes(id));
 }
 
 export const learningService = {
@@ -266,7 +267,8 @@ export const learningService = {
             .map((c) => c.name),
           byName: idx.staff.get(a.byStaffId)?.fullName ?? '—',
           overdue: a.dueDate < today,
-          canDelete: roleHas(actor.role, 'learning.assign') && canDeleteAssignment(actor, a),
+          canDelete: canManageAssignment(actor, a),
+          canReview: canManageAssignment(actor, a),
         };
       })
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -320,10 +322,41 @@ export const learningService = {
     transact((t) => {
       const assignment = t.assignments.find((a) => a.id === id);
       if (!assignment) throw new ServiceError('NOT_FOUND', id);
-      if (!canDeleteAssignment(actor, assignment)) throw new ServiceError('FORBIDDEN', id);
+      if (!canManageAssignment(actor, assignment)) throw new ServiceError('FORBIDDEN', id);
       t.assignments = t.assignments.filter((a) => a.id !== id);
       t.submissions = t.submissions.filter((s) => s.assignmentId !== id);
       writeAudit(t, actor, 'LEARNING', 'learning.unassign', 'Topshiriq o\'chirildi', id, assignment, null, {});
+    });
+  },
+
+  /**
+   * Ketayotgan xodimning topshiriqlarini boshqa o'qituvchiga o'tkazish (backend bilan bir xil): direktor / admin;
+   * faqat yangi o'qituvchi dars beradigan sinflardagilari o'tadi, qolganlari `skipped`.
+   */
+  async transferAssignments(input: AssignmentTransferInput): Promise<AssignmentTransferResult> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'learning.assign');
+    if (allowedClassIds(actor) !== null) throw new ServiceError('FORBIDDEN', 'learning.transfer');
+    const data = parseOrThrow(assignmentTransferSchema, input);
+    return transact((t) => {
+      const from = t.staff.find((s) => s.id === data.fromStaffId);
+      const to = t.staff.find((s) => s.id === data.toStaffId);
+      if (!from) throw new ServiceError('NOT_FOUND', data.fromStaffId);
+      if (!to) throw new ServiceError('NOT_FOUND', data.toStaffId);
+      if (!to.active || !roleHas(to.role, 'learning.assign')) throw new ServiceError('VALIDATION', 'toStaffId: errors.form.transferTarget');
+      const scope = ROLES[to.role].scope === 'SCHOOL' ? null : new Set(to.classIds);
+      const own = t.assignments.filter((a) => a.byStaffId === from.id);
+      const movable = new Set(own.filter((a) => !scope || a.classIds.every((id) => scope.has(id))).map((a) => a.id));
+      if (movable.size > 0) {
+        t.assignments = t.assignments.map((a) => (movable.has(a.id) ? { ...a, byStaffId: to.id } : a));
+        writeAudit(t, actor, 'LEARNING', 'learning.transfer', `${movable.size} ta topshiriq: ${from.fullName} → ${to.fullName}`, from.id, null, null, {
+          count: movable.size,
+          from: from.fullName,
+          to: to.fullName,
+        });
+      }
+      return { moved: movable.size, skipped: own.length - movable.size };
     });
   },
 

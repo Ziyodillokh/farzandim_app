@@ -21,6 +21,12 @@ export class SchoolCryptoService {
     this.key = raw ? Buffer.from(raw, 'base64') : null;
   }
 
+  /** Qiymat shu xizmat formatida shifrlanganmi (`v1.<iv>.<shifr>`) — ochiq matndan ajratish uchun. */
+  static isEncrypted(value: string): boolean {
+    const parts = value.split('.');
+    return parts.length === 3 && parts[0] === VERSION && parts[1] !== '' && parts[2] !== '';
+  }
+
   /** Kalit sozlanganmi — yo'q bo'lsa shifrlash 503 NOT_CONFIGURED beradi. */
   isConfigured(): boolean {
     return this.key !== null;

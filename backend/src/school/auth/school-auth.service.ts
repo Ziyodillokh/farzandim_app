@@ -21,6 +21,7 @@ import { conflict, invalid } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
 import { SCHOOL_ROLES } from './permissions';
 import { SchoolActor } from './school-actor';
+import { SchoolTotpService } from './school-totp.service';
 import {
   SCHOOL_ACCESS_TTL_SECONDS,
   SCHOOL_REFRESH_TTL_MS,
@@ -95,6 +96,7 @@ export class SchoolAuthService {
     private readonly prisma: PrismaService,
     private readonly tokens: SchoolTokensService,
     private readonly audit: SchoolAuditService,
+    private readonly totp: SchoolTotpService,
   ) {}
 
   async login(input: unknown, meta: SessionMeta): Promise<IssuedSession> {
@@ -129,7 +131,7 @@ export class SchoolAuthService {
       if (!data.totp) {
         throw new UnauthorizedException({ code: 'TOTP_REQUIRED', message: 'Two-factor code required' });
       }
-      if (!verifyTotp(staff.totpSecret, data.totp)) {
+      if (!(await this.totp.consume(staff, data.totp))) {
         await this.recordFailure(staff);
         throw new UnauthorizedException({ code: 'TOTP_INVALID', message: 'Invalid two-factor code' });
       }
@@ -230,24 +232,20 @@ export class SchoolAuthService {
       include: { school: { select: { code: true } } },
     });
     if (staff.totpEnabled) throw conflict('totp already enabled');
-    const secret = speakeasy.generateSecret({ length: 20 });
-    await this.prisma.schoolStaff.update({
-      where: { id: staff.id },
-      data: { totpSecret: secret.base32 },
-    });
+    const secret = await this.totp.createSecret(staff.id);
     const otpauthUrl = speakeasy.otpauthURL({
-      secret: secret.base32,
+      secret,
       encoding: 'base32',
       label: `${staff.school.code}:${staff.username ?? staff.id}`,
       issuer: 'Parvoz School',
     });
-    return { secret: secret.base32, otpauthUrl };
+    return { secret, otpauthUrl };
   }
 
   async enableTotp(actor: SchoolActor, code: unknown): Promise<void> {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: actor.staffId } });
     if (staff.totpEnabled) throw conflict('totp already enabled');
-    if (typeof code !== 'string' || !verifyTotp(staff.totpSecret, code)) {
+    if (typeof code !== 'string' || !(await this.totp.consume(staff, code))) {
       throw invalid('code: errors.auth.totpInvalid');
     }
     await this.prisma.schoolStaff.update({ where: { id: staff.id }, data: { totpEnabled: true } });
@@ -265,7 +263,7 @@ export class SchoolAuthService {
     }
     await this.prisma.schoolStaff.update({
       where: { id: staff.id },
-      data: { totpEnabled: false, totpSecret: null },
+      data: { totpEnabled: false, totpSecret: null, totpLastStep: null },
     });
     await this.audit.write(actor, { module: 'AUTH', action: 'auth.totpDisable', summary: '2FA o\'chirildi' });
   }
@@ -399,11 +397,6 @@ export class SchoolAuthService {
 /** Parolni xeshlash (xodim hisobini yaratish / tiklashda). */
 export function hashStaffPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
-}
-
-function verifyTotp(secret: string | null, token: string): boolean {
-  if (!secret) return false;
-  return speakeasy.totp.verify({ secret, encoding: 'base32', token, window: 1 });
 }
 
 function sessionExpired(): UnauthorizedException {

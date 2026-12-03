@@ -28,6 +28,10 @@ export const THROTTLER_NAMES = {
   childRecoveryIp: 'childRecoveryIp',
   childPasswordChange: 'childPasswordChange',
   childCredentialIssue: 'childCredentialIssue',
+  schoolStaff: 'schoolStaff',
+  schoolStaffWrite: 'schoolStaffWrite',
+  schoolKiosk: 'schoolKiosk',
+  schoolRefresh: 'schoolRefresh',
 } as const;
 
 const TEN_MINUTES_MS = 600_000;
@@ -82,6 +86,22 @@ export const CHILD_CREDENTIAL_ISSUE_LIMIT = { limit: 20, ttl: TEN_MINUTES_MS };
 
 /** Kirish maʼlumotlarini tiklash so'rovi: bitta IP'dan sutkada 30 ta (maktab Wi-Fi'si ortidagi ko'p bola). */
 export const CHILD_RECOVERY_IP_LIMIT = { limit: 30, ttl: ONE_DAY_MS };
+
+// ── Maktab xodimi (TZ P07): IP emas, XODIM bo'yicha — maktab bitta NAT ortida. `@SchoolAuth()` har bir xodim
+// yo'liga qo'yadi; o'g'irlangan token (ayniqsa mobil) bilan ommaviy yozish / skript cheklanadi.
+const ONE_MINUTE_MS = 60_000;
+/** Barcha so'rovlar (panel 30 soniyada yangilanadi, jadval va ro'yxatlar) — odam uchun yetarlicha keng. */
+export const STAFF_REQUEST_LIMIT = { limit: 600, ttl: ONE_MINUTE_MS };
+/** O'zgartiruvchi so'rovlar (GET emas): odam daqiqasiga 120 tadan ko'p amal qilmaydi (sinf bo'yicha belgilash ham). */
+export const STAFF_WRITE_LIMIT = { limit: 120, ttl: ONE_MINUTE_MS };
+/** Kirish nuqtasi (karta / QR): ertalabki oqim va oflayn navbatni bir yo'la yuborish — umumiy yozish limitidan tashqari. */
+export const SCHOOL_KIOSK_LIMIT = { limit: 3000, ttl: ONE_MINUTE_MS };
+/** Refresh (cookie, tokensiz) — IP bo'yicha; bitta maktab NAT'i ortida o'nlab xodim. */
+export const SCHOOL_REFRESH_LIMIT = { limit: 60, ttl: ONE_MINUTE_MS };
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const isReadRequest = (context: ExecutionContext) =>
+  READ_METHODS.has(String(context.switchToHttp().getRequest<{ method?: string }>()?.method ?? '').toUpperCase());
 
 const THROTTLER_LIMIT_KEY = 'THROTTLER:LIMIT';
 const reflector = new Reflector();
@@ -190,6 +210,30 @@ export function buildThrottlers(): ThrottlerOptions[] {
       name: THROTTLER_NAMES.childCredentialIssue,
       ...CHILD_CREDENTIAL_ISSUE_LIMIT,
       skipIf: onlyWhereDeclared(THROTTLER_NAMES.childCredentialIssue),
+    },
+    {
+      name: THROTTLER_NAMES.schoolStaff,
+      ...STAFF_REQUEST_LIMIT,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolStaff),
+    },
+    {
+      name: THROTTLER_NAMES.schoolStaffWrite,
+      ...STAFF_WRITE_LIMIT,
+      // Kiosk yo'li o'z limiti bilan — umumiy yozish limitiga kirmaydi.
+      skipIf: (context: ExecutionContext) =>
+        !isThrottlerDeclared(context, THROTTLER_NAMES.schoolStaffWrite) ||
+        isReadRequest(context) ||
+        isThrottlerDeclared(context, THROTTLER_NAMES.schoolKiosk),
+    },
+    {
+      name: THROTTLER_NAMES.schoolKiosk,
+      ...SCHOOL_KIOSK_LIMIT,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolKiosk),
+    },
+    {
+      name: THROTTLER_NAMES.schoolRefresh,
+      ...SCHOOL_REFRESH_LIMIT,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolRefresh),
     },
   ];
 }

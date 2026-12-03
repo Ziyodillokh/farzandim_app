@@ -7,6 +7,7 @@ import { FcmModule } from '../../common/fcm/fcm.module';
 import { NotificationPrefsModule } from '../../common/notification-prefs/notification-prefs.module';
 import { HomeworkModule } from '../homework/homework.module';
 import { SchoolCoreModule } from '../school-core.module';
+import { AssignmentPurgeService } from './assignment-purge.service';
 import { HomeworkReminderService } from './homework-reminder.service';
 import { SchoolLearningChildService } from './school-learning-child.service';
 import { SchoolLearningChildController, SchoolLearningController } from './school-learning.controller';
@@ -16,7 +17,7 @@ import { SchoolMaterialsService } from './school-materials.service';
 @Module({
   imports: [SchoolCoreModule, HomeworkModule, FcmModule, NotificationPrefsModule],
   controllers: [SchoolLearningController, SchoolLearningChildController],
-  providers: [SchoolLearningService, SchoolLearningChildService, SchoolMaterialsService, HomeworkReminderService],
+  providers: [SchoolLearningService, SchoolLearningChildService, SchoolMaterialsService, HomeworkReminderService, AssignmentPurgeService],
   exports: [SchoolLearningService],
 })
 export class SchoolLearningModule {}

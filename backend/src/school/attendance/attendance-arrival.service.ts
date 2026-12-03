@@ -1,7 +1,7 @@
 // Kirish / chiqish yadrosi — xodim kioski (`KIOSK`), Parvoz Growth QR (`QR`)
 // va NFC karta (`CARD`) uchun umumiy. Panel kiosk qoidasi: bugun kirgan bo'lsa — mavjud
-// yozuv (`alreadyIn`); kirishsiz yozuv (masalan cron "kelmadi") bo'lsa —
-// tuzatish bilan PRESENT/LATE ga o'tadi; kechikish — smena boshi + lateAfterMinutes.
+// yozuv (`alreadyIn`); kirishsiz yozuv (masalan cron yoki xodim "kelmadi") bo'lsa — tuzatish bilan PRESENT/LATE
+// ga o'tadi, faqat sababli (EXCUSED) holati saqlanadi; kechikish — smena boshi + lateAfterMinutes.
 
 import { Injectable } from '@nestjs/common';
 import { AttendanceSource, AttendanceStatus, Prisma } from '@prisma/client';
@@ -128,10 +128,14 @@ export class AttendanceArrivalService {
     if (existing && ctx.source === 'QR' && existing.source !== 'SYSTEM') return { record: existing, alreadyIn: true };
 
     const late = isLateAt(minute, ctx.shiftStart, ctx.lateAfterMinutes);
-    const status: AttendanceStatus = late ? 'LATE' : 'PRESENT';
+    // Sababli (EXCUSED) — xodim qarori (kasallik va h.k.): kelgani yoziladi, lekin holat va manba o'zgarmaydi
+    // (TZ P04). «Sababli, lekin 08:20 da keldi» — sinf rahbari ko'radigan ziddiyat; uning pushi — P21.
+    const keepExcused = existing?.status === 'EXCUSED';
+    const status: AttendanceStatus = keepExcused ? 'EXCUSED' : late ? 'LATE' : 'PRESENT';
+    const source = keepExcused ? existing.source : ctx.source;
     const inAt = minutesToHhmm(Math.floor(minute));
     const hasParents = await this.notify.hasParentUsers(tx, ctx.studentId);
-    if (existing) {
+    if (existing && !keepExcused) {
       await tx.schoolAttendanceCorrection.create({
         data: {
           attendanceId: existing.id,
@@ -143,7 +147,7 @@ export class AttendanceArrivalService {
         },
       });
     }
-    const data = { status, inAt, source: ctx.source, parentNotified: (existing?.parentNotified ?? false) || hasParents };
+    const data = { status, inAt, source, parentNotified: (existing?.parentNotified ?? false) || hasParents };
     const record = existing
       ? await tx.schoolAttendance.update({ where: { id: existing.id }, data, include: recordInclude })
       : await tx.schoolAttendance.create({

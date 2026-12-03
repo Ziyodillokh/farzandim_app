@@ -1,6 +1,6 @@
 // Yozma vazifa — xodim tomoni: topshiriq bo'yicha o'quvchilar va ularning topshiriqlari
 // (rasm havolalari bilan), qabul qilish / qaytarish. Doira: ADMIN / DIRECTOR — butun maktab,
-// sinf rahbari — faqat o'z sinflari. Baholash `learning.assign` ruxsatini talab qiladi.
+// sinf rahbari — faqat o'z sinflari. Baholash — topshiriq muallifi yoki direktor / admin (TZ P03).
 
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/database/prisma.service';
@@ -9,6 +9,8 @@ import { compareClasses } from '../common/list-query';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
+import { canManageAssignment } from '../learning/assignment-access';
+import { LIVE_ASSIGNMENT } from '../learning/assignment-visibility';
 import { WRITTEN_KIND } from '../learning/school-learning.schemas';
 import { HomeworkPhotoUrlService } from './homework-photo-url.service';
 import { countStatuses, toStaffSubmissionView } from './homework-view';
@@ -26,7 +28,7 @@ export class HomeworkStaffService {
   async submissions(actor: SchoolActor, assignmentId: string) {
     assertCan(actor, 'learning.view');
     const assignment = await this.prisma.schoolLearningAssignment.findFirst({
-      where: { id: assignmentId, schoolId: actor.schoolId, materialKind: WRITTEN_KIND },
+      where: { ...LIVE_ASSIGNMENT, id: assignmentId, schoolId: actor.schoolId, materialKind: WRITTEN_KIND },
     });
     if (!assignment) throw notFound(assignmentId);
     const allowed = allowedClassIds(actor);
@@ -42,6 +44,8 @@ export class HomeworkStaffService {
         note: assignment.note,
         classIds,
       },
+      /** Tekshirish — muallif yoki direktor / admin (TZ P03). */
+      canReview: canManageAssignment(actor, assignment),
       counts: countStatuses(students.map((s) => s.submission?.status ?? null)),
       students,
     };
@@ -79,10 +83,11 @@ export class HomeworkStaffService {
     assertCan(actor, 'learning.assign');
     const input = parseOrThrow(reviewInputSchema, body ?? {});
     const found = await this.prisma.schoolHomeworkSubmission.findFirst({
-      where: { id: submissionId, assignment: { schoolId: actor.schoolId, materialKind: WRITTEN_KIND } },
-      include: { photos: true, assignment: { select: { title: true } }, student: { select: { classId: true, lastName: true, firstName: true } } },
+      where: { id: submissionId, assignment: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, materialKind: WRITTEN_KIND } },
+      include: { photos: true, assignment: { select: { title: true, byStaffId: true } }, student: { select: { classId: true, lastName: true, firstName: true } } },
     });
     if (!found) throw notFound(submissionId);
+    if (!canManageAssignment(actor, found.assignment)) throw forbidden(submissionId);
     assertClassInScope(actor, found.student.classId);
     const name = `${found.student.lastName} ${found.student.firstName}`;
     const reviewedAt = new Date();

@@ -14,7 +14,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { EnvConfig } from '../../common/config/env.schema';
-import { SCHOOL_LOGIN_LIMIT } from '../../common/throttle/throttle.config';
+import { StructuredThrottlerGuard } from '../../common/throttle/structured-throttler.guard';
+import { SCHOOL_LOGIN_LIMIT, SCHOOL_REFRESH_LIMIT } from '../../common/throttle/throttle.config';
 import { Actor, AllowTempPassword, SchoolAuth } from './decorators';
 import { SchoolActor } from './school-actor';
 import { IssuedSession, SchoolAuthService } from './school-auth.service';
@@ -48,6 +49,8 @@ export class SchoolAuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(StructuredThrottlerGuard)
+  @Throttle({ schoolRefresh: SCHOOL_REFRESH_LIMIT })
   @ApiOperation({ summary: 'Access tokenni yangilash (httpOnly cookie, rotatsiya)' })
   async refresh(@Req() req: Req, @Res({ passthrough: true }) reply: FastifyReply) {
     try {

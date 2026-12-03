@@ -3,9 +3,10 @@
 
 import { ChildDataPurgeService } from '../../src/modules/child-data-purge/child-data-purge.service';
 import { BUCKETS } from '../../src/common/storage/storage.constants';
+import { AssignmentPurgeService } from '../../src/school/learning/assignment-purge.service';
 import { resetDb } from './db';
 import { createModerator, TestChild } from './factories';
-import { at, DAY, seedWorld, setNow, World } from './school-attendance-fixtures';
+import { at, DAY, seedWorld, setNow, staffSession, World } from './school-attendance-fixtures';
 import { appReq, createWritten, jpeg, linkNewChild, memoryStorage, MemoryStorage, schoolReq, submitHomework } from './school-child-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
@@ -121,11 +122,13 @@ describe('School homework: xodim tomoni va ma\'lumotlarni o\'chirish', () => {
       expect(JSON.stringify(log)).not.toContain('Barakalla');
     });
 
-    it('returns with and without a note, and a returned submission can be re-reviewed', async () => {
+    it('returning requires a note (P05), accepting does not, and a returned submission can be re-reviewed', async () => {
       const { mine } = await submitted();
 
-      expect((await review(w.admin, mine.id, { status: 'RETURNED' })).json()).toMatchObject({ status: 'RETURNED', reviewNote: null });
-      expect((await review(w.admin, mine.id, { status: 'RETURNED', note: 'Aniqroq' })).json()).toMatchObject({ reviewNote: 'Aniqroq' });
+      expect((await review(w.admin, mine.id, { status: 'RETURNED' })).json()).toMatchObject({ code: 'VALIDATION', message: 'note: errors.form.required' });
+      expect((await review(w.admin, mine.id, { status: 'RETURNED', note: '   ' })).statusCode).toBe(400);
+      expect(await t.prisma.schoolHomeworkSubmission.count({ where: { id: mine.id, status: 'SUBMITTED' } })).toBe(1);
+      expect((await review(w.admin, mine.id, { status: 'RETURNED', note: 'Aniqroq' })).json()).toMatchObject({ status: 'RETURNED', reviewNote: 'Aniqroq' });
       expect((await review(w.admin, mine.id, { status: 'ACCEPTED' })).json()).toMatchObject({ status: 'ACCEPTED', reviewNote: null });
       expect((await submissions(w.admin, mine.assignmentId)).json().counts).toMatchObject({ accepted: 1, submitted: 1 });
     });
@@ -139,15 +142,22 @@ describe('School homework: xodim tomoni va ma\'lumotlarni o\'chirish', () => {
       expect((await review(w.admin, mine.id, { status: 'ACCEPTED', note: 'x'.repeat(500) })).statusCode).toBe(200);
     });
 
-    it('enforces permission and class scope', async () => {
-      const { mine, bek } = await submitted();
+    it('reviewing (P03): the author or school-wide management; another in-scope teacher gets 403; the list says who can', async () => {
+      const own = await createWritten(t, w.homeroom, [w.classA], { title: 'Sinf rahbari vazifasi' });
+      const theirs = (await submit(own.id, w.child.token)).json();
+      const { a, mine, bek } = await submitted();
 
-      expect((await review(w.homeroom, mine.id, { status: 'ACCEPTED' })).statusCode).toBe(200);
-      expect((await review(w.homeroom, bek.id, { status: 'ACCEPTED' })).statusCode).toBe(403);
-      // Fan o'qituvchisi (8-B) 7-A ishini tekshira olmaydi; navbatchi va psixologda `learning.assign` yo'q.
-      expect((await review(w.teacher, mine.id, { status: 'ACCEPTED' })).statusCode).toBe(403);
-      for (const denied of [w.duty, w.psych]) expect((await review(denied, mine.id, { status: 'ACCEPTED' })).statusCode).toBe(403);
-      expect(await t.prisma.schoolHomeworkSubmission.count({ where: { id: bek.id, status: 'SUBMITTED' } })).toBe(1);
+      expect((await submissions(w.homeroom, own.id)).json().canReview).toBe(true);
+      expect((await submissions(w.director, own.id)).json().canReview).toBe(true);
+      expect((await submissions(w.homeroom, a.id)).json().canReview).toBe(false);
+      expect((await review(w.director, theirs.id, { status: 'ACCEPTED' })).statusCode).toBe(200);
+      expect((await review(w.homeroom, theirs.id, { status: 'ACCEPTED' })).statusCode).toBe(200);
+
+      // Admin topshirig'i: 7-A sinf rahbari (doirasida bo'lsa ham), fan o'qituvchisi — 403; navbatchi va psixologda
+      // `learning.assign` yo'q.
+      for (const denied of [w.homeroom, w.teacher, w.duty, w.psych]) expect((await review(denied, mine.id, { status: 'ACCEPTED' })).statusCode).toBe(403);
+      expect((await review(w.admin, bek.id, { status: 'ACCEPTED' })).statusCode).toBe(200);
+      expect(await t.prisma.schoolHomeworkSubmission.count({ where: { id: mine.id, status: 'SUBMITTED' } })).toBe(1);
     });
 
     it('isolates schools and ignores unknown or non-written ids', async () => {
@@ -171,19 +181,73 @@ describe('School homework: xodim tomoni va ma\'lumotlarni o\'chirish', () => {
   });
 
   describe('data deletion', () => {
-    it('deleting an assignment removes its submissions and photo objects, nothing else', async () => {
+    it('deleting (P03): author or management only; soft — hidden everywhere, photos kept for the undo window', async () => {
       const a = await createWritten(t, w.admin, [w.classA]);
       const keep = await createWritten(t, w.admin, [w.classA], { title: 'Qoladi' });
-      await submit(a.id, w.child.token, 2);
+      const sub1 = (await submit(a.id, w.child.token, 2)).json();
       await submit(keep.id, w.child.token, 1);
+      const list = (s: World['admin']) => schoolReq(t, s, 'GET', '/learning/assignments');
+      expect((await list(w.admin)).json().find((x: { id: string }) => x.id === a.id).canDelete).toBe(true);
+      expect((await list(w.director)).json().find((x: { id: string }) => x.id === a.id).canDelete).toBe(true);
+      expect((await list(w.homeroom)).json().find((x: { id: string }) => x.id === a.id).canDelete).toBe(false);
+
+      // 7-A sinf rahbari — topshiriq uning sinfida bo'lsa ham boshqaning topshirig'ini o'chira olmaydi.
+      expect((await schoolReq(t, w.homeroom, 'DELETE', `/learning/assignments/${a.id}`)).statusCode).toBe(403);
+      expect((await schoolReq(t, w.admin, 'DELETE', `/learning/assignments/${a.id}`)).statusCode).toBe(204);
+      expect((await schoolReq(t, w.admin, 'DELETE', `/learning/assignments/${a.id}`)).statusCode).toBe(404);
+
+      expect((await list(w.admin)).json().map((x: { id: string }) => x.id)).toEqual([keep.id]);
+      expect((await submissions(w.admin, a.id)).statusCode).toBe(404);
+      expect((await review(w.admin, sub1.id, { status: 'ACCEPTED' })).statusCode).toBe(404);
+      const child = (await appReq(t, w.child.token, 'GET', '/child/school/assignments')).json();
+      expect(JSON.stringify(child)).not.toContain(a.id);
+      expect((await submit(a.id, w.child.token)).statusCode).toBe(404);
+      expect(await t.prisma.schoolLearningAssignment.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ deletedById: w.admin.staffId, deletedAt: expect.any(Date) });
+      expect(await t.prisma.schoolHomeworkSubmission.count()).toBe(2);
       expect(bucketKeys(storage)).toHaveLength(3);
+      expect(await t.prisma.schoolAuditLog.count({ where: { action: 'learning.unassign', entityId: a.id } })).toBe(1);
+    });
 
-      const res = await schoolReq(t, w.admin, 'DELETE', `/learning/assignments/${a.id}`);
+    it('the daily purge hard-deletes assignments soft-deleted over 30 days ago with their photos, nothing else', async () => {
+      const old = await createWritten(t, w.admin, [w.classA], { title: 'Eski' });
+      const recent = await createWritten(t, w.admin, [w.classA], { title: 'Yaqinda' });
+      const keep = await createWritten(t, w.admin, [w.classA], { title: 'Qoladi' });
+      for (const a of [old, recent, keep]) await submit(a.id, w.child.token, 1);
+      for (const a of [old, recent]) await schoolReq(t, w.admin, 'DELETE', `/learning/assignments/${a.id}`);
+      await t.prisma.schoolLearningAssignment.update({ where: { id: old.id }, data: { deletedAt: new Date(Date.now() - 31 * 86_400_000) } });
 
-      expect(res.statusCode).toBe(204);
-      expect(await t.prisma.schoolHomeworkSubmission.count()).toBe(1);
-      expect(await t.prisma.schoolHomeworkPhoto.count()).toBe(1);
-      expect(bucketKeys(storage)).toHaveLength(1);
+      expect(await t.app.get(AssignmentPurgeService).purge(new Date())).toBe(1);
+
+      expect((await t.prisma.schoolLearningAssignment.findMany({ select: { id: true } })).map((r) => r.id).sort()).toEqual([recent.id, keep.id].sort());
+      expect(await t.prisma.schoolHomeworkSubmission.count()).toBe(2);
+      expect(bucketKeys(storage)).toHaveLength(2);
+    });
+
+    it('an admin transfers a leaving teacher\'s assignments to a colleague who teaches those classes', async () => {
+      const own = await createWritten(t, w.homeroom, [w.classA], { title: '7-A vazifasi' });
+      const other = await createWritten(t, w.admin, [w.classA], { title: 'Boshqa muallif' });
+      const done = await createWritten(t, w.homeroom, [w.classA], { title: 'O\'chirilgan' });
+      await schoolReq(t, w.homeroom, 'DELETE', `/learning/assignments/${done.id}`);
+      const colleague = await staffSession(t, w.schoolId, 'HOMEROOM', 'homeroom2', [w.classA]);
+      const transfer = (s: World['admin'], body: object) => schoolReq(t, s, 'POST', '/learning/assignments/transfer', body);
+
+      expect((await transfer(w.homeroom, { fromStaffId: w.homeroom.staffId, toStaffId: colleague.staffId })).statusCode).toBe(403);
+      expect((await transfer(w.admin, { fromStaffId: w.homeroom.staffId, toStaffId: w.duty.staffId })).json()).toMatchObject({ code: 'VALIDATION', message: 'toStaffId: errors.form.transferTarget' });
+      expect((await transfer(w.admin, { fromStaffId: w.homeroom.staffId, toStaffId: w.homeroom.staffId })).statusCode).toBe(400);
+      // 8-B o'qituvchisi 7-A ni o'qitmaydi — vazifa o'tmaydi, egasida qoladi.
+      expect((await transfer(w.admin, { fromStaffId: w.homeroom.staffId, toStaffId: w.teacher.staffId })).json()).toEqual({ moved: 0, skipped: 1 });
+
+      const res = await transfer(w.admin, { fromStaffId: w.homeroom.staffId, toStaffId: colleague.staffId });
+
+      expect(res.json()).toEqual({ moved: 1, skipped: 0 });
+      const rows = await t.prisma.schoolLearningAssignment.findMany({ select: { id: true, byStaffId: true } });
+      expect(Object.fromEntries(rows.map((r) => [r.id, r.byStaffId]))).toEqual({
+        [own.id]: colleague.staffId,
+        [other.id]: w.admin.staffId,
+        [done.id]: w.homeroom.staffId,
+      });
+      expect((await submissions(colleague, own.id)).json().canReview).toBe(true);
+      expect(await t.prisma.schoolAuditLog.count({ where: { action: 'learning.transfer' } })).toBe(1);
     });
 
     it("purging the parent's child profile deletes that child's submissions and objects only", async () => {
