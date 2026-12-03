@@ -15,6 +15,25 @@ describe('mobil javob himoyasi (TZ P06)', () => {
     expect(findNeverOnMobileKey([{ a: [{ b: { totpSecret: 'X' } }] }])).toBe('totpSecret');
   });
 
+  it('registr va ajratgichdan qat\'i nazar; sir / parol / otpauth bo\'lakli har qanday kalit; DTO dagi sirlar', () => {
+    expect(findNeverOnMobileKey({ card_key: 'x' })).toBe('card_key');
+    expect(findNeverOnMobileKey({ KIOSKSECRET: 'x' })).toBe('KIOSKSECRET');
+    expect(findNeverOnMobileKey({ setup: { secret: 'JBSW', otpauthUrl: 'otpauth://' } })).not.toBeNull();
+    expect(findNeverOnMobileKey({ guardian: { inviteCode: 'AB12CD34' } })).toBe('inviteCode');
+    expect(findNeverOnMobileKey({ issued: { login: 'a', temporaryPassword: 'x' } })).toBe('temporaryPassword');
+    expect(findNeverOnMobileKey({ clientSecretRef: 'x' })).toBe('clientSecretRef');
+    // Bayroq / son — sir emas: `/auth/me` dagi `mustChangePassword: true` o'tadi; aniq taqiqlangan kalit esa har qanday qiymatda.
+    expect(findNeverOnMobileKey({ mustChangePassword: true, totpEnabled: false, passwordResetCount: 2 })).toBeNull();
+    expect(findNeverOnMobileKey({ passwordHash: null })).toBe('passwordHash');
+  });
+
+  it('mijoz ko\'radigan shakl: toJSON kuzatiladi; ikkilik ma\'lumot va oqim kalitsiz', () => {
+    const hidden = { toJSON: () => ({ passwordHash: 'h' }) };
+    expect(findNeverOnMobileKey({ item: hidden })).toBe('passwordHash');
+    expect(findNeverOnMobileKey({ at: new Date(), file: Buffer.alloc(100_000) })).toBeNull();
+    expect(findNeverOnMobileKey({ stream: { pipe: () => undefined, secretInternals: 1 } })).toBeNull();
+  });
+
   it('toza javob, null va oddiy qiymatlar o\'tadi', () => {
     expect(findNeverOnMobileKey({ staff: { fullName: 'A', phone: '+998' }, classIds: ['c1'] })).toBeNull();
     for (const value of [null, undefined, 'matn', 42, true, []]) expect(findNeverOnMobileKey(value)).toBeNull();

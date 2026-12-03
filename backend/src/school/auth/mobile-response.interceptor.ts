@@ -6,33 +6,85 @@ import { CallHandler, ExecutionContext, Injectable, InternalServerErrorException
 import { map, Observable } from 'rxjs';
 import type { SchoolActor } from './school-actor';
 
-/** Sirlar, xeshlar, karta va kiosk kalitlari, tug'ilgan sana — telefonga hech qachon. */
-export const NEVER_ON_MOBILE: ReadonlySet<string> = new Set([
+/**
+ * Telefonga hech qachon: sirlar, xeshlar, tokenlar, parollar, karta / kiosk kalitlari, taklif kodlari, saqlash kalitlari,
+ * tug'ilgan sana. Solishtirish registr va ajratgichlardan qat'i nazar (`cardKey` = `card_key` = `CARDKEY`).
+ */
+const NEVER_ON_MOBILE_KEYS = [
   'cardKey',
   'kioskSecret',
+  'kioskToken',
   'totpSecret',
+  'totpLastStep',
+  'otpauthUrl',
+  'secret',
   'passwordHash',
+  'password',
+  'tempPassword',
+  'temporaryPassword',
+  'newPassword',
   'tokenHash',
   'previousTokenHash',
+  'accessToken',
+  'refreshToken',
+  'inviteCode',
+  'receiptKey',
   'birthDate',
-]);
+];
+/**
+ * Shu bo'laklardan birini o'z ichiga olgan kalit ham — qiymati bo'sh bo'lmagan MATN bo'lsa (sirlar — matn):
+ * `clientSecret: '…'` bloklanadi, `mustChangePassword: true` (bayroq) esa yo'q.
+ */
+const NEVER_ON_MOBILE_PARTS = ['secret', 'password', 'otpauth'];
+
+const normalizeKey = (key: string) => key.toLowerCase().replace(/[_-]/g, '');
+const FORBIDDEN = new Set(NEVER_ON_MOBILE_KEYS.map(normalizeKey));
+
+export function isNeverOnMobileKey(key: string, value: unknown): boolean {
+  const normalized = normalizeKey(key);
+  if (FORBIDDEN.has(normalized)) return true;
+  return typeof value === 'string' && value.length > 0 && NEVER_ON_MOBILE_PARTS.some((part) => normalized.includes(part));
+}
+
 /** Juda katta / chuqur javobni cheksiz aylanmaslik uchun: undan katta tuzilma ham bloklanadi (xavfsiz tomonga). */
 const MAX_NODES = 50_000;
 
-/** Javobdagi birinchi taqiqlangan kalit (yo'q bo'lsa — null). Iterativ: chuqur tuzilmada stek to'lmaydi. */
+/** JSON'ga kalit bermaydigan qiymatlar: ikkilik ma'lumot, oqim, fayl, Map / Set (`{}` bo'lib chiqadi). */
+function isOpaque(node: object): boolean {
+  return (
+    Buffer.isBuffer(node) ||
+    ArrayBuffer.isView(node) ||
+    node instanceof ArrayBuffer ||
+    node instanceof Map ||
+    node instanceof Set ||
+    typeof (node as { pipe?: unknown }).pipe === 'function' ||
+    typeof (node as { getStream?: unknown }).getStream === 'function'
+  );
+}
+
+/**
+ * Javobdagi birinchi taqiqlangan kalit (yo'q bo'lsa — null). Mijoz ko'radigan shaklda tekshiriladi (`toJSON`); iterativ —
+ * chuqur tuzilmada stek to'lmaydi.
+ */
 export function findNeverOnMobileKey(value: unknown): string | null {
   const stack: unknown[] = [value];
   let visited = 0;
   while (stack.length > 0) {
-    const node = stack.pop();
+    let node = stack.pop();
     if (node === null || typeof node !== 'object') continue;
     if (++visited > MAX_NODES) return '<too-large>';
+    if (isOpaque(node)) continue;
+    const toJSON = (node as { toJSON?: unknown }).toJSON;
+    if (typeof toJSON === 'function') {
+      node = (toJSON as () => unknown).call(node);
+      if (node === null || typeof node !== 'object' || isOpaque(node)) continue;
+    }
     if (Array.isArray(node)) {
       for (const item of node) stack.push(item);
       continue;
     }
     for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
-      if (NEVER_ON_MOBILE.has(key)) return key;
+      if (isNeverOnMobileKey(key, child)) return key;
       stack.push(child);
     }
   }

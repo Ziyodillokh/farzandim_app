@@ -2,7 +2,7 @@
 
 import { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { ModulesContainer } from '@nestjs/core';
+import { MetadataScanner, ModulesContainer } from '@nestjs/core';
 import { MOBILE_FORBIDDEN_PREFIXES, MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
 import { SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY } from '../../src/school/auth/permissions';
 import { SchoolAuthGuard } from '../../src/school/auth/school-auth.guard';
@@ -14,31 +14,39 @@ import { createTestApp, TestApp } from './test-app';
 type RouteInfo = { route: string; mobile: boolean; permissions: string[]; schoolAuth: boolean };
 
 const join = (...parts: string[]) => `/${parts.flatMap((p) => p.split('/')).filter(Boolean).join('/')}`;
+/** `@Controller(['a', 'b'])` / `@Get(['x', 'y'])` — massiv ham bo'lishi mumkin. */
+const pathsOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : [typeof value === 'string' ? value : '']);
 
 /** Ilovadagi barcha controller yo'llari va ularning mobil / ruxsat / himoya belgilari. */
 function discoverRoutes(t: TestApp): RouteInfo[] {
   const routes: RouteInfo[] = [];
+  const scanner = new MetadataScanner();
   for (const module of t.app.get(ModulesContainer).values()) {
     for (const wrapper of module.controllers.values()) {
       const controller = wrapper.metatype as (new (...args: never[]) => unknown) | null;
       if (!controller) continue;
-      const base = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? '';
+      const bases = pathsOf(Reflect.getMetadata(PATH_METADATA, controller));
       const proto = controller.prototype as Record<string, unknown>;
-      for (const name of Object.getOwnPropertyNames(proto)) {
+      // Nest'ning o'z skaneri — meros qilingan (bazaviy controller) metodlar ham.
+      for (const name of scanner.getAllMethodNames(proto)) {
         const handler = proto[name];
-        if (name === 'constructor' || typeof handler !== 'function') continue;
+        if (typeof handler !== 'function') continue;
         const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
         if (method === undefined) continue;
-        const path = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? '';
+        const paths = pathsOf(Reflect.getMetadata(PATH_METADATA, handler));
         const meta = <T>(key: string): T | undefined =>
           (Reflect.getMetadata(key, handler) as T | undefined) ?? (Reflect.getMetadata(key, controller) as T | undefined);
         const guards = [...((Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[]) ?? []), ...((Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[]) ?? [])];
-        routes.push({
-          route: `${RequestMethod[method]} ${join('api', base, path)}`,
-          mobile: meta<boolean>(SCHOOL_MOBILE_ALLOWED_KEY) === true,
-          permissions: meta<string[]>(SCHOOL_PERMISSIONS_KEY) ?? [],
-          schoolAuth: guards.includes(SchoolAuthGuard),
-        });
+        for (const base of bases) {
+          for (const path of paths) {
+            routes.push({
+              route: `${RequestMethod[method]} ${join('api', base, path)}`,
+              mobile: meta<boolean>(SCHOOL_MOBILE_ALLOWED_KEY) === true,
+              permissions: meta<string[]>(SCHOOL_PERMISSIONS_KEY) ?? [],
+              schoolAuth: guards.includes(SchoolAuthGuard),
+            });
+          }
+        }
       }
     }
   }
