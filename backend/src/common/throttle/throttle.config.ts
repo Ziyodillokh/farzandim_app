@@ -1,6 +1,6 @@
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ThrottlerOptions } from '@nestjs/throttler';
+import { ThrottlerGenerateKeyFunction, ThrottlerOptions } from '@nestjs/throttler';
 
 import { isReviewFamilyCode } from '../helpers/review-family-codes';
 
@@ -32,6 +32,7 @@ export const THROTTLER_NAMES = {
   schoolStaffWrite: 'schoolStaffWrite',
   schoolKiosk: 'schoolKiosk',
   schoolRefresh: 'schoolRefresh',
+  schoolRefreshIp: 'schoolRefreshIp',
 } as const;
 
 const TEN_MINUTES_MS = 600_000;
@@ -96,8 +97,17 @@ export const STAFF_REQUEST_LIMIT = { limit: 600, ttl: ONE_MINUTE_MS };
 export const STAFF_WRITE_LIMIT = { limit: 120, ttl: ONE_MINUTE_MS };
 /** Kirish nuqtasi (karta / QR): ertalabki oqim va oflayn navbatni bir yo'la yuborish — umumiy yozish limitidan tashqari. */
 export const SCHOOL_KIOSK_LIMIT = { limit: 3000, ttl: ONE_MINUTE_MS };
-/** Refresh (cookie, tokensiz) — IP bo'yicha; bitta maktab NAT'i ortida o'nlab xodim. */
-export const SCHOOL_REFRESH_LIMIT = { limit: 60, ttl: ONE_MINUTE_MS };
+/** Refresh — SESSIYA bo'yicha (cookie'dagi sessiya id; `SchoolRefreshThrottlerGuard`): maktab Wi-Fi'sidagi begona so'rovlar xodimni chiqarib yubormaydi. */
+export const SCHOOL_REFRESH_LIMIT = { limit: 30, ttl: ONE_MINUTE_MS };
+/** Refresh — IP bo'yicha keng chegara (tasodifiy sessiya id bilan bosib ketishga qarshi). */
+export const SCHOOL_REFRESH_IP_LIMIT = { limit: 600, ttl: ONE_MINUTE_MS };
+
+/**
+ * Kalit — limit nomi + kuzatuvchi (xodim / sessiya), YO'LDAN QAT'I NAZAR: limit xodimning barcha yo'llari bo'yicha umumiy
+ * (standart kalit `Controller-handler` ni qo'shadi — unda har yo'lga alohida 120 bo'lib qolardi).
+ */
+const acrossRoutes: ThrottlerGenerateKeyFunction = (_context, tracker, name) => `${name}:${tracker}`;
+const ipTracker = (req: Record<string, any>) => `ip:${String(req.ip ?? 'unknown')}`;
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const isReadRequest = (context: ExecutionContext) =>
@@ -211,15 +221,18 @@ export function buildThrottlers(): ThrottlerOptions[] {
       ...CHILD_CREDENTIAL_ISSUE_LIMIT,
       skipIf: onlyWhereDeclared(THROTTLER_NAMES.childCredentialIssue),
     },
+    // Kiosk va karta stansiyasi yo'llari faqat o'z limiti bilan — umumiy so'rov / yozish limitlariga kirmaydi.
     {
       name: THROTTLER_NAMES.schoolStaff,
       ...STAFF_REQUEST_LIMIT,
-      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolStaff),
+      generateKey: acrossRoutes,
+      skipIf: (context: ExecutionContext) =>
+        !isThrottlerDeclared(context, THROTTLER_NAMES.schoolStaff) || isThrottlerDeclared(context, THROTTLER_NAMES.schoolKiosk),
     },
     {
       name: THROTTLER_NAMES.schoolStaffWrite,
       ...STAFF_WRITE_LIMIT,
-      // Kiosk yo'li o'z limiti bilan — umumiy yozish limitiga kirmaydi.
+      generateKey: acrossRoutes,
       skipIf: (context: ExecutionContext) =>
         !isThrottlerDeclared(context, THROTTLER_NAMES.schoolStaffWrite) ||
         isReadRequest(context) ||
@@ -228,12 +241,21 @@ export function buildThrottlers(): ThrottlerOptions[] {
     {
       name: THROTTLER_NAMES.schoolKiosk,
       ...SCHOOL_KIOSK_LIMIT,
+      generateKey: acrossRoutes,
       skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolKiosk),
     },
     {
       name: THROTTLER_NAMES.schoolRefresh,
       ...SCHOOL_REFRESH_LIMIT,
+      generateKey: acrossRoutes,
       skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolRefresh),
+    },
+    {
+      name: THROTTLER_NAMES.schoolRefreshIp,
+      ...SCHOOL_REFRESH_IP_LIMIT,
+      getTracker: ipTracker,
+      generateKey: acrossRoutes,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolRefreshIp),
     },
   ];
 }

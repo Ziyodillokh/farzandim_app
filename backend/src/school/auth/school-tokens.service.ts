@@ -10,6 +10,8 @@ import { EnvConfig } from '../../common/config/env.schema';
 export const SCHOOL_JWT_AUDIENCE = 'school-panel';
 export const SCHOOL_ACCESS_TTL_SECONDS = 15 * 60;
 export const SCHOOL_REFRESH_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+/** Refresh cookie nomi; qiymati — `<sessionId>.<sir>`. */
+export const SCHOOL_REFRESH_COOKIE = 'parvoz_school_rt';
 
 export interface SchoolAccessPayload {
   sub: string;

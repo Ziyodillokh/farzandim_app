@@ -53,8 +53,8 @@ describe('SchoolTotpService (TZ P02)', () => {
     const secret = await totp.createSecret('s1');
     const code = codeAt(secret, T0);
 
-    expect(await totp.consume(db.rows[0]!, code, T0)).toBe(true);
-    expect(await totp.consume(db.rows[0]!, code, T0 + 5_000)).toBe(false);
+    expect(await totp.consume(db.rows[0]!, code, T0)).toBe('OK');
+    expect(await totp.consume(db.rows[0]!, code, T0 + 5_000)).toBe('REPLAYED');
   });
 
   it('oxirgi ishlatilgandan eskiroq kod (oldingi oraliq) rad etiladi, keyingisi o\'tadi', async () => {
@@ -62,9 +62,9 @@ describe('SchoolTotpService (TZ P02)', () => {
     const totp = new SchoolTotpService(db as never, crypto());
     const secret = await totp.createSecret('s1');
 
-    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0 + 30_000), T0)).toBe(true); // keyingi oraliq (soat farqi)
-    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0), T0)).toBe(false);
-    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0 + 60_000), T0 + 60_000)).toBe(true);
+    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0 + 30_000), T0)).toBe('OK'); // keyingi oraliq (soat farqi)
+    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0), T0)).toBe('REPLAYED');
+    expect(await totp.consume(db.rows[0]!, codeAt(secret, T0 + 60_000), T0 + 60_000)).toBe('OK');
   });
 
   it('noto\'g\'ri, shakli buzuq kod va siri yo\'q xodim — rad', async () => {
@@ -76,9 +76,9 @@ describe('SchoolTotpService (TZ P02)', () => {
     const secret = await totp.createSecret('s1');
     const wrong = String((Number(codeAt(secret, T0)) + 1) % 1_000_000).padStart(6, '0');
 
-    expect(await totp.consume(db.rows[0]!, wrong, T0)).toBe(false);
-    expect(await totp.consume(db.rows[0]!, '12345', T0)).toBe(false);
-    expect(await totp.consume(db.rows[1]!, '123456', T0)).toBe(false);
+    expect(await totp.consume(db.rows[0]!, wrong, T0)).toBe('INVALID');
+    expect(await totp.consume(db.rows[0]!, '12345', T0)).toBe('INVALID');
+    expect(await totp.consume(db.rows[1]!, '123456', T0)).toBe('INVALID');
     expect(db.schoolStaff.updateMany).not.toHaveBeenCalled();
   });
 
@@ -87,7 +87,7 @@ describe('SchoolTotpService (TZ P02)', () => {
     const db = fakePrisma([{ id: 's1', totpSecret: legacy, totpLastStep: null }]);
     const totp = new SchoolTotpService(db as never, crypto());
 
-    expect(await totp.consume(db.rows[0]!, codeAt(legacy, T0), T0)).toBe(true);
+    expect(await totp.consume(db.rows[0]!, codeAt(legacy, T0), T0)).toBe('OK');
     expect(SchoolCryptoService.isEncrypted(db.rows[0]!.totpSecret!)).toBe(true);
     expect(crypto().decrypt(db.rows[0]!.totpSecret!)).toBe(legacy);
   });

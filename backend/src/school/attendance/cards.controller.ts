@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { SCHOOL_KIOSK_LIMIT } from '../../common/throttle/throttle.config';
 import { Actor, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { CardReservationsService } from './card-reservations.service';
@@ -44,6 +46,8 @@ export class CardsController {
   }
 
   @Post('reservations/:id/bind')
+  // Ketma-ket stansiya: kartalar tez-tez tegiziladi — kiosk limiti (umumiy yozish limitiga kirmaydi).
+  @Throttle({ schoolKiosk: SCHOOL_KIOSK_LIMIT })
   bindReservation(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
     return this.reservations.bind(actor, id, body);
   }

@@ -342,6 +342,7 @@ export class StaffService {
           passwordHash: null,
           totpEnabled: false,
           totpSecret: null,
+          totpLastStep: null,
           tokenVersion: { increment: 1 },
         },
         include: { classes: { select: { classId: true } } },

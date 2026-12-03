@@ -5,7 +5,7 @@
 
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { EnvConfig } from '../../common/config/env.schema';
 
 const VERSION = 'v1';
@@ -48,6 +48,11 @@ export class SchoolCryptoService {
     const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
     decipher.setAuthTag(data.subarray(data.length - TAG_BYTES));
     return Buffer.concat([decipher.update(data.subarray(0, data.length - TAG_BYTES)), decipher.final()]).toString('utf8');
+  }
+
+  /** Kalitli xesh (HMAC-SHA256, hex): maxfiy bo'lishi mumkin bo'lgan qiymatni (so'rov tanasi) solishtirish uchun saqlash. */
+  mac(value: string): string {
+    return createHmac('sha256', this.requireKey()).update(value).digest('hex');
   }
 
   encryptJson(value: unknown): string {

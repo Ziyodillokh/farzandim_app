@@ -3,6 +3,7 @@
 
 import { ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../common/database/prisma.service';
+import { LIVE_ASSIGNMENT } from '../learning/assignment-visibility';
 import { HomeworkPhotoUrlService } from './homework-photo-url.service';
 import { HomeworkStorageService } from './homework-storage.service';
 
@@ -24,7 +25,11 @@ export class HomeworkPhotoService {
 
   async read(photoId: string, exp: string | undefined, sig: string | undefined) {
     if (!this.urls.isValid(photoId, exp, sig)) throw new ForbiddenException('Invalid or expired link');
-    const photo = await this.prisma.schoolHomeworkPhoto.findUnique({ where: { id: photoId }, select: { key: true, contentType: true } });
+    // O'chirilgan (yumshoq, TZ P03) topshiriq rasmlari oldin berilgan havola bilan ham ochilmaydi.
+    const photo = await this.prisma.schoolHomeworkPhoto.findFirst({
+      where: { id: photoId, submission: { assignment: LIVE_ASSIGNMENT } },
+      select: { key: true, contentType: true },
+    });
     if (!photo) throw new NotFoundException('Photo not found');
     try {
       const object = await this.storage.read(photo.key);

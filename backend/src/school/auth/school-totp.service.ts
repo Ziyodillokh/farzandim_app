@@ -15,6 +15,9 @@ const STEP_SECONDS = 30;
 const WINDOW = 1;
 const CODE_PATTERN = /^\d{6}$/;
 
+/** `REPLAYED` — kod to'g'ri, lekin shu (yoki keyingi) qadam allaqachon ishlatilgan: rad etiladi, ammo xato urinish emas. */
+export type TotpCheck = 'OK' | 'INVALID' | 'REPLAYED';
+
 @Injectable()
 export class SchoolTotpService implements OnModuleInit {
   private readonly logger = new Logger(SchoolTotpService.name);
@@ -52,23 +55,20 @@ export class SchoolTotpService implements OnModuleInit {
     return secret;
   }
 
-  /**
-   * Kodni tekshiradi va ishlatilgan deb belgilaydi. `false` — kod noto'g'ri, shakli buzuq yoki shu (yoki undan
-   * keyingi) qadamdagi kod allaqachon ishlatilgan.
-   */
-  async consume(staff: Pick<SchoolStaff, 'id' | 'totpSecret'>, code: string, nowMs = Date.now()): Promise<boolean> {
+  /** Kodni tekshiradi va ishlatilgan deb belgilaydi: `OK` — faqat shu so'rov kodni egalladi. */
+  async consume(staff: Pick<SchoolStaff, 'id' | 'totpSecret'>, code: string, nowMs = Date.now()): Promise<TotpCheck> {
     const secret = this.reveal(staff.totpSecret);
-    if (!secret || !CODE_PATTERN.test(code)) return false;
+    if (!secret || !CODE_PATTERN.test(code)) return 'INVALID';
     const time = Math.floor(nowMs / 1000);
     const match = speakeasy.totp.verifyDelta({ secret, encoding: 'base32', token: code, window: WINDOW, time });
-    if (!match) return false;
+    if (!match) return 'INVALID';
     const step = Math.floor(time / STEP_SECONDS) + match.delta;
     const upgrade = staff.totpSecret !== null && !SchoolCryptoService.isEncrypted(staff.totpSecret) && this.crypto.isConfigured();
     const claimed = await this.prisma.schoolStaff.updateMany({
       where: { id: staff.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
       data: { totpLastStep: step, ...(upgrade && { totpSecret: this.crypto.encrypt(secret) }) },
     });
-    return claimed.count === 1;
+    return claimed.count === 1 ? 'OK' : 'REPLAYED';
   }
 
   /** Bazadagi qiymatdan ochiq sir: shifrlangan — ochiladi, eski ochiq matn — o'zi. Ochilmasa — null (kod o'tmaydi). */

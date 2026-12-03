@@ -191,6 +191,11 @@ describe('School homework: xodim tomoni va ma\'lumotlarni o\'chirish', () => {
       expect((await list(w.director)).json().find((x: { id: string }) => x.id === a.id).canDelete).toBe(true);
       expect((await list(w.homeroom)).json().find((x: { id: string }) => x.id === a.id).canDelete).toBe(false);
 
+      // Oldin berilgan rasm havolasi o'chirishdan keyin ishlamaydi (TZ P03).
+      const photoUrl = new URL((await submissions(w.admin, a.id)).json().students[0].submission.photos[0].url);
+      const photo = () => t.app.inject({ method: 'GET', url: `${photoUrl.pathname}${photoUrl.search}` });
+      expect((await photo()).statusCode).toBe(200);
+
       // 7-A sinf rahbari — topshiriq uning sinfida bo'lsa ham boshqaning topshirig'ini o'chira olmaydi.
       expect((await schoolReq(t, w.homeroom, 'DELETE', `/learning/assignments/${a.id}`)).statusCode).toBe(403);
       expect((await schoolReq(t, w.admin, 'DELETE', `/learning/assignments/${a.id}`)).statusCode).toBe(204);
@@ -205,6 +210,7 @@ describe('School homework: xodim tomoni va ma\'lumotlarni o\'chirish', () => {
       expect(await t.prisma.schoolLearningAssignment.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ deletedById: w.admin.staffId, deletedAt: expect.any(Date) });
       expect(await t.prisma.schoolHomeworkSubmission.count()).toBe(2);
       expect(bucketKeys(storage)).toHaveLength(3);
+      expect((await photo()).statusCode).toBe(404);
       expect(await t.prisma.schoolAuditLog.count({ where: { action: 'learning.unassign', entityId: a.id } })).toBe(1);
     });
 

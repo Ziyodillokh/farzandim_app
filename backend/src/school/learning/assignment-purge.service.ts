@@ -40,9 +40,10 @@ export class AssignmentPurgeService {
       const rows = await this.prisma.schoolLearningAssignment.findMany({ where: { deletedAt: { lt: cutoff } }, select: { id: true }, take: BATCH });
       if (rows.length === 0) return purged;
       const ids = rows.map((r) => r.id);
-      const keys = await homeworkKeysOf(this.prisma, { assignmentId: { in: ids } });
+      // Avval rasmlar (MinIO), keyin qatorlar: qator o'chmasa — keyingi kecha qayta urinadi, rasm yetim qolmaydi.
+      await this.storage.deleteKeys(await homeworkKeysOf(this.prisma, { assignmentId: { in: ids } }));
       const { count } = await this.prisma.schoolLearningAssignment.deleteMany({ where: { id: { in: ids }, deletedAt: { lt: cutoff } } });
-      await this.storage.deleteKeys(keys);
+      if (count === 0) return purged;
       purged += count;
     }
   }

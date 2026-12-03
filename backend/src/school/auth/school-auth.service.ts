@@ -131,8 +131,10 @@ export class SchoolAuthService {
       if (!data.totp) {
         throw new UnauthorizedException({ code: 'TOTP_REQUIRED', message: 'Two-factor code required' });
       }
-      if (!(await this.totp.consume(staff, data.totp))) {
-        await this.recordFailure(staff);
+      const check = await this.totp.consume(staff, data.totp);
+      if (check !== 'OK') {
+        // Ishlatilgan to'g'ri kod (ikki marta bosish, yoqishdagi kod) bloklashga sanalmaydi — kod topilmagan.
+        if (check === 'INVALID') await this.recordFailure(staff);
         throw new UnauthorizedException({ code: 'TOTP_INVALID', message: 'Invalid two-factor code' });
       }
     }
@@ -245,7 +247,7 @@ export class SchoolAuthService {
   async enableTotp(actor: SchoolActor, code: unknown): Promise<void> {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: actor.staffId } });
     if (staff.totpEnabled) throw conflict('totp already enabled');
-    if (typeof code !== 'string' || !(await this.totp.consume(staff, code))) {
+    if (typeof code !== 'string' || (await this.totp.consume(staff, code)) !== 'OK') {
       throw invalid('code: errors.auth.totpInvalid');
     }
     await this.prisma.schoolStaff.update({ where: { id: staff.id }, data: { totpEnabled: true } });

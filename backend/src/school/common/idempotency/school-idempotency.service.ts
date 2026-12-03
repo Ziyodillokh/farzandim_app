@@ -1,18 +1,22 @@
 // Xodim yozish so'rovlarining `Idempotency-Key` ombori (TZ P10). Internet uzilib, ilova xuddi shu amalni qayta
 // yuborsa (dars paytida ommaviy belgilash, xabar yuborish) — amal bir marta bajariladi, qayta so'rovga birinchi
 // natija qaytadi. Kalit xodim bo'yicha (boshqa xodimning shu kaliti — boshqa yozuv), 48 soat yashaydi.
+// Saqlangan javob SHIFRLANGAN (unda vaqtinchalik parol kabi maxfiy qiymat bo'lishi mumkin), so'rov izi — kalitli
+// HMAC (tanada parol bo'lishi mumkin); `SCHOOL_DATA_KEY` sozlanmagan bo'lsa ombor o'chiq (sarlavha e'tiborsiz).
 
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
 import { PrismaService } from '../../../common/database/prisma.service';
 import { TASHKENT_TZ } from '../../../common/time/tashkent';
 import { isUniqueViolation } from '../../attendance/attendance-lookups';
+import { SchoolCryptoService } from '../school-crypto.service';
 
 export const IDEMPOTENCY_TTL_MS = 48 * 3_600_000;
+/** Shu vaqtdan uzoq «bajarilmoqda» qolgan kalit — jarayon uzilgan (deploy, xato): qayta urinish uni egallaydi. */
+export const IN_PROGRESS_STALE_MS = 2 * 60_000;
 /** Saqlanadigan javobning eng katta hajmi; undan kattasi saqlanmaydi (kalit bo'shatiladi). */
-const MAX_STORED_BYTES = 512 * 1024;
+const MAX_STORED_BYTES = 64 * 1024;
 /** Faqat qat'iy natijalar saqlanadi; 401/403/429/5xx — vaqtinchalik, shu kalit bilan qayta urinish bajariladi. */
 const STORED_ERROR_STATUSES = new Set([400, 404, 409, 422]);
 
@@ -28,14 +32,22 @@ export type IdempotencyClaim = { kind: 'new'; id: string } | { kind: 'replay'; s
 export class SchoolIdempotencyService {
   private readonly logger = new Logger(SchoolIdempotencyService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly crypto: SchoolCryptoService,
+  ) {}
+
+  /** Ombor ishlaydimi — kalitsiz serverda javoblar ochiq saqlanmasligi uchun o'chiq. */
+  isAvailable(): boolean {
+    return this.crypto.isConfigured();
+  }
 
   /**
    * Kalitni egallaydi (`new` — so'rovni bajarish kerak) yoki saqlangan natijani qaytaradi (`replay`).
    * Boshqa tanali so'rov — 422, hali bajarilayotgani — 409.
    */
   async claim(staffId: string, key: string, request: RequestFingerprint, now = new Date()): Promise<IdempotencyClaim> {
-    const requestHash = fingerprintHash(request);
+    const requestHash = this.crypto.mac(`idempotency\n${fingerprintPayload(request)}`);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const row = await this.prisma.schoolIdempotencyKey.create({
@@ -48,8 +60,10 @@ export class SchoolIdempotencyService {
       }
       const existing = await this.prisma.schoolIdempotencyKey.findUnique({ where: { staffId_key: { staffId, key } } });
       if (!existing) continue; // parallel o'chirildi — yana bir urinish
-      if (existing.createdAt.getTime() <= now.getTime() - IDEMPOTENCY_TTL_MS) {
-        await this.prisma.schoolIdempotencyKey.deleteMany({ where: { id: existing.id } });
+      const age = now.getTime() - existing.createdAt.getTime();
+      const stale = age >= IDEMPOTENCY_TTL_MS || (existing.statusCode === null && age >= IN_PROGRESS_STALE_MS);
+      if (stale) {
+        await this.prisma.schoolIdempotencyKey.deleteMany({ where: { id: existing.id, createdAt: existing.createdAt } });
         continue;
       }
       if (existing.requestHash !== requestHash) {
@@ -61,14 +75,20 @@ export class SchoolIdempotencyService {
       if (existing.statusCode === null) {
         throw new HttpException({ code: 'IDEMPOTENCY_IN_PROGRESS', message: 'The original request is still running' }, HttpStatus.CONFLICT);
       }
-      return { kind: 'replay', statusCode: existing.statusCode, response: existing.response };
+      const response = this.open(existing.response);
+      if (response === undefined) {
+        // Ochib bo'lmadi (kalit almashgan) — yozuv yaroqsiz: so'rov yangidan bajariladi.
+        await this.prisma.schoolIdempotencyKey.deleteMany({ where: { id: existing.id } });
+        continue;
+      }
+      return { kind: 'replay', statusCode: existing.statusCode, response };
     }
     throw new HttpException({ code: 'IDEMPOTENCY_IN_PROGRESS', message: 'Idempotency-Key is busy' }, HttpStatus.CONFLICT);
   }
 
   /** Muvaffaqiyatli natijani saqlaydi (juda katta yoki JSON emas — fayl, oqim — bo'lsa kalitni bo'shatadi). */
   async complete(id: string, statusCode: number, body: unknown): Promise<void> {
-    const response = toStorable(body);
+    const response = this.seal(body);
     if (response === undefined) {
       this.logger.warn(`idempotent response not storable (${id}); key released`);
       await this.release(id);
@@ -80,7 +100,7 @@ export class SchoolIdempotencyService {
   /** Xato: qat'iy (400/404/409/422) — saqlanadi va qayta so'rovda o'sha xato qaytadi; qolganlari — kalit bo'shaydi. */
   async settleError(id: string, error: unknown): Promise<void> {
     const status = error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const response = error instanceof HttpException ? toStorable(error.getResponse()) : undefined;
+    const response = error instanceof HttpException ? this.seal(error.getResponse()) : undefined;
     if (!STORED_ERROR_STATUSES.has(status) || response === undefined) {
       await this.release(id);
       return;
@@ -105,11 +125,30 @@ export class SchoolIdempotencyService {
   private async release(id: string): Promise<void> {
     await this.prisma.schoolIdempotencyKey.deleteMany({ where: { id } });
   }
+
+  /** Javob — shifrlangan JSON satr; `undefined` — saqlab bo'lmaydi (juda katta, fayl yoki oqim). */
+  private seal(body: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined {
+    const json = toJsonText(body);
+    if (json === undefined) return undefined;
+    return json === null ? Prisma.JsonNull : this.crypto.encrypt(json);
+  }
+
+  /** Saqlangan javobni ochadi: `null` — bo'sh javob (204), `undefined` — ochib bo'lmadi. */
+  private open(stored: Prisma.JsonValue): unknown {
+    if (stored === null) return null;
+    if (typeof stored !== 'string') return undefined;
+    try {
+      return JSON.parse(this.crypto.decrypt(stored)) as unknown;
+    } catch (error) {
+      this.logger.warn(`stored idempotent response unreadable: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
 }
 
 /** Usul, yo'l va tana — bir xil kalit faqat aynan shu so'rov uchun. */
-export function fingerprintHash(request: RequestFingerprint): string {
-  return createHash('sha256').update(`${request.method}\n${request.path}\n${stableJson(request.body ?? null)}`).digest('hex');
+function fingerprintPayload(request: RequestFingerprint): string {
+  return `${request.method}\n${request.path}\n${stableJson(request.body ?? null)}`;
 }
 
 /** Kalitlar tartibidan qat'i nazar bir xil satr (mijoz maydonlarni boshqa tartibda yuborsa ham bir xil so'rov). */
@@ -124,12 +163,11 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** JSON ustuniga yoziladigan qiymat; `undefined` — saqlab bo'lmaydi (juda katta, fayl yoki oqim). 204 javob — `null`. */
-function toStorable(body: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined {
-  if (body === undefined || body === null) return Prisma.JsonNull;
+/** Javobning JSON matni: `null` — bo'sh (204), `undefined` — saqlab bo'lmaydi (juda katta, fayl yoki oqim). */
+function toJsonText(body: unknown): string | null | undefined {
+  if (body === undefined || body === null) return null;
   if (Buffer.isBuffer(body) || body instanceof Uint8Array || typeof (body as { pipe?: unknown }).pipe === 'function') return undefined;
   const json = JSON.stringify(body);
-  if (json === undefined) return Prisma.JsonNull;
-  if (Buffer.byteLength(json) > MAX_STORED_BYTES) return undefined;
-  return JSON.parse(json) as Prisma.InputJsonValue;
+  if (json === undefined) return null;
+  return Buffer.byteLength(json) > MAX_STORED_BYTES ? undefined : json;
 }

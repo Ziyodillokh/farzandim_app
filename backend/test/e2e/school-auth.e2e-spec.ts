@@ -211,6 +211,8 @@ describe('School auth', () => {
     expect(limited.statusCode).toBe(429);
     expect(limited.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: expect.any(Number) });
 
+    // Limit xodimning barcha yo'llari bo'yicha umumiy — boshqa yozish yo'li ham yopiq.
+    expect((await as(director.token, 'POST', '/holidays', { date: '2026-12-31', name: 'X' })).statusCode).toBe(429);
     expect((await as(director.token, 'GET', '/info')).statusCode).toBe(200);
     expect((await as(other.token, 'PUT', '/info', {})).statusCode).not.toBe(429);
     // Kiosk tegishlari umumiy yozish limitiga kirmaydi (ertalabki oqim) — o'z limiti bor.

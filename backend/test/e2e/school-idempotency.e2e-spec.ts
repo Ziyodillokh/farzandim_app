@@ -1,6 +1,6 @@
 // TZ P10: xodim yozish so'rovlarining Idempotency-Key ombori — qayta yuborilgan amal bir marta bajariladi.
 
-import { IDEMPOTENCY_TTL_MS, SchoolIdempotencyService } from '../../src/school/common/idempotency/school-idempotency.service';
+import { IDEMPOTENCY_TTL_MS, IN_PROGRESS_STALE_MS, SchoolIdempotencyService } from '../../src/school/common/idempotency/school-idempotency.service';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, LoggedIn } from './school-fixtures';
 import { createTestApp, TestApp } from './test-app';
@@ -40,6 +40,30 @@ describe('School Idempotency-Key (P10)', () => {
     expect(again.statusCode).toBe(201);
     expect(again.json()).toEqual(first.json());
     expect(await holidays()).toBe(1);
+    // Saqlangan javob shifrlangan, so'rov izi — kalitli HMAC (ochiq tana emas).
+    const row = await t.prisma.schoolIdempotencyKey.findFirstOrThrow();
+    expect(row.response).toEqual(expect.stringMatching(/^v1\./));
+    expect(JSON.stringify(row)).not.toContain('Yangi yil');
+  });
+
+  it('jarayon uzilib «bajarilmoqda» qolgan kalit 2 daqiqadan keyin qayta egallanadi', async () => {
+    const staff = await t.prisma.schoolStaff.findFirstOrThrow({ where: { username: 'direktor' } });
+    await t.prisma.schoolIdempotencyKey.create({
+      data: { staffId: staff.id, key: 'k-stale-000009', method: 'POST', path: '/api/school/holidays', requestHash: 'x', createdAt: new Date(Date.now() - IN_PROGRESS_STALE_MS - 1_000) },
+    });
+
+    expect((await call(director, 'POST', '/holidays', 'k-stale-000009', { date: '2026-12-31', name: 'Yangi yil' })).statusCode).toBe(201);
+    expect(await holidays()).toBe(1);
+  });
+
+  it('kirish va 2FA yo\'llari ombordan tashqarida: sir qayta yuborilganda saqlangan javob emas', async () => {
+    const setup = (k: string) =>
+      t.app.inject({ method: 'POST', url: '/api/school/auth/2fa/setup', headers: { authorization: `Bearer ${director.token}`, 'idempotency-key': k } });
+    const first = (await setup('k-2fa-0000010')).json();
+    const second = (await setup('k-2fa-0000010')).json();
+
+    expect(second.secret).not.toBe(first.secret);
+    expect(await t.prisma.schoolIdempotencyKey.count()).toBe(0);
   });
 
   it('o\'sha kalit boshqa tana bilan — 422, amal bajarilmaydi', async () => {
