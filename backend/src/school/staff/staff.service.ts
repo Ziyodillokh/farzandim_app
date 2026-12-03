@@ -13,7 +13,7 @@ import { staffAccountSchema, staffFormSchema } from '../common/school-schemas';
 import { ListQuery, listQuerySchema, parseOrThrow } from '../common/school-zod';
 import { normalizeClassName } from '../students/student-import';
 import { parseStaffImportRows, StaffImportContext, staffImportSchema } from './staff-import';
-import { syncTeachingAssignments } from './teaching-sync';
+import { lockSchoolTeaching, mirrorTeachingClasses, syncTeachingAssignments } from './teaching-sync';
 
 type StaffWithClasses = SchoolStaff & { classes: { classId: string }[] };
 type Db = Prisma.TransactionClient | PrismaService;
@@ -127,6 +127,7 @@ export class StaffService {
         include: { classes: { select: { classId: true } } },
       });
       await syncHomeroom(tx, staff.id, staff.role, classIds);
+      await lockSchoolTeaching(tx, actor.schoolId);
       await syncTeachingAssignments(tx, {
         schoolId: actor.schoolId,
         staffId: staff.id,
@@ -135,6 +136,8 @@ export class StaffService {
         classIds,
         actorStaffId: actor.staffId,
       });
+      await mirrorTeachingClasses(tx, staff.id);
+      const mirroredOnCreate = await tx.schoolStaffClass.findMany({ where: { staffId: staff.id }, select: { classId: true } });
       await this.audit.write(
         actor,
         {
@@ -147,7 +150,7 @@ export class StaffService {
         },
         tx,
       );
-      return toStaffView(staff);
+      return toStaffView({ ...staff, classes: mirroredOnCreate });
     });
   }
 
@@ -179,6 +182,7 @@ export class StaffService {
           if (claimed.count !== data.classIds.length) throw conflict('homeroom');
         }
         await syncHomeroom(db, staff.id, staff.role, data.classIds);
+        await lockSchoolTeaching(db, actor.schoolId);
         await syncTeachingAssignments(db, {
           schoolId: actor.schoolId,
           staffId: staff.id,
@@ -187,6 +191,7 @@ export class StaffService {
           classIds: data.classIds,
           actorStaffId: actor.staffId,
         });
+        await mirrorTeachingClasses(db, staff.id);
         await this.audit.write(
           actor,
           {
@@ -248,6 +253,7 @@ export class StaffService {
         include: { classes: { select: { classId: true } } },
       });
       await syncHomeroom(tx, id, next.role, classIds);
+      await lockSchoolTeaching(tx, actor.schoolId);
       await syncTeachingAssignments(tx, {
         schoolId: actor.schoolId,
         staffId: id,
@@ -256,6 +262,9 @@ export class StaffService {
         classIds,
         actorStaffId: actor.staffId,
       });
+      await mirrorTeachingClasses(tx, id);
+      // Formadagi sinflar yuklamaga tenglashtirildi — javob haqiqiy ro'yxat bilan.
+      const mirrored = await tx.schoolStaffClass.findMany({ where: { staffId: id }, select: { classId: true } });
       await this.audit.write(
         actor,
         {
@@ -269,7 +278,7 @@ export class StaffService {
         },
         tx,
       );
-      return toStaffView(next);
+      return toStaffView({ ...next, classes: mirrored });
     });
   }
 

@@ -347,7 +347,7 @@ export const learningService = {
       if (!to) throw new ServiceError('NOT_FOUND', data.toStaffId);
       if (!to.active || !roleHas(to.role, 'learning.assign')) throw new ServiceError('VALIDATION', 'toStaffId: errors.form.transferTarget');
       // Yangi o'qituvchi topshiriq bera oladigan sinflar: dars yuklamasi ∪ rahbarlik sinflari (`learning.assign` — fan o'qituvchisi ruxsati).
-      const scope = ROLES[to.role].scope === 'SCHOOL' ? null : new Set(boundClassIds(staffScopeOf(to, t.classes), 'learning.assign'));
+      const scope = ROLES[to.role].scope === 'SCHOOL' ? null : new Set(boundClassIds(staffScopeOf(to.id, t, clockToday()), 'learning.assign'));
       const own = t.assignments.filter((a) => a.byStaffId === from.id);
       const movable = new Set(own.filter((a) => !scope || a.classIds.every((id) => scope.has(id))).map((a) => a.id));
       if (movable.size > 0) {

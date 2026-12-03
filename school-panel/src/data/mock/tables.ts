@@ -33,6 +33,7 @@ import type {
   StaffNotification,
   Student,
   StudentNote,
+  SubjectKey,
   SubmissionRecord,
   TemplateId,
   TimetableRecord,
@@ -110,6 +111,22 @@ export type MockStaffDay = {
 };
 
 /**
+ * Dars yuklamasi (mock, backend `school_teaching_assignments`): xodim × sinf × fan [× guruh] × muddat — fan o'qituvchisi
+ * vakolatining YAGONA manbai. Faol: `startsOn <= bugun` va (`endsOn` yo'q yoki `>= bugun`).
+ */
+export type MockTeachingAssignment = {
+  id: string;
+  staffId: string;
+  classId: string;
+  subject: SubjectKey | null;
+  groupName: string | null;
+  startsOn: string;
+  endsOn: string | null;
+  createdAt: string;
+  createdById: string | null;
+};
+
+/**
  * Mock bazadagi barcha jadvallar. Yangi jadval qo'shilsa — `db.ts` dagi yumshoq
  * migratsiya (MIGRATIONS) orqali (SCHEMA_VERSION oshirilsa foydalanuvchi ma'lumoti o'chadi).
  */
@@ -172,6 +189,8 @@ export type Tables = {
   staffCardReservations?: MockStaffCardReservation[];
   staffDays: MockStaffDay[];
   staffSim?: { date: string };
+  /** Dars yuklamasi (TZ P14) — fan o'qituvchisi sinf doirasi shu jadvaldan (`staff-scope.ts`). */
+  teachingAssignments: MockTeachingAssignment[];
   /** Simulyator holati: qaysi sana va qaysi daqiqagacha qayta ishlangan. */
   sim: { date: string; processedUntilMinute: number };
 };

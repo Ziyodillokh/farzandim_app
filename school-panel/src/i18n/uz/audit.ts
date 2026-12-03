@@ -74,6 +74,10 @@ export const audit = {
     title: 'Sarlavha',
     body: 'Matn',
     enabled: 'Yoqilgan',
+    subject: 'Fan',
+    groupName: 'Guruh',
+    startsOn: 'Boshlanish sanasi',
+    endsOn: 'Tugash sanasi',
   },
   /**
    * Amallar matni (`audit.actions.<action, nuqtalar → _>[_<variant>]`), parametrlar `AuditLog.params` dan.
@@ -211,5 +215,8 @@ export const audit = {
     learning_review_accepted: '{student}: «{title}» ishi qabul qilindi',
     learning_review_returned: '{student}: «{title}» ishi qaytarildi',
     timetable_save: '{class} dars jadvali yangilandi ({count} ta dars)',
+    teaching_assign: 'Dars yuklamasi berildi: {staff} — {className}, {subject}',
+    teaching_update: 'Dars yuklamasi tahrirlandi: {staff} — {className}, {subject}',
+    teaching_end: 'Dars yuklamasi yakunlandi: {staff} — {className}, {subject} (oxirgi kun {endsOn})',
   },
 };

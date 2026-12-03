@@ -25,6 +25,7 @@ export const nav: DeepString<typeof uz> = {
   schoolModeExceptions: 'Исключения',
   schoolModeHolidays: 'Праздничные дни',
   timetable: 'Расписание уроков',
+  teaching: 'Учебная нагрузка',
   classes: 'Классы',
   students: 'Ученики',
   linkRequests: 'Запросы на подключение',

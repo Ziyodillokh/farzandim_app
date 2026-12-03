@@ -7,7 +7,7 @@ import { setLatencyEnabled } from '../context';
 import { __resetForTests, getDb, getTables } from '../db';
 import { cardsService } from '../services/cards';
 import { schoolModeService } from '../services/school-mode';
-import { loginAs } from './helpers';
+import { HOMEROOM_TEACHING_CLASS, loginAs } from './helpers';
 
 const TODAY = '2026-10-12';
 
@@ -38,7 +38,7 @@ const activeCard = (studentId: string) => getTables().cards.find((c) => c.studen
 describe('NFC kartalar (demo)', () => {
   beforeEach(() => freshAt(7 * 60 + 45));
 
-  it('seed: faol o\'quvchilarning har biriga karta; sinf rahbari faqat o\'z sinfini ko\'radi', async () => {
+  it('seed: faol o\'quvchilarning har biriga karta; sinf rahbari faqat o\'z doirasini ko\'radi (rahbarlik + dars yuklamasi)', async () => {
     const t = getTables();
     expect(t.cards.length).toBe(t.students.filter((s) => !s.archived).length);
     expect(new Set(t.cards.map((c) => c.uid)).size).toBe(t.cards.length);
@@ -47,8 +47,11 @@ describe('NFC kartalar (demo)', () => {
     const own = await cardsService.list();
     const account = DEMO_ACCOUNTS.find((a) => a.role === 'HOMEROOM')!;
     const staff = t.staff.find((s) => s.id === account.staffId)!;
+    // `students.view` — fan o'qituvchisi ruxsati: rahbarlik sinfi + dars yuklamasi sinfi.
+    const scope = new Set([...staff.classIds, HOMEROOM_TEACHING_CLASS]);
     expect(own.length).toBeGreaterThan(0);
-    expect(own.every((c) => c.classId !== null && staff.classIds.includes(c.classId))).toBe(true);
+    expect(own.every((c) => c.classId !== null && scope.has(c.classId))).toBe(true);
+    expect(new Set(own.map((c) => c.classId))).toEqual(scope);
   });
 
   it('biriktirish: raqam avtomatik, almashtirishda eski bloklanadi; band karta va noto\'g\'ri UID', async () => {

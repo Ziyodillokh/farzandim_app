@@ -16,7 +16,7 @@ import { reportsService } from '../services/reports';
 import { guardiansService } from '../services/students';
 import { simulate } from '../simulator';
 import type { Tables } from '../tables';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, loginAs } from './helpers';
 
 const TODAY = '2026-10-12';
 const URGENT_NEW = 'care-1';
@@ -200,6 +200,9 @@ describe('M1: ota-onalar ulanishi — yagona hisob', () => {
   beforeEach(freshDb);
 
   it('dashboard, /parents statistikasi va hisobot bir xil sonlarni beradi', async () => {
+    // Dars yuklamasi bor sinf rahbarida ulanish hisobi `students.view` doirasida (7-A + dars sinfi, backend `linkSummary`),
+    // `/parents` esa `guardians.link` — faqat rahbarlik sinfi. Yagona hisob — dars yuklamasisiz sinf rahbari uchun.
+    dropTeachingLoad();
     for (const role of ['DIRECTOR', 'HOMEROOM'] as const) {
       loginAs(role);
       const summary = await parentsService.linkSummary();

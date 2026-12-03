@@ -4,7 +4,7 @@ import type { AuditLog, AuditModule, RoleKey } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { sleep } from '@/lib/utils';
 import { toLocalIso } from './calendar';
-import { clockNow } from './clock';
+import { clockNow, clockToday } from './clock';
 import { getTables } from './db';
 import { boundClassIds, staffScopeOf } from './staff-scope';
 import type { Tables } from './tables';
@@ -35,7 +35,7 @@ export function currentActor(): Actor {
     name: staff?.fullName ?? session.username,
     role: session.role,
     scope: ROLES[session.role].scope,
-    ...staffScopeOf({ id: session.staffId, classIds: staff?.classIds ?? [] }, tables.classes),
+    ...staffScopeOf(session.staffId, tables, clockToday()),
   };
 }
 

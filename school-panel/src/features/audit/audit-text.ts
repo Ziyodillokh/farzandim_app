@@ -13,6 +13,12 @@ const ENUM_PARAMS: Readonly<Record<string, string>> = {
   from: 'enums.attendanceStatus',
   to: 'enums.attendanceStatus',
   role: 'enums.role',
+  subject: 'enums.schoolSubject',
+};
+
+/** Bo'sh kod qiymati (masalan, fan hali belgilanmagan) — o'qiladigan matn. */
+const EMPTY_ENUM_TEXT: Readonly<Record<string, TKey>> = {
+  subject: 'teaching.noSubject',
 };
 
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -35,6 +41,8 @@ function localizeVars(t: Translate, params: Vars): Vars {
     Object.entries(params)
       .filter(([name]) => name !== VARIANT_PARAM)
       .map(([name, value]) => {
+        const empty = EMPTY_ENUM_TEXT[name];
+        if (empty && (value === '' || (value as unknown) === null)) return [name, t(empty)];
         const ns = ENUM_PARAMS[name];
         const enumKey = ns ? `${ns}.${value}` : '';
         return [name, enumKey && hasKey('uz', enumKey) ? t(enumKey as TKey) : value];

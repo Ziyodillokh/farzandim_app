@@ -15,6 +15,7 @@ import { buildCards } from './seed/cards';
 import { buildStaffCards } from './seed/staff-cards';
 import { DEFAULT_STAFF_LEAD_MINUTES } from './staff-time';
 import { buildNotifications } from './seed/notifications';
+import { buildTeachingAssignments } from './seed/teaching';
 import { buildTimetables } from './seed/timetable';
 import type { DbSnapshot, Tables } from './tables';
 
@@ -149,6 +150,16 @@ function withCareThread(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, careRequests } };
 }
 
+/**
+ * Dars yuklamasi (TZ P14): avval saqlangan bazada backend backfill kabi — xodim sinflari (`classIds`) MINUS rahbarlik sinflari,
+ * fan lavozimdan; demo 7-A rahbarining 7-B dagi matematikasi. Boshlanish — o'quv yili boshi. `withAccess` dan oldin (doira kerak).
+ */
+function withTeachingAssignments(db: DbSnapshot): DbSnapshot {
+  if (db.tables.teachingAssignments) return db;
+  const startsOn = db.tables.school.quarters[0]?.start ?? db.baseDate;
+  return { ...db, tables: { ...db.tables, teachingAssignments: buildTeachingAssignments(db.tables.staff, db.tables.classes, startsOn) } };
+}
+
 /** Kirish bildirishnomalari turlari (qayta qurishda eskilari almashtiriladi). */
 const ACCESS_NOTIFICATION_KINDS: ReadonlySet<string> = new Set(['CHILD_RECOVERY_REQUEST', 'LINK_REVIEW', 'LINK_CORRECTION']);
 
@@ -174,6 +185,7 @@ function withAccess(db: DbSnapshot): DbSnapshot {
     guardians: db.tables.guardians,
     classes: db.tables.classes,
     staff: db.tables.staff,
+    teachingAssignments: db.tables.teachingAssignments,
     baseIso: db.baseDate,
     seed: db.seed,
   });
@@ -226,6 +238,7 @@ const MIGRATIONS: readonly Migration[] = [
   withHomework,
   withCareSettings,
   withCareThread,
+  withTeachingAssignments,
   withAccess,
   withParentThreads,
   withCards,

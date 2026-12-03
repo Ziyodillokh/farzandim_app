@@ -1,24 +1,25 @@
 import { classBindingOf, type Permission } from '@/auth/permissions';
-import type { SchoolClass, Staff } from '@/data/contracts';
+import type { IsoDate, SchoolClass } from '@/data/contracts';
+import type { MockTeachingAssignment } from './tables';
+import { isTeachingActive } from './teaching';
 
 /**
- * Xodimning sinf doirasi (TZ P14, backend `staff-scope.ts` bilan bir xil) — IKKI bog'lanishdan: dars yuklamasi (fan
- * o'qituvchisi) va sinf rahbarligi (`SchoolClass.homeroomStaffId`). Bitta joyda: `currentActor()` va bildirishnoma
- * oluvchilari bir xil qoidani ishlatadi.
+ * Xodimning sinf doirasi (TZ P14, backend `staff-scope.ts` bilan bir xil) — IKKI bog'lanishdan: FAOL dars yuklamasi (fan
+ * o'qituvchisi, `teachingAssignments` jadvali) va sinf rahbarligi (`SchoolClass.homeroomStaffId`). Xodim formasidagi
+ * `classIds` huquq bermaydi. Bitta joyda: `currentActor()` va bildirishnoma oluvchilari bir xil qoidani ishlatadi.
  */
 export type StaffScope = { teachingClassIds: string[]; homeroomClassIds: string[] };
 
-/**
- * Demo'da dars yuklamasi jadvali hali yo'q — backend backfill kabi hosil qilinadi: xodimning sinflari (`classIds`)
- * MINUS u rahbar bo'lgan sinflar. Rahbarlik — `classes[].homeroomStaffId === staff.id`.
- */
-export function staffScopeOf(
-  staff: Pick<Staff, 'id' | 'classIds'>,
-  classes: readonly Pick<SchoolClass, 'id' | 'homeroomStaffId'>[],
-): StaffScope {
-  const homeroomClassIds = classes.filter((c) => c.homeroomStaffId === staff.id).map((c) => c.id);
-  const homeroom = new Set(homeroomClassIds);
-  return { teachingClassIds: [...new Set(staff.classIds.filter((id) => !homeroom.has(id)))], homeroomClassIds };
+export type ScopeTables = {
+  classes: readonly Pick<SchoolClass, 'id' | 'homeroomStaffId'>[];
+  teachingAssignments: readonly MockTeachingAssignment[];
+};
+
+/** `today` — Toshkent kuni (YYYY-MM-DD): kecha tugagan yoki ertaga boshlanadigan yuklama doiraga kirmaydi. */
+export function staffScopeOf(staffId: string, tables: ScopeTables, today: IsoDate): StaffScope {
+  const homeroomClassIds = tables.classes.filter((c) => c.homeroomStaffId === staffId).map((c) => c.id);
+  const teaching = tables.teachingAssignments.filter((a) => a.staffId === staffId && isTeachingActive(a, today));
+  return { teachingClassIds: [...new Set(teaching.map((a) => a.classId))], homeroomClassIds };
 }
 
 /**

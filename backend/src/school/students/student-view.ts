@@ -60,6 +60,8 @@ export type StudentRow = ReturnType<typeof toStudentView> & {
   guardianNames: string[];
   deviceStatus: DeviceModeStatus;
   todayStatus: AttendanceStatus | null;
+  /** Qisqartirilgan (faqat ism va sinf) — xodim bu sinfda shaxsiy ma'lumotni ko'rmaydi (psixolog, faqat dars beruvchi). */
+  restricted: boolean;
 };
 
 export function toStudentRow(s: StudentWithLinks, todayStatus: AttendanceStatus | null, now: Date): StudentRow {
@@ -73,13 +75,15 @@ export function toStudentRow(s: StudentWithLinks, todayStatus: AttendanceStatus 
     guardianNames: guardians.map((g) => g.fullName),
     deviceStatus: deviceStateOf(s, s.child, now).status,
     todayStatus,
+    restricted: false,
   };
 }
 
-/** Ota-onaga ulash huquqi yo'q rol uchun: faqat ism va sinf. */
+/** Shaxsiy ma'lumotsiz ko'rinish (faqat ism va sinf) — psixolog va o'quvchi sinfida faqat dars beradigan xodim. */
 export function redact(row: StudentRow): StudentRow {
   return {
     ...row,
+    restricted: true,
     birthDate: '',
     guardianIds: [],
     guardianNames: [],

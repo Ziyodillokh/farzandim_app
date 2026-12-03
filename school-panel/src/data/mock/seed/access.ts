@@ -2,6 +2,7 @@ import type { Guardian, SchoolClass, Staff, StaffNotification, Student } from '@
 import { hashString } from '@/lib/rng';
 import { type AccessNotificationKind, accessNotificationId, notificationAudience, suggestLogin } from '../access-model';
 import type { AccessTables, MockCredential, MockInviteCode, MockLinkRequest, MockRecoveryRequest } from '../access-tables';
+import type { MockTeachingAssignment } from '../tables';
 import { addDays } from '../calendar';
 import { studentName } from '../lookups';
 import { staffScopeOf } from '../staff-scope';
@@ -26,6 +27,8 @@ type Input = {
   classes: readonly SchoolClass[];
   /** Bildirishnoma qabul qiluvchilarini aniqlash uchun (faol xodimlar, rol, sinf). */
   staff: readonly Staff[];
+  /** Fan o'qituvchilari doirasi (dars yuklamasi). */
+  teachingAssignments: readonly MockTeachingAssignment[];
   baseIso: string;
   seed: number;
 };
@@ -159,7 +162,7 @@ export function buildAccess(input: Input): AccessSeed {
   const classes = classMap(input.classes);
   // Qabul qiluvchilar yozuv yaratilganda belgilanadi (K1 §5, K2 §7): ish qila oladigan faol xodimlar; hech kim bo'lmasa — direktorlar.
   // Sinf doirasi — dars yuklamasi va rahbarlik sinflari (`staffScopeOf`, `currentActor()` bilan bir xil qoida).
-  const recipients = input.staff.map((s) => ({ ...s, ...staffScopeOf(s, input.classes) }));
+  const recipients = input.staff.map((s) => ({ ...s, ...staffScopeOf(s.id, input, input.baseIso) }));
   const notificationOf = (kind: AccessNotificationKind, id: string, student: Student, createdAt: string, href: string): StaffNotification[] => {
     const audience = notificationAudience(recipients, kind, student.classId);
     if (!audience) return [];

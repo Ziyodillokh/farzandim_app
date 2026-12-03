@@ -22,6 +22,7 @@ export const nav = {
   schoolModeExceptions: 'Istisnolar',
   schoolModeHolidays: 'Bayram kunlari',
   timetable: 'Dars jadvali',
+  teaching: 'Dars yuklamasi',
   classes: 'Sinflar',
   students: 'O\'quvchilar',
   linkRequests: 'Ulanish soʻrovlari',

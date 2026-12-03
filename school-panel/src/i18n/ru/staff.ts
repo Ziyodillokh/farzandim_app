@@ -156,6 +156,7 @@ export const staff: DeepString<typeof uz> = {
     assessments: 'Психологические тесты',
     development: 'Развитие',
     timetable: 'Расписание уроков',
+    teaching: 'Учебная нагрузка',
     inbox: 'Сообщения родителей',
   },
   perm: {
@@ -196,6 +197,7 @@ export const staff: DeepString<typeof uz> = {
     assessments: { manage: 'Психологические тесты: создание, назначение, результаты' },
     development: { view: 'Дашборд развития (обобщённо)', individual: 'Профиль развития ученика (по имени)' },
     timetable: { manage: 'Редактирование расписания уроков класса' },
+    teaching: { manage: 'Управление учебной нагрузкой (кто какой предмет ведёт в каком классе)' },
     inbox: { parents: 'Сообщения родителей мне (только адресованные лично)' },
   },
 };

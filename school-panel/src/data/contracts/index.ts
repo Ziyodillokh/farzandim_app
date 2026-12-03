@@ -15,3 +15,4 @@ export * from './timetable';
 export * from './inbox';
 export * from './cards';
 export * from './staff-time';
+export * from './teaching';

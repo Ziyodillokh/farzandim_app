@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { dashboardService } from '../services/dashboard';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, loginAs } from './helpers';
 
 describe('dashboardService.overview', () => {
   beforeEach(() => freshDb());
@@ -17,11 +17,19 @@ describe('dashboardService.overview', () => {
     expect(o.careInbox).toBeNull();
   });
 
-  it('sinf rahbari faqat o\'z sinfini ko\'radi', async () => {
+  it('sinf rahbari faqat o\'z doirasini ko\'radi: rahbarlik sinfi + dars yuklamasi (7-B)', async () => {
+    loginAs('HOMEROOM');
+    const o = await dashboardService.overview();
+    expect(o.classes?.map((c) => c.classId)).toEqual(['cls-7a', 'cls-7b']);
+    expect(o.care).toBeNull();
+    expect(o.parents && o.parents.students.total).toBeLessThan(80);
+  });
+
+  it('dars yuklamasi yo\'q sinf rahbari — faqat o\'z sinfi', async () => {
+    dropTeachingLoad();
     loginAs('HOMEROOM');
     const o = await dashboardService.overview();
     expect(o.classes?.map((c) => c.classId)).toEqual(['cls-7a']);
-    expect(o.care).toBeNull();
     expect(o.parents && o.parents.students.total).toBeLessThan(40);
   });
 

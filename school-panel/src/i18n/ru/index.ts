@@ -30,6 +30,7 @@ import { settings } from './settings';
 import { shell } from './shell';
 import { staff } from './staff';
 import { staffTime } from './staffTime';
+import { teaching } from './teaching';
 import { students } from './students';
 import { timetable } from './timetable';
 
@@ -47,6 +48,7 @@ export const ru: DeepString<Dict> = {
   parents,
   staff,
   staffTime,
+  teaching,
   attendance,
   schoolMode,
   messages,

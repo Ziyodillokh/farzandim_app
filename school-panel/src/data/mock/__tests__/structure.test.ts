@@ -14,13 +14,14 @@ const lastAudit = () => getTables().audit.at(-1);
 describe('sinflar', () => {
   beforeEach(freshDb);
 
-  it('sinf rahbari faqat o\'z sinfini ko\'radi, boshqasiga kira olmaydi', async () => {
+  it('sinf rahbari faqat o\'z doirasini ko\'radi (rahbarlik + dars yuklamasi), boshqasiga kira olmaydi', async () => {
     loginAs('HOMEROOM');
     const rows = await classesService.list();
-    expect(rows.map((r) => r.id)).toEqual(['cls-7a']);
+    // `classes.view` — fan o'qituvchisi ruxsati: 7-A (rahbar) + 7-B (matematika, dars yuklamasi).
+    expect(rows.map((r) => r.id)).toEqual(['cls-7a', 'cls-7b']);
     await expect(classesService.detail('cls-8b')).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(classesService.modeNow('cls-8b')).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    expect(Object.keys(await classesService.modesNow())).toEqual(['cls-7a']);
+    expect(Object.keys(await classesService.modesNow()).sort()).toEqual(['cls-7a', 'cls-7b']);
   });
 
   it('psixolog va navbatchi sinflar ro\'yxatini ko\'rmaydi', async () => {
