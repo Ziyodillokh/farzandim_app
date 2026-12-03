@@ -1,7 +1,7 @@
 // So'rov egasi (panel `context.ts` dagi `Actor` bilan bir xil mantiq):
 // ruxsat va sinf doirasi tekshiruvlari servis qatlamida.
 
-import { SchoolStaffRole } from '@prisma/client';
+import { SchoolSessionChannel, SchoolStaffRole } from '@prisma/client';
 import { forbidden } from '../common/school-errors';
 import {
   roleHas,
@@ -20,6 +20,8 @@ export interface SchoolActor {
   /** Sinf doirasi (OWN_CLASS rollar uchun). */
   classIds: string[];
   ip?: string;
+  /** Sessiya mijozi; yo'q — panel (WEB). */
+  channel?: SchoolSessionChannel;
 }
 
 export function actorCan(actor: SchoolActor, permission: SchoolPermission): boolean {

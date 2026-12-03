@@ -17,7 +17,7 @@ import { EnvConfig } from '../../common/config/env.schema';
 import { SCHOOL_LOGIN_LIMIT, SCHOOL_REFRESH_IP_LIMIT, SCHOOL_REFRESH_LIMIT } from '../../common/throttle/throttle.config';
 import { SchoolRefreshThrottlerGuard } from './school-staff-throttler.guard';
 import { SkipIdempotency } from '../common/idempotency/school-idempotency.interceptor';
-import { Actor, AllowTempPassword, SchoolAuth } from './decorators';
+import { Actor, AllowTempPassword, MobileAllowed, SchoolAuth } from './decorators';
 import { SchoolActor } from './school-actor';
 import { IssuedSession, SchoolAuthService } from './school-auth.service';
 import { SCHOOL_REFRESH_COOKIE, SCHOOL_REFRESH_TTL_MS } from './school-tokens.service';
@@ -72,6 +72,7 @@ export class SchoolAuthController {
 
   @Get('me')
   @SchoolAuth()
+  @MobileAllowed()
   @AllowTempPassword()
   @ApiOperation({ summary: 'Joriy xodim, maktab, rol ruxsatlari va sinf doirasi' })
   me(@Actor() actor: SchoolActor) {
