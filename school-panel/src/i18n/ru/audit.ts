@@ -136,6 +136,7 @@ export const audit: DeepString<typeof uz> = {
     class_update: 'Класс {name} обновлён',
     class_delete: 'Класс {name} удалён',
     staff_create: 'Добавлен сотрудник: {name}',
+    staff_import: 'Импорт Excel: добавлено сотрудников — {created}, пропущено строк — {skipped}',
     staff_update: 'Сотрудник обновлён: {name}',
     staff_activate: '{name}: учётная запись активирована',
     staff_deactivate: '{name}: учётная запись деактивирована',

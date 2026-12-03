@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, Plus, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react';
+import { FileUp, KeyRound, Plus, ShieldCheck, UserCheck, UserCog, Users } from 'lucide-react';
 import { useState } from 'react';
 
 import { Can } from '@/auth/can';
@@ -9,6 +9,7 @@ import { StatCard } from '@/components/common/stat-card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RolesTab } from '@/features/staff/components/roles-tab';
+import { StaffImportDialog } from '@/features/staff/components/staff-import-dialog';
 import { StaffTab } from '@/features/staff/components/staff-tab';
 import { useStaffSummary } from '@/features/staff/hooks';
 import { isHttpMode } from '@/data/source';
@@ -20,6 +21,7 @@ export default function StaffPage() {
   const { t, formatNumber } = useI18n();
   const [tab, setTab] = useState<TabKey>('staff');
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const summary = useStaffSummary();
   const s = summary.data;
 
@@ -31,6 +33,10 @@ export default function StaffPage() {
         actions={
           tab === 'staff' && (
             <Can perm="staff.manage">
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <FileUp />
+                {t('staff.import.button')}
+              </Button>
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus />
                 {t('staff.add')}
@@ -85,6 +91,9 @@ export default function StaffPage() {
           <RolesTab />
         </TabsContent>
       </Tabs>
+
+      {/* Faqat ochilganda: oyna sinflar ro'yxatini (namuna uchun) shunda so'raydi. */}
+      {importOpen && <StaffImportDialog open={importOpen} onOpenChange={setImportOpen} />}
     </>
   );
 }

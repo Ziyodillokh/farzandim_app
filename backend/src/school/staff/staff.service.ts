@@ -11,8 +11,14 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { staffAccountSchema, staffFormSchema } from '../common/school-schemas';
 import { ListQuery, listQuerySchema, parseOrThrow } from '../common/school-zod';
+import { normalizeClassName } from '../students/student-import';
+import { parseStaffImportRows, StaffImportContext, staffImportSchema } from './staff-import';
 
 type StaffWithClasses = SchoolStaff & { classes: { classId: string }[] };
+type Db = Prisma.TransactionClient | PrismaService;
+
+/** Import bitta tranzaksiyada; katta maktabda ham (≤500 xodim) shu vaqtga sig'adi. */
+const IMPORT_TX_TIMEOUT_MS = 60_000;
 
 export function toStaffView(s: StaffWithClasses) {
   return {
@@ -134,6 +140,54 @@ export class StaffService {
       );
       return toStaffView(staff);
     });
+  }
+
+  /**
+   * Excel / CSV import. `dryRun` — faqat tekshiradi (panel oldindan ko'rsatadi);
+   * aks holda yaroqli qatorlar bitta tranzaksiyada yaratiladi, tekshiruv shu
+   * tranzaksiya ichida qayta bajariladi (oraliqda band bo'lgan sinf rahbarligi
+   * tortib olinmaydi).
+   */
+  async importRows(actor: SchoolActor, input: unknown) {
+    assertCan(actor, 'staff.manage');
+    const { rows, dryRun } = parseOrThrow(staffImportSchema, input);
+    const run = async (db: Db, write: boolean) => {
+      const { candidates, skipped } = parseStaffImportRows(rows, await importContext(db, actor.schoolId));
+      const ready = candidates.map((c) => ({ row: c.row, fullName: c.data.fullName, role: c.data.role, classNames: c.classNames }));
+      if (!write || candidates.length === 0) return { dryRun, created: 0, ready, skipped };
+      for (const { data } of candidates) {
+        const staff = await db.schoolStaff.create({
+          data: { ...staffData(data), schoolId: actor.schoolId, classes: { create: data.classIds.map((classId) => ({ classId })) } },
+          include: { classes: { select: { classId: true } } },
+        });
+        await syncHomeroom(db, staff.id, staff.role, data.classIds);
+        await this.audit.write(
+          actor,
+          {
+            module: 'STAFF',
+            action: 'staff.create',
+            summary: `Xodim qo'shildi: ${staff.fullName}`,
+            entityId: staff.id,
+            after: auditView(staff),
+            params: { name: staff.fullName },
+          },
+          db,
+        );
+      }
+      await this.audit.write(
+        actor,
+        {
+          module: 'STAFF',
+          action: 'staff.import',
+          summary: `Excel import: ${candidates.length} ta xodim qo'shildi, ${skipped.length} ta qator o'tkazib yuborildi`,
+          params: { created: candidates.length, skipped: skipped.length },
+        },
+        db,
+      );
+      return { dryRun, created: candidates.length, ready, skipped };
+    };
+    if (dryRun) return run(this.prisma, false);
+    return this.prisma.$transaction((tx) => run(tx, true), { timeout: IMPORT_TX_TIMEOUT_MS });
   }
 
   /** Tahrirlash. Faollik `setActive` orqali; o'z rolini o'zgartirib bo'lmaydi. */
@@ -317,6 +371,29 @@ export class StaffService {
   }
 }
 
+const staffData = (data: { fullName: string; position: string; role: SchoolStaffRole; phone: string; email: string; active: boolean }) => ({
+  fullName: data.fullName,
+  position: data.position,
+  role: data.role,
+  phone: data.phone,
+  email: data.email,
+  active: data.active,
+});
+
+/** Import tekshiruvi uchun: maktab sinflari (rahbari bormi) va xodimlar telefoni. */
+async function importContext(db: Db, schoolId: string): Promise<StaffImportContext> {
+  const [classes, staff] = await Promise.all([
+    db.schoolClass.findMany({ where: { schoolId }, select: { id: true, name: true, homeroomStaffId: true } }),
+    db.schoolStaff.findMany({ where: { schoolId }, select: { phone: true } }),
+  ]);
+  return {
+    classes: new Map(
+      classes.map((c) => [normalizeClassName(c.name), { id: c.id, name: c.name, hasHomeroom: c.homeroomStaffId !== null }]),
+    ),
+    existingPhones: new Set(staff.map((s) => s.phone.replace(/\s/g, '')).filter(Boolean)),
+  };
+}
+
 /** Sinf doirasi faqat sinf rahbari / o'qituvchida; sinflar shu maktabniki. */
 async function normalizeClassIds(
   tx: Prisma.TransactionClient,
@@ -337,7 +414,7 @@ async function normalizeClassIds(
  * rahbarlikdan bo'shaydi.
  */
 async function syncHomeroom(
-  tx: Prisma.TransactionClient,
+  tx: Db,
   staffId: string,
   role: SchoolStaffRole,
   classIds: string[],

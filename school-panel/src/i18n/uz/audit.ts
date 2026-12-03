@@ -137,6 +137,7 @@ export const audit = {
     class_update: '{name} sinfi yangilandi',
     class_delete: '{name} sinfi o\'chirildi',
     staff_create: 'Xodim qo\'shildi: {name}',
+    staff_import: 'Excel import: {created} ta xodim qo\'shildi, {skipped} ta qator o\'tkazib yuborildi',
     staff_update: 'Xodim yangilandi: {name}',
     staff_activate: '{name} faollashtirildi',
     staff_deactivate: '{name} faolsizlantirildi',
