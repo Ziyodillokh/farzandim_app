@@ -3,13 +3,15 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SchoolStaffRole } from '@prisma/client';
 import { Actor, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
@@ -44,6 +46,13 @@ export class StaffController {
   @Post()
   create(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.staff.create(actor, body);
+  }
+
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Excel / CSV import (dryRun — faqat tekshirish; yaroqsiz qatorlar sababi bilan)' })
+  importRows(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.staff.importRows(actor, body);
   }
 
   @Put(':id')

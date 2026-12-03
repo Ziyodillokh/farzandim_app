@@ -3,6 +3,14 @@ import { type Permission, roleHas, ROLES, type RoleDefinition } from '@/auth/per
 import type { AuditLog, AuditModule, ListQuery, Paginated, RoleKey, Staff } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { CLASS_SCOPED_ROLES, staffFormSchema, type StaffInput } from '@/data/schemas/staff';
+import {
+  normalizeClassName,
+  parseStaffImportRows,
+  STAFF_IMPORT_MAX_ROWS,
+  type StaffImportCandidate,
+  type StaffImportContext,
+  type StaffImportResult,
+} from '@/data/schemas/staff-import';
 import { parseOrThrow } from '@/data/schemas/validate';
 import { toIsoDate } from '../calendar';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
@@ -76,6 +84,16 @@ function syncHomeroom(t: Tables, staff: Staff): void {
   );
 }
 
+/** Import tekshiruvi uchun: sinflar (rahbari bormi) va xodimlar telefoni (`+998XXXXXXXXX`). */
+function importContext(t: Tables): StaffImportContext {
+  return {
+    classes: new Map(t.classes.map((c) => [normalizeClassName(c.name), { id: c.id, name: c.name, hasHomeroom: c.homeroomStaffId !== null }])),
+    existingPhones: new Set(t.staff.map((s) => s.phone.replace(/[^\d+]/g, '')).filter(Boolean)),
+  };
+}
+
+const toReady = (c: StaffImportCandidate) => ({ row: c.row, fullName: c.data.fullName, role: c.data.role, classNames: c.classNames });
+
 function withoutPhoto(staff: Staff): Omit<Staff, 'photo'> {
   const { photo: _photo, ...rest } = staff;
   void _photo;
@@ -142,6 +160,33 @@ export const staffService = {
       syncHomeroom(t, staff);
       writeAudit(t, actor, 'STAFF', 'staff.create', `Xodim qo'shildi: ${staff.fullName}`, staff.id, null, withoutPhoto(staff), { name: staff.fullName });
       return staff;
+    });
+  },
+
+  /** Excel / CSV import: `dryRun` — faqat tekshiradi; aks holda yaroqli qatorlar bitta yozuvda qo'shiladi. */
+  async importRows(rows: string[][], options: { dryRun?: boolean } = {}): Promise<StaffImportResult> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'staff.manage');
+    if (rows.length === 0 || rows.length > STAFF_IMPORT_MAX_ROWS) throw new ServiceError('VALIDATION', 'rows');
+    const dryRun = options.dryRun ?? false;
+    if (dryRun) {
+      const { candidates, skipped } = parseStaffImportRows(rows, importContext(getTables()));
+      return { dryRun, created: 0, ready: candidates.map(toReady), skipped };
+    }
+    return transact((t) => {
+      const { candidates, skipped } = parseStaffImportRows(rows, importContext(t));
+      for (const { data } of candidates) {
+        const staff: Staff = { id: newId('stf'), ...data, username: null, portrait: assignPortrait(t.staff, data.fullName) };
+        t.staff = [...t.staff, staff];
+        syncHomeroom(t, staff);
+        writeAudit(t, actor, 'STAFF', 'staff.create', `Xodim qo'shildi: ${staff.fullName}`, staff.id, null, withoutPhoto(staff), { name: staff.fullName });
+      }
+      if (candidates.length > 0) {
+        const summary = `Excel import: ${candidates.length} ta xodim qo'shildi, ${skipped.length} ta qator o'tkazib yuborildi`;
+        writeAudit(t, actor, 'STAFF', 'staff.import', summary, null, null, null, { created: candidates.length, skipped: skipped.length });
+      }
+      return { dryRun, created: candidates.length, ready: candidates.map(toReady), skipped };
     });
   },
 
