@@ -44,6 +44,7 @@ export const nav: DeepString<typeof uz> = {
   learning: 'Growth Learning',
   reports: 'Отчёты',
   staff: 'Сотрудники и роли',
+  staffAttendance: 'Учёт рабочего времени',
   audit: 'Журнал аудита',
   settings: 'Настройки',
 };

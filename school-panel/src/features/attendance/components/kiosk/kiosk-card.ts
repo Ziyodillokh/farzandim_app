@@ -4,6 +4,22 @@ import type { KioskOutcome } from './kiosk-result';
 
 /** Karta tegishi natijasi → kiosk kartochkasi (kirdi / takror / chiqdi / rad etildi). */
 export function outcomeFromTap(view: CardTapView): KioskOutcome {
+  if (view.staff) {
+    const staff = view.staff;
+    if (view.result === 'IN' || view.result === 'OUT' || view.result === 'NONE') {
+      return {
+        kind: 'staff',
+        direction: view.result,
+        name: staff.fullName,
+        position: staff.position,
+        time: view.time,
+        lateMinutes: view.lateMinutes ?? 0,
+        suspicious: view.suspicious,
+        photo: staff.photo,
+      };
+    }
+    return { kind: 'card', result: view.result === 'OUTSIDE' ? 'BLOCKED' : view.result, name: staff.fullName };
+  }
   const name = view.student ? `${view.student.lastName} ${view.student.firstName}` : null;
   const photoUrl = view.student?.photoUrl ?? null;
   switch (view.result) {
@@ -24,6 +40,7 @@ export function outcomeFromTap(view: CardTapView): KioskOutcome {
 export function toneFor(outcome: KioskOutcome): ToneKind {
   if (outcome.kind === 'success') return outcome.suspicious ? 'warn' : 'ok';
   if (outcome.kind === 'left') return 'ok';
+  if (outcome.kind === 'staff') return outcome.suspicious ? 'warn' : 'ok';
   if (outcome.kind === 'queued') return 'warn';
   return 'fail';
 }

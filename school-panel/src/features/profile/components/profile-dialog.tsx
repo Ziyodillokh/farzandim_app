@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/ui/skeleton';
 import { isHttpMode } from '@/data/source';
 import { PasswordChangeForm } from '@/features/auth/components/password-change-form';
+import { MyTimeCard } from '@/features/staff-time/components/my-time-card';
 import { useI18n } from '@/i18n';
 import { useMe, useSetStaffPhoto } from '../hooks';
 
@@ -78,6 +79,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               <Row icon={<AtSign />} label={t('profile.fields.email')} value={p.email} />
               {p.username && <Row icon={<KeyRound />} label={t('profile.fields.username')} value={p.username} />}
             </div>
+            <MyTimeCard enabled={open} />
             {isHttpMode && (
               <div className="rounded-2xl border p-3">
                 <button

@@ -60,6 +60,7 @@ export function buildSchool(now: Date): School {
     logo: null,
     academicYear: `${y}–${y + 1}`,
     lateAfterMinutes: 10,
+    staffArrivalLeadMinutes: 15,
     quarters: [
       { no: 1, start: `${y}-09-02`, end: `${y}-11-01` },
       { no: 2, start: `${y}-11-10`, end: `${y}-12-27` },

@@ -13,6 +13,8 @@ export type School = {
   academicYear: string; // "2026–2027"
   /** Kelgan vaqt smena boshidan shuncha daqiqa kech bo'lsa — "kechikdi". */
   lateAfterMinutes: number;
+  /** Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak (aks holda «kechikdi»). */
+  staffArrivalLeadMinutes: number;
   quarters: Array<{ no: 1 | 2 | 3 | 4; start: IsoDate; end: IsoDate }>;
   /** Maktab hududi (School Mode «faqat hududda»): markaz va radius (m). Belgilanmagan — null. */
   latitude?: number | null;

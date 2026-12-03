@@ -36,6 +36,7 @@ import {
   Radio,
   ListChecks,
   SlidersHorizontal,
+  Clock3,
 } from 'lucide-react';
 
 import type { TKey } from '@/i18n';
@@ -122,6 +123,7 @@ export const ROUTES: readonly RouteDef[] = [
   { path: '/reports', perm: 'reports.view', titleKey: 'nav.reports', icon: FileCheck2, group: 'admin' },
   { path: '/reports/print', perm: 'reports.view', titleKey: 'nav.reports', icon: ClipboardList, hidden: true },
   { path: '/staff', perm: 'staff.view', titleKey: 'nav.staff', icon: UserCog, group: 'admin' },
+  { path: '/staff-attendance', perm: 'staffTime.view', titleKey: 'nav.staffAttendance', icon: Clock3, group: 'admin' },
   { path: '/audit', perm: 'audit.view', titleKey: 'nav.audit', icon: ScrollText, group: 'admin' },
   { path: '/settings', perm: 'settings.manage', titleKey: 'nav.settings', icon: Settings, group: 'admin' },
 ];

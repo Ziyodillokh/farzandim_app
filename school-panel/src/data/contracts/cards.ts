@@ -37,8 +37,13 @@ export type CardTapView = {
   cardNumber: string | null;
   /** `photoUrl` — bola Parvoz ilovasida rasm qo'ygan bo'lsa (navbatchi ekranida). */
   student: { id: Id; firstName: string; lastName: string; studentCode: string; photoUrl?: string | null } | null;
+  /** Xodim kartasi: ism, lavozim va rasm (navbatchi kartani boshqa odam tegizmaganini ko'radi). */
+  staff?: { id: Id; fullName: string; position: string; photo: string | null; portrait: string | null } | null;
   className: string;
-  status: AttendanceStatus | null;
+  /** O'quvchi uchun davomat holati; xodim uchun `PRESENT` / `LATE` / `EXCUSED`. */
+  status: AttendanceStatus | 'EXCUSED' | null;
+  /** Xodim kechikkan daqiqalar. */
+  lateMinutes?: number;
 };
 
 export type CardTapLog = {

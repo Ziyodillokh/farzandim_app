@@ -41,6 +41,7 @@ export const nav = {
   learning: 'Growth Learning',
   reports: 'Hisobotlar',
   staff: 'Xodimlar va rollar',
+  staffAttendance: 'Xodimlar davomati',
   audit: 'Audit jurnali',
   settings: 'Sozlamalar',
 };
