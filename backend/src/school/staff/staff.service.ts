@@ -144,9 +144,11 @@ export class StaffService {
 
   /**
    * Excel / CSV import. `dryRun` — faqat tekshiradi (panel oldindan ko'rsatadi);
-   * aks holda yaroqli qatorlar bitta tranzaksiyada yaratiladi, tekshiruv shu
-   * tranzaksiya ichida qayta bajariladi (oraliqda band bo'lgan sinf rahbarligi
-   * tortib olinmaydi).
+   * aks holda yaroqli qatorlar bitta tranzaksiyada yaratiladi. Maktab bo'yicha
+   * qulf: bir vaqtdagi ikki import (ikki tab, qayta yuborish) navbat bilan —
+   * ikkinchisi birinchisining telefonlarini «bor» deb ko'radi. Tekshiruv qulfdan
+   * keyin qayta bajariladi; sinf rahbarligi faqat bo'sh sinfga yoziladi (forma
+   * orqali shu orada band qilingan sinf — 409, import butunlay bekor).
    */
   async importRows(actor: SchoolActor, input: unknown) {
     assertCan(actor, 'staff.manage');
@@ -160,6 +162,13 @@ export class StaffService {
           data: { ...staffData(data), schoolId: actor.schoolId, classes: { create: data.classIds.map((classId) => ({ classId })) } },
           include: { classes: { select: { classId: true } } },
         });
+        if (staff.role === 'HOMEROOM') {
+          const claimed = await db.schoolClass.updateMany({
+            where: { id: { in: data.classIds }, schoolId: actor.schoolId, homeroomStaffId: null },
+            data: { homeroomStaffId: staff.id },
+          });
+          if (claimed.count !== data.classIds.length) throw conflict('homeroom');
+        }
         await syncHomeroom(db, staff.id, staff.role, data.classIds);
         await this.audit.write(
           actor,
@@ -187,7 +196,13 @@ export class StaffService {
       return { dryRun, created: candidates.length, ready, skipped };
     };
     if (dryRun) return run(this.prisma, false);
-    return this.prisma.$transaction((tx) => run(tx, true), { timeout: IMPORT_TX_TIMEOUT_MS });
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`staff-import:${actor.schoolId}`}, 0))`;
+        return run(tx, true);
+      },
+      { timeout: IMPORT_TX_TIMEOUT_MS },
+    );
   }
 
   /** Tahrirlash. Faollik `setActive` orqali; o'z rolini o'zgartirib bo'lmaydi. */

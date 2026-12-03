@@ -3,7 +3,7 @@
  * bo'sh satr — `[]`, oxiridagi bo'sh kataklar kesiladi). ZIP markaziy katalogi o'qiladi; siqilgan
  * qismlar brauzerning `DecompressionStream('deflate-raw')` bilan ochiladi. Umumiy satrlar (sharedStrings),
  * rich text, inlineStr, formula natijasi va sonlar qo'llab-quvvatlanadi; sana / formatlash o'girilmaydi.
- * Zararli fayldan himoya: ochilgan qism ≤ 20 MB, ≤ 5000 satr, ≤ 100 ustun.
+ * Zararli fayldan himoya: ochilgan qism ≤ 20 MB, ma'lumot ≤ 5000 satr / ≤ 100 ustun, XML chiziqli o'qiladi.
  */
 
 export class XlsxReadError extends Error {
@@ -104,8 +104,33 @@ function decodeXml(text: string): string {
   });
 }
 
-/** `<tag ...>ichki</tag>` yoki `<tag .../>`; nom maydoni prefiksi (`x:`) ixtiyoriy. */
-const element = (tag: string) => new RegExp(`<(?:\\w+:)?${tag}\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>)`, 'g');
+type Element = { attrs: string; inner: string; start: number; end: number };
+
+/**
+ * `<tag ...>ichki</tag>` yoki `<tag .../>` (nom maydoni prefiksi, masalan `x:`, ixtiyoriy) — chiziqli
+ * skaner: har bir teg uchun yopilish `indexOf` bilan oldinga qidiriladi va qidiruv o'sha joydan davom
+ * etadi. Yopilmagan teg — darhol `format` xatosi (regex bilan buzilgan faylda brauzer qotib qolardi).
+ */
+function* elements(xml: string, tag: string): Generator<Element> {
+  const open = new RegExp(`<((?:\\w+:)?)${tag}\\b`, 'g');
+  for (let m = open.exec(xml); m; m = open.exec(xml)) {
+    const tagEnd = xml.indexOf('>', open.lastIndex);
+    if (tagEnd < 0) throw new XlsxReadError('format');
+    const attrs = xml.slice(open.lastIndex, tagEnd);
+    if (attrs.endsWith('/')) {
+      yield { attrs: attrs.slice(0, -1), inner: '', start: m.index, end: tagEnd + 1 };
+      open.lastIndex = tagEnd + 1;
+      continue;
+    }
+    const close = `</${m[1]}${tag}>`;
+    const closeAt = xml.indexOf(close, tagEnd + 1);
+    if (closeAt < 0) throw new XlsxReadError('format');
+    yield { attrs, inner: xml.slice(tagEnd + 1, closeAt), start: m.index, end: closeAt + close.length };
+    open.lastIndex = closeAt + close.length;
+  }
+}
+
+const first = (xml: string, tag: string): Element | undefined => elements(xml, tag).next().value ?? undefined;
 
 function attr(attrs: string, name: string): string | null {
   const match = new RegExp(`(?:^|\\s)(?:\\w+:)?${name}=(?:"([^"]*)"|'([^']*)')`).exec(attrs);
@@ -114,24 +139,30 @@ function attr(attrs: string, name: string): string | null {
 
 /** Barcha `<t>` matnlari (fonetik `<rPh>` qismisiz). */
 function textOf(inner: string): string {
-  const clean = inner.replace(element('rPh'), '');
-  return [...clean.matchAll(element('t'))].map((m) => decodeXml(m[2] ?? '')).join('');
+  let clean = '';
+  let at = 0;
+  for (const ph of elements(inner, 'rPh')) {
+    clean += inner.slice(at, ph.start);
+    at = ph.end;
+  }
+  clean += inner.slice(at);
+  return [...elements(clean, 't')].map((t) => decodeXml(t.inner)).join('');
 }
 
 function sharedStrings(xml: string | null): string[] {
-  return xml ? [...xml.matchAll(element('si'))].map((m) => textOf(m[2] ?? '')) : [];
+  return xml ? [...elements(xml, 'si')].map((si) => textOf(si.inner)) : [];
 }
 
 async function firstSheetPath(bytes: Uint8Array, entries: Map<string, ZipEntry>): Promise<string> {
   const fallback = 'xl/worksheets/sheet1.xml';
   const workbook = await readEntry(bytes, entries, 'xl/workbook.xml');
-  const first = workbook ? element('sheet').exec(workbook) : null;
-  const relId = first ? attr(first[1], 'id') : null;
+  const sheet = workbook ? first(workbook, 'sheet') : undefined;
+  const relId = sheet ? attr(sheet.attrs, 'id') : null;
   const rels = await readEntry(bytes, entries, 'xl/_rels/workbook.xml.rels');
   if (!relId || !rels) return fallback;
-  for (const m of rels.matchAll(element('Relationship'))) {
-    if (attr(m[1], 'Id') !== relId) continue;
-    const target = attr(m[1], 'Target') ?? '';
+  for (const rel of elements(rels, 'Relationship')) {
+    if (attr(rel.attrs, 'Id') !== relId) continue;
+    const target = attr(rel.attrs, 'Target') ?? '';
     return target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
   }
   return fallback;
@@ -146,7 +177,7 @@ function columnIndex(ref: string | null): number | null {
 function cellValue(attrs: string, inner: string, shared: readonly string[]): string {
   const type = attr(attrs, 't');
   if (type === 'inlineStr') return textOf(inner);
-  const raw = decodeXml(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/.exec(inner)?.[1] ?? '');
+  const raw = decodeXml(first(inner, 'v')?.inner ?? '');
   if (type === 's') return shared[Number(raw)] ?? '';
   if (type === 'b') return raw === '1' ? 'TRUE' : 'FALSE';
   if (type === 'e') return '';
@@ -157,23 +188,32 @@ function cellValue(attrs: string, inner: string, shared: readonly string[]): str
   return raw;
 }
 
+/**
+ * Satrlar. Chegaradan (5000 satr / 100 ustun) tashqaridagi BO'SH kataklar va satrlar e'tiborsiz
+ * (Excel ko'pincha formatlangan bo'sh satrlarni oxirida saqlaydi); ma'lumotli bo'lsa — `tooLarge`.
+ */
 function sheetRows(xml: string, shared: readonly string[]): string[][] {
   const rows: string[][] = [];
   let nextRow = 1;
-  for (const rowMatch of xml.matchAll(element('row'))) {
-    const rowNo = Number(attr(rowMatch[1], 'r') ?? nextRow);
-    if (!Number.isInteger(rowNo) || rowNo < 1 || rowNo > MAX_ROWS) throw new XlsxReadError('tooLarge');
+  for (const row of elements(xml, 'row')) {
+    const rowNo = Number(attr(row.attrs, 'r') ?? nextRow);
+    if (!Number.isInteger(rowNo) || rowNo < 1) throw new XlsxReadError('format');
     nextRow = rowNo + 1;
     const cells: string[] = [];
     let nextCol = 0;
-    for (const c of (rowMatch[2] ?? '').matchAll(element('c'))) {
-      const col = columnIndex(attr(c[1], 'r')) ?? nextCol;
-      if (col >= MAX_COLS) throw new XlsxReadError('tooLarge');
+    for (const c of elements(row.inner, 'c')) {
+      const col = columnIndex(attr(c.attrs, 'r')) ?? nextCol;
       nextCol = col + 1;
+      const value = cellValue(c.attrs, c.inner, shared);
+      if (col >= MAX_COLS || rowNo > MAX_ROWS) {
+        if (value.trim()) throw new XlsxReadError('tooLarge');
+        continue;
+      }
       while (cells.length < col) cells.push('');
-      cells[col] = cellValue(c[1], c[2] ?? '', shared);
+      cells[col] = value;
     }
     while (cells.length > 0 && cells[cells.length - 1].trim() === '') cells.pop();
+    if (rowNo > MAX_ROWS || cells.length === 0) continue;
     while (rows.length < rowNo - 1) rows.push([]);
     rows[rowNo - 1] = cells;
   }

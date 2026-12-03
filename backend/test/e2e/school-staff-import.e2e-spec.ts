@@ -96,6 +96,15 @@ describe('School staff import', () => {
     expect(again.skipped.map((s: { reason: string }) => s.reason)).toEqual(['exists', 'exists', 'exists']);
   });
 
+  it('bir vaqtdagi ikki import: navbat bilan, hech kim ikki marta qo\'shilmaydi', async () => {
+    const before = await t.prisma.schoolStaff.count();
+    const [a, b] = await Promise.all([call(director, { rows: ROWS }), call(director, { rows: ROWS })]);
+    expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
+    expect(a.json().created + b.json().created).toBe(3);
+    expect(await t.prisma.schoolStaff.count()).toBe(before + 3);
+    expect(await t.prisma.schoolClass.count({ where: { homeroomStaffId: { not: null } } })).toBe(1);
+  });
+
   it('band sinf rahbarligi tortib olinmaydi', async () => {
     const homeroom = await createStaff(t.prisma, schoolId, 'HOMEROOM', 'rahbar', [class6b]);
     await t.prisma.schoolClass.update({ where: { id: class6b }, data: { homeroomStaffId: homeroom.id } });

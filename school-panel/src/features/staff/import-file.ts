@@ -63,8 +63,12 @@ export function mapStaffSheet(cells: readonly (readonly string[])[]): StaffSheet
   return { rows, sourceRows };
 }
 
+/** Xodimlar ro'yxati uchun yetarli (500 qator ≈ 50 KB); katta fayl brauzerni band qilmasin. */
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
 /** `.xlsx` yoki `.csv` → kataklar. Boshqa format (eski `.xls`) — `XlsxReadError('format')`. */
 export async function readStaffFile(file: File): Promise<string[][]> {
+  if (file.size > MAX_FILE_BYTES) throw new XlsxReadError('tooLarge');
   const name = file.name.toLowerCase();
   if (name.endsWith('.csv') || file.type === 'text/csv') return parseCsv(await file.text());
   if (name.endsWith('.xlsx')) return readXlsxRows(await file.arrayBuffer());

@@ -110,6 +110,27 @@ describe('xlsx-read', () => {
     await expect(readXlsxRows(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0, 0, 0]))).rejects.toThrow(XlsxReadError);
   });
 
+  it('yopilmagan teglar — tez «format» xatosi (brauzer qotmaydi)', async () => {
+    const cells = '<c r="A1"><v>1</v>'.repeat(200_000);
+    const bytes = await zipDeflated({
+      'xl/workbook.xml': `<workbook ${NS}><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      'xl/_rels/workbook.xml.rels': `<Relationships ${RELS_NS}><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>`,
+      'xl/worksheets/sheet1.xml': `<worksheet ${NS}><sheetData><row r="1">${cells}</row></sheetData></worksheet>`,
+    });
+    const started = performance.now();
+    await expect(readXlsxRows(bytes)).rejects.toMatchObject({ code: 'format' });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('oxiridagi formatlangan bo\'sh satr va ustunlar e\'tiborsiz', async () => {
+    const bytes = await zipDeflated({
+      'xl/workbook.xml': `<workbook ${NS}><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      'xl/_rels/workbook.xml.rels': `<Relationships ${RELS_NS}><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>`,
+      'xl/worksheets/sheet1.xml': `<worksheet ${NS}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="ZZ1" s="3"/></row><row r="1048576" s="2"><c r="A1048576" s="2"/></row></sheetData></worksheet>`,
+    });
+    expect(await readXlsxRows(bytes)).toEqual([['a']]);
+  });
+
   it('juda katta katak manzili rad etiladi', async () => {
     const bytes = await zipDeflated({
       'xl/workbook.xml': `<workbook ${NS}><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>`,
