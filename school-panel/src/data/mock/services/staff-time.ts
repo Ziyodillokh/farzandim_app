@@ -22,7 +22,7 @@ import { assertChipFree, nextCardNumber } from '../card-ids';
 import { clockMinute, clockNow, clockToday } from '../clock';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
-import { dayState, expectedArrival, leadMinutes, nextTap, shiftsForStaff, summarizeMonth, syncStaffDays, toDayView } from '../staff-time';
+import { dayState, expectedArrival, leadMinutes, nextTap, shiftsForStaff, summarizeMonth, syncStaffDays, toDayView, trackedSince } from '../staff-time';
 import type { MockStaffCard, MockStaffDay, Tables } from '../tables';
 
 /**
@@ -30,6 +30,13 @@ import type { MockStaffCard, MockStaffDay, Tables } from '../tables';
  * Ko'rish — `staffTime.view`; kartalar va tuzatish — `staffTime.manage`; o'z oyi — har bir xodim.
  */
 const REPLACED_REASON = 'REPLACED';
+
+/** Haqiqiy kalendar sanasi (backend `calendarDateSchema`): «2026-02-31» — rad. */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const at = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
+}
 const STAFF_TAP_COOLDOWN_MS = 60_000;
 
 function cardView(t: Tables, card: MockStaffCard): StaffCard {
@@ -54,7 +61,8 @@ function monthBounds(month: string): { first: IsoDate; last: IsoDate } {
 }
 
 function monthRow(t: Tables, staff: Staff, first: IsoDate, last: IsoDate, dates: readonly IsoDate[], today: IsoDate): StaffMonthRow {
-  const workdays = dates.filter((d) => expectedArrival(d, shiftsForStaff(staff, t), t.holidays, 0) !== null);
+  const since = trackedSince(t, staff.id);
+  const workdays = since ? dates.filter((d) => d >= since && expectedArrival(d, shiftsForStaff(staff, t), t.holidays, 0) !== null) : [];
   const mine = new Map(t.staffDays.filter((d) => d.staffId === staff.id && d.date >= first && d.date <= last).map((d) => [d.date, d]));
   return {
     staffId: staff.id,
@@ -133,7 +141,7 @@ function boardFor(t: Tables, target: IsoDate, today: IsoDate, nowMinute: number)
         portrait: s.portrait ?? null,
         card: card ? { number: card.number, status: card.status } : null,
         expectedAt: expected === null ? null : minutesToHhmm(expected),
-        state: dayState(day, expected, target, today, nowMinute),
+        state: dayState(day, expected, target, today, nowMinute, trackedSince(t, s.id)),
         day: day ? toDayView(day) : null,
       };
     });
@@ -152,6 +160,7 @@ function boardFor(t: Tables, target: IsoDate, today: IsoDate, nowMinute: number)
       absent: count('ABSENT'),
       waiting: count('WAITING'),
       off: count('OFF'),
+      noCard: count('NO_CARD'),
     },
     items,
   };
@@ -273,7 +282,7 @@ export const staffTimeService = {
     await latency();
     const actor = currentActor();
     assertCan(actor, 'staffTime.manage');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > clockToday()) throw new ServiceError('VALIDATION', 'date: errors.form.invalidDate');
+    if (!isCalendarDate(date) || date > clockToday()) throw new ServiceError('VALIDATION', 'date: errors.form.invalidDate');
     const data = parseOrThrow(staffDayCorrectSchema, input);
     return transact((t) => correctDay(t, actor, staffId, date, data));
   },

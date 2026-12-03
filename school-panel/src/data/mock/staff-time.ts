@@ -59,10 +59,18 @@ export function summarizeMonth(days: ReadonlyMap<IsoDate, Times>, workdays: read
   return totals;
 }
 
-export function dayState(day: Times | undefined, expected: number | null, date: IsoDate, today: IsoDate, nowMinute: number): StaffDayState {
+export function dayState(
+  day: Times | undefined,
+  expected: number | null,
+  date: IsoDate,
+  today: IsoDate,
+  nowMinute: number,
+  trackedSince: IsoDate | null,
+): StaffDayState {
   if (day?.status === 'EXCUSED') return 'EXCUSED';
   if (day?.inAt) return isInside(day) ? 'IN' : 'LEFT';
   if (expected === null) return 'OFF';
+  if (!trackedSince || date < trackedSince) return 'NO_CARD';
   if (date < today || (date === today && nowMinute > expected)) return 'ABSENT';
   return 'WAITING';
 }
@@ -87,6 +95,12 @@ export function shiftsForStaff(staff: Pick<Staff, 'classIds'>, t: Pick<Tables, '
   const ids = new Set(staff.classIds.map((id) => t.classes.find((c) => c.id === id)?.shiftId).filter((v): v is string => Boolean(v)));
   const own = t.shifts.filter((s) => ids.has(s.id));
   return own.length > 0 ? own : t.shifts;
+}
+
+/** Xodim birinchi kartasini olgan kun (backend kabi) — shundan boshlab «kelmadi» hisoblanadi. */
+export function trackedSince(t: Pick<Tables, 'staffCards'>, staffId: string): IsoDate | null {
+  const days = t.staffCards.filter((c) => c.staffId === staffId).map((c) => c.issuedAt.slice(0, 10));
+  return days.length > 0 ? days.reduce((a, b) => (b < a ? b : a)) : null;
 }
 
 export function leadMinutes(t: Pick<Tables, 'school'>): number {

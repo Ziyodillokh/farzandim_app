@@ -15,7 +15,7 @@ export const staffTime: DeepString<typeof uz> = {
     excused: 'По уважительной',
   },
   columns: { staff: 'Сотрудник', expected: 'Должен прийти', in: 'Пришёл', out: 'Ушёл', worked: 'Отработано', state: 'Статус', card: 'Карта' },
-  state: { IN: 'В школе', LEFT: 'Ушёл', EXCUSED: 'Уважительная', ABSENT: 'Не пришёл', WAITING: 'Ожидается', OFF: 'Выходной' },
+  state: { IN: 'В школе', LEFT: 'Ушёл', EXCUSED: 'Уважительная', ABSENT: 'Не пришёл', WAITING: 'Ожидается', OFF: 'Выходной', NO_CARD: 'Нет карты' },
   late: '+{minutes} мин',
   noCard: 'Нет карты',
   manual: 'Вручную',

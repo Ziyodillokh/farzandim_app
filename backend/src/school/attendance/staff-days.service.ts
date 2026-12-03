@@ -10,9 +10,9 @@ import { isoWeekday, tashkentDay } from '../../common/time/tashkent';
 import { assertCan, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid, notFound } from '../common/school-errors';
-import { isoDateSchema, msg, parseOrThrow } from '../common/school-zod';
+import { msg, parseOrThrow } from '../common/school-zod';
 import { AttendanceClock, dateRange, hhmmToMinutes, minutesToHhmm, monthBounds, tashkentHhmm, tashkentMinute } from './attendance-time';
-import { staffDayCorrectSchema, staffDayQuerySchema, staffMonthQuerySchema } from './cards.schemas';
+import { calendarDateSchema, staffDayCorrectSchema, staffDayQuerySchema, staffMonthQuerySchema } from './cards.schemas';
 import { expectedArrival, isInside, nextTap, StaffDayTimes, summarizeMonth, workedMinutes } from './staff-time';
 
 /** Kirish/chiqishdan keyin shu xodimning kartasi 1 daqiqa qayta hisoblanmaydi (ikki marta o'qish). */
@@ -24,8 +24,11 @@ type StaffForTime = { id: string; fullName: string; position: string; role: stri
 
 const staffSelect = { id: true, fullName: true, position: true, role: true, portrait: true, createdAt: true, classes: { select: { classId: true } } } as const;
 
-/** Bugungi kun bo'yicha holat: ichkarida, ketgan, sababli, kelmagan, hali vaqti bor, dam olish. */
-export type StaffDayState = 'IN' | 'LEFT' | 'EXCUSED' | 'ABSENT' | 'WAITING' | 'OFF';
+/**
+ * Kun bo'yicha holat: ichkarida, ketgan, sababli, kelmagan, hali vaqti bor, dam olish yoki karta yo'q
+ * (hali karta berilmagan — «kelmadi» deyilmaydi: ma'lumot yo'q, tabel buzilmasin).
+ */
+export type StaffDayState = 'IN' | 'LEFT' | 'EXCUSED' | 'ABSENT' | 'WAITING' | 'OFF' | 'NO_CARD';
 
 export function toStaffDayView(day: SchoolStaffDay) {
   return {
@@ -42,10 +45,18 @@ export function toStaffDayView(day: SchoolStaffDay) {
   };
 }
 
-function dayState(day: StaffDayTimes | undefined, expected: number | null, date: string, today: string, nowMinute: number): StaffDayState {
+function dayState(
+  day: StaffDayTimes | undefined,
+  expected: number | null,
+  date: string,
+  today: string,
+  nowMinute: number,
+  trackedSince: string | null,
+): StaffDayState {
   if (day?.status === 'EXCUSED') return 'EXCUSED';
   if (day?.inAt) return isInside(day) ? 'IN' : 'LEFT';
   if (expected === null) return 'OFF';
+  if (!trackedSince || date < trackedSince) return 'NO_CARD';
   if (date < today || (date === today && nowMinute > expected)) return 'ABSENT';
   return 'WAITING';
 }
@@ -58,6 +69,8 @@ interface RangeContext {
   shiftsOf: (staff: StaffForTime) => Shift[];
   days: Map<string, Map<string, SchoolStaffDay>>;
   cards: Map<string, { number: string; status: string }>;
+  /** Xodim birinchi kartasini olgan kun — shundan boshlab «kelmadi» hisoblanadi; kartasi bo'lmagan — null. */
+  trackedSince: Map<string, string>;
 }
 
 @Injectable()
@@ -68,8 +81,17 @@ export class StaffDaysService {
     private readonly clock: AttendanceClock,
   ) {}
 
-  /** Kiosk: xodim kartasi tegildi. Natija — IN (keldi / qaytdi), OUT (ketdi) yoki NONE (1 daqiqa ichida qayta). */
-  async tap(schoolId: string, staff: { id: string; classes: { classId: string }[] }, tappedAt: Date) {
+  /**
+   * Kiosk: xodim kartasi tegildi. Natija — IN (keldi / qaytdi), OUT (ketdi) yoki NONE (1 daqiqa ichida qayta).
+   * Tegish jurnali shu tranzaksiyada yoziladi: o'qigich kartani ikki marta o'qisa, ikkinchisi qulfdan keyin
+   * birinchisini ko'radi va «keldi» darhol «ketdi»ga aylanmaydi.
+   */
+  async tap(
+    schoolId: string,
+    staff: { id: string; classes: { classId: string }[] },
+    tappedAt: Date,
+    log: { cardId: string; uid: string; kioskId: string; actorStaffId: string; suspicious: boolean },
+  ) {
     const date = tashkentDay(tappedAt);
     const hhmm = tashkentHhmm(tappedAt);
     return this.prisma.$transaction(async (tx) => {
@@ -79,7 +101,25 @@ export class StaffDaysService {
         where: { holderStaffId: staff.id, result: { in: ['IN', 'OUT'] }, tappedAt: { gt: new Date(tappedAt.getTime() - STAFF_TAP_COOLDOWN_MS), lte: tappedAt } },
         select: { id: true },
       });
-      if (recent) return { result: 'NONE' as const, day: existing };
+      const writeLog = (result: 'IN' | 'OUT' | 'NONE') =>
+        tx.schoolCardTap.create({
+          data: {
+            schoolId,
+            tappedAt,
+            cardId: log.cardId,
+            studentId: null,
+            holderStaffId: staff.id,
+            uid: log.uid,
+            result,
+            suspicious: log.suspicious,
+            kioskId: log.kioskId,
+            staffId: log.actorStaffId,
+          },
+        });
+      if (recent) {
+        await writeLog('NONE');
+        return { result: 'NONE' as const, day: existing };
+      }
       const expected = existing?.inAt ? null : await this.expectedFor(tx, schoolId, staff.classes, date);
       const { result, patch } = nextTap(existing, hhmm, expected);
       const day = existing
@@ -87,6 +127,7 @@ export class StaffDaysService {
         : await tx.schoolStaffDay.create({
             data: { schoolId, staffId: staff.id, date, source: 'CARD', status: patch.status ?? 'PRESENT', inAt: patch.inAt, lastInAt: patch.lastInAt, lateMinutes: patch.lateMinutes ?? 0 },
           });
+      await writeLog(result);
       return { result, day };
     });
   }
@@ -109,7 +150,7 @@ export class StaffDaysService {
         portrait: s.portrait,
         card: ctx.cards.get(s.id) ?? null,
         expectedAt: expected === null ? null : minutesToHhmm(expected),
-        state: dayState(day, expected, date, today, nowMinute),
+        state: dayState(day, expected, date, today, nowMinute, ctx.trackedSince.get(s.id) ?? null),
         day: day ? toStaffDayView(day) : null,
       };
     });
@@ -128,6 +169,7 @@ export class StaffDaysService {
         absent: count('ABSENT'),
         waiting: count('WAITING'),
         off: count('OFF'),
+        noCard: count('NO_CARD'),
       },
       items,
     };
@@ -148,7 +190,7 @@ export class StaffDaysService {
   /** Qo'lda tuzatish: vaqtlar (karta unutilgan), sababli kun yoki yozuvni o'chirish. Bugundan keyingi kun — yo'q. */
   async correct(actor: SchoolActor, staffId: string, rawDate: string, input: unknown) {
     assertCan(actor, 'staffTime.manage');
-    const date = parseOrThrow(isoDateSchema, rawDate);
+    const date = parseOrThrow(calendarDateSchema, rawDate);
     if (date > tashkentDay(this.clock.now())) throw invalid(`date: ${msg.date}`);
     const data = parseOrThrow(staffDayCorrectSchema, input);
     const staff = await this.prisma.schoolStaff.findFirst({ where: { id: staffId, schoolId: actor.schoolId }, select: staffSelect });
@@ -220,8 +262,10 @@ export class StaffDaysService {
     const ctx = await this.context(schoolId, first, last, onlyStaffId);
     const dates = dateRange(first, last);
     const rows = ctx.staff.map((s) => {
-      const since = tashkentDay(s.createdAt);
-      const workdays = dates.filter((d) => d >= since && expectedArrival(d, ctx.shiftsOf(s), ctx.holidays, 0) !== null);
+      // «Kelmadi» — faqat xodim ishga kelgan va karta olgan kundan keyingi ish kunlarida.
+      const tracked = ctx.trackedSince.get(s.id);
+      const since = tracked && tracked > tashkentDay(s.createdAt) ? tracked : tashkentDay(s.createdAt);
+      const workdays = tracked ? dates.filter((d) => d >= since && expectedArrival(d, ctx.shiftsOf(s), ctx.holidays, 0) !== null) : [];
       const mine = ctx.days.get(s.id) ?? new Map<string, SchoolStaffDay>();
       return {
         staffId: s.id,
@@ -248,7 +292,7 @@ export class StaffDaysService {
       this.prisma.schoolClass.findMany({ where: { schoolId }, select: { id: true, shiftId: true } }),
       this.prisma.schoolHoliday.findMany({ where: { schoolId, date: { gte: from, lte: to } }, select: { date: true } }),
       this.prisma.schoolStaffDay.findMany({ where: { schoolId, date: { gte: from, lte: to }, ...(onlyStaffId && { staffId: onlyStaffId }) } }),
-      this.prisma.schoolStaffCard.findMany({ where: { schoolId, status: 'ACTIVE' }, select: { staffId: true, number: true, status: true } }),
+      this.prisma.schoolStaffCard.findMany({ where: { schoolId }, select: { staffId: true, number: true, status: true, issuedAt: true } }),
     ]);
     const withDays = [...new Set(dayRows.map((d) => d.staffId))];
     const staff = await this.prisma.schoolStaff.findMany({
@@ -270,7 +314,13 @@ export class StaffDaysService {
       holidays: new Set(holidays.map((h) => h.date)),
       shiftsOf: (s) => shiftsForStaff(s.classes, shiftOfClass, shiftById, shifts),
       days,
-      cards: new Map(cards.map((c) => [c.staffId, { number: c.number, status: c.status }])),
+      cards: new Map(cards.filter((c) => c.status === 'ACTIVE').map((c) => [c.staffId, { number: c.number, status: c.status }])),
+      trackedSince: cards.reduce((acc, c) => {
+        const day = tashkentDay(c.issuedAt);
+        const prev = acc.get(c.staffId);
+        if (!prev || day < prev) acc.set(c.staffId, day);
+        return acc;
+      }, new Map<string, string>()),
     };
   }
 

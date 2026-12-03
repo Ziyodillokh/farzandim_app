@@ -6,8 +6,8 @@ import type { RoleKey } from './people';
 export type StaffDayStatus = 'PRESENT' | 'LATE' | 'EXCUSED';
 /** Sababli kun turi: kasallik, ta'til, xizmat safari, boshqa. */
 export type StaffExcuse = 'SICK' | 'VACATION' | 'TRIP' | 'OTHER';
-/** Kunlik ko'rinish: ichkarida, ketgan, sababli, kelmagan, hali vaqti bor, dam olish kuni. */
-export type StaffDayState = 'IN' | 'LEFT' | 'EXCUSED' | 'ABSENT' | 'WAITING' | 'OFF';
+/** Kunlik ko'rinish: ichkarida, ketgan, sababli, kelmagan, hali vaqti bor, dam olish kuni, karta yo'q (ma'lumot yo'q). */
+export type StaffDayState = 'IN' | 'LEFT' | 'EXCUSED' | 'ABSENT' | 'WAITING' | 'OFF' | 'NO_CARD';
 
 export type StaffCard = {
   id: Id;
@@ -59,7 +59,7 @@ export type StaffDayBoard = {
   date: IsoDate;
   today: IsoDate;
   leadMinutes: number;
-  summary: { total: number; present: number; late: number; inside: number; left: number; excused: number; absent: number; waiting: number; off: number };
+  summary: { total: number; present: number; late: number; inside: number; left: number; excused: number; absent: number; waiting: number; off: number; noCard: number };
   items: StaffDayItem[];
 };
 
@@ -70,7 +70,7 @@ export type StaffMonthRow = {
   fullName: string;
   position: string;
   role: RoleKey;
-  /** Shu xodim uchun ish kunlari (smenasi bor, bayram emas, ishga kelganidan keyin). */
+  /** «Kelmadi» hisoblanadigan ish kunlari: smenasi bor, bayram emas, birinchi kartasi berilgandan keyin. */
   workdays: IsoDate[];
   days: Record<IsoDate, StaffDayView>;
   totals: StaffMonthTotals;

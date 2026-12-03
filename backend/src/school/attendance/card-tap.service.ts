@@ -180,9 +180,16 @@ export class CardTapService {
     }
     if (card.status !== 'ACTIVE' || !staff.active) return this.log(actor, { ...known, result: 'BLOCKED' }, cardMeta);
     const suspicious = await this.isSuspicious(actor.schoolId, meta.kioskId, card.id, meta.tappedAt);
-    const { result, day } = await this.staffDays.tap(actor.schoolId, staff, meta.tappedAt);
+    // Jurnal yozuvi `staffDays.tap` tranzaksiyasi ichida (1 daqiqalik qayta tegish qoidasi poygasiz).
+    const { result, day } = await this.staffDays.tap(actor.schoolId, staff, meta.tappedAt, {
+      cardId: card.id,
+      uid: meta.uid,
+      kioskId: meta.kioskId,
+      actorStaffId: actor.staffId,
+      suspicious,
+    });
     await this.prisma.schoolStaffCard.update({ where: { id: card.id }, data: { lastTapAt: meta.tappedAt } });
-    return this.log(actor, { ...known, suspicious, result, status: day?.status ?? null, lateMinutes: day?.lateMinutes ?? 0 }, cardMeta);
+    return { ...known, suspicious, result, status: day?.status ?? null, lateMinutes: day?.lateMinutes ?? 0 };
   }
 
   /** Oflayn navbat vaqti: 12 soatdan eski — rad; kelajakdagi (soat farqi) — hozir. */

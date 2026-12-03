@@ -106,16 +106,35 @@ export class StaffCardsService {
     });
   }
 
-  /** Topilgan kartani qayta faollashtirish — xodimda boshqa faol karta bo'lmasa. */
+  /**
+   * Topilgan kartani qayta faollashtirish — xodimda boshqa faol karta bo'lmasa. Biriktirish bilan bitta qulf
+   * ostida: bir vaqtdagi «biriktirish + faollashtirish» xodimga ikkita faol karta qoldirmaydi.
+   */
   async unblock(actor: SchoolActor, id: string) {
     assertCan(actor, 'staffTime.manage');
-    const card = await this.find(actor, id);
-    if (card.status === 'ACTIVE') return toStaffCardView(card);
-    const active = await this.prisma.schoolStaffCard.count({ where: { staffId: card.staffId, status: 'ACTIVE' } });
-    if (active > 0) throw cardConflict('CARD_STAFF_HAS_ACTIVE', 'Staff member already has an active card');
-    return this.change(actor, card, { status: 'ACTIVE', blockedAt: null, blockedReason: null }, 'staffCard.unblock', {
-      summary: `Xodim kartasi ${card.number} qayta faollashtirildi: ${card.staff.fullName}`,
+    const found = await this.find(actor, id);
+    if (found.status === 'ACTIVE') return toStaffCardView(found);
+    const saved = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`school-card:${actor.schoolId}`}, 0))`;
+      const card = await tx.schoolStaffCard.findFirstOrThrow({ where: { id, schoolId: actor.schoolId }, include });
+      if (card.status === 'ACTIVE') return card;
+      const active = await tx.schoolStaffCard.count({ where: { staffId: card.staffId, status: 'ACTIVE' } });
+      if (active > 0) throw cardConflict('CARD_STAFF_HAS_ACTIVE', 'Staff member already has an active card');
+      const updated = await tx.schoolStaffCard.update({ where: { id: card.id }, data: { status: 'ACTIVE', blockedAt: null, blockedReason: null }, include });
+      await this.audit.write(
+        actor,
+        {
+          module: 'STAFF',
+          action: 'staffCard.unblock',
+          summary: `Xodim kartasi ${card.number} qayta faollashtirildi: ${card.staff.fullName}`,
+          entityId: card.id,
+          params: { number: card.number, name: card.staff.fullName },
+        },
+        tx,
+      );
+      return updated;
     });
+    return toStaffCardView(saved);
   }
 
   /** Xato biriktirilgan kartani o'chirish (tegishlar jurnalda qoladi). */

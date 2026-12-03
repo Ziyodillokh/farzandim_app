@@ -12,7 +12,7 @@ export const staffTime = {
     excused: 'Sababli',
   },
   columns: { staff: 'Xodim', expected: 'Kelishi kerak', in: 'Keldi', out: 'Ketdi', worked: 'Ish vaqti', state: 'Holat', card: 'Karta' },
-  state: { IN: 'Ichkarida', LEFT: 'Ketdi', EXCUSED: 'Sababli', ABSENT: 'Kelmadi', WAITING: 'Kutilmoqda', OFF: 'Dam olish' },
+  state: { IN: 'Ichkarida', LEFT: 'Ketdi', EXCUSED: 'Sababli', ABSENT: 'Kelmadi', WAITING: 'Kutilmoqda', OFF: 'Dam olish', NO_CARD: 'Karta yo\'q' },
   late: '+{minutes} daq',
   noCard: 'Karta yo\'q',
   manual: 'Qo\'lda',

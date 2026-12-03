@@ -17,9 +17,12 @@ describe('xodimlar davomati (demo servis)', () => {
     expect(board.date).toBe(clockToday());
     expect(board.summary.total).toBe(getTables().staff.filter((s) => s.active).length);
     expect(board.summary.present).toBeGreaterThan(0);
-    expect(board.items.every((i) => ['IN', 'LEFT', 'EXCUSED', 'ABSENT', 'WAITING', 'OFF'].includes(i.state))).toBe(true);
+    expect(board.items.every((i) => ['IN', 'LEFT', 'EXCUSED', 'ABSENT', 'WAITING', 'OFF', 'NO_CARD'].includes(i.state))).toBe(true);
     const noCard = board.items.find((i) => !i.card);
     expect(noCard?.day).toBeNull();
+    // Kartasi yo'q xodim «kelmadi» emas — ma'lumot yo'q.
+    expect(['NO_CARD', 'OFF']).toContain(noCard?.state);
+    expect(board.summary.noCard).toBeGreaterThan(0);
 
     const month = await staffTimeService.month();
     expect(month.month).toBe(clockToday().slice(0, 7));
@@ -56,6 +59,7 @@ describe('xodimlar davomati (demo servis)', () => {
     expect(await staffTimeService.correct(someone.id, today, { kind: 'CLEAR' })).toBeNull();
     expect(getTables().audit.filter((a) => a.action === 'staffTime.correct')).toHaveLength(3);
     await expect(staffTimeService.correct(someone.id, '2099-01-01', { kind: 'CLEAR' })).rejects.toMatchObject({ code: 'VALIDATION' });
+    await expect(staffTimeService.correct(someone.id, '2026-02-31', { kind: 'CLEAR' })).rejects.toMatchObject({ code: 'VALIDATION' });
 
     loginAs('ACCOUNTANT');
     expect((await staffTimeService.month()).rows.length).toBeGreaterThan(0);

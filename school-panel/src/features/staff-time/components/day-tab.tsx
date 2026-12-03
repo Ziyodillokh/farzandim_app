@@ -20,7 +20,7 @@ import { STATE_TONE, hoursLabel, lateBadge } from '../format';
 import { useStaffDay } from '../hooks';
 import { CorrectDialog, type CorrectTarget } from './correct-dialog';
 
-const STATES: readonly StaffDayState[] = ['IN', 'LEFT', 'ABSENT', 'EXCUSED', 'WAITING', 'OFF'];
+const STATES: readonly StaffDayState[] = ['IN', 'LEFT', 'ABSENT', 'EXCUSED', 'WAITING', 'OFF', 'NO_CARD'];
 
 /** Kunlik holat: kim keldi (vaqti, kechikishi), kim ichkarida, kim ketdi, kim kelmadi. */
 export function DayTab() {

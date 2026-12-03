@@ -80,7 +80,13 @@ export const staffCardAssignSchema = z
   .object({ staffId: idSchema, uid: uidSchema, url: urlSchema })
   .refine(hasCardData, { message: msg.cardUid, path: ['uid'] });
 
-export const staffDayQuerySchema = z.object({ date: isoDateSchema.optional() });
+/** Haqiqiy kalendar sanasi: «2026-02-31», «2026-13-45» — rad. */
+export const calendarDateSchema = isoDateSchema.refine((d) => {
+  const at = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === d;
+}, msg.date);
+
+export const staffDayQuerySchema = z.object({ date: calendarDateSchema.optional() });
 
 export const staffMonthQuerySchema = z.object({
   month: z

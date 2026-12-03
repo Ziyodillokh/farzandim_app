@@ -10,6 +10,7 @@ export const STATE_TONE: Record<StaffDayState, BadgeTone> = {
   ABSENT: 'destructive',
   WAITING: 'outline',
   OFF: 'secondary',
+  NO_CARD: 'outline',
 };
 
 type T = (key: 'staffTime.late' | 'staffTime.duration' | 'staffTime.kiosk.minutes', vars: Record<string, string | number>) => string;
