@@ -2150,6 +2150,8 @@ model School {
   logo             String?
   academicYear     String       @map("academic_year")
   lateAfterMinutes Int          @default(10) @map("late_after_minutes")
+  /// Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak (aks holda «kechikdi»).
+  staffArrivalLeadMinutes Int   @default(15) @map("staff_arrival_lead_minutes")
   /// Maktab hududi markazi (School Mode «faqat hududda» uchun); yo'q — null.
   latitude         Float?
   longitude        Float?
@@ -2209,6 +2211,8 @@ model School {
   parentThreads       SchoolParentThread[]
   cards               SchoolCard[]
   cardTaps            SchoolCardTap[]
+  staffCards          SchoolStaffCard[]
+  staffDays           SchoolStaffDay[]
   cardReservations    SchoolCardReservation[]
 
   @@map("schools")
@@ -2302,6 +2306,8 @@ model SchoolStaff {
   homeroomOf    SchoolClass[]        @relation("ClassHomeroom")
   parentThreads SchoolParentThread[]
   sessions      SchoolStaffSession[]
+  cards         SchoolStaffCard[]
+  days          SchoolStaffDay[]
 
   @@unique([schoolId, username])
   @@index([schoolId, role])
@@ -2735,12 +2741,75 @@ model SchoolCardTap {
   suspicious Boolean             @default(false)
   kioskId    String?             @map("kiosk_id")
   staffId    String?             @map("staff_id")
+  /// Xodim kartasi tegizilgan bo'lsa — karta egasi (`staffId` — kioskni ochgan xodim).
+  holderStaffId String?          @map("holder_staff_id")
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, at(sort: Desc)])
   @@index([schoolId, suspicious])
   @@map("school_card_taps")
+}
+
+/// Xodimning bir kunlik holati: kelgan (o'z vaqtida yoki kech) yoki sababli (kasallik, ta'til, xizmat safari).
+enum SchoolStaffDayStatus {
+  PRESENT
+  LATE
+  EXCUSED
+}
+
+/// Xodim NFC kartasi — o'quvchi kartasi bilan bir xil chip va raqam qoidasi. UID maktabda, raqam
+/// platformada o'quvchi kartalari bilan ham takrorlanmaydi (servislar bitta qulf ostida tekshiradi).
+model SchoolStaffCard {
+  id            String           @id @default(uuid())
+  schoolId      String           @map("school_id")
+  staffId       String           @map("staff_id")
+  /// Chip UID — 14 ta katta hex belgi (7 bayt), ajratgichsiz.
+  uid           String
+  kind          SchoolCardKind
+  number        String
+  status        SchoolCardStatus @default(ACTIVE)
+  lastCounter   Int?             @map("last_counter")
+  lastTapAt     DateTime?        @map("last_tap_at")
+  issuedAt      DateTime         @default(now()) @map("issued_at")
+  blockedAt     DateTime?        @map("blocked_at")
+  blockedReason String?          @map("blocked_reason")
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, uid])
+  @@unique([number])
+  @@index([staffId])
+  @@map("school_staff_cards")
+}
+
+/// Xodimning ish kuni (tabel qatori): birinchi kirish, oxirgi chiqish, oxirgi kirish (ichkaridami —
+/// `lastInAt` > `outAt`), kechikish daqiqalari. Vaqtlar — Toshkent «HH:MM».
+model SchoolStaffDay {
+  id          String               @id @default(uuid())
+  schoolId    String               @map("school_id")
+  staffId     String               @map("staff_id")
+  date        String
+  status      SchoolStaffDayStatus
+  inAt        String?              @map("in_at")
+  outAt       String?              @map("out_at")
+  lastInAt    String?              @map("last_in_at")
+  lateMinutes Int                  @default(0) @map("late_minutes")
+  source      AttendanceSource
+  /// Sababli kun turi: SICK | VACATION | TRIP | OTHER.
+  excuse      String?
+  note        String?
+  updatedById String?              @map("updated_by_id")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, date])
+  @@index([schoolId, date])
+  @@map("school_staff_days")
 }
 
 // ─────────────────────────────────────────────────────────────────────

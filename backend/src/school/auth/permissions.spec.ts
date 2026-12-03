@@ -51,9 +51,10 @@ describe('care.settings permission', () => {
 
 /** Buxgalter: faqat to'lov eslatmalari va tekshiruv so'rovlari (TZ 4.5 — pul qabul qilinmaydi). */
 describe('ACCOUNTANT role', () => {
-  it('works school-wide with exactly the payment permissions', () => {
+  it('works school-wide with the payment permissions and read-only staff time (monthly timesheet)', () => {
     expect(SCHOOL_ROLES.ACCOUNTANT.scope).toBe('SCHOOL');
-    expect([...SCHOOL_ROLES.ACCOUNTANT.permissions].sort()).toEqual(['dashboard.view', 'payments.manage', 'payments.view']);
+    expect([...SCHOOL_ROLES.ACCOUNTANT.permissions].sort()).toEqual(['dashboard.view', 'payments.manage', 'payments.view', 'staffTime.view']);
+    expect(roleHas('ACCOUNTANT', 'staffTime.manage')).toBe(false);
   });
 
   it.each([

@@ -98,11 +98,7 @@ export class CardsService {
     const name = studentName(student);
     const { card, replaced } = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`school-card:${actor.schoolId}`}, 0))`;
-      const taken = await tx.schoolCard.findUnique({
-        where: { schoolId_uid: { schoolId: actor.schoolId, uid: identity.uid } },
-        include: { student: { select: cardStudentSelect } },
-      });
-      if (taken) throw cardConflict('CARD_TAKEN', `Card already assigned to ${studentName(taken.student)}`);
+      await assertChipFree(tx, actor.schoolId, identity.uid);
       if (reservation) await tx.schoolCardReservation.delete({ where: { id: reservation.id } });
       const number = reservation?.number ?? (await nextCardNumber(tx));
       const previous = await tx.schoolCard.findFirst({ where: { studentId: student.id, status: 'ACTIVE' } });
@@ -273,18 +269,19 @@ export class CardsService {
 }
 
 /**
- * `count` ta yangi tasodifiy 10 xonali raqam: butun platformada — kartalar va partiyadagi raqamlar
+ * `count` ta yangi tasodifiy 10 xonali raqam: butun platformada — o'quvchi va xodim kartalari, partiyadagi raqamlar
  * bilan takrorlanmaydi (1 mlrd ichidan; band chiqqanlari qayta tanlanadi, bir so'rovda tekshiriladi).
  */
 export async function freshCardNumbers(tx: Prisma.TransactionClient, count: number): Promise<string[]> {
   const fresh = new Set<string>();
   for (let round = 0; fresh.size < count && round < NUMBER_ATTEMPTS; round += 1) {
     const candidates = [...new Set(Array.from({ length: count - fresh.size }, () => randomCardNumber()))].filter((n) => !fresh.has(n));
-    const [cards, reserved] = await Promise.all([
+    const [cards, reserved, staffCards] = await Promise.all([
       tx.schoolCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
       tx.schoolCardReservation.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
+      tx.schoolStaffCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
     ]);
-    const used = new Set([...cards, ...reserved].map((r) => r.number));
+    const used = new Set([...cards, ...reserved, ...staffCards].map((r) => r.number));
     for (const number of candidates) if (!used.has(number)) fresh.add(number);
   }
   if (fresh.size < count) throw new Error(`no free card numbers after ${NUMBER_ATTEMPTS} rounds`);
@@ -294,4 +291,14 @@ export async function freshCardNumbers(tx: Prisma.TransactionClient, count: numb
 async function nextCardNumber(tx: Prisma.TransactionClient): Promise<string> {
   const [number] = await freshCardNumbers(tx, 1);
   return number;
+}
+
+/** Chip maktabda bo'sh: o'quvchi kartasi ham, xodim kartasi ham emas (`school-card:<maktab>` qulfi ostida chaqiriladi). */
+export async function assertChipFree(tx: Prisma.TransactionClient, schoolId: string, uid: string): Promise<void> {
+  const [student, staff] = await Promise.all([
+    tx.schoolCard.findUnique({ where: { schoolId_uid: { schoolId, uid } }, select: { student: { select: { lastName: true, firstName: true } } } }),
+    tx.schoolStaffCard.findUnique({ where: { schoolId_uid: { schoolId, uid } }, select: { staff: { select: { fullName: true } } } }),
+  ]);
+  if (student) throw cardConflict('CARD_TAKEN', `Card already assigned to ${student.student.lastName} ${student.student.firstName}`);
+  if (staff) throw cardConflict('CARD_TAKEN', `Card already assigned to ${staff.staff.fullName}`);
 }

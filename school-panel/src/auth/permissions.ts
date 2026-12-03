@@ -9,6 +9,8 @@ export const PERMISSIONS = [
   'settings.manage',
   'staff.view',
   'staff.manage',
+  'staffTime.view',
+  'staffTime.manage',
   'audit.view',
   'demo.reset',
   'classes.view',
@@ -62,6 +64,8 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
       'settings.manage',
       'staff.view',
       'staff.manage',
+      'staffTime.view',
+      'staffTime.manage',
       'audit.view',
       'demo.reset',
       'classes.view',
@@ -97,6 +101,8 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
     permissions: [
       'dashboard.view',
       'staff.view',
+      'staffTime.view',
+      'staffTime.manage',
       'audit.view',
       'classes.view',
       'classes.manage',
@@ -188,7 +194,7 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
   ACCOUNTANT: {
     key: 'ACCOUNTANT',
     scope: 'SCHOOL',
-    permissions: ['dashboard.view', 'payments.view', 'payments.manage'],
+    permissions: ['dashboard.view', 'staffTime.view', 'payments.view', 'payments.manage'],
   },
 };
 

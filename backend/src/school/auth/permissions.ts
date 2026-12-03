@@ -14,6 +14,8 @@ export const SCHOOL_PERMISSIONS = [
   'settings.manage',
   'staff.view',
   'staff.manage',
+  'staffTime.view',
+  'staffTime.manage',
   'audit.view',
   'demo.reset',
   'classes.view',
@@ -71,6 +73,8 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
       'settings.manage',
       'staff.view',
       'staff.manage',
+      'staffTime.view',
+      'staffTime.manage',
       'audit.view',
       'demo.reset',
       'classes.view',
@@ -106,6 +110,8 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
     permissions: [
       'dashboard.view',
       'staff.view',
+      'staffTime.view',
+      'staffTime.manage',
       'audit.view',
       'classes.view',
       'classes.manage',
@@ -199,7 +205,7 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
   ACCOUNTANT: {
     key: 'ACCOUNTANT',
     scope: 'SCHOOL',
-    permissions: ['dashboard.view', 'payments.view', 'payments.manage'],
+    permissions: ['dashboard.view', 'staffTime.view', 'payments.view', 'payments.manage'],
   },
 };
 
