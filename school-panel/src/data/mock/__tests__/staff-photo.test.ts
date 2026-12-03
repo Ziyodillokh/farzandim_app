@@ -47,7 +47,7 @@ describe('xodim rasmi', () => {
   it('login kartochkalari uchun demo profillar sessiyasiz', async () => {
     __setSessionForTests(null);
     const profiles = await profileService.demoProfiles();
-    expect(Object.keys(profiles).sort()).toEqual(['stf-admin', 'stf-director', 'stf-duty', 'stf-homeroom-7a', 'stf-psychologist']);
+    expect(Object.keys(profiles).sort()).toEqual(['stf-accountant', 'stf-admin', 'stf-director', 'stf-duty', 'stf-homeroom-7a', 'stf-psychologist']);
     expect(profiles['stf-director']?.portrait).toBe('f-01');
     await expect(profileService.avatars()).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });

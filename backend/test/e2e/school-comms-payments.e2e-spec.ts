@@ -59,6 +59,36 @@ describe('School comms: to\'lov eslatmalari va tekshiruv so\'rovlari (S4)', () =
     expect((await call(teacher, 'POST', '/comms/announcements/send', { title: 'x', body: 'y', priority: 'NORMAL', audience: { kind: 'CLASSES', classIds: [cls7a] } })).statusCode).toBe(403);
   });
 
+  it('buxgalter — to\'lovlar va tekshiruvlar to\'liq; o\'quvchi, davomat, xabarlarga kirmaydi; vasiylar taklif kodisiz', async () => {
+    await createStaff(t.prisma, schoolId, 'ACCOUNTANT', 'buxgalter');
+    const accountant = await login(t.app, 'buxgalter');
+    for (const url of ['/comms/payments', '/comms/payments/stats', '/comms/payments/export', '/comms/verifications', `/comms/payments/${paymentId}/history`]) {
+      expect((await call(accountant, 'GET', url)).statusCode).toBe(200);
+    }
+    expect((await call(accountant, 'POST', `/comms/payments/${paymentId}/shift`, { nextDate: '2099-01-01', note: 'Kassaga to\'landi' })).statusCode).toBe(200);
+    for (const url of ['/students', '/attendance/board', '/comms/announcements', '/comms/reminders', '/staff', '/guardians/stats', '/audit']) {
+      expect((await call(accountant, 'GET', url)).statusCode).toBe(403);
+    }
+    // Eslatma yaratish oynasi: sinflar (faqat id + nom) va vasiylar — taklif kodi yashirin.
+    expect((await call(accountant, 'GET', '/students/class-options')).json()).toEqual([{ id: cls7a, name: '7-A' }]);
+    await t.prisma.schoolGuardian.update({ where: { id: fam.guardianId }, data: { inviteCode: 'ABC123', inviteExpiresAt: new Date(Date.now() + 86_400_000) } });
+    const guardians = (await call(accountant, 'GET', '/guardians')).json();
+    expect(guardians.items).toHaveLength(1);
+    expect(guardians.items[0]).toMatchObject({ id: fam.guardianId, fullName: 'Karimova Dilnoza', inviteCode: null, inviteExpiresAt: null });
+    expect((await call(admin, 'GET', '/guardians')).json().items[0].inviteCode).toBe('ABC123');
+    expect((await call(accountant, 'POST', `/guardians/${fam.guardianId}/invite`)).statusCode).toBe(403);
+
+    // Bosh sahifa: to'lovlar xulosasi va sanasi o'tgan oilalar ogohlantirishi.
+    await addPayment(t.prisma, schoolId, await addFamily(t.prisma, schoolId, cls7a, { guardianName: 'Olimova Sevara' }), addDays(today(), -3));
+    const overview = (await call(accountant, 'GET', '/dashboard/overview')).json();
+    expect(overview).toMatchObject({ role: 'ACCOUNTANT', attendance: null, classes: null, parents: null, openRequests: null });
+    expect(overview.payments).toMatchObject({ families: 2, overdue: 1, openVerifications: 0 });
+    expect(overview.alerts).toEqual([{ kind: 'PAYMENT_OVERDUE', count: 1, href: '/reminders/payments', tone: 'warning' }]);
+    expect((await call(admin, 'GET', '/dashboard/overview')).json().payments).toBeNull();
+    const overdue = (await call(accountant, 'GET', '/comms/payments?filter=OVERDUE')).json();
+    expect(overdue.items.map((r: { guardianName: string; overdue: boolean }) => [r.guardianName, r.overdue])).toEqual([['Olimova Sevara', true]]);
+  });
+
   it('ro\'yxat: oila, farzandlar, yaqinlik, filtr, qidiruv, saralash; ko\'rsatkichlar va eksport', async () => {
     const far = await addFamily(t.prisma, schoolId, cls7a, { guardianName: 'Aliyeva Malika', lastName: 'Aliyev' });
     await addPayment(t.prisma, schoolId, far, addDays(today(), 40), { prepaidMonths: 3 });
@@ -83,7 +113,7 @@ describe('School comms: to\'lov eslatmalari va tekshiruv so\'rovlari (S4)', () =
     expect(await ids('sortBy=name&sortDir=desc')).toEqual(['Karimova Dilnoza', 'Bakirova Zuhra', 'Aliyeva Malika']);
 
     const stats = (await call(admin, 'GET', '/comms/payments/stats')).json();
-    expect(stats).toEqual({ families: 3, dueSoon: 1, prepaid: 1, paused: 1, nearestDate: addDays(today(), 10), dueSoonDays: 30 });
+    expect(stats).toEqual({ families: 3, dueSoon: 1, overdue: 0, prepaid: 1, paused: 1, nearestDate: addDays(today(), 10), dueSoonDays: 30 });
     for (let i = 0; i < 22; i++) await addPayment(t.prisma, schoolId, await addFamily(t.prisma, schoolId, cls7a), addDays(today(), 60));
     expect((await call(admin, 'GET', '/comms/payments')).json().items).toHaveLength(20);
     expect((await call(admin, 'GET', '/comms/payments/export')).json()).toHaveLength(25);

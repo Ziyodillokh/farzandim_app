@@ -6,7 +6,7 @@ import { clockNow } from './clock';
 import { buildPsychSeed } from './psych/seed';
 import { generateSeed } from './seed';
 import { buildCareSettings } from './seed/care';
-import { buildDeputyPsychologist } from './seed/people';
+import { buildAccountant, buildDeputyPsychologist } from './seed/people';
 import { buildActivity, CLOSED_WEEKS } from './seed/learning';
 import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
@@ -198,6 +198,13 @@ function withParentThreads(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, parentThreads } };
 }
 
+/** Buxgalter (demo hisob `buxgalter`): avval saqlangan bazaga qo'shiladi — aks holda demo kirish xodimsiz qolardi. */
+function withAccountant(db: DbSnapshot): DbSnapshot {
+  const accountant = buildAccountant();
+  if (db.tables.staff.some((s) => s.id === accountant.id)) return db;
+  return { ...db, tables: { ...db.tables, staff: assignAllPortraits([...db.tables.staff, accountant]) } };
+}
+
 const MIGRATIONS: readonly Migration[] = [
   withPortraits,
   withAssessments,
@@ -211,6 +218,7 @@ const MIGRATIONS: readonly Migration[] = [
   withParentThreads,
   withCards,
   withCardReservations,
+  withAccountant,
 ];
 
 export function migrate(db: DbSnapshot): DbSnapshot {

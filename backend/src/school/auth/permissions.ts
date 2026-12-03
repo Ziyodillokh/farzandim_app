@@ -190,6 +190,17 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
     scope: 'OWN_CLASS',
     permissions: ['dashboard.view', 'classes.view', 'students.view', 'attendance.view', 'learning.view', 'learning.assign', 'inbox.parents'],
   },
+  /**
+   * Buxgalter — to'lov eslatmalari va ota-onaning "to'ladim, tekshiring" so'rovlari (TZ 4.5: platforma pul
+   * qabul qilmaydi va qarz hisoblamaydi, faqat keyingi sana). O'quvchi kartasi, davomat, xabarlar va maxfiy
+   * bo'limlarga kirmaydi. Eslatma yaratish oynasidagi sinf va vasiy tanlovi `payments.manage` bilan ochiq
+   * (vasiylar — taklif kodisiz, qarang `GuardiansService.list`).
+   */
+  ACCOUNTANT: {
+    key: 'ACCOUNTANT',
+    scope: 'SCHOOL',
+    permissions: ['dashboard.view', 'payments.view', 'payments.manage'],
+  },
 };
 
 export function roleHas(role: SchoolStaffRole, permission: SchoolPermission): boolean {

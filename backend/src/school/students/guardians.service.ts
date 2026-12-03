@@ -10,6 +10,7 @@ import {
   actorCan,
   allowedClassIds,
   assertCan,
+  assertCanAny,
   assertClassInScope,
   SchoolActor,
 } from '../auth/school-actor';
@@ -32,6 +33,14 @@ type GuardianRow = ReturnType<typeof toGuardianView> & {
 };
 
 const percent = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
+
+/**
+ * Taklif kodisiz nusxa — vasiyni ulay olmaydigan xodim (buxgalter: faqat `payments.manage`) uchun.
+ * Kod ota-onaga beriladi va farzandga ulanish imkonini beradi, shuning uchun u faqat `guardians.link` bilan ko'rinadi.
+ */
+export function withoutInvite(row: GuardianRow): GuardianRow {
+  return { ...row, inviteCode: null, inviteExpiresAt: null };
+}
 const searchText = (g: GuardianRow) =>
   `${g.fullName} ${g.phone} ${g.children.map((c) => `${c.name} ${c.className}`).join(' ')}`;
 
@@ -42,9 +51,16 @@ export class GuardiansService {
     private readonly audit: SchoolAuditService,
   ) {}
 
+  /**
+   * Ro'yxat — `guardians.link` (ota-onalar sahifasi) yoki `payments.manage` (to'lov eslatmasi uchun vasiy
+   * tanlash). Ikkinchisida taklif kodi yashiriladi.
+   */
   async list(actor: SchoolActor, query: unknown) {
+    assertCanAny(actor, ['guardians.link', 'payments.manage']);
     const filter = parseOrThrow(guardianFilterSchema, query);
-    return runListQuery(await this.rows(actor, filter), filter, {
+    const rows = await this.rows(actor, filter);
+    const visible = actorCan(actor, 'guardians.link') ? rows : rows.map(withoutInvite);
+    return runListQuery(visible, filter, {
       searchText,
       sorters: { name: (g) => g.fullName, status: (g) => g.linkStatus },
       defaultSort: 'name',
@@ -53,6 +69,7 @@ export class GuardiansService {
 
   /** Ulanganlar ulushi — sahifalashsiz, to'g'ridan-to'g'ri hisob. */
   async stats(actor: SchoolActor) {
+    assertCan(actor, 'guardians.link');
     const rows = await this.rows(actor, {});
     const counts = { LINKED: 0, INVITED: 0, NOT_INVITED: 0, total: rows.length };
     for (const g of rows) counts[g.linkStatus] += 1;
@@ -283,8 +300,8 @@ export class GuardiansService {
     return rest;
   }
 
+  /** Doiradagi vasiylar; ruxsat — chaqiruvchida (`list`, `stats`, `inviteBulk`). */
   private async rows(actor: SchoolActor, filter: Partial<GuardianFilter>): Promise<GuardianRow[]> {
-    assertCan(actor, 'guardians.link');
     if (filter.classId) assertClassInScope(actor, filter.classId);
     const allowed = allowedClassIds(actor);
     const studentWhere: Prisma.SchoolStudentWhereInput = {

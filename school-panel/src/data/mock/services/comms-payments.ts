@@ -25,7 +25,7 @@ import { type ChildRef, childrenByGuardian, nowLocalIso, staffName } from './com
  * To'lov ESLATMALARI. Platforma to'lov qabul qilmaydi va qarz hisoblamaydi —
  * faqat maktab tasdiqlagan keyingi eslatma sanasi saqlanadi (TZ 4.5).
  */
-export type PaymentFilterKind = 'ALL' | 'DUE_SOON' | 'PREPAID' | 'PAUSED';
+export type PaymentFilterKind = 'ALL' | 'OVERDUE' | 'DUE_SOON' | 'PREPAID' | 'PAUSED';
 export type PaymentFilter = ListQuery & { filter?: PaymentFilterKind; classId?: string };
 export type PaymentBulkCreateResult = { created: number; skipped: number; noGuardian: number };
 export type PaymentRow = PaymentReminder & {
@@ -34,10 +34,20 @@ export type PaymentRow = PaymentReminder & {
   linkStatus: ParentLinkStatus;
   children: ChildRef[];
   dueSoon: boolean;
+  /** Sana o'tgan, maktab hali keyingi davrga surmagan (to'lov tasdiqlanmagan). "Qarz" emas. */
+  overdue: boolean;
   openVerifications: number;
   lastEntry: PaymentReminderEntry | null;
 };
-export type PaymentStats = { families: number; dueSoon: number; prepaid: number; paused: number; nearestDate: IsoDate | null; dueSoonDays: number };
+export type PaymentStats = {
+  families: number;
+  dueSoon: number;
+  overdue: number;
+  prepaid: number;
+  paused: number;
+  nearestDate: IsoDate | null;
+  dueSoonDays: number;
+};
 export type PaymentHistoryEntry = PaymentReminderEntry & { byName: string };
 
 /** "Yaqin" eslatmalar oynasi (kun). */
@@ -51,6 +61,11 @@ export function addMonthsIso(iso: IsoDate, months: number): IsoDate {
   const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   date.setDate(Math.min(day, lastDay));
   return toIsoDate(date);
+}
+
+/** Sanasi o'tgan: to'xtatilmagan va `nextDate` bugundan oldin (backend `isOverdue` bilan bir xil). */
+export function isOverdue(p: Pick<PaymentReminder, 'paused' | 'nextDate'>, today: IsoDate): boolean {
+  return !p.paused && p.nextDate < today;
 }
 
 /** `nextDate` — sana ("YYYY-MM-DD", vaqtsiz, qat'iy uzunlik), shuning uchun satr solishtirish to'g'ri. */
@@ -73,6 +88,7 @@ export function paymentRows(t: Tables, today: IsoDate): PaymentRow[] {
       linkStatus: g?.linkStatus ?? 'NOT_INVITED',
       children: kids.filter((c) => p.studentIds.includes(c.id)),
       dueSoon: isDueSoon(p, today),
+      overdue: isOverdue(p, today),
       openVerifications: open.get(p.id) ?? 0,
       lastEntry: p.history.at(-1) ?? null,
     };
@@ -86,6 +102,7 @@ export function paymentStatsOf(payments: readonly PaymentReminder[], today: IsoD
   return {
     families: payments.length,
     dueSoon: payments.filter((p) => isDueSoon(p, today)).length,
+    overdue: payments.filter((p) => isOverdue(p, today)).length,
     prepaid: payments.filter((p) => p.prepaidMonths > 0).length,
     paused: payments.filter((p) => p.paused).length,
     nearestDate,
@@ -117,6 +134,7 @@ const LINK_RANK: Record<string, number> = { LINKED: 0, INVITED: 1 };
 
 function matchesFilter(r: PaymentRow, kind: PaymentFilterKind | undefined): boolean {
   if (kind === 'DUE_SOON') return r.dueSoon;
+  if (kind === 'OVERDUE') return r.overdue;
   if (kind === 'PREPAID') return r.prepaidMonths > 0;
   if (kind === 'PAUSED') return r.paused;
   return true;

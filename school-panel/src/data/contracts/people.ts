@@ -46,7 +46,7 @@ export type Student = {
   archived: boolean;
 };
 
-export type RoleKey = 'DIRECTOR' | 'ADMIN' | 'HOMEROOM' | 'PSYCHOLOGIST' | 'DUTY' | 'TEACHER';
+export type RoleKey = 'DIRECTOR' | 'ADMIN' | 'HOMEROOM' | 'PSYCHOLOGIST' | 'DUTY' | 'TEACHER' | 'ACCOUNTANT';
 
 export type Staff = {
   id: Id;

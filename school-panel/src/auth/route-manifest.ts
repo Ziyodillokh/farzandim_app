@@ -86,6 +86,8 @@ export const ROUTES: readonly RouteDef[] = [
   // Sinf rahbari: Smart Reminder bo'limisiz — o'z sinfi to'lovlari alohida menyu bandi (faqat ko'rish).
   { path: '/reminders/payments', perm: 'payments.view', titleKey: 'nav.payments', icon: Wallet, group: 'communication', unless: 'reminders.manage' },
   { path: '/reminders/verifications', perm: 'payments.manage', titleKey: 'nav.verifications', icon: Receipt, parent: '/reminders' },
+  // Buxgalter: Smart Reminder bo'limisiz — tekshiruv so'rovlari ham alohida menyu bandi.
+  { path: '/reminders/verifications', perm: 'payments.manage', titleKey: 'nav.verifications', icon: Receipt, group: 'communication', unless: 'reminders.manage' },
   { path: '/inbox', perm: 'inbox.parents', titleKey: 'nav.inbox', icon: MessageCircleMore, group: 'communication', badge: 'parentInbox' },
   { path: '/messages', perm: 'messages.view', titleKey: 'nav.messages', icon: MessagesSquare, group: 'communication' },
   { path: '/messages/new', perm: 'messages.view', titleKey: 'nav.messages', icon: MessagesSquare, hidden: true },

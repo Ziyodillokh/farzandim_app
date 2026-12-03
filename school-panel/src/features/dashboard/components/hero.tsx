@@ -1,6 +1,6 @@
 'use client';
 
-import { DoorOpen, LayoutGrid, MessageSquarePlus, MessagesSquare, Radio, ShieldAlert, UserPlus } from 'lucide-react';
+import { DoorOpen, LayoutGrid, MessageSquarePlus, MessagesSquare, Radio, Receipt, ShieldAlert, UserPlus, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -42,6 +42,9 @@ export function DashboardHero({ data }: { data: DashboardOverview | undefined })
     can('students.manage') && { key: 'student', href: '/students', label: t('dashboard.quick.addStudent'), icon: <UserPlus /> },
     can('care.individual') && { key: 'requests', href: '/care/requests', label: t('dashboard.quick.requests'), icon: <MessagesSquare /> },
     can('care.surveys') && { key: 'survey', href: '/care/surveys', label: t('dashboard.quick.survey'), icon: <Radio /> },
+    // Buxgalter (to'lovlar bosh sahifasi) — asosiy ikki ish joyi.
+    Boolean(data?.payments) && { key: 'payments', href: '/reminders/payments', label: t('dashboard.quick.payments'), icon: <Wallet /> },
+    Boolean(data?.payments) && { key: 'verifications', href: '/reminders/verifications', label: t('dashboard.quick.verifications'), icon: <Receipt /> },
   ];
   const actions = candidates.filter((a): a is HeroAction => a !== false);
 

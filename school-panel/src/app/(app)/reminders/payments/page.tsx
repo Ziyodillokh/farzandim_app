@@ -1,7 +1,8 @@
 'use client';
 
-import { CalendarClock, CalendarRange, CirclePause, Eye, Plus, Users, Wallet, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { CalendarClock, CalendarRange, CalendarX2, CirclePause, Eye, Plus, Users, Wallet, X } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 
 import { useCan, useSession } from '@/auth/use-session';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -13,6 +14,7 @@ import { StatCard } from '@/components/common/stat-card';
 import { FilterSelect, SearchInput, Toolbar } from '@/components/common/toolbar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from '@/data/api';
 import type { PaymentFilter, PaymentFilterKind, PaymentRow } from '@/data/mock/services/comms';
@@ -26,9 +28,25 @@ import { useClassOptions } from '@/features/students/hooks';
 import { useI18n } from '@/i18n';
 import { downloadCsv } from '@/lib/csv';
 
-const FILTERS: readonly PaymentFilterKind[] = ['ALL', 'DUE_SOON', 'PREPAID', 'PAUSED'];
+const FILTERS: readonly PaymentFilterKind[] = ['ALL', 'OVERDUE', 'DUE_SOON', 'PREPAID', 'PAUSED'];
+
+/** `?filter=OVERDUE` — bosh sahifadan (buxgalter) to'g'ridan-to'g'ri kerakli ro'yxatga. */
+const toKind = (raw: string | null): PaymentFilterKind => FILTERS.find((f) => f === raw) ?? 'ALL';
+
+function PaymentsRoute() {
+  const kind = toKind(useSearchParams().get('filter'));
+  return <PaymentsView key={kind} initialKind={kind} />;
+}
 
 export default function PaymentsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-[600px] w-full rounded-2xl" />}>
+      <PaymentsRoute />
+    </Suspense>
+  );
+}
+
+function PaymentsView({ initialKind }: { initialKind: PaymentFilterKind }) {
   const { t, formatDate, formatNumber } = useI18n();
   const can = useCan();
   const session = useSession();
@@ -36,7 +54,7 @@ export default function PaymentsPage() {
   const ownClass = session?.role === 'HOMEROOM';
   const [createOpen, setCreateOpen] = useState(false);
   const classes = useClassOptions();
-  const [filter, setFilter] = useState<PaymentFilter>({ page: 1, limit: 20, filter: 'ALL', sortBy: 'nextDate', sortDir: 'asc' });
+  const [filter, setFilter] = useState<PaymentFilter>({ page: 1, limit: 20, filter: initialKind, sortBy: 'nextDate', sortDir: 'asc' });
   const [selected, setSelected] = useState<ReadonlyMap<string, PaymentRow>>(new Map());
   const [shiftTargets, setShiftTargets] = useState<PaymentRow[]>([]);
   const [pauseTarget, setPauseTarget] = useState<PaymentRow | null>(null);
@@ -126,7 +144,7 @@ export default function PaymentsPage() {
       />
       <FinanceCallout className="mb-6" />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard
           icon={<Users />}
           label={t('reminders.payments.stats.families')}
@@ -135,6 +153,16 @@ export default function PaymentsPage() {
           loading={stats.isLoading}
           onClick={() => pickKind('ALL')}
           active={activeKind === 'ALL'}
+        />
+        <StatCard
+          icon={<CalendarX2 />}
+          tone="destructive"
+          label={t('reminders.payments.stats.overdue')}
+          value={formatNumber(s?.overdue ?? 0)}
+          hint={t('reminders.payments.stats.overdueHint')}
+          loading={stats.isLoading}
+          onClick={() => pickKind('OVERDUE')}
+          active={activeKind === 'OVERDUE'}
         />
         <StatCard
           icon={<CalendarClock />}

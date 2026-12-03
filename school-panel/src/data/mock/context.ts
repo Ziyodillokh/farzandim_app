@@ -28,6 +28,11 @@ export function assertCan(actor: Actor, permission: Permission): void {
   if (!roleHas(actor.role, permission)) throw new ServiceError('FORBIDDEN', permission);
 }
 
+/** Kamida bittasi bo'lsa yetarli (backend `assertCanAny` bilan bir xil). */
+export function assertCanAny(actor: Actor, permissions: readonly Permission[]): void {
+  if (!permissions.some((p) => roleHas(actor.role, p))) throw new ServiceError('FORBIDDEN', permissions.join('|'));
+}
+
 /** `null` — butun maktab; aks holda ruxsat etilgan sinflar. */
 export function allowedClassIds(actor: Actor): string[] | null {
   return actor.scope === 'SCHOOL' ? null : actor.classIds;

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { roleHas, SCHOOL_PERMISSIONS, SCHOOL_ROLES } from './permissions';
+import { STAFF_ROLES } from '../common/school-schemas';
+import { CLASS_SCOPED_ROLES, isProtectedRole, roleHas, SCHOOL_PERMISSIONS, SCHOOL_ROLES } from './permissions';
 
 const PANEL_FILE = path.resolve(__dirname, '../../../../school-panel/src/auth/permissions.ts');
 
@@ -45,5 +46,40 @@ describe('care.settings permission', () => {
     const close = roleBlock.indexOf(']', open);
     const panel = [...roleBlock.slice(open, close).matchAll(/'([^']+)'/g)].map((m) => m[1]!);
     expect(panel).toEqual([...SCHOOL_ROLES[role as keyof typeof SCHOOL_ROLES].permissions]);
+  });
+});
+
+/** Buxgalter: faqat to'lov eslatmalari va tekshiruv so'rovlari (TZ 4.5 — pul qabul qilinmaydi). */
+describe('ACCOUNTANT role', () => {
+  it('works school-wide with exactly the payment permissions', () => {
+    expect(SCHOOL_ROLES.ACCOUNTANT.scope).toBe('SCHOOL');
+    expect([...SCHOOL_ROLES.ACCOUNTANT.permissions].sort()).toEqual(['dashboard.view', 'payments.manage', 'payments.view']);
+  });
+
+  it.each([
+    'students.view',
+    'students.manage',
+    'guardians.link',
+    'attendance.view',
+    'messages.view',
+    'reminders.manage',
+    'care.aggregate',
+    'care.individual',
+    'development.view',
+    'staff.view',
+    'settings.manage',
+    'audit.view',
+    'inbox.parents',
+  ] as const)('has no %s', (permission) => {
+    expect(roleHas('ACCOUNTANT', permission)).toBe(false);
+  });
+
+  it('is not a protected role, so the director creates accountants in the panel', () => {
+    expect(isProtectedRole('ACCOUNTANT')).toBe(false);
+    expect(CLASS_SCOPED_ROLES).not.toContain('ACCOUNTANT');
+  });
+
+  it('is accepted by the staff form schema', () => {
+    expect(STAFF_ROLES).toContain('ACCOUNTANT');
   });
 });

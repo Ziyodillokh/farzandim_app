@@ -10,6 +10,7 @@ import {
   actorCan,
   allowedClassIds,
   assertCan,
+  assertCanAny,
   assertClassInScope,
   SchoolActor,
 } from '../auth/school-actor';
@@ -33,9 +34,9 @@ import { toRecoveryView } from '../../modules/child-auth/child-recovery.service'
 export class StudentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Filtr va formalar uchun doiradagi sinflar (faqat id va nom). */
+  /** Filtr va formalar uchun doiradagi sinflar, faqat id va nom: o'quvchilar sahifasi va to'lovlar filtri / eslatma oynasi (buxgalterda `students.view` yo'q). */
   async classOptions(actor: SchoolActor): Promise<Array<{ id: string; name: string }>> {
-    assertCan(actor, 'students.view');
+    assertCanAny(actor, ['students.view', 'payments.view']);
     const allowed = allowedClassIds(actor);
     return this.prisma.schoolClass.findMany({
       where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) },

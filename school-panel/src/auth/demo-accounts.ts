@@ -12,6 +12,7 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { username: 'sinf7a', password: 'Sinf2026', staffId: 'stf-homeroom-7a', role: 'HOMEROOM' },
   { username: 'psixolog', password: 'Psixolog2026', staffId: 'stf-psychologist', role: 'PSYCHOLOGIST' },
   { username: 'navbatchi', password: 'Navbatchi2026', staffId: 'stf-duty', role: 'DUTY' },
+  { username: 'buxgalter', password: 'Buxgalter2026', staffId: 'stf-accountant', role: 'ACCOUNTANT' },
 ];
 
 export function findDemoAccount(username: string, password: string): DemoAccount | null {

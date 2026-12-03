@@ -39,6 +39,8 @@ export interface PaymentRow extends PaymentView {
   linkStatus: GuardianLinkStatus;
   children: ChildRef[];
   dueSoon: boolean;
+  /** Sana o'tgan, lekin maktab hali keyingi davrga surmagan (to'lov tasdiqlanmagan). "Qarz" emas. */
+  overdue: boolean;
   openVerifications: number;
   lastEntry: PaymentEntry | null;
 }
@@ -72,6 +74,11 @@ export function historyEntry(actor: SchoolActor, action: PaymentAction, note: st
   return { at: at.toISOString(), byStaffId: actor.staffId, action, note };
 }
 
+/** Sanasi o'tgan: to'xtatilmagan va `nextDate` bugundan oldin (maktab hali tasdiqlab surmagan). */
+export function isOverdue(p: { paused: boolean; nextDate: DayKey }, today: DayKey): boolean {
+  return !p.paused && p.nextDate < today;
+}
+
 /** `nextDate` — qat'iy "YYYY-MM-DD", shuning uchun satr solishtirish to'g'ri. */
 export function isDueSoon(p: { paused: boolean; nextDate: DayKey }, today: DayKey): boolean {
   return !p.paused && p.nextDate >= today && p.nextDate <= addDays(today, DUE_SOON_DAYS);
@@ -99,6 +106,7 @@ export function paymentStats(payments: readonly { paused: boolean; nextDate: Day
   return {
     families: payments.length,
     dueSoon: payments.filter((p) => isDueSoon(p, today)).length,
+    overdue: payments.filter((p) => isOverdue(p, today)).length,
     prepaid: payments.filter((p) => p.prepaidMonths > 0).length,
     paused: payments.filter((p) => p.paused).length,
     nearestDate,
@@ -130,6 +138,7 @@ export async function loadPaymentRows(db: Db, schoolId: string, today: DayKey): 
       linkStatus: g?.linkStatus ?? 'NOT_INVITED',
       children: (children.get(p.guardianId) ?? []).filter((c) => view.studentIds.includes(c.id)),
       dueSoon: isDueSoon(view, today),
+      overdue: isOverdue(view, today),
       openVerifications: openBy.get(p.id) ?? 0,
       lastEntry: view.history.at(-1) ?? null,
     };
@@ -144,6 +153,7 @@ const SORTERS: Record<string, (r: PaymentRow) => string | number> = {
 
 function matchesFilter(r: PaymentRow, kind: PaymentFilterKind | undefined): boolean {
   if (kind === 'DUE_SOON') return r.dueSoon;
+  if (kind === 'OVERDUE') return r.overdue;
   if (kind === 'PREPAID') return r.prepaidMonths > 0;
   if (kind === 'PAUSED') return r.paused;
   return true;

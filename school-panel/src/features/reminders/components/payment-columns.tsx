@@ -150,6 +150,10 @@ export function usePaymentColumns({
             <Badge variant="secondary">
               {t("reminders.payments.status.paused")}
             </Badge>
+          ) : r.overdue ? (
+            <Badge variant="destructive">
+              {t("reminders.payments.status.overdue")}
+            </Badge>
           ) : r.dueSoon ? (
             <Badge variant="warning">
               {t("reminders.payments.status.dueSoon")}

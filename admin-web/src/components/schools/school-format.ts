@@ -25,4 +25,5 @@ export const ROLE_LABEL: Record<SchoolStaffRole, string> = {
   PSYCHOLOGIST: 'Psixolog',
   DUTY: 'Navbatchi',
   TEACHER: "O'qituvchi",
+  ACCOUNTANT: 'Buxgalter',
 };
