@@ -175,3 +175,28 @@ describe('yordamchilar', () => {
     expect(normalizeSearch('Gʻulomov')).toBe(normalizeSearch("G'ulomov"));
   });
 });
+
+describe('P14: o\'quvchi ma\'lumoti sinf bo\'yicha (rahbar / fan o\'qituvchisi)', () => {
+  beforeEach(freshDb);
+
+  it('7-A rahbari 7-B da ham dars bersa: 7-B o\'quvchisi — minimal (vasiysiz), o\'z sinfi — to\'liq', async () => {
+    transact((t) => {
+      t.staff = t.staff.map((s) => (s.id === 'stf-homeroom-7a' ? { ...s, classIds: [...new Set([...s.classIds, 'cls-7b'])] } : s));
+    });
+    loginAs('HOMEROOM');
+    const t = getTables();
+    const own = t.students.find((s) => s.classId === 'cls-7a' && !s.archived && s.guardianIds.length > 0)!;
+    const taught = t.students.find((s) => s.classId === 'cls-7b' && !s.archived && s.guardianIds.length > 0)!;
+
+    const ownView = await studentsService.get(own.id);
+    const taughtView = await studentsService.get(taught.id);
+    expect(ownView.guardians.length).toBeGreaterThan(0);
+    expect(taughtView.guardians).toEqual([]);
+    expect(taughtView.exceptions).toEqual([]);
+    expect(taughtView.deviceState).toBeNull();
+
+    const list = await studentsService.list({ classId: 'cls-7b' });
+    expect(list.items.length).toBeGreaterThan(0);
+    expect(list.items.every((r) => r.guardianNames.length === 0)).toBe(true);
+  });
+});

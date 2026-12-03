@@ -105,6 +105,15 @@ function newStudentCode(existing: Set<string>, seed: string): string {
  * Ota-onaga ulash huquqi yo'q rollar (psixolog) uchun: ota-ona, qurilma va
  * davomat ma'lumotlari servisdan umuman chiqmaydi (TZ: faqat ism va sinf).
  */
+/**
+ * To'liq ko'rinish (vasiylar, istisnolar, qurilma holati) — faqat shu sinfda sinf rahbari vakolati bor bo'lsa
+ * (`guardians.link` sinf rahbariga bog'langan, backend bilan bir xil). Faqat dars beradigan sinfda — minimal.
+ */
+function isMinimalFor(actor: Actor, classId: string): boolean {
+  const full = allowedClassIds(actor, 'guardians.link');
+  return !roleHas(actor.role, 'guardians.link') || (full !== null && !full.includes(classId));
+}
+
 function redact(row: StudentRow): StudentRow {
   return {
     ...row,
@@ -200,8 +209,7 @@ export const studentsService = {
     const actor = currentActor();
     assertCan(actor, 'students.view');
     if (filter.classId) assertClassInScope(actor, 'students.view', filter.classId);
-    const minimal = !roleHas(actor.role, 'guardians.link');
-    const rows = inScope(actor, 'students.view', toRows()).map((r) => (minimal ? redact(r) : r)).filter(
+    const rows = inScope(actor, 'students.view', toRows()).map((r) => (isMinimalFor(actor, r.classId) ? redact(r) : r)).filter(
       (r) =>
         (filter.includeArchived || !r.archived) &&
         (!filter.classId || r.classId === filter.classId) &&
@@ -242,8 +250,8 @@ export const studentsService = {
     const cls = idx.classes.get(row.classId);
     const today = clockToday();
     const stored = t.attendance.find((r) => r.date === today && r.studentId === id);
-    // Psixolog uchun minimal ma'lumot (TZ: faqat ism va sinf).
-    const minimal = !roleHas(actor.role, 'guardians.link');
+    // Minimal ma'lumot (faqat ism va sinf): psixolog va shu sinfda faqat dars beradigan o'qituvchi (TZ P14).
+    const minimal = isMinimalFor(actor, row.classId);
     return {
       ...(minimal ? redact(row) : row),
       guardians: minimal ? [] : t.guardians.filter((g) => row.guardianIds.includes(g.id)),

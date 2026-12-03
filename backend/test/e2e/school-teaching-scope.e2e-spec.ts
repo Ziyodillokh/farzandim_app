@@ -42,6 +42,26 @@ describe('School vakolat modeli (P14)', () => {
     expect((await mark(w.vali)).statusCode).toBe(200);
   });
 
+  it('o\'quvchi ma\'lumoti sinf bo\'yicha: dars beradigan sinfda — minimal (vasiysiz), o\'z sinfida — to\'liq', async () => {
+    await t.prisma.schoolGuardian.create({
+      data: { schoolId: w.schoolId, fullName: 'Rasulova Nodira', phone: '+998 90 111 22 33', relation: 'MOTHER', students: { create: { studentId: w.bek } } },
+    });
+    await teach(w.homeroom.staffId, w.classB);
+    const student = (id: string) => schoolReq(t, w.homeroom, 'GET', `/students/${id}`);
+
+    const own = (await student(w.vali)).json();
+    const taught = (await student(w.bek)).json();
+    expect(own.guardians.length).toBeGreaterThan(0);
+    expect(taught.guardians).toEqual([]);
+    expect(taught.deviceState).toBeNull();
+    expect(JSON.stringify(taught)).not.toContain('+998 90 111 22 33');
+    const list = (await schoolReq(t, w.homeroom, 'GET', `/students?classId=${w.classB}`)).json();
+    expect(JSON.stringify(list)).toContain(w.bek);
+    expect(JSON.stringify(list)).not.toContain('Rasulova Nodira');
+    // Direktor (butun maktab) — to'liq.
+    expect((await schoolReq(t, w.director, 'GET', `/students/${w.bek}`)).json().guardians).toHaveLength(1);
+  });
+
   it('fan o\'qituvchisi: muddati tugagan yuklama kirish bermaydi, faol yuklama beradi', async () => {
     const detail = () => schoolReq(t, w.teacher, 'GET', `/classes/${w.classA}/detail`);
     const yesterday = addDays(tashkentDay(), -1);
