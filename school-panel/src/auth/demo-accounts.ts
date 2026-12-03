@@ -13,6 +13,8 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { username: 'psixolog', password: 'Psixolog2026', staffId: 'stf-psychologist', role: 'PSYCHOLOGIST' },
   { username: 'navbatchi', password: 'Navbatchi2026', staffId: 'stf-duty', role: 'DUTY' },
   { username: 'buxgalter', password: 'Buxgalter2026', staffId: 'stf-accountant', role: 'ACCOUNTANT' },
+  // Fan o'qituvchisi (TZ P08): 7-A, 8-A, 9-A da fizika. Ikki vakolatli hisob — `sinf7a` (7-A rahbari, 7-B da matematika).
+  { username: 'ustoz', password: 'Ustoz2026', staffId: 'stf-teacher', role: 'TEACHER' },
 ];
 
 export function findDemoAccount(username: string, password: string): DemoAccount | null {

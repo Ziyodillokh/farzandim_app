@@ -58,6 +58,25 @@ describe('dars yuklamasi: ruxsat', () => {
   });
 });
 
+describe('demo fan o\'qituvchisi (`ustoz`, TZ P08)', () => {
+  beforeEach(() => {
+    freshDb();
+    loginAs('TEACHER');
+  });
+
+  it('7-A, 8-A, 9-A da fizika: fan o\'qituvchisi ruxsatlari shu sinflarda, rahbar ruxsatlari hech qayerda', async () => {
+    const actor = currentActor();
+    expect(actor).toMatchObject({ staffId: 'stf-teacher', role: 'TEACHER' });
+    expect([...(allowedClassIds(actor, 'classes.view') ?? [])].sort()).toEqual(['cls-7a', 'cls-8a', 'cls-9a']);
+    expect(allowedClassIds(actor, 'attendance.mark')).toEqual([]);
+    const { items } = await studentsService.list({ classId: 'cls-8a', limit: 500 });
+    expect(items.length).toBeGreaterThan(0);
+    // Faqat dars beradi — vasiy va shaxsiy ma'lumotsiz (backend `restricted`).
+    expect(items.every((s) => s.restricted)).toBe(true);
+    await expect(studentsService.list({ classId: 'cls-7b' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
 describe('dars yuklamasi: ro\'yxat, qo\'shish, takror, tekshiruv', () => {
   beforeEach(() => {
     fresh();

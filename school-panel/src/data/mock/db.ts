@@ -6,7 +6,7 @@ import { clockNow } from './clock';
 import { buildPsychSeed } from './psych/seed';
 import { generateSeed } from './seed';
 import { buildCareSettings } from './seed/care';
-import { buildAccountant, buildDeputyPsychologist } from './seed/people';
+import { buildAccountant, buildDemoTeacher, buildDeputyPsychologist } from './seed/people';
 import { buildActivity, CLOSED_WEEKS } from './seed/learning';
 import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
@@ -220,6 +220,27 @@ function withAccountant(db: DbSnapshot): DbSnapshot {
 }
 
 /**
+ * Fan o'qituvchisi (demo hisob `ustoz`, TZ P08): avval saqlangan bazaga xodim va uning dars yuklamasi (sinflaridan, fan
+ * lavozimdan) qo'shiladi — aks holda demo kirish xodimsiz qolardi. `withTeachingAssignments` dan keyin.
+ */
+function withDemoTeacher(db: DbSnapshot): DbSnapshot {
+  const teacher = buildDemoTeacher();
+  if (db.tables.staff.some((s) => s.id === teacher.id)) return db;
+  const classIds = new Set(db.tables.classes.map((c) => c.id));
+  const placed = { ...teacher, classIds: teacher.classIds.filter((id) => classIds.has(id)) };
+  const startsOn = db.tables.school.quarters[0]?.start ?? db.baseDate;
+  const rows = buildTeachingAssignments([placed], db.tables.classes, startsOn);
+  return {
+    ...db,
+    tables: {
+      ...db.tables,
+      staff: assignAllPortraits([...db.tables.staff, placed]),
+      teachingAssignments: [...(db.tables.teachingAssignments ?? []), ...rows],
+    },
+  };
+}
+
+/**
  * Xodimlar davomati: avval saqlangan bazaga xodim kartalari, bo'sh ish kunlari jadvali va maktabga
  * «smena boshidan necha daqiqa oldin» sozlamasi (standart 15). Buxgalterdan keyin — u ham kartali.
  */
@@ -244,6 +265,7 @@ const MIGRATIONS: readonly Migration[] = [
   withCards,
   withCardReservations,
   withAccountant,
+  withDemoTeacher,
   withStaffTime,
 ];
 
