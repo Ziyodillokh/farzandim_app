@@ -78,7 +78,7 @@ export class ClassesService {
 
   async list(actor: SchoolActor, filter: { shiftId?: string; search?: string } = {}) {
     assertCan(actor, 'classes.view');
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'classes.view');
     const classes = await this.prisma.schoolClass.findMany({
       where: {
         schoolId: actor.schoolId,
@@ -107,7 +107,7 @@ export class ClassesService {
       include: classInclude,
     });
     if (!cls) throw notFound(id);
-    assertClassInScope(actor, id);
+    assertClassInScope(actor, 'classes.view', id);
     const notInvited = await this.prisma.schoolGuardian.count({
       where: {
         schoolId: actor.schoolId,

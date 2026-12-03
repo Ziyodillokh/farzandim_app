@@ -75,7 +75,15 @@ export class DashboardService {
       openRequests: open,
       // Rivojlanish (psixologik testlar) — rolga mos xulosa (direktor / admin: K=5, faqat yakuniy natijalar).
       development,
-      alerts: await this.alerts(actor, { safety, absent: attendance?.kpi.counts.absent ?? null, schoolMode, open, careInbox, payments }),
+      alerts: await this.alerts(actor, {
+        safety,
+        absent: attendance?.kpi.counts.absent ?? null,
+        schoolMode,
+        open,
+        earlyExitsToDecide: can('attendance.earlyExit') ? await this.earlyExitsToDecide(actor) : 0,
+        careInbox,
+        payments,
+      }),
       upcoming,
       care,
       careInbox: careInbox?.view ?? null,
@@ -98,7 +106,7 @@ export class DashboardService {
 
   /** Doiradagi sinflardan kamida bittasi uchun bugun o'quv kunimi. */
   private async schoolDay(actor: SchoolActor, today: string): Promise<boolean> {
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.view');
     const [classes, holidays] = await Promise.all([
       this.prisma.schoolClass.findMany({ where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) }, select: { shift: true } }),
       this.prisma.schoolHoliday.findMany({ where: { schoolId: actor.schoolId, date: today } }),
@@ -141,10 +149,15 @@ export class DashboardService {
     };
   }
 
+  /** Ogohlantirish: xodim hal qila oladigan (sinf rahbari — faqat o'z sinfi) kutilayotgan erta ketishlar (TZ P14). */
+  private earlyExitsToDecide(actor: SchoolActor): Promise<number> {
+    return this.prisma.schoolEarlyExit.count({ where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, 'attendance.earlyExit') } });
+  }
+
   /** Rolga mos "ochiq so'rovlar": erta ketish + to'lov tekshiruvlari. */
   private async openRequests(actor: SchoolActor) {
     const [earlyExits, verifications] = await Promise.all([
-      this.prisma.schoolEarlyExit.count({ where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor) } }),
+      this.prisma.schoolEarlyExit.count({ where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, 'attendance.view') } }),
       actorCan(actor, 'payments.manage') ? this.prisma.schoolVerificationRequest.count({ where: { schoolId: actor.schoolId, status: 'OPEN' } }) : null,
     ]);
     const href = earlyExits === 0 && (verifications ?? 0) > 0 ? '/reminders/verifications' : '/attendance/early-exit';
@@ -193,9 +206,9 @@ export class DashboardService {
 
   private async upcoming(actor: SchoolActor, now: Date) {
     const reminders = await this.prisma.schoolReminder.findMany({ where: { schoolId: actor.schoolId, active: true } });
-    const roster = allowedClassIds(actor) ? await loadRoster(this.prisma, actor.schoolId) : null;
+    const roster = allowedClassIds(actor, 'messages.view') ? await loadRoster(this.prisma, actor.schoolId) : null;
     return reminders
-      .filter((r) => !roster || audienceTouchesScope(actor, roster, toAudience(r.audience)))
+      .filter((r) => !roster || audienceTouchesScope(actor, 'messages.view', roster, toAudience(r.audience)))
       .flatMap((r) => {
         const next = nextOccurrence(r.sendAt, r.repeat as RepeatKind, now);
         return next ? [{ r, next }] : [];
@@ -212,6 +225,8 @@ export class DashboardService {
       absent: number | null;
       schoolMode: { emergency: boolean; devices: { NO_PERMISSION: number } } | null;
       open: { earlyExits: number; verifications: number | null } | null;
+      /** Xodim hal qila oladigan (o'z sinflaridagi) kutilayotgan erta ketish so'rovlari. */
+      earlyExitsToDecide: number;
       careInbox: { urgent: number; fresh: number } | null;
       payments: { overdue: number; openVerifications: number } | null;
     },
@@ -227,7 +242,7 @@ export class DashboardService {
       push('CARE_URGENT', input.careInbox.urgent, '/care/requests', 'destructive');
       push('CARE_NEW', input.careInbox.fresh, '/care/requests', 'info');
     }
-    if (actorCan(actor, 'attendance.earlyExit') && input.open) push('EARLY_EXIT', input.open.earlyExits, '/attendance/early-exit', 'warning');
+    if (actorCan(actor, 'attendance.earlyExit')) push('EARLY_EXIT', input.earlyExitsToDecide, '/attendance/early-exit', 'warning');
     if (input.absent !== null) push('ABSENT', input.absent, '/attendance', 'warning');
     const verifications = input.open?.verifications ?? input.payments?.openVerifications ?? 0;
     push('VERIFICATION', verifications, '/reminders/verifications', 'info');

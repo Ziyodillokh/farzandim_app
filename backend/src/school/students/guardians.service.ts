@@ -6,6 +6,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { SchoolPermission } from '../auth/permissions';
 import {
   actorCan,
   allowedClassIds,
@@ -58,7 +59,7 @@ export class GuardiansService {
   async list(actor: SchoolActor, query: unknown) {
     assertCanAny(actor, ['guardians.link', 'payments.manage']);
     const filter = parseOrThrow(guardianFilterSchema, query);
-    const rows = await this.rows(actor, filter);
+    const rows = await this.rows(actor, 'guardians.link', filter);
     const visible = actorCan(actor, 'guardians.link') ? rows : rows.map(withoutInvite);
     return runListQuery(visible, filter, {
       searchText,
@@ -70,7 +71,7 @@ export class GuardiansService {
   /** Ulanganlar ulushi — sahifalashsiz, to'g'ridan-to'g'ri hisob. */
   async stats(actor: SchoolActor) {
     assertCan(actor, 'guardians.link');
-    const rows = await this.rows(actor, {});
+    const rows = await this.rows(actor, 'guardians.link', {});
     const counts = { LINKED: 0, INVITED: 0, NOT_INVITED: 0, total: rows.length };
     for (const g of rows) counts[g.linkStatus] += 1;
     return counts;
@@ -82,7 +83,8 @@ export class GuardiansService {
    */
   async linkSummary(actor: SchoolActor) {
     if (!actorCan(actor, 'guardians.link') && !actorCan(actor, 'students.view')) throw forbidden('guardians.link');
-    const allowed = allowedClassIds(actor);
+    // O'quvchilarni ko'radigan xodim — o'z o'quvchilari doirasida (fan o'qituvchisi ham); aks holda — vasiy ruxsati doirasi.
+    const allowed = allowedClassIds(actor, actorCan(actor, 'students.view') ? 'students.view' : 'guardians.link');
     const students = await this.prisma.schoolStudent.findMany({
       where: { schoolId: actor.schoolId, archived: false, ...(allowed && { classId: { in: allowed } }) },
       select: { guardians: { select: { guardian: { select: { id: true, linkStatus: true } } } } },
@@ -106,7 +108,7 @@ export class GuardiansService {
   async invite(actor: SchoolActor, guardianId: string) {
     assertCan(actor, 'guardians.link');
     return this.prisma.$transaction(async (tx) => {
-      const guardian = await this.scopedGuardian(tx, actor, guardianId);
+      const guardian = await this.scopedGuardian(tx, actor, 'guardians.link', guardianId);
       // Akkaunti o'chirilgan (userId yo'q) eski «LINKED» yozuvga qayta taklif berish mumkin.
       if (guardian.linkStatus === 'LINKED' && guardian.userId) throw conflict('linked');
       const updated = await tx.schoolGuardian.update({
@@ -136,8 +138,8 @@ export class GuardiansService {
   async inviteBulk(actor: SchoolActor, input: unknown) {
     assertCan(actor, 'guardians.link');
     const filter = parseOrThrow(bulkInviteSchema, input ?? {});
-    if (filter.classId) assertClassInScope(actor, filter.classId);
-    const targets = (await this.rows(actor, { classId: filter.classId, linkStatus: 'NOT_INVITED' })).filter(
+    if (filter.classId) assertClassInScope(actor, 'guardians.link', filter.classId);
+    const targets = (await this.rows(actor, 'guardians.link', { classId: filter.classId, linkStatus: 'NOT_INVITED' })).filter(
       (g) => !filter.search || matchesSearch(searchText(g), filter.search),
     );
     if (targets.length === 0) return { invited: 0 };
@@ -184,7 +186,7 @@ export class GuardiansService {
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.schoolStudent.findFirst({ where: { id: studentId, schoolId: actor.schoolId } });
       if (!student) throw notFound(studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'guardians.link', student.classId);
       const { guardian, reused, alreadyLinked } = await attachGuardian(tx, actor.schoolId, studentId, data);
       if (alreadyLinked) throw guardianAlreadyLinked();
       await this.audit.write(
@@ -208,7 +210,7 @@ export class GuardiansService {
     assertCan(actor, 'guardians.link');
     const data = parseOrThrow(guardianInputSchema, input);
     return this.prisma.$transaction(async (tx) => {
-      const before = await this.scopedGuardian(tx, actor, guardianId);
+      const before = await this.scopedGuardian(tx, actor, 'guardians.link', guardianId);
       const after = await tx.schoolGuardian.update({ where: { id: guardianId }, data });
       await this.audit.write(
         actor,
@@ -236,10 +238,10 @@ export class GuardiansService {
   async unlink(actor: SchoolActor, guardianId: string) {
     assertCan(actor, 'guardians.link');
     return this.prisma.$transaction(async (tx) => {
-      const guardian = await this.scopedGuardian(tx, actor, guardianId);
+      const guardian = await this.scopedGuardian(tx, actor, 'guardians.link', guardianId);
       // Uzish ota-onaning BARCHA farzandlariga ta'sir qiladi — sinf rahbari faqat
       // hamma faol farzandi o'z doirasida bo'lsa uza oladi (boshqa sinf buzilmasin).
-      const allowed = allowedClassIds(actor);
+      const allowed = allowedClassIds(actor, 'guardians.link');
       if (allowed) {
         const outside = await tx.schoolStudentGuardian.count({
           where: { guardianId, student: { archived: false, OR: [{ classId: null }, { classId: { notIn: allowed } }] } },
@@ -286,13 +288,13 @@ export class GuardiansService {
   // ── Ichki ──────────────────────────────────────────────────────────
 
   /** Ota-ona + maktab + sinf doirasi (kamida bitta farzandi doirada bo'lishi shart). */
-  private async scopedGuardian(tx: Tx, actor: SchoolActor, guardianId: string) {
+  private async scopedGuardian(tx: Tx, actor: SchoolActor, permission: SchoolPermission, guardianId: string) {
     const guardian = await tx.schoolGuardian.findFirst({
       where: { id: guardianId, schoolId: actor.schoolId },
       include: { students: { select: { student: { select: { classId: true } } } } },
     });
     if (!guardian) throw notFound(guardianId);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, permission);
     if (allowed && !guardian.students.some((s) => s.student.classId && allowed.includes(s.student.classId))) {
       throw forbidden(guardianId);
     }
@@ -301,9 +303,9 @@ export class GuardiansService {
   }
 
   /** Doiradagi vasiylar; ruxsat — chaqiruvchida (`list`, `stats`, `inviteBulk`). */
-  private async rows(actor: SchoolActor, filter: Partial<GuardianFilter>): Promise<GuardianRow[]> {
-    if (filter.classId) assertClassInScope(actor, filter.classId);
-    const allowed = allowedClassIds(actor);
+  private async rows(actor: SchoolActor, permission: SchoolPermission, filter: Partial<GuardianFilter>): Promise<GuardianRow[]> {
+    if (filter.classId) assertClassInScope(actor, permission, filter.classId);
+    const allowed = allowedClassIds(actor, permission);
     const studentWhere: Prisma.SchoolStudentWhereInput = {
       archived: false,
       ...(allowed && { classId: { in: allowed } }),

@@ -51,7 +51,7 @@ export class AnnouncementsService {
     if (!stored) throw notFound(id);
     const ctx = await loadAnnouncementContext(this.prisma, actor.schoolId);
     const view = toAnnouncementView(stored);
-    if (!isVisible(actor, ctx.roster, view)) throw forbidden(id);
+    if (!isVisible(actor, 'messages.view', ctx.roster, view)) throw forbidden(id);
     const [row] = await withStats(this.prisma, [toRow(actor, ctx, view)]);
     return { ...row!, reach: reachOf(ctx.roster, view.audience), delivery: await this.delivery(id, row!.stats.delivered) };
   }
@@ -62,8 +62,8 @@ export class AnnouncementsService {
     const data = parseOrThrow(announcementInputSchema, input);
     return this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
-      assertAudienceAllowed(actor, roster, data.audience);
-      const found = id ? await findEditable(tx, actor, roster, id) : null;
+      assertAudienceAllowed(actor, 'messages.sendClass', roster, data.audience);
+      const found = id ? await findEditable(tx, actor, 'messages.sendClass', roster, id) : null;
       const fields = {
         ...contentData(data),
         status: 'DRAFT' as const,
@@ -96,7 +96,7 @@ export class AnnouncementsService {
     assertAnySend(actor);
     await this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
-      const current = await findEditable(tx, actor, roster, id);
+      const current = await findEditable(tx, actor, 'messages.sendClass', roster, id);
       const res = await tx.schoolAnnouncement.deleteMany({
         where: { id, schoolId: actor.schoolId, status: { not: 'SENT' } },
       });
@@ -123,10 +123,10 @@ export class AnnouncementsService {
     return this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
       const source = await tx.schoolAnnouncement.findFirst({ where: { id, schoolId: actor.schoolId } });
-      if (!source || !isVisible(actor, roster, toAnnouncementView(source))) throw notFound(id);
-      const own = allowedClassIds(actor);
+      if (!source || !isVisible(actor, 'messages.view', roster, toAnnouncementView(source))) throw notFound(id);
+      const own = allowedClassIds(actor, 'messages.sendClass');
       const sourceAudience = toAudience(source.audience);
-      const audience: Audience | null = canSendTo(actor, roster, sourceAudience)
+      const audience: Audience | null = canSendTo(actor, 'messages.sendClass', roster, sourceAudience)
         ? sourceAudience
         : own?.length
           ? { kind: 'CLASSES', classIds: [...own], guardianIds: [], includeStudents: sourceAudience.includeStudents }

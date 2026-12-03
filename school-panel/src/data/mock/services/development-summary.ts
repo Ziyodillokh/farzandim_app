@@ -43,7 +43,8 @@ function aggregateSummary(t: Tables, idx: DevIndex, today: IsoDate): Development
 }
 
 function classSummary(t: Tables, idx: DevIndex, actor: Actor): DevelopmentSummary | null {
-  const classId = actor.classIds[0];
+  // Rivojlanish — sinf rahbari vakolati: faqat rahbarlik sinfi (dars beradigan sinf emas).
+  const classId = actor.homeroomClassIds[0];
   const cls = t.classes.find((c) => c.id === classId);
   if (!cls) return null;
   const roster = t.students.filter((s) => !s.archived && s.classId === cls.id);

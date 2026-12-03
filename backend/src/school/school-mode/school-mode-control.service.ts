@@ -44,7 +44,7 @@ export class SchoolModeControlService {
     const created = await this.prisma.$transaction(async (tx) => {
       const student = await tx.schoolStudent.findFirst({ where: { id: data.studentId, schoolId: actor.schoolId, archived: false } });
       if (!student) throw notFound(data.studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'schoolMode.exception', student.classId);
       // Faol yoki rejalashtirilgan istisno bilan ustma-ust tushmasin.
       const overlap = await tx.schoolModeException.count({
         where: { studentId: student.id, revokedAt: null, from: { lt: until }, until: { gt: now } },
@@ -86,7 +86,7 @@ export class SchoolModeControlService {
     const revoked = await this.prisma.$transaction(async (tx) => {
       const before = await tx.schoolModeException.findFirst({ where: { id, schoolId: actor.schoolId } });
       if (!before) throw notFound(id);
-      assertClassInScope(actor, before.classId);
+      assertClassInScope(actor, 'schoolMode.exception', before.classId);
       const status = exceptionStatus(before, now);
       if (status !== 'ACTIVE' && status !== 'SCHEDULED') throw conflict(id);
       const next = await tx.schoolModeException.update({ where: { id }, data: { revokedAt: now } });

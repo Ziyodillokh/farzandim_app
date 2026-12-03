@@ -75,7 +75,7 @@ export class AssessmentsIqService {
     let mode: IqClassResults['mode'];
     if (actorCan(actor, 'assessments.manage')) mode = 'INDIVIDUAL';
     else if (actorCan(actor, 'development.individual')) {
-      assertClassInScope(actor, classId);
+      assertClassInScope(actor, 'development.individual', classId);
       mode = 'INDIVIDUAL';
     } else {
       assertCan(actor, 'development.view');

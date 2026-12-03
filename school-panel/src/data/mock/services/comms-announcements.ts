@@ -6,7 +6,7 @@ import { parseOrThrow } from '@/data/schemas/validate';
 import { matchesSearch } from '@/lib/normalize-search';
 import { unitHash } from '@/lib/rng';
 import { clockNow } from '../clock';
-import { type Actor, allowedClassIds, assertCan, currentActor, latency, newId, writeAudit } from '../context';
+import { type Actor, allowedClassIds, assertCan, currentActor, isSchoolWide, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { paginate } from '../query';
 import type { Tables } from '../tables';
@@ -67,7 +67,7 @@ function isOwnOrSchool(actor: Actor, a: Announcement): boolean {
 }
 
 function isVisible(actor: Actor, t: Tables, a: Announcement): boolean {
-  if (!allowedClassIds(actor)) return true;
+  if (isSchoolWide(actor)) return true;
   if (a.byStaffId === actor.staffId) return true;
   return a.status !== 'DRAFT' && audienceTouchesScope(actor, t, a.audience);
 }
@@ -230,7 +230,7 @@ export const announcementsService = {
     return transact((t) => {
       const source = t.announcements.find((a) => a.id === id);
       if (!source || !isVisible(actor, t, source)) throw new ServiceError('NOT_FOUND', id);
-      const own = allowedClassIds(actor);
+      const own = allowedClassIds(actor, 'messages.sendClass');
       const audience = canSendTo(actor, t, source.audience)
         ? source.audience
         : own?.length

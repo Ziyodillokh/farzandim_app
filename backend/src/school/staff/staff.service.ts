@@ -13,6 +13,7 @@ import { staffAccountSchema, staffFormSchema } from '../common/school-schemas';
 import { ListQuery, listQuerySchema, parseOrThrow } from '../common/school-zod';
 import { normalizeClassName } from '../students/student-import';
 import { parseStaffImportRows, StaffImportContext, staffImportSchema } from './staff-import';
+import { syncTeachingAssignments } from './teaching-sync';
 
 type StaffWithClasses = SchoolStaff & { classes: { classId: string }[] };
 type Db = Prisma.TransactionClient | PrismaService;
@@ -126,6 +127,14 @@ export class StaffService {
         include: { classes: { select: { classId: true } } },
       });
       await syncHomeroom(tx, staff.id, staff.role, classIds);
+      await syncTeachingAssignments(tx, {
+        schoolId: actor.schoolId,
+        staffId: staff.id,
+        previousRole: null,
+        role: staff.role,
+        classIds,
+        actorStaffId: actor.staffId,
+      });
       await this.audit.write(
         actor,
         {
@@ -170,6 +179,14 @@ export class StaffService {
           if (claimed.count !== data.classIds.length) throw conflict('homeroom');
         }
         await syncHomeroom(db, staff.id, staff.role, data.classIds);
+        await syncTeachingAssignments(db, {
+          schoolId: actor.schoolId,
+          staffId: staff.id,
+          previousRole: null,
+          role: staff.role,
+          classIds: data.classIds,
+          actorStaffId: actor.staffId,
+        });
         await this.audit.write(
           actor,
           {
@@ -231,6 +248,14 @@ export class StaffService {
         include: { classes: { select: { classId: true } } },
       });
       await syncHomeroom(tx, id, next.role, classIds);
+      await syncTeachingAssignments(tx, {
+        schoolId: actor.schoolId,
+        staffId: id,
+        previousRole: before.role,
+        role: next.role,
+        classIds,
+        actorStaffId: actor.staffId,
+      });
       await this.audit.write(
         actor,
         {

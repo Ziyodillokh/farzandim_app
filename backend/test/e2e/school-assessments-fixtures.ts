@@ -5,7 +5,7 @@ import type { SchoolStaffRole } from '@prisma/client';
 import type { LightMyRequestResponse } from 'fastify';
 import { SchoolTokensService } from '../../src/school/auth/school-tokens.service';
 import { createChild, createParent, TestChild } from './factories';
-import { createSchool } from './school-fixtures';
+import { bindStaffClasses, createSchool } from './school-fixtures';
 import { createClass, createStudent } from './school-students-fixtures';
 import type { TestApp } from './test-app';
 
@@ -67,9 +67,8 @@ export async function sessionFor(t: TestApp, staffId: string): Promise<Staff> {
 
 /** Xodim (parolsiz — testlar login qilmaydi, bcrypt sekin) va uning sessiyasi. */
 export async function staffWith(t: TestApp, schoolId: string, role: SchoolStaffRole, username: string, classIds: string[] = []): Promise<Staff> {
-  const staff = await t.prisma.schoolStaff.create({
-    data: { schoolId, fullName: `${role} xodim`, role, username, classes: { create: classIds.map((classId) => ({ classId })) } },
-  });
+  const staff = await t.prisma.schoolStaff.create({ data: { schoolId, fullName: `${role} xodim`, role, username } });
+  await bindStaffClasses(t.prisma, staff, classIds);
   return sessionFor(t, staff.id);
 }
 

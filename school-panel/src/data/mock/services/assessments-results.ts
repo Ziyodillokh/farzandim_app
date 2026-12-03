@@ -143,12 +143,15 @@ function toRow(t: Tables, r: PsychResult, bandsOnly: boolean, names: Map<string,
   return { ...base, ...(r.durationSec !== undefined ? { durationSec: r.durationSec } : {}), ...(r.answers ? { answers: r.answers } : {}) };
 }
 
+/** Natijalar doirasi — sinf rahbari ruxsati (backend bilan bir xil): faqat rahbarlik sinfi; psixolog — butun maktab. */
+const RESULTS_SCOPE = 'development.individual';
+
 /** Psixolog — to'liq; sinf rahbari — `development.individual` + o'z sinfi, faqat darajalar. */
 function resultsActor(classId: string | undefined): { actor: Actor; bandsOnly: boolean } {
   const actor = currentActor();
   const manage = roleHas(actor.role, 'assessments.manage');
   if (!manage) assertCan(actor, 'development.individual');
-  if (classId) assertClassInScope(actor, classId);
+  if (classId) assertClassInScope(actor, RESULTS_SCOPE, classId);
   return { actor, bandsOnly: !manage };
 }
 
@@ -157,13 +160,13 @@ function participation(t: Tables, actor: Actor, test: PsychTest, f: ResultsFilte
   if (a?.target.kind === 'STUDENTS') {
     // Shaxsiy tayinlash: taklif qilinganlar — faqat tanlangan o'quvchilar (butun sinf emas).
     const chosen = new Set(a.target.studentIds);
-    const invited = inScope(actor, t.students.filter((s) => !s.archived && chosen.has(s.id) && (!f.classId || s.classId === f.classId))).length;
+    const invited = inScope(actor, RESULTS_SCOPE, t.students.filter((s) => !s.archived && chosen.has(s.id) && (!f.classId || s.classId === f.classId))).length;
     return { invited, completed };
   }
   const classIds = new Set(
     t.classes.filter((c) => (a ? a.classIds.includes(c.id) : test.grades.includes(c.grade)) && (!f.classId || c.id === f.classId)).map((c) => c.id),
   );
-  const invited = inScope(actor, t.students.filter((s) => !s.archived && classIds.has(s.classId))).length;
+  const invited = inScope(actor, RESULTS_SCOPE, t.students.filter((s) => !s.archived && classIds.has(s.classId))).length;
   return { invited, completed };
 }
 
@@ -176,7 +179,7 @@ export const assessmentsResultsService = {
     if (!test) throw new ServiceError('NOT_FOUND', testId);
     // Doira — o'quvchining BUGUNGI sinfi (backend bilan bir xil): boshqa sinfga o'tgan
     // yoki arxivlangan o'quvchi eski sinf rahbariga ko'rinmaydi.
-    const current = new Map(inScope(actor, t.students.filter((s) => !s.archived && (!f.classId || s.classId === f.classId))).map((s) => [s.id, s]));
+    const current = new Map(inScope(actor, RESULTS_SCOPE, t.students.filter((s) => !s.archived && (!f.classId || s.classId === f.classId))).map((s) => [s.id, s]));
     const filtered = allResults(t).filter((r) => r.testId === testId && current.has(r.studentId) && (!f.assignmentId || r.assignmentId === f.assignmentId));
     const names = new Map(t.students.map((s) => [s.id, `${s.lastName} ${s.firstName}`]));
     const classNames = new Map(t.classes.map((c) => [c.id, c.name]));

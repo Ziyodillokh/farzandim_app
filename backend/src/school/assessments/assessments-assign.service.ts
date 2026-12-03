@@ -126,7 +126,7 @@ export class AssessmentsAssignService {
   private async resolveScope(tx: Prisma.TransactionClient, actor: SchoolActor, data: AssignInput, test: Pick<PsychTest, 'grades'>): Promise<AssignScope> {
     if (data.target.kind === 'STUDENTS') {
       const studentIds = [...new Set(data.target.studentIds)];
-      const allowed = allowedClassIds(actor);
+      const allowed = allowedClassIds(actor, 'assessments.manage');
       const students = await tx.schoolStudent.findMany({
         where: { schoolId: actor.schoolId, archived: false, id: { in: studentIds } },
         select: { id: true, classId: true, class: { select: { grade: true } } },

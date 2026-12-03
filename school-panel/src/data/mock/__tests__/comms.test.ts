@@ -123,7 +123,7 @@ describe('to\'lov eslatmalari: moliyaviy chegara', () => {
 
   it('to\'xtatish va surish faqat payments.manage bilan; sinf rahbari — o\'z sinfini faqat ko\'radi', async () => {
     loginAs('HOMEROOM');
-    const own = currentActor().classIds;
+    const own = currentActor().homeroomClassIds;
     const mine = await commsService.payments.list({ limit: 500 });
     expect(mine.items.length).toBeGreaterThan(0);
     expect(mine.items.every((r) => r.children.length > 0 && r.children.every((c) => own.includes(c.classId)))).toBe(true);

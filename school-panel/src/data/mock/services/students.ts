@@ -1,4 +1,4 @@
-import { roleHas } from '@/auth/permissions';
+import { type Permission, roleHas } from '@/auth/permissions';
 import type {
   AttendanceRecord,
   DeviceState,
@@ -105,6 +105,15 @@ function newStudentCode(existing: Set<string>, seed: string): string {
  * Ota-onaga ulash huquqi yo'q rollar (psixolog) uchun: ota-ona, qurilma va
  * davomat ma'lumotlari servisdan umuman chiqmaydi (TZ: faqat ism va sinf).
  */
+/**
+ * To'liq ko'rinish (vasiylar, istisnolar, qurilma holati) — faqat shu sinfda sinf rahbari vakolati bor bo'lsa
+ * (`guardians.link` sinf rahbariga bog'langan, backend bilan bir xil). Faqat dars beradigan sinfda — minimal.
+ */
+function isMinimalFor(actor: Actor, classId: string): boolean {
+  const full = allowedClassIds(actor, 'guardians.link');
+  return !roleHas(actor.role, 'guardians.link') || (full !== null && !full.includes(classId));
+}
+
 function redact(row: StudentRow): StudentRow {
   return {
     ...row,
@@ -132,13 +141,13 @@ export function withoutInvite(row: GuardianRow): GuardianRow {
 /**
  * Doiradagi ota-onalar: sinf rahbari faqat o'z sinfidagi farzandi bor ota-onani
  * va faqat o'z sinfidagi farzandlarini ko'radi (boshqa sinfdagi aka-uka yashirin).
- * Ruxsat — chaqiruvchida (`list`, `stats`).
+ * Ruxsat — chaqiruvchida (`list`, `stats`); `scope` — chaqiruvchi tekshirgan ruxsat (sinf doirasi shu bo'yicha).
  */
-function guardianRows(actor: Actor, filter: GuardianFilter): GuardianRow[] {
-  if (filter.classId) assertClassInScope(actor, filter.classId);
+function guardianRows(actor: Actor, scope: Permission, filter: GuardianFilter): GuardianRow[] {
+  if (filter.classId) assertClassInScope(actor, scope, filter.classId);
   const t = getTables();
   const idx = buildIndexes(t);
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, scope);
   const childrenOf = new Map<string, Array<{ id: string; name: string; className: string; classId: string }>>();
   for (const s of t.students) {
     if (s.archived || (allowed && !allowed.includes(s.classId))) continue;
@@ -189,7 +198,8 @@ export const studentsService = {
     const actor = currentActor();
     // Faqat id va nom — o'quvchilar sahifasi va to'lovlar filtri / eslatma oynasi (buxgalterda `students.view` yo'q).
     assertCanAny(actor, ['students.view', 'payments.view']);
-    return inScope(actor, getTables().classes.map((c) => ({ ...c, classId: c.id })))
+    const scope = roleHas(actor.role, 'students.view') ? 'students.view' : 'payments.view';
+    return inScope(actor, scope, getTables().classes.map((c) => ({ ...c, classId: c.id })))
       .sort(compareClasses)
       .map((c) => ({ id: c.id, name: c.name }));
   },
@@ -198,9 +208,8 @@ export const studentsService = {
     await latency(80, 180);
     const actor = currentActor();
     assertCan(actor, 'students.view');
-    if (filter.classId) assertClassInScope(actor, filter.classId);
-    const minimal = !roleHas(actor.role, 'guardians.link');
-    const rows = inScope(actor, toRows()).map((r) => (minimal ? redact(r) : r)).filter(
+    if (filter.classId) assertClassInScope(actor, 'students.view', filter.classId);
+    const rows = inScope(actor, 'students.view', toRows()).map((r) => (isMinimalFor(actor, r.classId) ? redact(r) : r)).filter(
       (r) =>
         (filter.includeArchived || !r.archived) &&
         (!filter.classId || r.classId === filter.classId) &&
@@ -236,13 +245,13 @@ export const studentsService = {
     const t = getTables();
     const row = toRows().find((r) => r.id === id);
     if (!row) throw new ServiceError('NOT_FOUND', id);
-    assertClassInScope(actor, row.classId);
+    assertClassInScope(actor, 'students.view', row.classId);
     const idx = buildIndexes(t);
     const cls = idx.classes.get(row.classId);
     const today = clockToday();
     const stored = t.attendance.find((r) => r.date === today && r.studentId === id);
-    // Psixolog uchun minimal ma'lumot (TZ: faqat ism va sinf).
-    const minimal = !roleHas(actor.role, 'guardians.link');
+    // Minimal ma'lumot (faqat ism va sinf): psixolog va shu sinfda faqat dars beradigan o'qituvchi (TZ P14).
+    const minimal = isMinimalFor(actor, row.classId);
     return {
       ...(minimal ? redact(row) : row),
       guardians: minimal ? [] : t.guardians.filter((g) => row.guardianIds.includes(g.id)),
@@ -381,8 +390,9 @@ export const guardiansService = {
     const actor = currentActor();
     // `payments.manage` — to'lov eslatmasi oynasida vasiy tanlash uchun (taklif kodisiz).
     assertCanAny(actor, ['guardians.link', 'payments.manage']);
-    const rows = guardianRows(actor, filter);
-    const visible = roleHas(actor.role, 'guardians.link') ? rows : rows.map(withoutInvite);
+    const canLink = roleHas(actor.role, 'guardians.link');
+    const rows = guardianRows(actor, canLink ? 'guardians.link' : 'payments.manage', filter);
+    const visible = canLink ? rows : rows.map(withoutInvite);
     return runListQuery(visible, filter, {
       searchText: (g) => `${g.fullName} ${g.phone} ${g.children.map((c) => `${c.name} ${c.className}`).join(' ')}`,
       sorters: { name: (g) => g.fullName, status: (g) => g.linkStatus },
@@ -395,7 +405,7 @@ export const guardiansService = {
     await latency(60, 120);
     const actor = currentActor();
     assertCan(actor, 'guardians.link');
-    const rows = guardianRows(actor, {});
+    const rows = guardianRows(actor, 'guardians.link', {});
     const counts = { LINKED: 0, INVITED: 0, NOT_INVITED: 0, total: rows.length };
     for (const g of rows) counts[g.linkStatus] += 1;
     return counts;
@@ -470,7 +480,7 @@ export const guardiansService = {
     return transact((t) => {
       const student = t.students.find((s) => s.id === studentId);
       if (!student) throw new ServiceError('NOT_FOUND', studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'guardians.link', student.classId);
       const { guardian, reused } = attachGuardian(t, data);
       if (student.guardianIds.includes(guardian.id)) {
         throw new ServiceError('CONFLICT', 'Guardian is already linked to this student', 'GUARDIAN_ALREADY_LINKED');
@@ -504,8 +514,9 @@ export const guardiansService = {
   },
 };
 
+/** Ota-ona `guardians.link` doirasida (sinf rahbari ruxsati — faqat rahbarlik sinfidagi farzandi orqali). */
 function assertGuardianInScope(t: ReturnType<typeof getTables>, actor: ReturnType<typeof currentActor>, guardianId: string): void {
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, 'guardians.link');
   if (!allowed) return;
   const ok = t.students.some((s) => s.guardianIds.includes(guardianId) && allowed.includes(s.classId));
   if (!ok) throw new ServiceError('FORBIDDEN', guardianId);

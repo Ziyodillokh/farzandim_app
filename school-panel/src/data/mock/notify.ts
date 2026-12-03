@@ -1,5 +1,5 @@
 import type { StaffNotification } from '@/data/contracts';
-import { allowedClassIds, type Actor } from './context';
+import { type Actor, isSchoolWide } from './context';
 import type { Tables } from './tables';
 
 /** Saqlanadigan bildirishnomalar soni chegarasi (eng eskilari tashlanadi). */
@@ -13,15 +13,21 @@ export function pushNotification(t: Tables, n: Omit<StaffNotification, 'id'> & {
   return item;
 }
 
-/** Foydalanuvchi ko'ra oladigan saqlangan bildirishnomalar (rol, aniq xodimlar (bo'lsa) va sinf doirasi bo'yicha). */
+/**
+ * Foydalanuvchi ko'ra oladigan saqlangan bildirishnomalar (backend `storedWhere` bilan bir xil, rol bo'yicha, TZ P14):
+ * - nishonlangan (`staffIds` da shu xodim) — sinfi xodim ishlaydigan sinflardan biri (dars yuklamasi yoki rahbarlik);
+ * - rolga umumiy (`staffIds` bo'sh) — faqat o'z (rahbarlik) sinflari.
+ * `classIds: null` — sinfga bog'lanmagan; `[]` — sinfsiz o'quvchi: faqat butun maktab doirasidagilarga.
+ */
 export function notificationsFor(t: Tables, actor: Actor): StaffNotification[] {
-  const allowed = allowedClassIds(actor);
-  return (t.notifications ?? []).filter(
-    (n) =>
-      n.roles.includes(actor.role) &&
-      (!n.staffIds || n.staffIds.length === 0 || n.staffIds.includes(actor.staffId)) &&
-      (n.classIds === null || !allowed || n.classIds.some((c) => allowed.includes(c))),
-  );
+  const wide = isSchoolWide(actor);
+  const working = [...new Set([...actor.teachingClassIds, ...actor.homeroomClassIds])];
+  const inClasses = (classIds: string[] | null, ids: string[]) => classIds === null || wide || classIds.some((c) => ids.includes(c));
+  return (t.notifications ?? []).filter((n) => {
+    if (!n.roles.includes(actor.role)) return false;
+    if (n.staffIds && n.staffIds.length > 0) return n.staffIds.includes(actor.staffId) && inClasses(n.classIds, working);
+    return inClasses(n.classIds, actor.homeroomClassIds);
+  });
 }
 
 /** So'nggi `windowHours` soatdagi faol xavfsizlik signallari soni (bosh sahifa ogohlantirishi uchun). */

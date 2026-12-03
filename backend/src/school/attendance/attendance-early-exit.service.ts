@@ -38,7 +38,7 @@ export class AttendanceEarlyExitService {
     const rows = await this.prisma.schoolEarlyExit.findMany({
       where: {
         schoolId: actor.schoolId,
-        ...classScopeWhere(actor),
+        ...classScopeWhere(actor, 'attendance.view'),
         ...(status && { status }),
         ...(onlyToday && { date: tashkentDay(this.clock.now()) }),
       },
@@ -65,7 +65,7 @@ export class AttendanceEarlyExitService {
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.schoolStudent.findFirst({ where: { id: data.studentId, schoolId: actor.schoolId } });
       if (!student) throw notFound(data.studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'attendance.earlyExit', student.classId);
       const request = await tx.schoolEarlyExit.create({
         data: {
           schoolId: actor.schoolId,
@@ -104,7 +104,7 @@ export class AttendanceEarlyExitService {
     const request = await this.prisma.$transaction(async (tx) => {
       const found = await tx.schoolEarlyExit.findFirst({ where: { id, schoolId: actor.schoolId } });
       if (!found) throw notFound(id);
-      assertClassInScope(actor, found.classId);
+      assertClassInScope(actor, 'attendance.earlyExit', found.classId);
       if (found.status !== 'PENDING') throw conflict(found.status);
       // Parallel qarorda faqat bittasi o'tadi (holat sharti bilan yangilash).
       const { count } = await tx.schoolEarlyExit.updateMany({

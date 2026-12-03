@@ -164,6 +164,7 @@ describe('School parent connect', () => {
   it('refuses to write to a staff member who is no longer a contact', async () => {
     const thread = (await start(teacherId)).json();
     await t.prisma.schoolStaffClass.deleteMany({ where: { staffId: teacherId } });
+    await t.prisma.schoolTeachingAssignment.deleteMany({ where: { staffId: teacherId } });
     const res = await parentApi(mother.token, 'POST', `/threads/${thread.id}/messages`, { body: 'Salom' });
     expect(res.statusCode).toBe(409);
     expect((await parentApi(mother.token, 'GET', `/threads/${thread.id}`)).json().available).toBe(false);

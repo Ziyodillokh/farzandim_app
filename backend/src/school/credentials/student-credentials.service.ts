@@ -86,7 +86,7 @@ export class StudentCredentialsService {
       select: { id: true, childId: true, classId: true, archived: true, firstName: true, lastName: true },
     });
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'students.manage', student.classId);
     if (!student.childId) {
       throw new ConflictException({ code: 'NOT_LINKED', message: 'Student is not linked to a Parvoz child profile' });
     }

@@ -8,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
+import { SchoolPermission } from '../auth/permissions';
 import { allowedClassIds, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
@@ -49,16 +50,16 @@ export class PaymentsService {
   async list(actor: SchoolActor, raw: Record<string, unknown>) {
     assertCan(actor, 'payments.view');
     const filter = parseOrThrow(paymentFilterSchema, raw);
-    if (filter.classId) assertClassInScope(actor, filter.classId);
-    return pageOf(queryPaymentRows(await this.scopedRows(actor), filter), filter.page, filter.limit);
+    if (filter.classId) assertClassInScope(actor, 'payments.view', filter.classId);
+    return pageOf(queryPaymentRows(await this.scopedRows(actor, 'payments.view'), filter), filter.page, filter.limit);
   }
 
   /** Ko'rsatkichlar — ro'yxat bilan bir xil doira va sinf filtri bo'yicha. */
   async stats(actor: SchoolActor, raw: Record<string, unknown> = {}) {
     assertCan(actor, 'payments.view');
     const { classId } = parseOrThrow(paymentStatsQuerySchema, raw);
-    if (classId) assertClassInScope(actor, classId);
-    const rows = (await this.scopedRows(actor)).filter((r) => inClass(r, classId));
+    if (classId) assertClassInScope(actor, 'payments.view', classId);
+    const rows = (await this.scopedRows(actor, 'payments.view')).filter((r) => inClass(r, classId));
     return paymentStats(rows, tashkentDay());
   }
 
@@ -66,8 +67,8 @@ export class PaymentsService {
   async exportRows(actor: SchoolActor, raw: Record<string, unknown>) {
     assertCan(actor, 'payments.view');
     const filter = parseOrThrow(paymentFilterSchema, raw);
-    if (filter.classId) assertClassInScope(actor, filter.classId);
-    return queryPaymentRows(await this.scopedRows(actor), filter);
+    if (filter.classId) assertClassInScope(actor, 'payments.view', filter.classId);
+    return queryPaymentRows(await this.scopedRows(actor, 'payments.view'), filter);
   }
 
   /** Tarix: yangi → eski, xodim ismi bilan. */
@@ -75,7 +76,7 @@ export class PaymentsService {
     assertCan(actor, 'payments.view');
     const payment = await this.prisma.schoolPaymentReminder.findFirst({ where: { id, schoolId: actor.schoolId } });
     if (!payment) throw notFound(id);
-    if (!(await this.inScope(actor, payment.studentIds))) throw forbidden(`payment ${id}`);
+    if (!(await this.inScope(actor, 'payments.view', payment.studentIds))) throw forbidden(`payment ${id}`);
     const staff = await this.prisma.schoolStaff.findMany({
       where: { schoolId: actor.schoolId },
       select: { id: true, fullName: true },
@@ -199,13 +200,13 @@ export class PaymentsService {
   }
 
   /** Aktyor doirasidagi qatorlar (sinf rahbari — faqat o'z sinflaridagi farzandlar bilan). */
-  private async scopedRows(actor: SchoolActor): Promise<PaymentRow[]> {
+  private async scopedRows(actor: SchoolActor, permission: SchoolPermission): Promise<PaymentRow[]> {
     const rows = await loadPaymentRows(this.prisma, actor.schoolId, tashkentDay());
-    return scopePaymentRows(rows, allowedClassIds(actor));
+    return scopePaymentRows(rows, allowedClassIds(actor, permission));
   }
 
-  private async inScope(actor: SchoolActor, studentIds: readonly string[]): Promise<boolean> {
-    const allowed = allowedClassIds(actor);
+  private async inScope(actor: SchoolActor, permission: SchoolPermission, studentIds: readonly string[]): Promise<boolean> {
+    const allowed = allowedClassIds(actor, permission);
     if (!allowed) return true;
     const count = await this.prisma.schoolStudent.count({
       where: { schoolId: actor.schoolId, id: { in: [...studentIds] }, classId: { in: allowed } },

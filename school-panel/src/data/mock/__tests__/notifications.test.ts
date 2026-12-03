@@ -31,12 +31,14 @@ function feedAs(role: Parameters<typeof loginAs>[0]): NotificationItem[] {
 describe('saqlangan bildirishnomalar: aniq xodimlarga (`staffIds`) belgilanishi', () => {
   beforeEach(freshDb);
 
-  const actor = (staffId: string, role: Actor['role'], classIds: string[] = []): Actor => ({
+  // `homeroomClassIds` — sinf rahbari bo'lgan sinflar (saqlangan signallar sinf rahbari doirasida ko'rinadi).
+  const actor = (staffId: string, role: Actor['role'], homeroomClassIds: string[] = []): Actor => ({
     staffId,
     name: staffId,
     role,
     scope: role === 'HOMEROOM' ? 'OWN_CLASS' : 'SCHOOL',
-    classIds,
+    teachingClassIds: [],
+    homeroomClassIds,
   });
   const push = (patch: { roles: Actor['role'][]; staffIds?: string[]; classIds: string[] | null }) =>
     transact((t) =>

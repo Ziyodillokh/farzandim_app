@@ -7,6 +7,7 @@ import { Prisma, SchoolClass, SchoolShift, SchoolStudent } from '@prisma/client'
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
+import { SchoolPermission } from '../auth/permissions';
 import { assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid, notFound } from '../common/school-errors';
@@ -55,7 +56,7 @@ export class AttendanceMarkingService {
     const time = tashkentHhmm(now);
     const result = await retryOnConflict(() =>
       this.prisma.$transaction(async (tx): Promise<WriteResult> => {
-        const student = await this.findStudent(tx, actor, data.studentId);
+        const student = await this.findStudent(tx, actor, data.studentId, 'attendance.mark');
         const name = studentName(student);
         const existing = await tx.schoolAttendance.findUnique({
           where: { studentId_date: { studentId: student.id, date: today } },
@@ -150,7 +151,7 @@ export class AttendanceMarkingService {
     if (data.date > today) throw invalid('date: errors.form.invalidDate');
     const result = await retryOnConflict(() =>
       this.prisma.$transaction(async (tx): Promise<WriteResult> => {
-        const student = await this.findStudent(tx, actor, data.studentId);
+        const student = await this.findStudent(tx, actor, data.studentId, 'attendance.correct');
         const stored = await tx.schoolAttendance.findUnique({
           where: { studentId_date: { studentId: student.id, date: data.date } },
           include: recordInclude,
@@ -191,7 +192,7 @@ export class AttendanceMarkingService {
   async corrections(actor: SchoolActor) {
     assertCan(actor, 'attendance.correct');
     const rows = await this.prisma.schoolAttendanceCorrection.findMany({
-      where: { attendance: { schoolId: actor.schoolId, ...classScopeWhere(actor) } },
+      where: { attendance: { schoolId: actor.schoolId, ...classScopeWhere(actor, 'attendance.correct') } },
       orderBy: { at: 'desc' },
       take: CORRECTIONS_LIMIT,
       include: { attendance: { include: recordInclude } },
@@ -210,13 +211,13 @@ export class AttendanceMarkingService {
     }));
   }
 
-  private async findStudent(tx: Tx, actor: SchoolActor, studentId: string): Promise<StudentWithShift> {
+  private async findStudent(tx: Tx, actor: SchoolActor, studentId: string, permission: SchoolPermission): Promise<StudentWithShift> {
     const student = await tx.schoolStudent.findFirst({
       where: { id: studentId, schoolId: actor.schoolId },
       include: { class: { include: { shift: true } } },
     });
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, permission, student.classId);
     return student;
   }
 

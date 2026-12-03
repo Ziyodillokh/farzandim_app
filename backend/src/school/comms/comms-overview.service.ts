@@ -34,7 +34,7 @@ export class CommsOverviewService {
     if (isEmptySelection(input)) return EMPTY_REACH;
     const audience = parseOrThrow(audienceSchema, input);
     const roster = await loadRoster(this.prisma, actor.schoolId);
-    assertAudienceAllowed(actor, roster, audience);
+    assertAudienceAllowed(actor, 'messages.sendClass', roster, audience);
     return reachOf(roster, audience);
   }
 

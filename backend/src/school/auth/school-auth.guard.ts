@@ -22,6 +22,7 @@ import {
 } from './permissions';
 import { SchoolActor } from './school-actor';
 import { SchoolTokensService } from './school-tokens.service';
+import { scopeOf, staffScopeSelect } from './staff-scope';
 
 @Injectable()
 export class SchoolAuthGuard implements CanActivate {
@@ -57,7 +58,7 @@ export class SchoolAuthGuard implements CanActivate {
             active: true,
             mustChangePassword: true,
             tokenVersion: true,
-            classes: { select: { classId: true } },
+            ...staffScopeSelect(),
             school: { select: { status: true } },
           },
         },
@@ -85,7 +86,7 @@ export class SchoolAuthGuard implements CanActivate {
       name: staff.fullName,
       role: staff.role,
       scope: SCHOOL_ROLES[staff.role].scope,
-      classIds: staff.classes.map((c) => c.classId),
+      ...scopeOf(staff),
       ip: request.ip,
       channel: session.channel,
     };

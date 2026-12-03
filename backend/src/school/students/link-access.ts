@@ -8,6 +8,7 @@
 import { Prisma, SchoolStaffRole } from '@prisma/client';
 import { SCHOOL_ROLES, SchoolPermission } from '../auth/permissions';
 import { actorCan, allowedClassIds, SchoolActor } from '../auth/school-actor';
+import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 
 type Tx = Prisma.TransactionClient;
 
@@ -21,7 +22,10 @@ export interface StaffCandidate {
   id: string;
   fullName: string;
   role: SchoolStaffRole;
-  classes: ReadonlyArray<{ classId: string }>;
+  /** Sinf rahbarligi (`SchoolClass.homeroomStaffId`). */
+  homeroomOf: ReadonlyArray<{ id: string }>;
+  /** Faol dars yuklamasi (`staffScopeSelect`). */
+  teachingAssignments: ReadonlyArray<{ classId: string }>;
 }
 
 export interface LinkRecipients {
@@ -37,14 +41,18 @@ const asActor = (staff: StaffCandidate, schoolId: string): SchoolActor => ({
   name: staff.fullName,
   role: staff.role,
   scope: SCHOOL_ROLES[staff.role].scope,
-  classIds: staff.classes.map((c) => c.classId),
+  ...scopeOf(staff),
 });
 
-/** Xodim shu maktab o'quvchisi bo'yicha so'rovni hal qila oladimi: ruxsat bor va o'quvchi sinfi doirada. */
-export function canHandleLinkRequest(staff: StaffCandidate, student: { schoolId: string; classId: string | null }): boolean {
+/** Xodim shu maktab o'quvchisi bo'yicha so'rovni hal qila oladimi: `permission` bor va o'quvchi sinfi uning doirasida. */
+export function canHandleLinkRequest(
+  staff: StaffCandidate,
+  permission: SchoolPermission,
+  student: { schoolId: string; classId: string | null },
+): boolean {
   const actor = asActor(staff, student.schoolId);
-  if (!actorCan(actor, LINK_REQUESTS_PERMISSION)) return false;
-  const allowed = allowedClassIds(actor);
+  if (!actorCan(actor, permission)) return false;
+  const allowed = allowedClassIds(actor, permission);
   return allowed === null || (student.classId !== null && allowed.includes(student.classId));
 }
 
@@ -55,10 +63,10 @@ export function canHandleLinkRequest(staff: StaffCandidate, student: { schoolId:
 export async function resolveLinkRecipients(tx: Tx, student: { schoolId: string; classId: string | null }): Promise<LinkRecipients> {
   const staff = await tx.schoolStaff.findMany({
     where: { schoolId: student.schoolId, active: true },
-    select: { id: true, fullName: true, role: true, classes: { select: { classId: true } } },
+    select: { id: true, fullName: true, role: true, ...staffScopeSelect() },
     orderBy: { id: 'asc' },
   });
-  const qualified = staff.filter((s) => canHandleLinkRequest(s, student));
+  const qualified = staff.filter((s) => canHandleLinkRequest(s, LINK_REQUESTS_PERMISSION, student));
   const chosen = qualified.length > 0 ? qualified : staff.filter((s) => s.role === 'DIRECTOR');
   return { roles: [...new Set(chosen.map((s) => s.role))].sort(), staffIds: chosen.map((s) => s.id) };
 }

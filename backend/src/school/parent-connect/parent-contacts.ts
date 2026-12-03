@@ -4,7 +4,7 @@
 //  - CLASS      — o'quvchi sinfining rahbari (`SchoolClass.homeroomStaffId`);
 //  - LEADERSHIP — direktor va ma'muriyat (ADMIN);
 //  - SUPPORT    — psixolog(lar) — yozishma maxfiy, faqat psixologning o'zi o'qiydi;
-//  - SUBJECT    — shu sinfga biriktirilgan o'qituvchilar (rahbardan tashqari).
+//  - SUBJECT    — shu sinfda dars beradigan o'qituvchilar (faol dars yuklamasi; rahbardan tashqari).
 // Navbatchi ro'yxatda yo'q. Faqat FAOL va panel hisobi bor xodim: hisobsiz
 // xodimga yozilgan xabar hech kimga yetib bormaydi.
 
@@ -19,6 +19,7 @@ export interface ContactStaff {
   position: string;
   active: boolean;
   hasAccount: boolean;
+  /** Faol dars yuklamasi va rahbarlik sinflari (`staff-scope.ts`). */
   classIds: readonly string[];
 }
 

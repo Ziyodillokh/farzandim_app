@@ -40,11 +40,11 @@ export class AssessmentsResultsService {
   async resultsByTest(actor: SchoolActor, testId: string, query: unknown): Promise<ResultsByTest> {
     const bandsOnly = this.bandsOnly(actor);
     const filter = parseOrThrow(resultsFilterSchema, query ?? {});
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'development.individual', filter.classId);
     const test = await this.store.requireTest(actor.schoolId, testId);
     // Doira — o'quvchining BUGUNGI sinfi (taqqoslash: "taklif qilinganlar" ham shunday):
     // boshqa sinfga o'tgan yoki arxivlangan o'quvchi eski sinf rahbariga ko'rinmaydi.
-    const scopeIds = filter.classId ? [filter.classId] : allowedClassIds(actor);
+    const scopeIds = filter.classId ? [filter.classId] : allowedClassIds(actor, 'development.individual');
     const [students, classes] = await Promise.all([
       this.prisma.schoolStudent.findMany({
         where: { schoolId: actor.schoolId, archived: false, ...(scopeIds && { classId: { in: scopeIds } }) },
@@ -95,7 +95,7 @@ export class AssessmentsResultsService {
       : null;
     // Shaxsiy tayinlash: taklif qilinganlar — tanlangan o'quvchilar (sinf bo'yicha emas).
     if (a && (a.target as { kind?: string } | null)?.kind === 'STUDENTS') return { invited: bandsOnly ? 0 : a.studentIds.length, completed };
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'development.individual');
     const classIds = classes
       .filter((c) => (a ? a.classIds.includes(c.id) : test.grades.includes(c.grade)))
       .filter((c) => (!f.classId || c.id === f.classId) && (!allowed || allowed.includes(c.id)))

@@ -1,3 +1,4 @@
+import type { Permission } from '@/auth/permissions';
 import type { ChildCredentials, CredentialsView, InviteCode, IssuedCredentials, IssueCredentialsInput, RecoveryRequest, Student } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { issueCredentialsSchema } from '@/data/schemas/access';
@@ -32,10 +33,11 @@ import type { Tables } from '../tables';
 
 const HOUR_MS = 3_600_000;
 
-function studentInScope(t: Tables, actor: Actor, studentId: string): Student {
+/** O'quvchi `permission` doirasida (servis tekshirgan ruxsat: `students.manage` yoki `guardians.link`). */
+function studentInScope(t: Tables, actor: Actor, permission: Permission, studentId: string): Student {
   const student = t.students.find((s) => s.id === studentId);
   if (!student) throw new ServiceError('NOT_FOUND', studentId);
-  assertClassInScope(actor, student.classId);
+  assertClassInScope(actor, permission, student.classId);
   return student;
 }
 
@@ -55,7 +57,7 @@ const loginTaken = () => new ServiceError('CONFLICT', 'Login is taken', 'LOGIN_T
 
 /** O'quvchi bola profiliga ulangan bo'lishi shart (backend `linkedStudent`: avval ulanish, keyin arxiv). */
 function linkedStudent(t: Tables, actor: Actor, studentId: string, options: { forWrite?: boolean } = {}): Student {
-  const student = studentInScope(t, actor, studentId);
+  const student = studentInScope(t, actor, 'students.manage', studentId);
   if (!t.access.linkedStudentIds.includes(student.id)) throw notLinked();
   if (options.forWrite && student.archived) throw archived();
   return student;
@@ -74,7 +76,7 @@ export const accessService = {
     const actor = currentActor();
     assertCan(actor, 'students.manage');
     const t = getTables();
-    const student = studentInScope(t, actor, studentId);
+    const student = studentInScope(t, actor, 'students.manage', studentId);
     if (!t.access.linkedStudentIds.includes(student.id)) return { linked: false, credentials: null };
     const record = t.access.credentials.find((c) => c.studentId === student.id);
     return { linked: true, credentials: record ? publicCredentials(record) : null };
@@ -125,7 +127,7 @@ export const accessService = {
     const actor = currentActor();
     assertCan(actor, 'students.manage');
     const t = getTables();
-    return openRecoveryOf(t.access, studentInScope(t, actor, studentId).id);
+    return openRecoveryOf(t.access, studentInScope(t, actor, 'students.manage', studentId).id);
   },
 
   /** Bolaning parol tiklash so'rovini rad etish (parol o'zgarmaydi). */
@@ -152,7 +154,7 @@ export const accessService = {
     const actor = currentActor();
     assertCan(actor, 'guardians.link');
     const t = getTables();
-    const student = studentInScope(t, actor, studentId);
+    const student = studentInScope(t, actor, 'guardians.link', studentId);
     const active = activeInviteOf(t.access.inviteCodes, student.id, clockNow().getTime());
     return active ? toInviteCodeView(active) : null;
   },
@@ -163,7 +165,7 @@ export const accessService = {
     const actor = currentActor();
     assertCan(actor, 'guardians.link');
     return transact((t) => {
-      const student = studentInScope(t, actor, studentId);
+      const student = studentInScope(t, actor, 'guardians.link', studentId);
       if (student.archived) throw archived();
       const now = clockNow();
       const stamp = toLocalIso(now);

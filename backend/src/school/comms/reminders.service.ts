@@ -152,7 +152,7 @@ export class RemindersService {
   private async parseInput(tx: Tx, actor: SchoolActor, input: unknown) {
     const data = parseOrThrow(reminderInputSchema, input);
     const roster = await loadRoster(tx, actor.schoolId);
-    assertAudienceAllowed(actor, roster, data.audience);
+    assertAudienceAllowed(actor, 'messages.sendClass', roster, data.audience);
     return {
       kind: data.kind,
       title: data.title,

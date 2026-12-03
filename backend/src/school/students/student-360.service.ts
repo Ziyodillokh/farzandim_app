@@ -5,6 +5,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { SchoolPermission } from '../auth/permissions';
 import { actorCan, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { forbidden, notFound } from '../common/school-errors';
@@ -33,7 +34,7 @@ export class Student360Service {
 
   async history(actor: SchoolActor, studentId: string) {
     assertCan(actor, 'attendance.view');
-    await this.scopedStudent(actor, studentId);
+    await this.scopedStudent(actor, 'guardians.link', studentId);
     const canPayments = actorCan(actor, 'payments.manage');
     const canExceptions = actorCan(actor, 'schoolMode.view');
     const where = { schoolId: actor.schoolId, studentId };
@@ -118,7 +119,7 @@ export class Student360Service {
   }
 
   async notes(actor: SchoolActor, studentId: string) {
-    await this.scopedStudent(actor, studentId);
+    await this.scopedStudent(actor, 'guardians.link', studentId);
     const notes = await this.prisma.schoolStudentNote.findMany({
       where: { schoolId: actor.schoolId, studentId },
       orderBy: { at: 'desc' },
@@ -135,7 +136,7 @@ export class Student360Service {
   async addNote(actor: SchoolActor, studentId: string, input: unknown) {
     const { text } = parseOrThrow(studentNoteSchema, input);
     return this.prisma.$transaction(async (tx) => {
-      const student = await this.scopedStudent(actor, studentId, tx);
+      const student = await this.scopedStudent(actor, 'guardians.link', studentId, tx);
       const note = await tx.schoolStudentNote.create({
         data: { schoolId: actor.schoolId, studentId, classId: student.classId, byStaffId: actor.staffId, text },
       });
@@ -160,7 +161,7 @@ export class Student360Service {
     await this.prisma.$transaction(async (tx) => {
       const note = await tx.schoolStudentNote.findFirst({ where: { id: noteId, schoolId: actor.schoolId } });
       if (!note) throw notFound(noteId);
-      const student = await this.scopedStudent(actor, note.studentId, tx);
+      const student = await this.scopedStudent(actor, 'guardians.link', note.studentId, tx);
       if (!canDeleteNote(actor, note.byStaffId)) throw forbidden(noteId);
       await tx.schoolStudentNote.delete({ where: { id: noteId } });
       const name = studentName(student);
@@ -180,12 +181,12 @@ export class Student360Service {
 
   // ── Ichki ──────────────────────────────────────────────────────────
 
-  private async scopedStudent(actor: SchoolActor, studentId: string, db: Prisma.TransactionClient = this.prisma) {
+  private async scopedStudent(actor: SchoolActor, permission: SchoolPermission, studentId: string, db: Prisma.TransactionClient = this.prisma) {
     assertCan(actor, 'students.view');
     assertCan(actor, 'guardians.link');
     const student = await db.schoolStudent.findFirst({ where: { id: studentId, schoolId: actor.schoolId } });
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, permission, student.classId);
     return student;
   }
 

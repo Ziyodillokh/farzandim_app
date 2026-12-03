@@ -3,8 +3,8 @@
 // birovning topshirig'i va bolalar ishlariga tegmaydi. Direktor tekshiruvi — egasining 2026-11-10 qarori.
 // Xodim ketsa, direktor yoki admin topshiriqlarni boshqa o'qituvchiga o'tkazadi (`transferAssignments`).
 
-import { actorCan, allowedClassIds, SchoolActor } from '../auth/school-actor';
+import { actorCan, isSchoolWide, SchoolActor } from '../auth/school-actor';
 
 export function canManageAssignment(actor: SchoolActor, assignment: { byStaffId: string }): boolean {
-  return actorCan(actor, 'learning.assign') && (assignment.byStaffId === actor.staffId || allowedClassIds(actor) === null);
+  return actorCan(actor, 'learning.assign') && (assignment.byStaffId === actor.staffId || isSchoolWide(actor));
 }

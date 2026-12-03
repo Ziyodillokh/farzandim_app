@@ -1,4 +1,4 @@
-import { roleHas } from '@/auth/permissions';
+import { type Permission, roleHas } from '@/auth/permissions';
 import type {
   CareRequestStatus,
   CareTopicTag,
@@ -209,7 +209,18 @@ function learningSummary(tables: Tables, classIds: Set<string>, totalStudents: n
   };
 }
 
-type Can = (p: Parameters<typeof roleHas>[1]) => boolean;
+type Can = (p: Permission) => boolean;
+
+type BlockScope = { classes: SchoolClass[]; classIds: Set<string>; studentIds: Set<string> };
+
+/** Blok doirasi (TZ P14): blokni ochadigan ruxsat bo'yicha sinflar va ulardagi faol o'quvchilar. */
+function blockScope(tables: Tables, actor: Actor, permission: Permission): BlockScope {
+  const allowed = allowedClassIds(actor, permission);
+  const classes = tables.classes.filter((c) => !allowed || allowed.includes(c.id));
+  const classIds = new Set(classes.map((c) => c.id));
+  const studentIds = new Set(tables.students.filter((s) => !s.archived && classIds.has(s.classId)).map((s) => s.id));
+  return { classes, classIds, studentIds };
+}
 
 type SchoolModeInput = {
   tables: Tables;
@@ -230,7 +241,7 @@ function schoolModeSummary({ tables, actor, classes, studentIds, today, minute, 
     activeClasses: states.filter((s) => s.kind === 'LESSON' || s.kind === 'BREAK').length,
     emergency: liveEmergency(tables.emergency).active,
     devices,
-    activeExceptions: inScope(actor, tables.exceptions).filter((e) => exceptionStatus(e, nowMs) === 'ACTIVE').length,
+    activeExceptions: inScope(actor, 'schoolMode.view', tables.exceptions).filter((e) => exceptionStatus(e, nowMs) === 'ACTIVE').length,
   };
 }
 
@@ -264,7 +275,7 @@ function buildAlerts({ tables, actor, can, nowMs, absent, schoolMode, payments }
     push('CARE_NEW', open.filter((r) => r.status === 'NEW').length, '/care/requests', 'info');
   }
   if (can('attendance.earlyExit')) {
-    push('EARLY_EXIT', inScope(actor, tables.earlyExits).filter((e) => e.status === 'PENDING').length, '/attendance/early-exit', 'warning');
+    push('EARLY_EXIT', inScope(actor, 'attendance.earlyExit', tables.earlyExits).filter((e) => e.status === 'PENDING').length, '/attendance/early-exit', 'warning');
   }
   if (absent !== null) push('ABSENT', absent, '/attendance', 'warning');
   if (can('payments.manage')) push('VERIFICATION', tables.verifications.filter((v) => v.status === 'OPEN').length, '/reminders/verifications', 'info');
@@ -306,23 +317,21 @@ export const dashboardService = {
     const minute = clockMinute();
     const now = clockNow();
     const nowMs = now.getTime();
-    const allowed = allowedClassIds(actor);
-    const inScopeClasses = tables.classes.filter((c) => !allowed || allowed.includes(c.id));
-    const classIds = new Set(inScopeClasses.map((c) => c.id));
-    const students = tables.students.filter((s) => !s.archived && classIds.has(s.classId));
-    const schoolDay = inScopeClasses.some((c) => {
+    // Har blok o'zini ochadigan ruxsat doirasida (fan o'qituvchisi va sinf rahbari ruxsatlari turli sinflarda amal qiladi).
+    const scope = (permission: Permission) => blockScope(tables, actor, permission);
+    const schoolDay = scope('dashboard.view').classes.some((c) => {
       const shift = tables.shifts.find((s) => s.id === c.shiftId);
       return Boolean(shift && isSchoolDay(today, shift, tables.holidays));
     });
 
-    const att = can('attendance.view') ? attendanceToday(tables, classIds, today) : null;
+    const att = can('attendance.view') ? attendanceToday(tables, scope('attendance.view').classIds, today) : null;
     const payments =
       can('payments.manage') && !can('attendance.view')
         ? { ...paymentStats(tables, today), openVerifications: tables.verifications.filter((v) => v.status === 'OPEN').length }
         : null;
-    const schoolMode = can('schoolMode.view')
-      ? schoolModeSummary({ tables, actor, classes: inScopeClasses, studentIds: new Set(students.map((s) => s.id)), today, minute, nowMs })
-      : null;
+    const mode = can('schoolMode.view') ? scope('schoolMode.view') : null;
+    const schoolMode = mode ? schoolModeSummary({ tables, actor, classes: mode.classes, studentIds: mode.studentIds, today, minute, nowMs }) : null;
+    const learning = can('learning.view') ? scope('learning.view') : null;
 
     return {
       date: today,
@@ -333,14 +342,14 @@ export const dashboardService = {
       attendance: att ? attendanceKpi(att.totals) : null,
       classes: att ? att.rows : null,
       schoolMode,
-      parents: can('students.view') && !can('care.individual') ? parentLinkSummary(tables, allowed) : null,
+      parents: can('students.view') && !can('care.individual') ? parentLinkSummary(tables, allowedClassIds(actor, 'students.view')) : null,
       openRequests: can('attendance.view') ? openRequests(tables, actor) : null,
       development: can('development.view') ? developmentSummary(tables, actor, today) : null,
       alerts: buildAlerts({ tables, actor, can, nowMs, absent: att ? att.totals.absent : null, schoolMode, payments }),
       upcoming: can('messages.view') ? upcomingReminders(tables, actor, now) : null,
       care: can('care.aggregate') ? careAggregate(tables, today) : null,
       careInbox: can('care.individual') ? careInbox(tables, today) : null,
-      learning: can('learning.view') ? learningSummary(tables, classIds, students.length, today) : null,
+      learning: learning ? learningSummary(tables, learning.classIds, learning.studentIds.size, today) : null,
       payments,
     };
   },

@@ -36,7 +36,7 @@ export class TimetableService {
   async get(actor: SchoolActor, classId: string) {
     assertCan(actor, 'classes.view');
     const cls = await this.findClass(actor, classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'classes.view', classId);
     return this.view(cls, await this.lessonsOf(this.prisma, classId));
   }
 
@@ -45,7 +45,7 @@ export class TimetableService {
     assertCan(actor, 'timetable.manage');
     const { lessons } = parseOrThrow(timetableInputSchema, body ?? {});
     const cls = await this.findClass(actor, classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'timetable.manage', classId);
     const normalized = lessons.map((l) => ({ ...l, subject: normalizeSubject(l.subject) }));
     assertLessonsFitShift(normalized, { weekdays: cls.shift.weekdays, periods: parsePeriods(cls.shift.periods) });
     const saved = await this.prisma.$transaction(async (tx) => {

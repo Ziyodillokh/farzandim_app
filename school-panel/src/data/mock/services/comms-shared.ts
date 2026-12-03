@@ -109,7 +109,7 @@ function guardianInClasses(t: Tables, guardianId: string, classIds: readonly str
 export function canSendTo(actor: Actor, t: Tables, audience: Audience): boolean {
   if (roleHas(actor.role, 'messages.sendSchool')) return true;
   if (!roleHas(actor.role, 'messages.sendClass') || audience.kind === 'SCHOOL') return false;
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, 'messages.sendClass');
   if (!allowed) return true;
   if (audience.kind === 'CLASSES') return audience.classIds.every((id) => allowed.includes(id));
   return audience.guardianIds.every((id) => guardianInClasses(t, id, allowed));
@@ -131,7 +131,7 @@ export function assertAnySend(actor: Actor): void {
 
 /** Sinf rahbari ko'radigan auditoriya: butun maktab yoki o'z sinfiga tegishli. */
 export function audienceTouchesScope(actor: Actor, t: Tables, audience: Audience): boolean {
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, 'messages.view');
   if (!allowed || audience.kind === 'SCHOOL') return true;
   if (audience.kind === 'CLASSES') return audience.classIds.some((id) => allowed.includes(id));
   return audience.guardianIds.some((id) => guardianInClasses(t, id, allowed));

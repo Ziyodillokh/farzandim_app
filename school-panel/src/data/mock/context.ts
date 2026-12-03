@@ -6,21 +6,36 @@ import { sleep } from '@/lib/utils';
 import { toLocalIso } from './calendar';
 import { clockNow } from './clock';
 import { getTables } from './db';
+import { boundClassIds, staffScopeOf } from './staff-scope';
 import type { Tables } from './tables';
 
-/** Servis chaqiruvidagi foydalanuvchi — kelajakdagi backend guard'lari bilan bir xil mantiq. */
-export type Actor = { staffId: string; name: string; role: RoleKey; scope: Scope; classIds: string[] };
+/**
+ * Servis chaqiruvidagi foydalanuvchi — backend `SchoolActor` bilan bir xil mantiq. Sinf doirasi RUXSATGA bog'liq
+ * (TZ P14): fan o'qituvchisi ruxsatlari dars yuklamasi bor sinflarda, sinf rahbari ruxsatlari faqat o'z sinfida —
+ * shuning uchun har bir doira so'rovi qaysi ruxsat uchun ekanini aytadi.
+ */
+export type Actor = {
+  staffId: string;
+  name: string;
+  role: RoleKey;
+  scope: Scope;
+  /** Dars yuklamasi bor sinflar (fan o'qituvchisi vakolati). */
+  teachingClassIds: string[];
+  /** Xodim sinf rahbari bo'lgan sinflar (`SchoolClass.homeroomStaffId`). */
+  homeroomClassIds: string[];
+};
 
 export function currentActor(): Actor {
   const session = getSession();
   if (!session) throw new ServiceError('FORBIDDEN', 'not authenticated');
-  const staff = getTables().staff.find((s) => s.id === session.staffId);
+  const tables = getTables();
+  const staff = tables.staff.find((s) => s.id === session.staffId);
   return {
     staffId: session.staffId,
     name: staff?.fullName ?? session.username,
     role: session.role,
     scope: ROLES[session.role].scope,
-    classIds: staff?.classIds ?? [],
+    ...staffScopeOf({ id: session.staffId, classIds: staff?.classIds ?? [] }, tables.classes),
   };
 }
 
@@ -33,18 +48,28 @@ export function assertCanAny(actor: Actor, permissions: readonly Permission[]): 
   if (!permissions.some((p) => roleHas(actor.role, p))) throw new ServiceError('FORBIDDEN', permissions.join('|'));
 }
 
-/** `null` — butun maktab; aks holda ruxsat etilgan sinflar. */
-export function allowedClassIds(actor: Actor): string[] | null {
-  return actor.scope === 'SCHOOL' ? null : actor.classIds;
+/** Butun maktab doirasidagi xodim (direktor, admin, psixolog, navbatchi, buxgalter) — sinf bilan cheklanmaydi. */
+export function isSchoolWide(actor: Pick<Actor, 'scope'>): boolean {
+  return actor.scope === 'SCHOOL';
 }
 
-export function assertClassInScope(actor: Actor, classId: string): void {
-  const allowed = allowedClassIds(actor);
+/**
+ * `permission` amal qiladigan sinflar: `null` — butun maktab; ruxsat bo'lmasa — bo'sh. Fan o'qituvchisi ruxsati —
+ * dars yuklamasi va rahbarlik sinflari, sinf rahbari ruxsati — faqat rahbarlik sinflari.
+ */
+export function allowedClassIds(actor: Actor, permission: Permission): string[] | null {
+  if (isSchoolWide(actor)) return null;
+  if (!roleHas(actor.role, permission)) return [];
+  return boundClassIds(actor, permission);
+}
+
+export function assertClassInScope(actor: Actor, permission: Permission, classId: string): void {
+  const allowed = allowedClassIds(actor, permission);
   if (allowed && !allowed.includes(classId)) throw new ServiceError('FORBIDDEN', `class ${classId}`);
 }
 
-export function inScope<T extends { classId: string }>(actor: Actor, items: readonly T[]): T[] {
-  const allowed = allowedClassIds(actor);
+export function inScope<T extends { classId: string }>(actor: Actor, permission: Permission, items: readonly T[]): T[] {
+  const allowed = allowedClassIds(actor, permission);
   return allowed ? items.filter((i) => allowed.includes(i.classId)) : [...items];
 }
 

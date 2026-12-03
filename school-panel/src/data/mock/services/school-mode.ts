@@ -73,7 +73,7 @@ const schoolModeWrites = {
     const ids = new Set(parseOrThrow(remindInputSchema, studentIds));
     return transact((t) => {
       const targets = t.students.filter((s) => ids.has(s.id));
-      for (const s of targets) assertClassInScope(actor, s.classId);
+      for (const s of targets) assertClassInScope(actor, 'schoolMode.view', s.classId);
       const statuses = statusMap(t);
       const eligible = targets.filter((s) => deviceStatusOf(statuses, s) === 'NO_PERMISSION');
       if (eligible.length > 0) {
@@ -172,7 +172,7 @@ const schoolModeWrites = {
     return transact((t) => {
       const student = t.students.find((s) => s.id === data.studentId && !s.archived);
       if (!student) throw new ServiceError('NOT_FOUND', data.studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'schoolMode.exception', student.classId);
       const until = resolveUntil(data.until, now);
       assertUntilWindow(until, now);
       // Faol yoki rejalashtirilgan istisno bilan ustma-ust tushmasin.
@@ -206,7 +206,7 @@ const schoolModeWrites = {
     return transact((t) => {
       const before = t.exceptions.find((e) => e.id === id);
       if (!before) throw new ServiceError('NOT_FOUND', id);
-      assertClassInScope(actor, before.classId);
+      assertClassInScope(actor, 'schoolMode.exception', before.classId);
       const status = exceptionStatus(before, now.getTime());
       if (status !== 'ACTIVE' && status !== 'SCHEDULED') throw new ServiceError('CONFLICT', id);
       const next = { ...before, revokedAt: now.toISOString() };

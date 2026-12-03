@@ -37,7 +37,7 @@ export const schoolModeReads = {
     const today = clockToday();
     const minute = clockMinute();
     const now = clockNow();
-    const classes = buildClassRows(t, allowedClassIds(actor), today, minute, now.getTime());
+    const classes = buildClassRows(t, allowedClassIds(actor, 'schoolMode.view'), today, minute, now.getTime());
     const usedShifts = new Set(classes.map((c) => c.shiftId));
     const shifts = t.shifts
       .filter((s) => usedShifts.size === 0 || usedShifts.has(s.id))
@@ -74,14 +74,14 @@ export const schoolModeReads = {
   async devices(filter: DeviceFilter = {}): Promise<Paginated<DeviceRow>> {
     await latency(80, 180);
     const actor = viewer();
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'schoolMode.view', filter.classId);
     const t = getTables();
     const idx = buildIndexes(t);
     const nowMs = clockNow().getTime();
     const excepted = new Set(t.exceptions.filter((e) => exceptionStatus(e, nowMs) === 'ACTIVE').map((e) => e.studentId));
     const lastSeen = new Map(t.devices.map((d) => [d.studentId, d.lastSeenAt]));
     const statuses = statusMap(t);
-    const rows: DeviceRow[] = inScope(actor, t.students.filter((s) => !s.archived))
+    const rows: DeviceRow[] = inScope(actor, 'schoolMode.view', t.students.filter((s) => !s.archived))
       .map((s) => ({
         studentId: s.id,
         studentName: studentName(s),
@@ -144,7 +144,7 @@ export const schoolModeReads = {
     const t = getTables();
     const idx = buildIndexes(t);
     const nowMs = clockNow().getTime();
-    const rows: ExceptionRow[] = inScope(actor, t.exceptions).map((e) => {
+    const rows: ExceptionRow[] = inScope(actor, 'schoolMode.view', t.exceptions).map((e) => {
       const s = idx.students.get(e.studentId);
       return {
         ...e,

@@ -6,7 +6,7 @@
 import { Injectable } from '@nestjs/common';
 import { SchoolLearningMaterial } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
-import { allowedClassIds, assertCan, SchoolActor } from '../auth/school-actor';
+import { assertCan, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { forbidden, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
@@ -104,7 +104,7 @@ export class SchoolMaterialsService {
   }
 
   private canEdit(actor: SchoolActor, m: SchoolLearningMaterial): boolean {
-    return m.byStaffId === actor.staffId || allowedClassIds(actor) === null;
+    return m.byStaffId === actor.staffId || isSchoolWide(actor);
   }
 
   /** `school:<uuid>` yoki xom uuid; boshqa maktab / noma'lum — 404; muallif emas (sinf doirasidagi xodim) — 403. */

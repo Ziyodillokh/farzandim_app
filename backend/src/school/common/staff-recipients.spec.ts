@@ -7,7 +7,10 @@ interface FakeStaff {
   schoolId: string;
   role: SchoolStaffRole;
   active: boolean;
-  classes: string[];
+  /** Rahbarlik sinflari (`SchoolClass.homeroomStaffId`). */
+  homeroom: string[];
+  /** Faol dars yuklamasi sinflari. */
+  teaching: string[];
 }
 
 /** `schoolStaff.findMany` ni DB kabi filtrlaydigan soxta baza (schoolId, active, role in). */
@@ -16,21 +19,27 @@ function fakeDb(staff: FakeStaff[]) {
     async ({ where }: { where: { schoolId: string; active: boolean; role: { in: SchoolStaffRole[] } } }) =>
       staff
         .filter((s) => s.schoolId === where.schoolId && s.active === where.active && where.role.in.includes(s.role))
-        .map((s) => ({ id: s.id, role: s.role, classes: s.classes.map((classId) => ({ classId })) })),
+        .map((s) => ({
+          id: s.id,
+          role: s.role,
+          homeroomOf: s.homeroom.map((id) => ({ id })),
+          teachingAssignments: s.teaching.map((classId) => ({ classId })),
+        })),
   );
   return { db: { schoolStaff: { findMany } } as never, findMany };
 }
 
+const none = { homeroom: [], teaching: [] };
 const STAFF: FakeStaff[] = [
-  { id: 'director', schoolId: 's1', role: 'DIRECTOR', active: true, classes: [] },
-  { id: 'admin', schoolId: 's1', role: 'ADMIN', active: true, classes: [] },
-  { id: 'admin-off', schoolId: 's1', role: 'ADMIN', active: false, classes: [] },
-  { id: 'homeroom-a', schoolId: 's1', role: 'HOMEROOM', active: true, classes: ['class-a'] },
-  { id: 'homeroom-b', schoolId: 's1', role: 'HOMEROOM', active: true, classes: ['class-b'] },
-  { id: 'teacher-a', schoolId: 's1', role: 'TEACHER', active: true, classes: ['class-a'] },
-  { id: 'duty', schoolId: 's1', role: 'DUTY', active: true, classes: [] },
-  { id: 'psych', schoolId: 's1', role: 'PSYCHOLOGIST', active: true, classes: [] },
-  { id: 'other-admin', schoolId: 's2', role: 'ADMIN', active: true, classes: [] },
+  { id: 'director', schoolId: 's1', role: 'DIRECTOR', active: true, ...none },
+  { id: 'admin', schoolId: 's1', role: 'ADMIN', active: true, ...none },
+  { id: 'admin-off', schoolId: 's1', role: 'ADMIN', active: false, ...none },
+  { id: 'homeroom-a', schoolId: 's1', role: 'HOMEROOM', active: true, homeroom: ['class-a'], teaching: [] },
+  { id: 'homeroom-b', schoolId: 's1', role: 'HOMEROOM', active: true, homeroom: ['class-b'], teaching: [] },
+  { id: 'teacher-a', schoolId: 's1', role: 'TEACHER', active: true, homeroom: [], teaching: ['class-a'] },
+  { id: 'duty', schoolId: 's1', role: 'DUTY', active: true, ...none },
+  { id: 'psych', schoolId: 's1', role: 'PSYCHOLOGIST', active: true, ...none },
+  { id: 'other-admin', schoolId: 's2', role: 'ADMIN', active: true, ...none },
 ];
 
 const ids = (recipients: Array<{ id: string }>) => recipients.map((r) => r.id).sort();
@@ -120,11 +129,25 @@ describe('staffWithPermission', () => {
     expect(ids(await staffWithPermission(db, 's1', 'students.manage', null))).toEqual(['admin', 'director']);
   });
 
-  it('follows the matrix for any role (not hard-coded names): a teacher granted the permission is included for their class', async () => {
+  it('follows the matrix for any role (not hard-coded names): a teacher granted the permission is included for the class they lead', async () => {
+    restores.push(withPermissions('TEACHER', [...SCHOOL_ROLES.TEACHER.permissions, 'students.manage']));
+    const { db } = fakeDb([...STAFF, { id: 'teacher-lead-a', schoolId: 's1', role: 'TEACHER', active: true, homeroom: ['class-a'], teaching: [] }]);
+
+    expect(ids(await staffWithPermission(db, 's1', 'students.manage', 'class-a'))).toEqual(['admin', 'director', 'teacher-lead-a']);
+  });
+
+  it('a homeroom-bound permission does not reach a class the staff member only teaches', async () => {
     restores.push(withPermissions('TEACHER', [...SCHOOL_ROLES.TEACHER.permissions, 'students.manage']));
     const { db } = fakeDb(STAFF);
 
-    expect(ids(await staffWithPermission(db, 's1', 'students.manage', 'class-a'))).toEqual(['admin', 'director', 'teacher-a']);
+    expect(ids(await staffWithPermission(db, 's1', 'students.manage', 'class-a'))).not.toContain('teacher-a');
+  });
+
+  it('a teaching-bound permission reaches the teachers of the class and its homeroom', async () => {
+    const { db } = fakeDb(STAFF);
+
+    expect(ids(await staffWithPermission(db, 's1', 'students.view', 'class-a'))).toEqual(['admin', 'director', 'homeroom-a', 'psych', 'teacher-a']);
+    expect(ids(await staffWithPermission(db, 's1', 'students.view', 'class-b'))).toEqual(['admin', 'director', 'homeroom-b', 'psych']);
   });
 
   it('returns nobody when no role holds the permission', async () => {

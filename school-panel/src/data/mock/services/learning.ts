@@ -23,9 +23,10 @@ import { unitHash } from '@/lib/rng';
 import { sharePercent } from '@/lib/utils';
 import { addDays, weekStart } from '../calendar';
 import { clockToday } from '../clock';
-import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, inScope, latency, newId, writeAudit } from '../context';
+import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, inScope, isSchoolWide, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { buildIndexes, classSizes, compareClasses } from '../lookups';
+import { boundClassIds, staffScopeOf } from '../staff-scope';
 import type { Tables } from '../tables';
 import { canManageAssignment, learningSubmissionsService } from './learning-submissions';
 
@@ -85,7 +86,7 @@ function requireView(): Actor {
 }
 
 function scopedClasses(t: Tables, actor: Actor) {
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, 'learning.view');
   return t.classes.filter((c) => !allowed || allowed.includes(c.id)).sort(compareClasses);
 }
 
@@ -139,7 +140,7 @@ function toPercents(weights: number[]): number[] {
 
 /** Maktab materialini muallif yoki butun maktab xodimi (direktor / admin) tahrirlaydi. */
 function canEditMaterial(actor: Actor, material: LearningMaterial): boolean {
-  return material.byStaffId === actor.staffId || allowedClassIds(actor) === null;
+  return material.byStaffId === actor.staffId || isSchoolWide(actor);
 }
 
 /** Muallif ismi va tahrir huquqi bilan katalog ko'rinishi. */
@@ -160,11 +161,11 @@ export const learningService = {
   async activity(filter: { classId?: string } = {}): Promise<LearningActivity> {
     await latency(80, 180);
     const actor = requireView();
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'learning.view', filter.classId);
     const t = getTables();
     const idx = buildIndexes(t);
     const sizes = classSizes(t);
-    const rows = inScope(actor, t.activity).filter((r) => !filter.classId || r.classId === filter.classId);
+    const rows = inScope(actor, 'learning.view', t.activity).filter((r) => !filter.classId || r.classId === filter.classId);
     const today = clockToday();
     const latestWeek = lastClosedWeek(today);
     const previousWeek = addDays(latestWeek, -7);
@@ -220,7 +221,7 @@ export const learningService = {
     const actor = requireView();
     const f = parseOrThrow(materialFilterSchema, filter);
     const t = getTables();
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     const inScopeIds = (ids: string[]) => ids.filter((id) => !allowed || allowed.includes(id));
     // Maktabning o'z materiallari birinchi (yangilari tepada), keyin Parvoz katalogi; arxivlangani yo'q.
     const own = t.materials.filter((m) => m.own && !m.archived).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
@@ -244,7 +245,7 @@ export const learningService = {
     const actor = requireView();
     const t = getTables();
     const idx = buildIndexes(t);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     const materials = new Map(t.materials.map((m) => [m.id, m]));
     const today = clockToday();
     return t.assignments
@@ -286,7 +287,7 @@ export const learningService = {
     const actor = currentActor();
     assertCan(actor, 'learning.assign');
     const data = parseOrThrow(assignmentInputSchema, input);
-    for (const classId of data.classIds) assertClassInScope(actor, classId);
+    for (const classId of data.classIds) assertClassInScope(actor, 'learning.assign', classId);
     if (data.dueDate < clockToday()) throw new ServiceError('VALIDATION', 'dueDate: errors.form.invalidDate');
     const isWritten = data.materialId === WRITTEN_MATERIAL_ID;
     return transact((t) => {
@@ -337,7 +338,7 @@ export const learningService = {
     await latency();
     const actor = currentActor();
     assertCan(actor, 'learning.assign');
-    if (allowedClassIds(actor) !== null) throw new ServiceError('FORBIDDEN', 'learning.transfer');
+    if (!isSchoolWide(actor)) throw new ServiceError('FORBIDDEN', 'learning.transfer');
     const data = parseOrThrow(assignmentTransferSchema, input);
     return transact((t) => {
       const from = t.staff.find((s) => s.id === data.fromStaffId);
@@ -345,7 +346,8 @@ export const learningService = {
       if (!from) throw new ServiceError('NOT_FOUND', data.fromStaffId);
       if (!to) throw new ServiceError('NOT_FOUND', data.toStaffId);
       if (!to.active || !roleHas(to.role, 'learning.assign')) throw new ServiceError('VALIDATION', 'toStaffId: errors.form.transferTarget');
-      const scope = ROLES[to.role].scope === 'SCHOOL' ? null : new Set(to.classIds);
+      // Yangi o'qituvchi topshiriq bera oladigan sinflar: dars yuklamasi ∪ rahbarlik sinflari (`learning.assign` — fan o'qituvchisi ruxsati).
+      const scope = ROLES[to.role].scope === 'SCHOOL' ? null : new Set(boundClassIds(staffScopeOf(to, t.classes), 'learning.assign'));
       const own = t.assignments.filter((a) => a.byStaffId === from.id);
       const movable = new Set(own.filter((a) => !scope || a.classIds.every((id) => scope.has(id))).map((a) => a.id));
       if (movable.size > 0) {

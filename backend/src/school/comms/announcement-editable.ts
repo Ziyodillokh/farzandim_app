@@ -4,6 +4,7 @@
 // yuborib qo'ygan bo'lsa, o'zgartirish 409 bilan rad etiladi.
 
 import { Prisma, SchoolAnnouncement } from '@prisma/client';
+import { SchoolPermission } from '../auth/permissions';
 import { SchoolActor } from '../auth/school-actor';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
@@ -14,12 +15,12 @@ import { parseLocalDateTime } from './comms-time';
 
 type Tx = Prisma.TransactionClient;
 
-export async function findEditable(tx: Tx, actor: SchoolActor, roster: Roster, id: string): Promise<SchoolAnnouncement> {
+export async function findEditable(tx: Tx, actor: SchoolActor, permission: SchoolPermission, roster: Roster, id: string): Promise<SchoolAnnouncement> {
   const current = await tx.schoolAnnouncement.findFirst({ where: { id, schoolId: actor.schoolId } });
   if (!current) throw notFound(id);
   if (current.status === 'SENT') throw conflict('already sent');
   if (!isOwnOrSchool(actor, current)) throw forbidden(id);
-  assertAudienceAllowed(actor, roster, toAudience(current.audience));
+  assertAudienceAllowed(actor, permission, roster, toAudience(current.audience));
   return current;
 }
 

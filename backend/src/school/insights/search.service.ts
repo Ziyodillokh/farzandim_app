@@ -20,6 +20,9 @@ export interface SearchResults {
   staff: Array<{ id: string; name: string; position: string }>;
 }
 
+/** Sinf doirasi → Prisma `in` filtri; `null` — butun maktab (filtrsiz). */
+const scopeFilter = (allowed: string[] | null) => (allowed ? { in: allowed } : undefined);
+
 @Injectable()
 export class SearchService {
   constructor(private readonly prisma: PrismaService) {}
@@ -27,18 +30,18 @@ export class SearchService {
   async query(actor: SchoolActor, input: unknown): Promise<SearchResults> {
     const { q, limit } = parseOrThrow(searchQuerySchema, input ?? {});
     if (q.length < MIN_QUERY) return { students: [], classes: [], staff: [] };
-    const allowed = allowedClassIds(actor);
-    const scope = allowed ? { in: allowed } : undefined;
+    const studentScope = scopeFilter(allowedClassIds(actor, 'students.view'));
+    const classScope = scopeFilter(allowedClassIds(actor, 'classes.view'));
     const [students, classes, staff] = await Promise.all([
       actorCan(actor, 'students.view')
         ? this.prisma.schoolStudent.findMany({
-            where: { schoolId: actor.schoolId, archived: false, ...(scope && { classId: scope }) },
+            where: { schoolId: actor.schoolId, archived: false, ...(studentScope && { classId: studentScope }) },
             select: { id: true, lastName: true, firstName: true, studentCode: true, class: { select: { name: true } } },
           })
         : [],
       actorCan(actor, 'classes.view')
         ? this.prisma.schoolClass.findMany({
-            where: { schoolId: actor.schoolId, ...(scope && { id: scope }) },
+            where: { schoolId: actor.schoolId, ...(classScope && { id: classScope }) },
             select: { id: true, name: true },
           })
         : [],

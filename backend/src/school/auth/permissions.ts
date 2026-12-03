@@ -216,6 +216,17 @@ export function roleHas(role: SchoolStaffRole, permission: SchoolPermission): bo
 }
 
 /**
+ * Sinf bog'lanishi (TZ P14): sinf doirasidagi ruxsat qaysi sinflarda amal qiladi.
+ * - TEACHING — fan o'qituvchisi vakolati: dars yuklamasi bor HAR BIR sinfda (va o'z sinfida);
+ * - HOMEROOM — sinf rahbari vakolati: faqat o'zi rahbar bo'lgan sinfda.
+ * Fan o'qituvchisi ruxsatlari — aynan TEACHER rolining to'plami; qolgan har bir ruxsat — faqat rahbarlik sinfida.
+ */
+export type ClassBinding = 'TEACHING' | 'HOMEROOM';
+const TEACHING_PERMISSIONS: ReadonlySet<SchoolPermission> = new Set(SCHOOL_ROLES.TEACHER.permissions);
+export const classBindingOf = (permission: SchoolPermission): ClassBinding =>
+  TEACHING_PERMISSIONS.has(permission) ? 'TEACHING' : 'HOMEROOM';
+
+/**
  * Himoyalangan rollar — bolaning maxfiy ma'lumotiga (murojaat matni, test
  * javoblari) kiradi. `staff.manage` (direktor) ularni yarata, ularga ko'tara
  * yoki ularning login / parolini o'rnata olmaydi — aks holda direktor o'zi

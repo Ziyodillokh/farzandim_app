@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ROLES, PERMISSIONS } from '@/auth/permissions';
+import { classBindingOf, ROLES, PERMISSIONS } from '@/auth/permissions';
 import { ROUTES } from '@/auth/route-manifest';
 import { ServiceError } from '@/data/contracts';
 import { applyKAnonymity, maskSmallCount } from '@/lib/k-anon';
 import { escapeCsvCell, parseCsv, toCsv } from '@/lib/csv';
 import { normalizeSearch } from '@/lib/normalize-search';
 import { simulate } from '../simulator';
+import { type Actor, allowedClassIds, assertClassInScope, currentActor, isSchoolWide } from '../context';
 import { getTables, transact } from '../db';
+import { staffScopeOf } from '../staff-scope';
 import { attendanceService } from '../services/attendance';
 import { studentsService } from '../services/students';
 import { freshDb, loginAs } from './helpers';
@@ -25,6 +27,46 @@ describe('ruxsatlar va marshrutlar', () => {
     expect(keysWith('assessments.manage')).toEqual(['PSYCHOLOGIST']);
     expect(keysWith('development.individual')).toEqual(['HOMEROOM', 'PSYCHOLOGIST']);
     expect(ROLES.DUTY.permissions.some((p) => p.startsWith('development.') || p.startsWith('assessments.'))).toBe(false);
+  });
+});
+
+describe('sinf doirasi ruxsatga bog\'liq (TZ P14)', () => {
+  beforeEach(freshDb);
+
+  // 7-A rahbari, 8-B da dars beradi.
+  const homeroom: Actor = { staffId: 'hr', name: 'hr', role: 'HOMEROOM', scope: 'OWN_CLASS', teachingClassIds: ['cls-8b'], homeroomClassIds: ['cls-7a'] };
+
+  it('fan o\'qituvchisi ruxsatlari — aynan TEACHER to\'plami; qolganlari — sinf rahbari ruxsati', () => {
+    for (const p of ROLES.TEACHER.permissions) expect(classBindingOf(p)).toBe('TEACHING');
+    for (const p of ['attendance.mark', 'attendance.history', 'guardians.link', 'payments.view', 'messages.view', 'development.individual'] as const) {
+      expect(classBindingOf(p)).toBe('HOMEROOM');
+    }
+  });
+
+  it('dars yuklamasi — xodim sinflari MINUS rahbarlik sinflari (backend backfill kabi)', () => {
+    const classes = [{ id: 'cls-7a', homeroomStaffId: 'hr' }, { id: 'cls-8b', homeroomStaffId: 'other' }, { id: 'cls-9a', homeroomStaffId: 'hr' }];
+    expect(staffScopeOf({ id: 'hr', classIds: ['cls-7a', 'cls-8b'] }, classes)).toEqual({ teachingClassIds: ['cls-8b'], homeroomClassIds: ['cls-7a', 'cls-9a'] });
+  });
+
+  it('fan o\'qituvchisi ruxsati — dars + rahbarlik sinflari; sinf rahbari ruxsati — faqat rahbarlik sinfi', () => {
+    expect(allowedClassIds(homeroom, 'classes.view')).toEqual(['cls-8b', 'cls-7a']);
+    expect(allowedClassIds(homeroom, 'attendance.mark')).toEqual(['cls-7a']);
+    expect(() => assertClassInScope(homeroom, 'attendance.view', 'cls-8b')).not.toThrow();
+    expect(() => assertClassInScope(homeroom, 'attendance.mark', 'cls-8b')).toThrow(ServiceError);
+  });
+
+  it('ruxsat yo\'q — bo\'sh; butun maktab roli — cheklanmaydi (`null`)', () => {
+    expect(allowedClassIds(homeroom, 'payments.manage')).toEqual([]);
+    const director: Actor = { ...homeroom, role: 'DIRECTOR', scope: 'SCHOOL' };
+    expect(isSchoolWide(director)).toBe(true);
+    expect(allowedClassIds(director, 'attendance.history')).toBeNull();
+  });
+
+  it('demo sinf rahbari (`stf-homeroom-7a`) — faqat 7-A rahbari, dars yuklamasi yo\'q', () => {
+    loginAs('HOMEROOM');
+    const actor = currentActor();
+    expect(actor.homeroomClassIds).toEqual(['cls-7a']);
+    expect(actor.teachingClassIds).toEqual([]);
   });
 });
 
@@ -131,5 +173,30 @@ describe('yordamchilar', () => {
 
   it('qidiruv apostroflarni bir xil ko\'radi', () => {
     expect(normalizeSearch('Gʻulomov')).toBe(normalizeSearch("G'ulomov"));
+  });
+});
+
+describe('P14: o\'quvchi ma\'lumoti sinf bo\'yicha (rahbar / fan o\'qituvchisi)', () => {
+  beforeEach(freshDb);
+
+  it('7-A rahbari 7-B da ham dars bersa: 7-B o\'quvchisi — minimal (vasiysiz), o\'z sinfi — to\'liq', async () => {
+    transact((t) => {
+      t.staff = t.staff.map((s) => (s.id === 'stf-homeroom-7a' ? { ...s, classIds: [...new Set([...s.classIds, 'cls-7b'])] } : s));
+    });
+    loginAs('HOMEROOM');
+    const t = getTables();
+    const own = t.students.find((s) => s.classId === 'cls-7a' && !s.archived && s.guardianIds.length > 0)!;
+    const taught = t.students.find((s) => s.classId === 'cls-7b' && !s.archived && s.guardianIds.length > 0)!;
+
+    const ownView = await studentsService.get(own.id);
+    const taughtView = await studentsService.get(taught.id);
+    expect(ownView.guardians.length).toBeGreaterThan(0);
+    expect(taughtView.guardians).toEqual([]);
+    expect(taughtView.exceptions).toEqual([]);
+    expect(taughtView.deviceState).toBeNull();
+
+    const list = await studentsService.list({ classId: 'cls-7b' });
+    expect(list.items.length).toBeGreaterThan(0);
+    expect(list.items.every((r) => r.guardianNames.length === 0)).toBe(true);
   });
 });

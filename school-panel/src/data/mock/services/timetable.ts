@@ -31,7 +31,7 @@ export const timetableService = {
     assertCan(actor, 'classes.view');
     const t = getTables();
     if (!t.classes.some((c) => c.id === classId)) throw new ServiceError('NOT_FOUND', classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'classes.view', classId);
     return snapshot(t, classId);
   },
 
@@ -40,7 +40,7 @@ export const timetableService = {
     const actor = currentActor();
     assertCan(actor, 'timetable.manage');
     if (!getTables().classes.some((c) => c.id === classId)) throw new ServiceError('NOT_FOUND', classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'timetable.manage', classId);
     const data = parseOrThrow(timetableInputSchema, input);
     return transact((t) => {
       const before = snapshot(t, classId);

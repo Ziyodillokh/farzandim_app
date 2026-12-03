@@ -34,8 +34,8 @@ export class AnnouncementSendService {
     const scheduledAt = parseSchedule(body, now);
     const result = await this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
-      assertAudienceAllowed(actor, roster, data.audience);
-      const found = id ? await findEditable(tx, actor, roster, id) : null;
+      assertAudienceAllowed(actor, 'messages.sendClass', roster, data.audience);
+      const found = id ? await findEditable(tx, actor, 'messages.sendClass', roster, id) : null;
       const base = found ?? (await this.createDraft(tx, actor, data));
       return scheduledAt
         ? this.schedule(tx, actor, roster, { found, base, data, scheduledAt })
@@ -51,7 +51,7 @@ export class AnnouncementSendService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
-      const current = await findEditable(tx, actor, roster, id);
+      const current = await findEditable(tx, actor, 'messages.sendClass', roster, id);
       return this.sendIn(tx, actor, roster, { found: current, base: current, now });
     });
     await this.delivery.pushPending(id, now);

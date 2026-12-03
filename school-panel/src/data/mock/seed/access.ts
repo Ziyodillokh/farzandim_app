@@ -4,6 +4,7 @@ import { type AccessNotificationKind, accessNotificationId, notificationAudience
 import type { AccessTables, MockCredential, MockInviteCode, MockLinkRequest, MockRecoveryRequest } from '../access-tables';
 import { addDays } from '../calendar';
 import { studentName } from '../lookups';
+import { staffScopeOf } from '../staff-scope';
 
 /**
  * Kirish (5-bosqich) demo ma'lumotlari. Deterministik: bir xil `seed` va sana → bir xil natija.
@@ -157,8 +158,10 @@ export function buildAccess(input: Input): AccessSeed {
 
   const classes = classMap(input.classes);
   // Qabul qiluvchilar yozuv yaratilganda belgilanadi (K1 §5, K2 §7): ish qila oladigan faol xodimlar; hech kim bo'lmasa — direktorlar.
+  // Sinf doirasi — dars yuklamasi va rahbarlik sinflari (`staffScopeOf`, `currentActor()` bilan bir xil qoida).
+  const recipients = input.staff.map((s) => ({ ...s, ...staffScopeOf(s, input.classes) }));
   const notificationOf = (kind: AccessNotificationKind, id: string, student: Student, createdAt: string, href: string): StaffNotification[] => {
-    const audience = notificationAudience(input.staff, kind, student.classId);
+    const audience = notificationAudience(recipients, kind, student.classId);
     if (!audience) return [];
     return [
       {

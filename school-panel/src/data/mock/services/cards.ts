@@ -42,7 +42,8 @@ function findCard(t: Tables, actor: Actor, id: string): MockCard {
   const card = t.cards.find((c) => c.id === id);
   if (!card) throw new ServiceError('NOT_FOUND', id);
   const student = t.students.find((s) => s.id === card.studentId);
-  if (!roleHas(actor.role, 'students.manage')) assertClassInScope(actor, student?.classId ?? '');
+  // `students.manage`siz yo'l — faqat bloklash (`attendance.mark`): doira shu ruxsat bo'yicha.
+  if (!roleHas(actor.role, 'students.manage')) assertClassInScope(actor, 'attendance.mark', student?.classId ?? '');
   return card;
 }
 
@@ -102,7 +103,7 @@ export const cardsService = {
     const actor = currentActor();
     assertCan(actor, 'students.view');
     const t = getTables();
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'students.view');
     const visible = t.cards.filter((c) => {
       if (status && c.status !== status) return false;
       if (!allowed) return true;
@@ -183,7 +184,7 @@ export const cardsService = {
     const actor = currentActor();
     assertCan(actor, 'students.view');
     const t = getTables();
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'students.view');
     return t.cardTaps
       .filter((tap) => options.suspicious === undefined || tap.suspicious === options.suspicious)
       .map((tap) => {

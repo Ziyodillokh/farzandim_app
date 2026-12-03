@@ -114,12 +114,15 @@ export function paymentStats(t: Tables, today: IsoDate): PaymentStats {
   return paymentStatsOf(t.payments, today);
 }
 
+/** To'lov eslatmalari doirasi — sinf rahbari ruxsati (`payments.view`): faqat rahbarlik sinfi. */
+const PAYMENTS_SCOPE = 'payments.view';
+
 /**
  * Sinf doirasi (sinf rahbari, backend bilan bir xil): faqat o'z sinf(lar)ida farzandi bor oilalar,
  * farzandlar ro'yxati ham shu sinflar bilan cheklanadi.
  */
 function scopeRows(actor: Actor, rows: PaymentRow[]): PaymentRow[] {
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, PAYMENTS_SCOPE);
   if (!allowed) return rows;
   return rows.flatMap((r) => {
     const children = r.children.filter((c) => allowed.includes(c.classId));
@@ -176,7 +179,7 @@ const SORTERS: Record<string, (r: PaymentRow) => string | number> = {
 
 /** Doira → filtr (holat, sinf) → qidiruv → saralash (sahifalashsiz). Ruxsat chaqiruvchida tekshiriladi. */
 function queryRows(actor: Actor, filter: PaymentFilter): PaymentRow[] {
-  if (filter.classId) assertClassInScope(actor, filter.classId);
+  if (filter.classId) assertClassInScope(actor, PAYMENTS_SCOPE, filter.classId);
   const rows = scopeRows(actor, paymentRows(getTables(), clockToday())).filter((r) => matchesFilter(r, filter.filter) && inClass(r, filter.classId));
   const search = filter.search ?? '';
   const searched = search
@@ -232,7 +235,7 @@ export const paymentsService = {
     await latency(60, 120);
     const actor = currentActor();
     assertCan(actor, 'payments.view');
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, PAYMENTS_SCOPE, filter.classId);
     const rows = scopeRows(actor, paymentRows(getTables(), clockToday())).filter((r) => inClass(r, filter.classId));
     return paymentStatsOf(rows, clockToday());
   },
@@ -347,7 +350,7 @@ export const paymentsService = {
     assertCan(actor, 'payments.view');
     const t = getTables();
     const payment = findPayment(t, id);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, PAYMENTS_SCOPE);
     if (allowed && !t.students.some((s) => payment.studentIds.includes(s.id) && allowed.includes(s.classId))) throw new ServiceError('FORBIDDEN', id);
     return [...payment.history].reverse().map((e) => ({ ...e, byName: staffName(t, e.byStaffId) }));
   },

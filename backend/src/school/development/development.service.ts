@@ -8,7 +8,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { tashkentDay } from '../../common/time/tashkent';
-import { actorCan, allowedClassIds, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
+import { actorCan, allowedClassIds, assertCan, assertClassInScope, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { maskSmallCount } from '../care/care-suppression';
 import { compareClasses } from '../common/list-query';
 import { forbidden, invalid, notFound } from '../common/school-errors';
@@ -28,7 +28,6 @@ const termQuerySchema = z.object({ termKey: z.string().max(16).optional() });
 
 /** Psixolog (testlarni boshqaradi) — to'liq ma'lumot; qolganlar — himoyalangan ko'rinish. */
 export const canSeeRaw = (actor: SchoolActor) => actorCan(actor, 'assessments.manage');
-const isSchoolWide = (actor: SchoolActor) => allowedClassIds(actor) === null;
 
 function validTerm(termKey: string, idx: DevIndex): string {
   if (!TERM_KEY.test(termKey) || !idx.terms.includes(termKey)) throw invalid('termKey: errors.form.invalidDate');
@@ -47,7 +46,7 @@ export class DevelopmentService {
     const roster = await this.data.roster(actor.schoolId);
     const student = roster.students.find((s) => s.id === studentId);
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'development.individual', student.classId);
     const full = canSeeRaw(actor);
     const today = tashkentDay();
     const [idx, answers, attendance30, classLearning] = await Promise.all([
@@ -67,7 +66,7 @@ export class DevelopmentService {
     const roster = await this.data.roster(actor.schoolId);
     const cls = roster.classes.find((c) => c.id === classId);
     if (!cls) throw notFound(classId);
-    assertClassInScope(actor, cls.id);
+    assertClassInScope(actor, 'development.individual', cls.id);
     const full = canSeeRaw(actor);
     const idx = await this.data.index(actor.schoolId, 'live');
     const term = termKey === undefined ? classTerm(idx, roster, cls.id, termOf(tashkentDay()).key) : validTerm(termKey, idx);
@@ -102,7 +101,7 @@ export class DevelopmentService {
   /** Profil va sinf ko'rinishi uchun doiradagi sinflar (psixolog — 3-sinfdan yoki natijasi bor; sinf rahbari — o'z sinfi). */
   async classOptions(actor: SchoolActor): Promise<Array<{ id: string; name: string; grade: number }>> {
     assertCan(actor, 'development.individual');
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'development.individual');
     const [roster, tested] = await Promise.all([this.data.roster(actor.schoolId), allowed ? Promise.resolve(new Set<string>()) : this.data.classesWithResults(actor.schoolId)]);
     return roster.classes
       .filter((c) => (allowed ? allowed.includes(c.id) : c.grade >= MIN_GRADE || tested.has(c.id)))
@@ -116,7 +115,8 @@ export class DevelopmentService {
     const full = canSeeRaw(actor);
     const schoolWide = isSchoolWide(actor);
     const idx = await this.data.index(actor.schoolId, full || !schoolWide ? 'live' : 'released');
-    const allowed = schoolWide ? null : new Set(actor.classIds);
+    const scope = allowedClassIds(actor, 'development.view');
+    const allowed = scope ? new Set(scope) : null;
     return idx.terms
       .map((key) => ({
         key,

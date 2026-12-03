@@ -43,7 +43,7 @@ export class AttendanceReportsService {
   async notifications(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'attendance.view');
     const { limit } = parseOrThrow(limitQuerySchema, query ?? {});
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.view');
     const scoped = allowed
       ? await this.prisma.schoolStudent.findMany({
           where: { schoolId: actor.schoolId, classId: { in: allowed } },
@@ -94,7 +94,7 @@ export class AttendanceReportsService {
       include: { shift: true },
     });
     if (!cls) throw notFound(classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'attendance.history', classId);
     const today = tashkentDay(this.clock.now());
     const { first, last } = monthBounds(month);
     const end = last < today ? last : today;
@@ -126,7 +126,7 @@ export class AttendanceReportsService {
     assertCan(actor, 'attendance.history');
     const { daysBack } = parseOrThrow(trendQuerySchema, query ?? {});
     const today = tashkentDay(this.clock.now());
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.history');
     const [students, classes, holidays] = await Promise.all([
       this.prisma.schoolStudent.findMany({
         where: { schoolId: actor.schoolId, archived: false, ...(allowed && { classId: { in: allowed } }) },
@@ -164,7 +164,7 @@ export class AttendanceReportsService {
       include: { class: { include: { shift: true } } },
     });
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'attendance.history', student.classId);
     const { first, last } = monthBounds(month);
     const [records, holidays] = await Promise.all([
       this.prisma.schoolAttendance.findMany({
