@@ -66,7 +66,7 @@ export class DevelopmentSummaryService {
   /** Sinf rahbari: o'z sinfining so'nggi baholangan choragi bo'yicha o'rtachalar (n ≥ K). */
   private async classSummary(actor: SchoolActor): Promise<DevelopmentSummary | null> {
     const roster = await this.data.roster(actor.schoolId);
-    const cls = roster.classes.find((c) => c.id === actor.classIds[0]);
+    const cls = roster.classes.find((c) => c.id === actor.homeroomClassIds[0]);
     if (!cls) return null;
     const idx = await this.data.index(actor.schoolId, 'live');
     const members = roster.students.filter((s) => !s.archived && s.classId === cls.id);

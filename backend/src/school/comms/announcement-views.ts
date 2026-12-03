@@ -4,6 +4,7 @@
 
 import { Prisma, SchoolAnnouncement } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { SchoolPermission } from '../auth/permissions';
 import { actorCan, allowedClassIds, SchoolActor } from '../auth/school-actor';
 import { Audience, MessagePriority, MessageStatus } from './comms.schemas';
 import { audienceNames, audienceTouchesScope, canSendTo, loadRoster, Roster, toAudience } from './comms-roster';
@@ -101,10 +102,10 @@ export function isOwnOrSchool(actor: SchoolActor, a: { byStaffId: string }): boo
 }
 
 /** Sinf rahbari: o'zi yozgan, butun maktab yoki o'z sinfiga tegishli (begona qoralamalarsiz). */
-export function isVisible(actor: SchoolActor, roster: Roster, a: AnnouncementView): boolean {
-  if (!allowedClassIds(actor)) return true;
+export function isVisible(actor: SchoolActor, permission: SchoolPermission, roster: Roster, a: AnnouncementView): boolean {
+  if (!allowedClassIds(actor, permission)) return true;
   if (a.byStaffId === actor.staffId) return true;
-  return a.status !== 'DRAFT' && audienceTouchesScope(actor, roster, a.audience);
+  return a.status !== 'DRAFT' && audienceTouchesScope(actor, permission, roster, a.audience);
 }
 
 export function toRow(actor: SchoolActor, ctx: AnnouncementContext, a: AnnouncementView): AnnouncementRow {
@@ -112,7 +113,7 @@ export function toRow(actor: SchoolActor, ctx: AnnouncementContext, a: Announcem
     ...a,
     authorName: ctx.staffNames.get(a.byStaffId) ?? '—',
     audienceNames: audienceNames(ctx.roster, a.audience),
-    canManage: a.status !== 'SENT' && isOwnOrSchool(actor, a) && canSendTo(actor, ctx.roster, a.audience),
+    canManage: a.status !== 'SENT' && isOwnOrSchool(actor, a) && canSendTo(actor, 'messages.sendClass', ctx.roster, a.audience),
   };
 }
 
@@ -141,6 +142,6 @@ export async function visibleRows(db: Db, actor: SchoolActor, ctx: AnnouncementC
   return [...all]
     .sort(compareAnnouncements)
     .map((a) => toAnnouncementView(a))
-    .filter((a) => isVisible(actor, ctx.roster, a))
+    .filter((a) => isVisible(actor, 'messages.view', ctx.roster, a))
     .map((a) => toRow(actor, ctx, a));
 }

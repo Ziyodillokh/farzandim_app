@@ -147,7 +147,7 @@ function resolveClasses(t: Tables, input: AssignInput, test: PsychTest): string[
  */
 function resolveStudents(t: Tables, actor: Actor, studentIds: readonly string[], test: PsychTest): Student[] {
   const unique = [...new Set(studentIds)];
-  const allowed = new Set(inScope(actor, t.students.filter((s) => !s.archived)).map((s) => s.id));
+  const allowed = new Set(inScope(actor, 'assessments.manage', t.students.filter((s) => !s.archived)).map((s) => s.id));
   const found = unique.map((id) => t.students.find((s) => s.id === id));
   if (found.some((s) => !s || !allowed.has(s.id))) throw new ServiceError('VALIDATION', 'target: assessments.validation.studentsInvalid');
   const students = found.filter((s): s is Student => Boolean(s));

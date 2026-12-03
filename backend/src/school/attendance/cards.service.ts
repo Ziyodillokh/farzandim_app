@@ -6,6 +6,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma, SchoolCard, SchoolCardStatus } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { SchoolPermission } from '../auth/permissions';
 import { actorCan, assertCan, assertCanAny, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { notFound } from '../common/school-errors';
@@ -59,7 +60,7 @@ export class CardsService {
     assertCan(actor, 'students.view');
     const { status } = parseOrThrow(cardListQuerySchema, query ?? {});
     const cards = await this.prisma.schoolCard.findMany({
-      where: { schoolId: actor.schoolId, ...(status && { status }), student: classScopeWhere(actor) },
+      where: { schoolId: actor.schoolId, ...(status && { status }), student: classScopeWhere(actor, 'students.view') },
       include: { student: { select: cardStudentSelect } },
       orderBy: [{ status: 'asc' }, { issuedAt: 'desc' }],
     });
@@ -130,7 +131,7 @@ export class CardsService {
   async block(actor: SchoolActor, id: string, input: unknown) {
     assertCanAny(actor, ['students.manage', 'attendance.mark']);
     const { reason, note } = parseOrThrow(cardBlockSchema, input);
-    const card = await this.findInScope(actor, id);
+    const card = await this.findInScope(actor, id, 'attendance.mark');
     if (card.status !== 'ACTIVE') return this.view(actor, card);
     const status: SchoolCardStatus = reason;
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -158,7 +159,7 @@ export class CardsService {
   /** Topilgan kartani qayta faollashtirish — o'quvchida boshqa faol karta bo'lmasa. */
   async unblock(actor: SchoolActor, id: string) {
     assertCan(actor, 'students.manage');
-    const card = await this.findInScope(actor, id);
+    const card = await this.findInScope(actor, id, 'students.manage');
     if (card.status === 'ACTIVE') return this.view(actor, card);
     const active = await this.prisma.schoolCard.count({ where: { studentId: card.studentId, status: 'ACTIVE' } });
     if (active > 0) throw cardConflict('CARD_STUDENT_HAS_ACTIVE', 'Student already has an active card');
@@ -187,7 +188,7 @@ export class CardsService {
   /** Xato biriktirilgan kartani o'chirish (tegishlar jurnalda qoladi). */
   async remove(actor: SchoolActor, id: string): Promise<void> {
     assertCan(actor, 'students.manage');
-    const card = await this.findInScope(actor, id);
+    const card = await this.findInScope(actor, id, 'students.manage');
     await this.prisma.$transaction(async (tx) => {
       await tx.schoolCard.delete({ where: { id: card.id } });
       await this.audit.write(
@@ -208,7 +209,7 @@ export class CardsService {
   async taps(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'students.view');
     const { suspicious, limit } = parseOrThrow(cardTapsQuerySchema, query ?? {});
-    const scope = classScopeWhere(actor);
+    const scope = classScopeWhere(actor, 'students.view');
     const scopedIds = scope.classId
       ? (await this.prisma.schoolStudent.findMany({ where: { schoolId: actor.schoolId, ...scope }, select: { id: true } })).map((s) => s.id)
       : null;
@@ -252,13 +253,13 @@ export class CardsService {
     };
   }
 
-  private async findInScope(actor: SchoolActor, id: string): Promise<CardWithStudent> {
+  private async findInScope(actor: SchoolActor, id: string, permission: SchoolPermission): Promise<CardWithStudent> {
     const card = await this.prisma.schoolCard.findFirst({
       where: { id, schoolId: actor.schoolId },
       include: { student: { select: cardStudentSelect } },
     });
     if (!card) throw notFound(id);
-    if (!actorCan(actor, 'students.manage')) assertClassInScope(actor, card.student.classId);
+    if (!actorCan(actor, 'students.manage')) assertClassInScope(actor, permission, card.student.classId);
     return card;
   }
 

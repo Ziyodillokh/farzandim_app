@@ -4,6 +4,7 @@
 
 import { GuardianLinkStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { SchoolPermission } from '../auth/permissions';
 import { actorCan, allowedClassIds, SchoolActor } from '../auth/school-actor';
 import { compareClasses } from '../common/list-query';
 import { forbidden, invalid } from '../common/school-errors';
@@ -146,21 +147,21 @@ function guardianInClasses(r: Roster, guardianId: string, classIds: readonly str
   return Boolean(own && classIds.some((id) => own.has(id)));
 }
 
-/** Rol va doira bo'yicha shu auditoriyaga yuborish mumkinmi (TZ 2.1). */
-export function canSendTo(actor: SchoolActor, r: Roster, a: Audience): boolean {
+/** Rol va doira bo'yicha shu auditoriyaga yuborish mumkinmi (TZ 2.1); doira — `permission` sinflari. */
+export function canSendTo(actor: SchoolActor, permission: SchoolPermission, r: Roster, a: Audience): boolean {
   if (actorCan(actor, 'messages.sendSchool')) return true;
   if (!actorCan(actor, 'messages.sendClass') || a.kind === 'SCHOOL') return false;
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, permission);
   if (!allowed) return true;
   if (a.kind === 'CLASSES') return a.classIds.every((id) => allowed.includes(id));
   return a.guardianIds.every((id) => guardianInClasses(r, id, allowed));
 }
 
 /** Mavjud bo'lmagan sinf / vasiy → VALIDATION; doiradan tashqari → FORBIDDEN. */
-export function assertAudienceAllowed(actor: SchoolActor, r: Roster, a: Audience): void {
+export function assertAudienceAllowed(actor: SchoolActor, permission: SchoolPermission, r: Roster, a: Audience): void {
   if (a.classIds.some((id) => !r.classes.has(id))) throw invalid('audience.classIds');
   if (a.guardianIds.some((id) => !r.guardians.has(id))) throw invalid('audience.guardianIds');
-  if (!canSendTo(actor, r, a)) throw forbidden(`audience ${a.kind}`);
+  if (!canSendTo(actor, permission, r, a)) throw forbidden(`audience ${a.kind}`);
 }
 
 /** Xabar yuborish huquqi umuman bormi (maktab yoki sinf). */
@@ -171,8 +172,8 @@ export function assertAnySend(actor: SchoolActor): void {
 }
 
 /** Sinf rahbari ko'radigan auditoriya: butun maktab yoki o'z sinfiga tegishli. */
-export function audienceTouchesScope(actor: SchoolActor, r: Roster, a: Audience): boolean {
-  const allowed = allowedClassIds(actor);
+export function audienceTouchesScope(actor: SchoolActor, permission: SchoolPermission, r: Roster, a: Audience): boolean {
+  const allowed = allowedClassIds(actor, permission);
   if (!allowed || a.kind === 'SCHOOL') return true;
   if (a.kind === 'CLASSES') return a.classIds.some((id) => allowed.includes(id));
   return a.guardianIds.some((id) => guardianInClasses(r, id, allowed));

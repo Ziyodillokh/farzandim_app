@@ -10,7 +10,7 @@ import type {
   SchoolClass,
   Student,
 } from '@/data/contracts';
-import { roleHas } from '@/auth/permissions';
+import { type Permission, roleHas } from '@/auth/permissions';
 import { ServiceError } from '@/data/contracts';
 import { correctionSchema, earlyExitInputSchema, type CorrectionInput, type EarlyExitInput } from '@/data/schemas/attendance';
 import { parseOrThrow } from '@/data/schemas/validate';
@@ -111,6 +111,11 @@ function todayOnly(actor: Actor): boolean {
   return !roleHas(actor.role, 'attendance.history');
 }
 
+/** Kun ko'rinishining sinf doirasi: bugun — `attendance.view` (fan o'qituvchisi ham); o'tgan kun — `attendance.history` (rahbarlik sinfi). */
+function dayScope(day: IsoDate, today: IsoDate): Permission {
+  return day === today ? 'attendance.view' : 'attendance.history';
+}
+
 function toFeedItems(tables: Tables, events: readonly AttendanceEvent[]): FeedItem[] {
   const idx = buildIndexes(tables);
   return events.map((e) => {
@@ -180,7 +185,7 @@ export const attendanceService = {
     const stored = storedMap(tables, day);
     // Bugun — hozir darsdagi smena birinchi; o'tgan kunlar — sinf tartibida.
     const order = day === today ? compareClassesByShiftNow(tables, day, clockMinute()) : compareClasses;
-    const classes = inScope(actor, tables.classes.map((c) => ({ ...c, classId: c.id }))).sort(order);
+    const classes = inScope(actor, dayScope(day, today), tables.classes.map((c) => ({ ...c, classId: c.id }))).sort(order);
     let totals = { ...EMPTY };
     const rows: ClassBoardRow[] = classes.map((cls) => {
       const schoolDay = isClassSchoolDay(tables, cls, day);
@@ -224,11 +229,11 @@ export const attendanceService = {
     await latency(60, 140);
     const actor = currentActor();
     assertCan(actor, 'attendance.view');
-    assertClassInScope(actor, classId);
     const tables = getTables();
     const today = clockToday();
     const day = date ?? today;
     if (day !== today) assertCan(actor, 'attendance.history');
+    assertClassInScope(actor, dayScope(day, today), classId);
     const cls = tables.classes.find((c) => c.id === classId);
     if (!cls) throw new ServiceError('NOT_FOUND', classId);
     const stored = storedMap(tables, day);
@@ -254,9 +259,9 @@ export const attendanceService = {
     await latency(40, 100);
     const actor = currentActor();
     assertCan(actor, 'attendance.view');
-    if (options.classId) assertClassInScope(actor, options.classId);
+    if (options.classId) assertClassInScope(actor, 'attendance.view', options.classId);
     const tables = getTables();
-    const events = inScope(actor, tables.attendanceEvents)
+    const events = inScope(actor, 'attendance.view', tables.attendanceEvents)
       .filter((e) => (!options.classId || e.classId === options.classId) && (!options.kind || e.kind === options.kind))
       .sort(byAtDesc)
       .slice(0, options.limit ?? 50);
@@ -270,7 +275,7 @@ export const attendanceService = {
     assertCan(actor, 'attendance.view');
     const tables = getTables();
     const shifts = new Map(tables.shifts.map((sh) => [sh.id, sh.name]));
-    return inScope(actor, tables.classes.map((c) => ({ ...c, classId: c.id })))
+    return inScope(actor, 'attendance.view', tables.classes.map((c) => ({ ...c, classId: c.id })))
       .sort(compareClasses)
       .map((c) => ({ id: c.id, name: c.name, grade: c.grade, shiftId: c.shiftId, shiftName: shifts.get(c.shiftId) ?? '' }));
   },
@@ -284,7 +289,7 @@ export const attendanceService = {
     return transact((tables) => {
       const student = tables.students.find((s) => s.id === studentId);
       if (!student) throw new ServiceError('NOT_FOUND', studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'attendance.mark', student.classId);
       const existing = tables.attendance.find((r) => r.date === today && r.studentId === studentId);
       const time = minutesToHhmm(Math.floor(clockMinute()));
       if (existing) {
@@ -335,7 +340,7 @@ export const attendanceService = {
     return transact((tables) => {
       const student = tables.students.find((s) => s.id === data.studentId);
       if (!student) throw new ServiceError('NOT_FOUND', data.studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'attendance.correct', student.classId);
       const stored = tables.attendance.find((r) => r.date === data.date && r.studentId === student.id);
       const base = stored ?? resolveRecord(tables, student, data.date, today);
       if (!base) throw new ServiceError('VALIDATION', 'not a school day');
@@ -362,7 +367,7 @@ export const attendanceService = {
     const tables = getTables();
     const idx = buildIndexes(tables);
     const out = [];
-    for (const record of inScope(actor, tables.attendance)) {
+    for (const record of inScope(actor, 'attendance.correct', tables.attendance)) {
       for (const correction of record.corrections) {
         const s = idx.students.get(record.studentId);
         out.push({
@@ -467,7 +472,7 @@ export const attendanceService = {
     const idx = buildIndexes(tables);
     const today = clockToday();
     const onlyToday = todayOnly(actor);
-    return inScope(actor, tables.earlyExits)
+    return inScope(actor, 'attendance.view', tables.earlyExits)
       .filter((e) => (!status || e.status === status) && (!onlyToday || e.date === today))
       .sort((a, b) => newestFirst(a.requestedAt, b.requestedAt))
       .map((e) => {
@@ -489,7 +494,7 @@ export const attendanceService = {
     return transact((tables) => {
       const student = tables.students.find((s) => s.id === data.studentId);
       if (!student) throw new ServiceError('NOT_FOUND', data.studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'attendance.earlyExit', student.classId);
       const request: EarlyExitRequest = {
         id: newId('exit'),
         studentId: student.id,
@@ -517,7 +522,7 @@ export const attendanceService = {
     return transact((tables) => {
       const request = tables.earlyExits.find((e) => e.id === id);
       if (!request) throw new ServiceError('NOT_FOUND', id);
-      assertClassInScope(actor, request.classId);
+      assertClassInScope(actor, 'attendance.earlyExit', request.classId);
       if (request.status !== 'PENDING') throw new ServiceError('CONFLICT', request.status);
       request.status = approve ? 'APPROVED' : 'REJECTED';
       request.decidedByStaffId = actor.staffId;
@@ -552,7 +557,7 @@ export const attendanceService = {
     const tables = getTables();
     const idx = buildIndexes(tables);
     const guardians = new Map(tables.guardians.map((g) => [g.id, g]));
-    const allowed = new Set(inScope(actor, tables.students.map((s) => ({ ...s, classId: s.classId }))).map((s) => s.id));
+    const allowed = new Set(inScope(actor, 'attendance.view', tables.students.map((s) => ({ ...s, classId: s.classId }))).map((s) => s.id));
     const today = clockToday();
     const onlyToday = todayOnly(actor);
     return tables.parentNotifications
@@ -577,7 +582,7 @@ export const attendanceService = {
     await latency(120, 260);
     const actor = currentActor();
     assertCan(actor, 'attendance.history');
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'attendance.history', classId);
     const tables = getTables();
     const cls = tables.classes.find((c) => c.id === classId);
     if (!cls) throw new ServiceError('NOT_FOUND', classId);
@@ -612,7 +617,7 @@ export const attendanceService = {
     const tables = getTables();
     const today = clockToday();
     const storedByKey = new Map(tables.attendance.map((r) => [r.id, r]));
-    const students = inScope(actor, tables.students.filter((s) => !s.archived));
+    const students = inScope(actor, 'attendance.history', tables.students.filter((s) => !s.archived));
     const out: Array<{ date: IsoDate; rate: number; late: number }> = [];
     for (let i = daysBack; i >= 0; i--) {
       const d = addDays(today, -i);
@@ -637,7 +642,7 @@ export const attendanceService = {
     const tables = getTables();
     const student = tables.students.find((s) => s.id === studentId);
     if (!student) throw new ServiceError('NOT_FOUND', studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'attendance.history', student.classId);
     const cls = tables.classes.find((c) => c.id === student.classId);
     const today = clockToday();
     const [y, m] = month.split('-').map(Number);

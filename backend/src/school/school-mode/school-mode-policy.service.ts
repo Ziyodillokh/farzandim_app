@@ -162,7 +162,7 @@ export class SchoolModePolicyService {
         },
       }),
     ]);
-    for (const s of students) assertClassInScope(actor, s.classId);
+    for (const s of students) assertClassInScope(actor, 'schoolMode.view', s.classId);
     const now = new Date();
     const notified: string[] = [];
     for (const s of students) {

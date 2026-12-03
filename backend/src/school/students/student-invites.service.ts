@@ -54,7 +54,7 @@ export class StudentInvitesService {
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.schoolStudent.findFirst({ where: { id: studentId, schoolId: actor.schoolId } });
       if (!student) throw notFound(studentId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'guardians.link', student.classId);
       if (student.archived) throw studentArchived();
       await acquireLinkLocks(tx, [CODE_SPACE_LOCK, studentLock(studentId)]);
       const now = new Date();
@@ -92,7 +92,7 @@ export class StudentInvitesService {
       select: { classId: true },
     });
     if (!student) throw notFound(studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'guardians.link', student.classId);
     const invite = await this.prisma.schoolStudentInvite.findFirst({
       where: { studentId, closedAt: null, expiresAt: { gt: new Date() } },
     });

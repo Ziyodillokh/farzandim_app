@@ -90,7 +90,7 @@ export const classesService = {
     const t = getTables();
     const idx = buildIndexes(t);
     const sizes = classSizes(t);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'classes.view');
     const guardians = new Map(t.guardians.map((g) => [g.id, g]));
     const q = filter.search?.trim().toLowerCase() ?? '';
     return t.classes
@@ -116,7 +116,7 @@ export const classesService = {
     const t = getTables();
     const cls = t.classes.find((c) => c.id === id);
     if (!cls) throw new ServiceError('NOT_FOUND', id);
-    assertClassInScope(actor, id);
+    assertClassInScope(actor, 'classes.view', id);
     const idx = buildIndexes(t);
     const guardians = new Map(t.guardians.map((g) => [g.id, g]));
     const staff = cls.homeroomStaffId ? idx.staff.get(cls.homeroomStaffId) : undefined;
@@ -139,7 +139,7 @@ export const classesService = {
     const t = getTables();
     const cls = t.classes.find((c) => c.id === id);
     if (!cls) throw new ServiceError('NOT_FOUND', id);
-    assertClassInScope(actor, id);
+    assertClassInScope(actor, 'classes.view', id);
     const date = clockToday();
     const minute = Math.floor(clockMinute());
     return { classId: id, date, minute, state: classModeState(t, cls, date, minute) };
@@ -151,7 +151,7 @@ export const classesService = {
     const actor = currentActor();
     assertCan(actor, 'classes.view');
     const t = getTables();
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'classes.view');
     const date = clockToday();
     const minute = Math.floor(clockMinute());
     const out: Record<string, ClassModeState> = {};
@@ -216,7 +216,7 @@ export const classesService = {
   /** Sinf kartochkasi uchun bugungi davomat (sinf rahbari ham ko'radi). */
   async today(id: string) {
     const actor = currentActor();
-    assertClassInScope(actor, id);
+    assertClassInScope(actor, 'attendance.view', id);
     return attendanceService.classDay(id, clockToday());
   },
 
@@ -229,7 +229,7 @@ export const classesService = {
     const actor = currentActor();
     assertCan(actor, 'guardians.link');
     const filter = parseOrThrow(bulkInviteSchema, input);
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'guardians.link', filter.classId);
     const ids = await notInvitedIds(filter);
     if (ids.length === 0) return { invited: 0 };
     return transact((t) => {

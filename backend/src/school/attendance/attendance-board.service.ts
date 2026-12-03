@@ -49,7 +49,7 @@ export class AttendanceBoardService {
   async board(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'attendance.view');
     const { day, today, now } = this.resolveDay(actor, query);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.view');
     const [classes, holidays, students, records] = await Promise.all([
       this.prisma.schoolClass.findMany({
         where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) },
@@ -102,7 +102,7 @@ export class AttendanceBoardService {
       include: { shift: true },
     });
     if (!cls) throw notFound(classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'attendance.view', classId);
     const [holidays, students] = await Promise.all([
       loadHolidays(this.prisma, actor.schoolId),
       this.prisma.schoolStudent.findMany({ where: { schoolId: actor.schoolId, classId, archived: false } }),
@@ -137,12 +137,12 @@ export class AttendanceBoardService {
   async feed(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'attendance.view');
     const { classId, kind, limit } = parseOrThrow(feedQuerySchema, query ?? {});
-    if (classId) assertClassInScope(actor, classId);
+    if (classId) assertClassInScope(actor, 'attendance.view', classId);
     const events = await this.prisma.schoolAttendanceEvent.findMany({
       where: {
         schoolId: actor.schoolId,
         date: tashkentDay(this.clock.now()),
-        ...classScopeWhere(actor),
+        ...classScopeWhere(actor, 'attendance.view'),
         ...(classId && { classId }),
         ...(kind && { kind }),
       },
@@ -155,7 +155,7 @@ export class AttendanceBoardService {
   /** Doiradagi sinflar (filtr va tanlovlar uchun) — davomat ruxsati yetarli. */
   async classOptions(actor: SchoolActor) {
     assertCan(actor, 'attendance.view');
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.view');
     const classes = await this.prisma.schoolClass.findMany({
       where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) },
       include: { shift: { select: { name: true } } },

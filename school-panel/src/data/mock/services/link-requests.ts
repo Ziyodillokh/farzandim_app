@@ -59,7 +59,7 @@ function locate(t: Tables, actor: Actor, id: string): { request: MockLinkRequest
   const request = t.access.linkRequests.find((r) => r.id === id);
   const student = request && t.students.find((s) => s.id === request.studentId);
   if (!request || !student) throw gone();
-  assertClassInScope(actor, student.classId);
+  assertClassInScope(actor, 'guardians.link', student.classId);
   return { request, student };
 }
 
@@ -146,7 +146,7 @@ export const linkRequestsService = {
       const student = students.get(r.studentId);
       return isQueued(t, r, student) ? [{ r, student, classId: student.classId }] : [];
     });
-    return inScope(actor, queued)
+    return inScope(actor, 'guardians.link', queued)
       .map(({ r, student }) => toView(t, r, student))
       .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
   },

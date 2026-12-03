@@ -90,7 +90,7 @@ function earlyExitItems(t: Tables, actor: Actor, now: Date): NotificationItem[] 
   const today = toIsoDate(now);
   const classes = classNames(t);
   const students = new Map(t.students.map((s) => [s.id, s]));
-  return inScope(actor, t.earlyExits.filter((e) => e.status === 'PENDING' && (!onlyToday || e.date === today))).map((e) => {
+  return inScope(actor, 'attendance.view', t.earlyExits.filter((e) => e.status === 'PENDING' && (!onlyToday || e.date === today))).map((e) => {
     const student = students.get(e.studentId);
     return {
       id: `exit:${e.id}`,
@@ -161,7 +161,7 @@ function messageItems(t: Tables, actor: Actor, nowMs: number): NotificationItem[
 function emergencyItems(t: Tables, actor: Actor, now: Date): NotificationItem[] {
   const e = liveEmergency(t.emergency, now);
   if (!e.active || !roleHas(actor.role, 'schoolMode.view')) return [];
-  const allowed = allowedClassIds(actor);
+  const allowed = allowedClassIds(actor, 'schoolMode.view');
   if (allowed && e.scope === 'CLASS' && !e.classIds.some((id) => allowed.includes(id))) return [];
   const at = e.at ?? toLocalIso(now);
   return [{ id: `emg:${at}`, kind: 'EMERGENCY', at, tone: NOTIFICATION_TONES.EMERGENCY, params: {}, subject: plain(e.reason), href: '/school-mode' }];
@@ -221,7 +221,7 @@ export function buildFeed(t: Tables, actor: Actor, now: Date): NotificationItem[
 /** Rolga mos "ochiq so'rovlar" (bosh sahifa KPI): erta ketish + to'lov tekshiruvlari. */
 export function openRequests(t: Tables, actor: Actor): OpenRequests | null {
   if (!roleHas(actor.role, 'attendance.view')) return null;
-  const earlyExits = inScope(actor, t.earlyExits.filter((e) => e.status === 'PENDING')).length;
+  const earlyExits = inScope(actor, 'attendance.view', t.earlyExits.filter((e) => e.status === 'PENDING')).length;
   const verifications = roleHas(actor.role, 'payments.manage') ? t.verifications.filter((v) => v.status === 'OPEN').length : null;
   const href = earlyExits === 0 && (verifications ?? 0) > 0 ? '/reminders/verifications' : '/attendance/early-exit';
   return { earlyExits, verifications, total: earlyExits + (verifications ?? 0), href };

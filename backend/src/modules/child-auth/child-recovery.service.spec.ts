@@ -16,6 +16,8 @@ const STUDENT = {
   class: { name: '7-A' },
   school: { status: 'ACTIVE' },
 };
+/** Xodim sinf doirasi (`staffScopeSelect`): rahbarlik va dars yuklamasi yo'q. */
+const NO_CLASSES = { homeroomOf: [], teachingAssignments: [] };
 
 function setup(over: { credential?: unknown; student?: unknown; staff?: unknown[]; recent?: number } = {}) {
   const calls: string[] = [];
@@ -35,7 +37,7 @@ function setup(over: { credential?: unknown; student?: unknown; staff?: unknown[
       }),
     },
     schoolStaff: {
-      findMany: jest.fn(async () => over.staff ?? [{ id: 'director', role: 'DIRECTOR', classes: [] }, { id: 'admin', role: 'ADMIN', classes: [] }]),
+      findMany: jest.fn(async () => over.staff ?? [{ id: 'director', role: 'DIRECTOR', ...NO_CLASSES }, { id: 'admin', role: 'ADMIN', ...NO_CLASSES }]),
     },
     schoolStaffNotification: { upsert: jest.fn().mockResolvedValue({}) },
   };
@@ -82,9 +84,9 @@ describe('ChildRecoveryService.request: the school notification goes only to sta
     await without.service.drainEffects();
     const withTeacher = setup({
       staff: [
-        { id: 'director', role: 'DIRECTOR', classes: [] },
-        { id: 'homeroom-a', role: 'HOMEROOM', classes: [{ classId: 'class-a' }] },
-        { id: 'homeroom-b', role: 'HOMEROOM', classes: [{ classId: 'class-b' }] },
+        { id: 'director', role: 'DIRECTOR', ...NO_CLASSES },
+        { id: 'homeroom-a', role: 'HOMEROOM', homeroomOf: [{ id: 'class-a' }], teachingAssignments: [] },
+        { id: 'homeroom-b', role: 'HOMEROOM', homeroomOf: [{ id: 'class-b' }], teachingAssignments: [] },
       ],
     });
     // Rollar jadvalida HOMEROOM'ga ruxsat berilgan holat (resolver rollar jadvaliga qaraydi):

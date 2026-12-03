@@ -188,7 +188,6 @@ describe('School students', () => {
   it('eslatmalar: matn auditga yozilmaydi; o\'chirish — muallif yoki direktor', async () => {
     const s = await createStudent(t.prisma, schoolId, classA);
     await createStaff(t.prisma, schoolId, 'HOMEROOM', 'rahbar', [classA]);
-    await createStaff(t.prisma, schoolId, 'HOMEROOM', 'rahbar2', [classA]);
     const homeroom = await login(t.app, 'rahbar');
     const note = (await call(homeroom, 'POST', `/${s.id}/notes`, { text: 'Maxfiy kuzatuv matni' })).json();
     expect(note).toMatchObject({ studentId: s.id, classId: classA, text: 'Maxfiy kuzatuv matni' });
@@ -196,6 +195,9 @@ describe('School students', () => {
     expect(JSON.stringify(audit)).not.toContain('Maxfiy');
     expect(audit.params).toEqual({ name: 'Karimov Aziz', chars: 20 });
 
+    // Yil o'rtasida sinf rahbari almashdi (sinfning rahbari bitta): yangi rahbar eslatmani ko'radi, lekin boshqaning
+    // eslatmasini o'chira olmaydi.
+    await createStaff(t.prisma, schoolId, 'HOMEROOM', 'rahbar2', [classA]);
     const other = await login(t.app, 'rahbar2');
     const notes = (await call(other, 'GET', `/${s.id}/notes`)).json();
     expect(notes[0]).toMatchObject({ byName: 'HOMEROOM xodim', canDelete: false });

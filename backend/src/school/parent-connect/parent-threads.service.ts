@@ -6,6 +6,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
+import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { conflict, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { SchoolCryptoService } from '../common/school-crypto.service';
@@ -25,45 +26,51 @@ const pairKey = (guardianId: string, studentId: string) => `${guardianId}:${stud
 /** Ota-ona "Murojaatlarim" ro'yxati chegarasi. */
 const PARENT_THREADS_LIMIT = 100;
 
-const staffSelect = {
-  id: true,
-  fullName: true,
-  role: true,
-  position: true,
-  active: true,
-  username: true,
-  passwordHash: true,
-  classes: { select: { classId: true } },
-} satisfies Prisma.SchoolStaffSelect;
+/** Kontakt xodimi; sinflari — faol dars yuklamasi va rahbarlik (kun har so'rovda olinadi — funksiya). */
+const staffSelect = () =>
+  ({
+    id: true,
+    fullName: true,
+    role: true,
+    position: true,
+    active: true,
+    username: true,
+    passwordHash: true,
+    ...staffScopeSelect(),
+  }) satisfies Prisma.SchoolStaffSelect;
 
-type StaffRow = Prisma.SchoolStaffGetPayload<{ select: typeof staffSelect }>;
+type StaffRow = Prisma.SchoolStaffGetPayload<{ select: ReturnType<typeof staffSelect> }>;
 
-const toContactStaff = (s: StaffRow): ContactStaff => ({
-  id: s.id,
-  fullName: s.fullName,
-  role: s.role,
-  position: s.position,
-  active: s.active,
-  hasAccount: Boolean(s.username && s.passwordHash),
-  classIds: s.classes.map((c) => c.classId),
-});
+const toContactStaff = (s: StaffRow): ContactStaff => {
+  const { teachingClassIds, homeroomClassIds } = scopeOf(s);
+  return {
+    id: s.id,
+    fullName: s.fullName,
+    role: s.role,
+    position: s.position,
+    active: s.active,
+    hasAccount: Boolean(s.username && s.passwordHash),
+    classIds: [...new Set([...teachingClassIds, ...homeroomClassIds])],
+  };
+};
 
-const threadInclude = {
-  staff: { select: staffSelect },
-  student: {
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      classId: true,
-      archived: true,
-      class: { select: { name: true, homeroomStaffId: true } },
+const threadInclude = () =>
+  ({
+    staff: { select: staffSelect() },
+    student: {
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        classId: true,
+        archived: true,
+        class: { select: { name: true, homeroomStaffId: true } },
+      },
     },
-  },
-  school: { select: { name: true, shortName: true } },
-} satisfies Prisma.SchoolParentThreadInclude;
+    school: { select: { name: true, shortName: true } },
+  }) satisfies Prisma.SchoolParentThreadInclude;
 
-type ThreadRow = Prisma.SchoolParentThreadGetPayload<{ include: typeof threadInclude }>;
+type ThreadRow = Prisma.SchoolParentThreadGetPayload<{ include: ReturnType<typeof threadInclude> }>;
 
 @Injectable()
 export class ParentThreadsService {
@@ -107,7 +114,7 @@ export class ParentThreadsService {
     const [found, pairs] = await Promise.all([
       this.prisma.schoolParentThread.findMany({
         where: this.mineWhere(userId),
-        include: threadInclude,
+        include: threadInclude(),
         orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
         take: PARENT_THREADS_LIMIT,
       }),
@@ -259,7 +266,7 @@ export class ParentThreadsService {
   private async mine(userId: string, threadId: string): Promise<ThreadRow> {
     const thread = await this.prisma.schoolParentThread.findFirst({
       where: { id: threadId, ...this.mineWhere(userId) },
-      include: threadInclude,
+      include: threadInclude(),
     });
     if (!thread) throw notFound(threadId);
     const linked = await this.prisma.schoolStudentGuardian.count({
@@ -272,7 +279,7 @@ export class ParentThreadsService {
   private schoolStaff(schoolId: string) {
     return this.prisma.schoolStaff.findMany({
       where: { schoolId, active: true, role: { not: 'DUTY' } },
-      select: staffSelect,
+      select: staffSelect(),
     });
   }
 

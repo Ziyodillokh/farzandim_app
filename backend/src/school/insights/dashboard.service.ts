@@ -98,7 +98,7 @@ export class DashboardService {
 
   /** Doiradagi sinflardan kamida bittasi uchun bugun o'quv kunimi. */
   private async schoolDay(actor: SchoolActor, today: string): Promise<boolean> {
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'attendance.view');
     const [classes, holidays] = await Promise.all([
       this.prisma.schoolClass.findMany({ where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) }, select: { shift: true } }),
       this.prisma.schoolHoliday.findMany({ where: { schoolId: actor.schoolId, date: today } }),
@@ -144,7 +144,7 @@ export class DashboardService {
   /** Rolga mos "ochiq so'rovlar": erta ketish + to'lov tekshiruvlari. */
   private async openRequests(actor: SchoolActor) {
     const [earlyExits, verifications] = await Promise.all([
-      this.prisma.schoolEarlyExit.count({ where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor) } }),
+      this.prisma.schoolEarlyExit.count({ where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, 'attendance.view') } }),
       actorCan(actor, 'payments.manage') ? this.prisma.schoolVerificationRequest.count({ where: { schoolId: actor.schoolId, status: 'OPEN' } }) : null,
     ]);
     const href = earlyExits === 0 && (verifications ?? 0) > 0 ? '/reminders/verifications' : '/attendance/early-exit';
@@ -193,9 +193,9 @@ export class DashboardService {
 
   private async upcoming(actor: SchoolActor, now: Date) {
     const reminders = await this.prisma.schoolReminder.findMany({ where: { schoolId: actor.schoolId, active: true } });
-    const roster = allowedClassIds(actor) ? await loadRoster(this.prisma, actor.schoolId) : null;
+    const roster = allowedClassIds(actor, 'messages.view') ? await loadRoster(this.prisma, actor.schoolId) : null;
     return reminders
-      .filter((r) => !roster || audienceTouchesScope(actor, roster, toAudience(r.audience)))
+      .filter((r) => !roster || audienceTouchesScope(actor, 'messages.view', roster, toAudience(r.audience)))
       .flatMap((r) => {
         const next = nextOccurrence(r.sendAt, r.repeat as RepeatKind, now);
         return next ? [{ r, next }] : [];

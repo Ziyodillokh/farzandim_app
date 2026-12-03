@@ -8,8 +8,9 @@ import { LearningSubject } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { addDays, isoWeekday, tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
-import { allowedClassIds, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
-import { roleHas, SCHOOL_ROLES } from '../auth/permissions';
+import { allowedClassIds, assertCan, assertClassInScope, isSchoolWide, SchoolActor } from '../auth/school-actor';
+import { roleHas, SCHOOL_ROLES, SchoolPermission } from '../auth/permissions';
+import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { compareClasses, matchesSearch } from '../common/list-query';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { forbidden, invalid, notFound } from '../common/school-errors';
@@ -64,8 +65,8 @@ export class SchoolLearningService {
   async activity(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'learning.view');
     const { classId } = parseOrThrow(z.object({ classId: z.string().min(1).optional() }), query ?? {});
-    if (classId) assertClassInScope(actor, classId);
-    const classes = (await this.scopedClasses(actor)).filter((c) => !classId || c.id === classId);
+    if (classId) assertClassInScope(actor, 'learning.view', classId);
+    const classes = (await this.scopedClasses(actor, 'learning.view')).filter((c) => !classId || c.id === classId);
     const ids = classes.map((c) => c.id);
     const students = await this.prisma.schoolStudent.findMany({
       where: { schoolId: actor.schoolId, archived: false, classId: { in: ids } },
@@ -106,7 +107,7 @@ export class SchoolLearningService {
   /** Qiziqishlar: bolalar Daily Learning profilida tanlagan fanlar ulushi (sinf darajasi bo'yicha). */
   async interests(actor: SchoolActor) {
     assertCan(actor, 'learning.view');
-    const classes = await this.scopedClasses(actor);
+    const classes = await this.scopedClasses(actor, 'learning.view');
     const students = await this.prisma.schoolStudent.findMany({
       where: { schoolId: actor.schoolId, archived: false, classId: { in: classes.map((c) => c.id) }, childId: { not: null } },
       select: { classId: true, child: { select: { learningProfile: { select: { subjects: true } } } } },
@@ -147,7 +148,7 @@ export class SchoolLearningService {
       this.schoolMaterials.list(actor),
       this.prisma.schoolLearningAssignment.findMany({ where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId }, select: { materialId: true, classIds: true } }),
     ]);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     // Maktabning o'z materiallari birinchi (yangilari tepada), keyin Parvoz katalogi.
     return [...own, ...catalog]
       .filter(
@@ -167,7 +168,7 @@ export class SchoolLearningService {
 
   async assignments(actor: SchoolActor) {
     assertCan(actor, 'learning.view');
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     const [rows, catalog, own, classes, staff] = await Promise.all([
       this.prisma.schoolLearningAssignment.findMany({
         where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, ...(allowed && { classIds: { hasSome: allowed } }) },
@@ -221,7 +222,7 @@ export class SchoolLearningService {
   async summary(actor: SchoolActor) {
     const act = await this.activity(actor, {});
     const latest = act.weeks.at(-1) ?? totalsOf([]);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     const today = tashkentDay();
     const dueThisWeek = await this.prisma.schoolLearningAssignment.count({
       where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, dueDate: { gte: today, lte: addDays(today, 7) }, ...(allowed && { classIds: { hasSome: allowed } }) },
@@ -268,13 +269,13 @@ export class SchoolLearningService {
 
   async classOptions(actor: SchoolActor) {
     assertCan(actor, 'learning.view');
-    return (await this.scopedClasses(actor)).map((c) => ({ id: c.id, name: c.name, grade: c.grade }));
+    return (await this.scopedClasses(actor, 'learning.view')).map((c) => ({ id: c.id, name: c.name, grade: c.grade }));
   }
 
   async createAssignment(actor: SchoolActor, input: unknown) {
     assertCan(actor, 'learning.assign');
     const data = parseOrThrow(assignmentInputSchema, input);
-    for (const classId of data.classIds) assertClassInScope(actor, classId);
+    for (const classId of data.classIds) assertClassInScope(actor, 'learning.assign', classId);
     if (data.dueDate < tashkentDay()) throw invalid('dueDate: errors.form.invalidDate');
     const material = await this.resolveMaterial(actor, data);
     const classIds = [...new Set(data.classIds)];
@@ -365,19 +366,21 @@ export class SchoolLearningService {
    */
   async transferAssignments(actor: SchoolActor, input: unknown): Promise<{ moved: number; skipped: number }> {
     assertCan(actor, 'learning.assign');
-    if (allowedClassIds(actor) !== null) throw forbidden('learning.transfer');
+    if (!isSchoolWide(actor)) throw forbidden('learning.transfer');
     const { fromStaffId, toStaffId } = parseOrThrow(assignmentTransferSchema, input);
     const [from, to] = await Promise.all([
       this.prisma.schoolStaff.findFirst({ where: { id: fromStaffId, schoolId: actor.schoolId }, select: { id: true, fullName: true } }),
       this.prisma.schoolStaff.findFirst({
         where: { id: toStaffId, schoolId: actor.schoolId },
-        select: { id: true, fullName: true, role: true, active: true, classes: { select: { classId: true } } },
+        select: { id: true, fullName: true, role: true, active: true, ...staffScopeSelect() },
       }),
     ]);
     if (!from) throw notFound(fromStaffId);
     if (!to) throw notFound(toStaffId);
     if (!to.active || !roleHas(to.role, 'learning.assign')) throw invalid('toStaffId: errors.form.transferTarget');
-    const scope = SCHOOL_ROLES[to.role].scope === 'SCHOOL' ? null : new Set(to.classes.map((c) => c.classId));
+    // Yangi egasining doirasi — dars yuklamasi va rahbarlik sinflari (tekshira oladigan sinflar).
+    const toScope = scopeOf(to);
+    const scope = SCHOOL_ROLES[to.role].scope === 'SCHOOL' ? null : new Set([...toScope.teachingClassIds, ...toScope.homeroomClassIds]);
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.schoolLearningAssignment.findMany({
         where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, byStaffId: from.id },
@@ -412,8 +415,8 @@ export class SchoolLearningService {
     return buildCells(attempts);
   }
 
-  private scopedClasses(actor: SchoolActor) {
-    const allowed = allowedClassIds(actor);
+  private scopedClasses(actor: SchoolActor, permission: SchoolPermission) {
+    const allowed = allowedClassIds(actor, permission);
     return this.prisma.schoolClass
       .findMany({ where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) }, select: { id: true, name: true, grade: true, letter: true } })
       .then((rows) => rows.sort(compareClasses));

@@ -7,7 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
-import { actorCan, allowedClassIds, assertCan, classScopeWhere, SchoolActor } from '../auth/school-actor';
+import { actorCan, allowedClassIds, assertCan, classScopeWhere, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { DATA_DELETION_NOTIFICATION_KIND } from '../../modules/data-deletion/data-deletion-purge';
 import { CHILD_RECOVERY_NOTIFICATION_KIND } from '../../modules/child-auth/child-auth.constants';
 import { CARE_TOPIC_LABELS } from '../care/care-labels';
@@ -122,16 +122,23 @@ export class NotificationsService {
       .slice(0, FEED_LIMIT);
   }
 
-  /** Foydalanuvchi ko'ra oladigan saqlangan bildirishnomalar (rol va sinf doirasi). */
+  /**
+   * Foydalanuvchi ko'ra oladigan saqlangan bildirishnomalar (rol bo'yicha, TZ P14):
+   * - nishonlangan (`staffIds` da shu xodim) — oluvchi yozish paytida ruxsat bo'yicha tanlangan; o'qishda qo'shimcha
+   *   to'siq — sinfi xodim ishlaydigan sinflardan biri (dars yuklamasi yoki rahbarlik);
+   * - rolga umumiy (`staffIds` bo'sh) — sinfga bog'langan bo'lsa, faqat o'z (rahbarlik) sinflari: bu turlar sinf
+   *   rahbarlariga mo'ljallangan.
+   */
   storedWhere(actor: SchoolActor): Prisma.SchoolStaffNotificationWhereInput {
-    const allowed = allowedClassIds(actor);
+    const wide = isSchoolWide(actor);
+    const inClasses = (ids: string[]) => (wide ? [] : [{ OR: [{ classIds: { isEmpty: true } }, { classIds: { hasSome: ids } }] }]);
+    const working = [...new Set([...actor.teachingClassIds, ...actor.homeroomClassIds])];
     return {
       schoolId: actor.schoolId,
       roles: { has: actor.role },
-      // Nishonlangan xodimlar ro'yxati bo'sh — rolga mos hammaga; aks holda faqat shu xodimlarga.
-      AND: [
-        { OR: [{ staffIds: { isEmpty: true } }, { staffIds: { has: actor.staffId } }] },
-        ...(allowed ? [{ OR: [{ classIds: { isEmpty: true } }, { classIds: { hasSome: allowed } }] }] : []),
+      OR: [
+        { AND: [{ staffIds: { has: actor.staffId } }, ...inClasses(working)] },
+        { AND: [{ staffIds: { isEmpty: true } }, ...inClasses(actor.homeroomClassIds)] },
       ],
     };
   }
@@ -198,7 +205,7 @@ export class NotificationsService {
     const onlyToday = !actorCan(actor, 'attendance.history');
     const showReason = actorCan(actor, 'attendance.earlyExit');
     const exits = await this.prisma.schoolEarlyExit.findMany({
-      where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor), ...(onlyToday && { date: tashkentDay(now) }) },
+      where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, 'attendance.view'), ...(onlyToday && { date: tashkentDay(now) }) },
       orderBy: { requestedAt: 'desc' },
       take: FEED_LIMIT,
     });
@@ -259,9 +266,9 @@ export class NotificationsService {
       orderBy: { sentAt: 'desc' },
     });
     if (sent.length === 0) return [];
-    const roster = allowedClassIds(actor) ? await loadRoster(this.prisma, actor.schoolId) : null;
+    const roster = allowedClassIds(actor, 'messages.view') ? await loadRoster(this.prisma, actor.schoolId) : null;
     return sent
-      .filter((a) => !roster || audienceTouchesScope(actor, roster, toAudience(a.audience)))
+      .filter((a) => !roster || audienceTouchesScope(actor, 'messages.view', roster, toAudience(a.audience)))
       .map((a) =>
         item('MESSAGE_SENT', `ann:${a.id}`, a.sentAt ?? a.updatedAt, {
           params: { title: a.title, recipients: a.recipients },
@@ -303,7 +310,7 @@ export class NotificationsService {
     if (!actorCan(actor, 'schoolMode.view')) return [];
     const e = await this.prisma.schoolEmergency.findUnique({ where: { schoolId: actor.schoolId } });
     if (!e || !emergencyLive(e)) return [];
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'schoolMode.view');
     if (allowed && e.scope === 'CLASS' && !e.classIds.some((id) => allowed.includes(id))) return [];
     const at = e.at ?? e.updatedAt;
     return [item('EMERGENCY', `emg:${at.toISOString()}`, at, { subject: plain(e.reason), href: '/school-mode' })];

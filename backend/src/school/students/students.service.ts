@@ -37,7 +37,7 @@ export class StudentsService {
   /** Filtr va formalar uchun doiradagi sinflar, faqat id va nom: o'quvchilar sahifasi va to'lovlar filtri / eslatma oynasi (buxgalterda `students.view` yo'q). */
   async classOptions(actor: SchoolActor): Promise<Array<{ id: string; name: string }>> {
     assertCanAny(actor, ['students.view', 'payments.view']);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, actorCan(actor, 'students.view') ? 'students.view' : 'payments.view');
     return this.prisma.schoolClass.findMany({
       where: { schoolId: actor.schoolId, ...(allowed && { id: { in: allowed } }) },
       orderBy: [{ grade: 'asc' }, { letter: 'asc' }],
@@ -48,7 +48,7 @@ export class StudentsService {
   async list(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'students.view');
     const filter = parseOrThrow(studentFilterSchema, query);
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'students.view', filter.classId);
     const rows = await this.rows(actor, filter);
     return runListQuery(rows, filter, {
       searchText: (r) => `${r.fullName} ${r.studentCode} ${r.className} ${r.guardianNames.join(' ')}`,
@@ -72,7 +72,7 @@ export class StudentsService {
       },
     });
     if (!student) throw notFound(id);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'students.view', student.classId);
     const now = new Date();
     const today = await this.prisma.schoolAttendance.findUnique({
       where: { studentId_date: { studentId: id, date: tashkentDay(now) } },
@@ -118,7 +118,7 @@ export class StudentsService {
 
   /** Doiradagi o'quvchilar qatorlari (ota-ona huquqi yo'q rol uchun — qisqartirilgan). */
   private async rows(actor: SchoolActor, filter: StudentFilter): Promise<StudentRow[]> {
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'students.view');
     const minimal = !actorCan(actor, 'guardians.link');
     const where: Prisma.SchoolStudentWhereInput = {
       schoolId: actor.schoolId,

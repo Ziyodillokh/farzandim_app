@@ -31,7 +31,7 @@ export class HomeworkStaffService {
       where: { ...LIVE_ASSIGNMENT, id: assignmentId, schoolId: actor.schoolId, materialKind: WRITTEN_KIND },
     });
     if (!assignment) throw notFound(assignmentId);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     const classIds = allowed ? assignment.classIds.filter((id) => allowed.includes(id)) : assignment.classIds;
     if (classIds.length === 0) throw forbidden(assignmentId);
     const students = await this.studentRows(actor.schoolId, assignmentId, classIds);
@@ -88,7 +88,7 @@ export class HomeworkStaffService {
     });
     if (!found) throw notFound(submissionId);
     if (!canManageAssignment(actor, found.assignment)) throw forbidden(submissionId);
-    assertClassInScope(actor, found.student.classId);
+    assertClassInScope(actor, 'learning.assign', found.student.classId);
     const name = `${found.student.lastName} ${found.student.firstName}`;
     const reviewedAt = new Date();
     const updated = await this.prisma.$transaction(async (tx) => {

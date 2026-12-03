@@ -149,13 +149,20 @@ describe('Kirish K1: tiklash so\'rovi — maktab xodimlariga bildirishnoma', () 
     expect(await feed(w.admin)).toHaveLength(1);
   });
 
-  it('follows the permission matrix, not role names: any role granted students.manage whose scope covers the class is notified', async () => {
+  it('follows the permission matrix, not role names: any role granted students.manage is notified for the classes that permission covers (P14: homeroom-bound)', async () => {
     grant('TEACHER', { add: ['students.manage'] });
     const teacherOfA = await staffSession(t, w.schoolId, 'TEACHER', 'teacher-a', [w.classA]);
 
+    // Faqat dars beradi — `students.manage` sinf rahbari vakolatiga bog'liq: bildirishnoma yo'q.
     await requestSchool();
+    let [row] = await stored();
+    expect(row!.staffIds).not.toContain(teacherOfA.staffId);
 
-    const [row] = await stored();
+    // Shu xodim 7-A ga rahbar bo'lsa (rol nomi emas, vakolat) — xabardor qilinadi; 8-B o'qituvchisi — yo'q.
+    await t.prisma.schoolStaffNotification.deleteMany({});
+    await t.prisma.schoolClass.update({ where: { id: w.classA }, data: { homeroomStaffId: teacherOfA.staffId } });
+    await requestSchool();
+    [row] = await stored();
     expect(row!.staffIds).toContain(teacherOfA.staffId);
     expect(row!.staffIds).not.toContain(w.teacher.staffId); // 8-B sinf o'qituvchisi
     expect(await feed(teacherOfA)).toHaveLength(1);

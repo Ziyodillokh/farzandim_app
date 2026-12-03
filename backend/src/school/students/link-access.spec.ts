@@ -6,11 +6,13 @@ const SCHOOL = 'school-1';
 const CLASS_A = 'class-a';
 const CLASS_B = 'class-b';
 
+/** Sinf rahbari uchun `classes` — rahbarlik sinflari, boshqa rollar uchun — faol dars yuklamasi (TZ P14). */
 const staff = (id: string, role: SchoolStaffRole, classes: string[] = []): StaffCandidate => ({
   id,
   fullName: `${role} ${id}`,
   role,
-  classes: classes.map((classId) => ({ classId })),
+  homeroomOf: role === 'HOMEROOM' ? classes.map((classId) => ({ id: classId })) : [],
+  teachingAssignments: role === 'HOMEROOM' ? [] : classes.map((classId) => ({ classId })),
 });
 
 /** Jarayon ichidagi rol jadvalidan ruxsatni vaqtincha olib tashlaydi (SCHOOL_ROLES — umumiy obyekt). */
@@ -47,20 +49,21 @@ describe('link request access', () => {
       ['homeroom without any class', staff('h', 'HOMEROOM'), CLASS_A, false],
       ['homeroom for a student without a class', staff('h', 'HOMEROOM', [CLASS_A]), null, false],
       ['teacher of the class (no permission)', staff('t', 'TEACHER', [CLASS_A]), CLASS_A, false],
+      ['homeroom who only teaches the class (guardians.link is homeroom-bound)', { ...staff('h', 'HOMEROOM'), teachingAssignments: [{ classId: CLASS_A }] }, CLASS_A, false],
       ['duty officer (no permission)', staff('u', 'DUTY'), CLASS_A, false],
       ['psychologist (no permission)', staff('p', 'PSYCHOLOGIST'), CLASS_A, false],
     ])('%s', (_name, candidate, classId, expected) => {
-      expect(canHandleLinkRequest(candidate, { schoolId: SCHOOL, classId })).toBe(expected);
+      expect(canHandleLinkRequest(candidate, LINK_REQUESTS_PERMISSION, { schoolId: SCHOOL, classId })).toBe(expected);
     });
 
     it('a homeroom in scope but WITHOUT the permission cannot handle it; with the permission it can', () => {
       const homeroom = staff('h', 'HOMEROOM', [CLASS_A]);
-      expect(canHandleLinkRequest(homeroom, { schoolId: SCHOOL, classId: CLASS_A })).toBe(true);
+      expect(canHandleLinkRequest(homeroom, LINK_REQUESTS_PERMISSION, { schoolId: SCHOOL, classId: CLASS_A })).toBe(true);
 
       restore = withoutPermission(['HOMEROOM'], LINK_REQUESTS_PERMISSION);
 
-      expect(canHandleLinkRequest(homeroom, { schoolId: SCHOOL, classId: CLASS_A })).toBe(false);
-      expect(canHandleLinkRequest(staff('a', 'ADMIN'), { schoolId: SCHOOL, classId: CLASS_A })).toBe(true);
+      expect(canHandleLinkRequest(homeroom, LINK_REQUESTS_PERMISSION, { schoolId: SCHOOL, classId: CLASS_A })).toBe(false);
+      expect(canHandleLinkRequest(staff('a', 'ADMIN'), LINK_REQUESTS_PERMISSION, { schoolId: SCHOOL, classId: CLASS_A })).toBe(true);
     });
   });
 

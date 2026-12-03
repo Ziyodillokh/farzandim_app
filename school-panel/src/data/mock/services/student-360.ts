@@ -62,12 +62,12 @@ function assertCardAccess(actor: Actor): void {
   assertCan(actor, 'guardians.link');
 }
 
-/** O'quvchi + huquq + sinf doirasi. */
+/** O'quvchi + huquq + sinf doirasi (sinf rahbari ruxsati `guardians.link` bo'yicha — faqat rahbarlik sinfi). */
 function scopedStudent(t: Tables, actor: Actor, studentId: string): Student {
   assertCardAccess(actor);
   const student = t.students.find((s) => s.id === studentId);
   if (!student) throw new ServiceError('NOT_FOUND', studentId);
-  assertClassInScope(actor, student.classId);
+  assertClassInScope(actor, 'guardians.link', student.classId);
   return student;
 }
 

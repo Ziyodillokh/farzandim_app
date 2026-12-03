@@ -21,6 +21,7 @@ import { conflict, invalid } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
 import { SCHOOL_ROLES } from './permissions';
 import { SchoolActor } from './school-actor';
+import { scopeOf, staffScopeSelect } from './staff-scope';
 import { SchoolTotpService } from './school-totp.service';
 import {
   SCHOOL_ACCESS_TTL_SECONDS,
@@ -144,7 +145,7 @@ export class SchoolAuthService {
       data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
     });
     const issued = await this.issue(staff.id, meta);
-    await this.audit.write(this.actorOf(issued.me, meta), {
+    await this.audit.write(await this.actorOf(issued.me, meta), {
       module: 'AUTH',
       action: 'auth.login',
       summary: 'Panelga kirdi',
@@ -356,11 +357,12 @@ export class SchoolAuthService {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       include: {
-        classes: { select: { classId: true } },
+        ...staffScopeSelect(),
         school: { select: { id: true, code: true, name: true, shortName: true, logo: true } },
       },
     });
     const role = SCHOOL_ROLES[staff.role];
+    const { teachingClassIds, homeroomClassIds } = scopeOf(staff);
     return {
       staff: {
         id: staff.id,
@@ -375,14 +377,16 @@ export class SchoolAuthService {
       },
       school: staff.school,
       scope: role.scope,
-      classIds: role.scope === 'SCHOOL' ? [] : staff.classes.map((c) => c.classId),
+      // Panel mosligi: sinf doirasidagi rol uchun dars yuklamasi va rahbarlik sinflari birlashmasi.
+      classIds: role.scope === 'SCHOOL' ? [] : [...new Set([...teachingClassIds, ...homeroomClassIds])],
       permissions: [...role.permissions],
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,
     };
   }
 
-  private actorOf(me: SchoolMe, meta: SessionMeta): SchoolActor {
+  private async actorOf(me: SchoolMe, meta: SessionMeta): Promise<SchoolActor> {
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: me.staff.id }, select: staffScopeSelect() });
     return {
       staffId: me.staff.id,
       schoolId: me.school.id,
@@ -390,7 +394,7 @@ export class SchoolAuthService {
       name: me.staff.fullName,
       role: me.staff.role,
       scope: me.scope,
-      classIds: me.classIds,
+      ...scopeOf(staff),
       ip: meta.ip,
     };
   }

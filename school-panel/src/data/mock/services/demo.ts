@@ -72,7 +72,9 @@ export const demoService = {
     transact((t) => {
       const today = clockToday();
       const now = toLocalIso(clockNow());
-      const pool = inScope(actor, t.students.filter((s) => !s.archived));
+      // Doira — hodisani ochgan (rolda bor) ruxsat bo'yicha: kechikish — `attendance.view`, erta ketish — `attendance.earlyExit`.
+      const scope = TRIGGER_ACCESS[kind].perms.find((p) => roleHas(actor.role, p));
+      const pool = scope ? inScope(actor, scope, t.students.filter((s) => !s.archived)) : [];
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (!pick) throw new ServiceError('NOT_FOUND', 'student');
       const time = minutesToHhmm(Math.floor(clockMinute()));

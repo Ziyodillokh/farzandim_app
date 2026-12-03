@@ -63,7 +63,7 @@ export class LinkRequestsService {
   /** Tasdiq kutayotgan bog'lanishlar, ochiq tuzatish so'rovlari va vasiylik so'rovlari (doira bo'yicha), eng eskilari birinchi. */
   async list(actor: SchoolActor): Promise<LinkRequestView[]> {
     assertCan(actor, LINK_REQUESTS_PERMISSION);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, LINK_REQUESTS_PERMISSION);
     const inScope = allowed ? { classId: { in: allowed } } : {};
     const [invites, corrections, guardians] = await Promise.all([
       this.prisma.schoolStudentInvite.findMany({
@@ -175,7 +175,7 @@ export class LinkRequestsService {
       select: { studentId: true, studentChildId: true, student: { select: { classId: true } } },
     });
     if (!invite?.studentChildId) throw linkRequestNotFound();
-    assertClassInScope(actor, invite.student.classId);
+    assertClassInScope(actor, LINK_REQUESTS_PERMISSION, invite.student.classId);
     if (invite.studentChildId !== review.childId) throw requestStale();
     return { kind: 'REVIEW', studentId: invite.studentId, childId: review.childId, lockChildIds: [review.childId] };
   }
@@ -187,12 +187,12 @@ export class LinkRequestsService {
       select: { studentId: true, childId: true, student: { select: { classId: true } } },
     });
     if (correction) {
-      assertClassInScope(actor, correction.student.classId);
+      assertClassInScope(actor, LINK_REQUESTS_PERMISSION, correction.student.classId);
       return { kind: 'CORRECTION', studentId: correction.studentId, childId: correction.childId, lockChildIds: [correction.childId] };
     }
     const guardian = await locateGuardianReview(this.prisma, actor.schoolId, id);
     if (!guardian) throw linkRequestNotFound();
-    assertClassInScope(actor, guardian.classId);
+    assertClassInScope(actor, LINK_REQUESTS_PERMISSION, guardian.classId);
     return { kind: 'GUARDIAN', studentId: guardian.studentId, childId: null, lockChildIds: guardian.childIds };
   }
 

@@ -8,6 +8,7 @@ import { Prisma, SchoolStaffDay } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { isoWeekday, tashkentDay } from '../../common/time/tashkent';
 import { assertCan, SchoolActor } from '../auth/school-actor';
+import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid, notFound } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
@@ -20,9 +21,17 @@ export const STAFF_TAP_COOLDOWN_MS = 60_000;
 
 type Db = Prisma.TransactionClient | PrismaService;
 type Shift = { id: string; start: string; weekdays: number[] };
-type StaffForTime = { id: string; fullName: string; position: string; role: string; portrait: string | null; createdAt: Date; classes: { classId: string }[] };
 
-const staffSelect = { id: true, fullName: true, position: true, role: true, portrait: true, createdAt: true, classes: { select: { classId: true } } } as const;
+/** Xodim va uning ish sinflari (faol dars yuklamasi va rahbarlik — `staff-scope.ts`); kun har so'rovda olinadi. */
+const staffSelect = () =>
+  ({ id: true, fullName: true, position: true, role: true, portrait: true, createdAt: true, ...staffScopeSelect() }) satisfies Prisma.SchoolStaffSelect;
+type StaffForTime = Prisma.SchoolStaffGetPayload<{ select: ReturnType<typeof staffSelect> }>;
+
+/** Xodim ishlaydigan sinflar: dars beradigan va rahbar bo'lgan sinflar (smena shundan olinadi). */
+function workClassIds(row: Parameters<typeof scopeOf>[0]): string[] {
+  const { teachingClassIds, homeroomClassIds } = scopeOf(row);
+  return [...new Set([...teachingClassIds, ...homeroomClassIds])];
+}
 
 /**
  * Kun bo'yicha holat: ichkarida, ketgan, sababli, kelmagan, hali vaqti bor, dam olish yoki karta yo'q
@@ -88,7 +97,7 @@ export class StaffDaysService {
    */
   async tap(
     schoolId: string,
-    staff: { id: string; classes: { classId: string }[] },
+    staff: { id: string },
     tappedAt: Date,
     log: { cardId: string; uid: string; kioskId: string; actorStaffId: string; suspicious: boolean },
   ) {
@@ -120,7 +129,7 @@ export class StaffDaysService {
         await writeLog('NONE');
         return { result: 'NONE' as const, day: existing };
       }
-      const expected = existing?.inAt ? null : await this.expectedFor(tx, schoolId, staff.classes, date);
+      const expected = existing?.inAt ? null : await this.expectedFor(tx, schoolId, await this.workClassesOf(tx, staff.id), date);
       const { result, patch } = nextTap(existing, hhmm, expected);
       const day = existing
         ? await tx.schoolStaffDay.update({ where: { id: existing.id }, data: { ...patch, ...(!existing.inAt && { source: 'CARD' }) } })
@@ -193,7 +202,7 @@ export class StaffDaysService {
     const date = parseOrThrow(calendarDateSchema, rawDate);
     if (date > tashkentDay(this.clock.now())) throw invalid(`date: ${msg.date}`);
     const data = parseOrThrow(staffDayCorrectSchema, input);
-    const staff = await this.prisma.schoolStaff.findFirst({ where: { id: staffId, schoolId: actor.schoolId }, select: staffSelect });
+    const staff = await this.prisma.schoolStaff.findFirst({ where: { id: staffId, schoolId: actor.schoolId }, select: staffSelect() });
     if (!staff) throw notFound(staffId);
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`staff-day:${staff.id}`}, 0))`;
@@ -207,7 +216,7 @@ export class StaffDaysService {
         const fields =
           data.kind === 'EXCUSED'
             ? { status: 'EXCUSED' as const, inAt: null, outAt: null, lastInAt: null, lateMinutes: 0, excuse: data.excuse, note: data.note ?? null }
-            : await this.timesFields(tx, actor.schoolId, staff.classes, date, data);
+            : await this.timesFields(tx, actor.schoolId, workClassIds(staff), date, data);
         const common = { ...fields, source: 'MANUAL' as const, updatedById: actor.staffId };
         saved = await tx.schoolStaffDay.upsert({
           where: { staffId_date: { staffId: staff.id, date } },
@@ -238,11 +247,11 @@ export class StaffDaysService {
   private async timesFields(
     db: Db,
     schoolId: string,
-    classes: { classId: string }[],
+    classIds: readonly string[],
     date: string,
     data: { inAt: string; outAt?: string; note?: string },
   ) {
-    const expected = await this.expectedFor(db, schoolId, classes, date);
+    const expected = await this.expectedFor(db, schoolId, classIds, date);
     const lateMinutes = expected === null ? 0 : Math.max(0, hhmmToMinutes(data.inAt) - expected);
     return {
       status: lateMinutes > 0 ? ('LATE' as const) : ('PRESENT' as const),
@@ -297,7 +306,7 @@ export class StaffDaysService {
     const withDays = [...new Set(dayRows.map((d) => d.staffId))];
     const staff = await this.prisma.schoolStaff.findMany({
       where: onlyStaffId ? { id: onlyStaffId, schoolId } : { schoolId, OR: [{ active: true }, { id: { in: withDays } }] },
-      select: staffSelect,
+      select: staffSelect(),
       orderBy: { fullName: 'asc' },
     });
     const shiftById = new Map(shifts.map((s) => [s.id, s]));
@@ -312,7 +321,7 @@ export class StaffDaysService {
       staff,
       lead: school.staffArrivalLeadMinutes,
       holidays: new Set(holidays.map((h) => h.date)),
-      shiftsOf: (s) => shiftsForStaff(s.classes, shiftOfClass, shiftById, shifts),
+      shiftsOf: (s) => shiftsForStaff(workClassIds(s), shiftOfClass, shiftById, shifts),
       days,
       cards: new Map(cards.filter((c) => c.status === 'ACTIVE').map((c) => [c.staffId, { number: c.number, status: c.status }])),
       trackedSince: cards.reduce((acc, c) => {
@@ -324,15 +333,21 @@ export class StaffDaysService {
     };
   }
 
-  private async expectedFor(db: Db, schoolId: string, classes: { classId: string }[], date: string): Promise<number | null> {
+  /** Kiosk tegishi uchun: xodimning ish sinflari (karta so'rovi sinflarni yuklamaydi). */
+  private async workClassesOf(db: Db, staffId: string): Promise<string[]> {
+    const row = await db.schoolStaff.findUniqueOrThrow({ where: { id: staffId }, select: staffScopeSelect() });
+    return workClassIds(row);
+  }
+
+  private async expectedFor(db: Db, schoolId: string, classIds: readonly string[], date: string): Promise<number | null> {
     const [school, shifts, classRows, holiday] = await Promise.all([
       db.school.findUniqueOrThrow({ where: { id: schoolId }, select: { staffArrivalLeadMinutes: true } }),
       db.schoolShift.findMany({ where: { schoolId }, select: { id: true, start: true, weekdays: true } }),
-      db.schoolClass.findMany({ where: { schoolId, id: { in: classes.map((c) => c.classId) } }, select: { id: true, shiftId: true } }),
+      db.schoolClass.findMany({ where: { schoolId, id: { in: [...classIds] } }, select: { id: true, shiftId: true } }),
       db.schoolHoliday.findUnique({ where: { schoolId_date: { schoolId, date } } }),
     ]);
     const mine = shiftsForStaff(
-      classes,
+      classIds,
       new Map(classRows.map((c) => [c.id, c.shiftId])),
       new Map(shifts.map((s) => [s.id, s])),
       shifts,
@@ -341,14 +356,14 @@ export class StaffDaysService {
   }
 }
 
-/** Xodim smenalari: sinflarining smenalari; sinfi yo'q (admin, navbatchi…) — maktabning hamma smenasi. */
+/** Xodim smenalari: ish sinflarining (dars yuklamasi, rahbarlik) smenalari; sinfi yo'q (admin, navbatchi…) — maktabning hamma smenasi. */
 function shiftsForStaff(
-  classes: { classId: string }[],
+  classIds: readonly string[],
   shiftOfClass: ReadonlyMap<string, string>,
   shiftById: ReadonlyMap<string, Shift>,
   all: Shift[],
 ): Shift[] {
-  const own = [...new Set(classes.map((c) => shiftOfClass.get(c.classId)).filter((v): v is string => Boolean(v)))]
+  const own = [...new Set(classIds.map((id) => shiftOfClass.get(id)).filter((v): v is string => Boolean(v)))]
     .map((id) => shiftById.get(id))
     .filter((s): s is Shift => Boolean(s));
   return own.length > 0 ? own : all;

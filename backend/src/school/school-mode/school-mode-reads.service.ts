@@ -102,9 +102,9 @@ export class SchoolModeReadsService {
   async devices(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'schoolMode.view');
     const filter = parseOrThrow(deviceFilterSchema, query);
-    if (filter.classId) assertClassInScope(actor, filter.classId);
+    if (filter.classId) assertClassInScope(actor, 'schoolMode.view', filter.classId);
     const now = new Date();
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'schoolMode.view');
     const [students, excepted] = await Promise.all([
       this.prisma.schoolStudent.findMany({
         where: {
@@ -185,7 +185,7 @@ export class SchoolModeReadsService {
     const filter = parseOrThrow(exceptionFilterSchema, query);
     const now = new Date();
     const rows = await this.prisma.schoolModeException.findMany({
-      where: { schoolId: actor.schoolId, ...classScopeWhere(actor) },
+      where: { schoolId: actor.schoolId, ...classScopeWhere(actor, 'schoolMode.view') },
     });
     const [students, classes, staff] = await Promise.all([
       this.prisma.schoolStudent.findMany({ where: { id: { in: rows.map((r) => r.studentId) } }, select: { id: true, lastName: true, firstName: true } }),
@@ -230,7 +230,7 @@ export class SchoolModeReadsService {
     assertCan(actor, 'classes.view');
     const cls = await this.prisma.schoolClass.findFirst({ where: { id: classId, schoolId: actor.schoolId }, select: { id: true, shiftId: true } });
     if (!cls) throw notFound(classId);
-    assertClassInScope(actor, classId);
+    assertClassInScope(actor, 'classes.view', classId);
     const now = new Date();
     const date = tashkentDay(now);
     const minute = tashkentMinute(now);
@@ -241,7 +241,7 @@ export class SchoolModeReadsService {
   /** Barcha (ruxsat etilgan) sinflarning hozirgi holati. */
   async classesNow(actor: SchoolActor): Promise<Record<string, ClassModeState>> {
     assertCan(actor, 'classes.view');
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'classes.view');
     const now = new Date();
     const date = tashkentDay(now);
     const minute = tashkentMinute(now);
@@ -268,7 +268,7 @@ export class SchoolModeReadsService {
   }
 
   private async classRows(actor: SchoolActor, ctx: ModeContext, today: string, minute: number, now: Date) {
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'schoolMode.view');
     const inScope = allowed ? { in: allowed } : undefined;
     const [classes, students, exceptions] = await Promise.all([
       this.prisma.schoolClass.findMany({

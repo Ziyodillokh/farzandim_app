@@ -13,6 +13,8 @@ export const parentsService = {
     if (!roleHas(actor.role, 'guardians.link') && !roleHas(actor.role, 'students.view')) {
       throw new ServiceError('FORBIDDEN', 'guardians.link');
     }
-    return parentLinkSummary(getTables(), allowedClassIds(actor));
+    // Doira — bor ruxsat bo'yicha (backend bilan bir xil): `students.view` bo'lsa — u, aks holda `guardians.link`.
+    const scope = roleHas(actor.role, 'students.view') ? 'students.view' : 'guardians.link';
+    return parentLinkSummary(getTables(), allowedClassIds(actor, scope));
   },
 };

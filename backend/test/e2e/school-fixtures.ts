@@ -17,6 +17,26 @@ export async function createSchool(prisma: PrismaClient, code = 'test-school') {
   return { school, director };
 }
 
+/**
+ * Xodimni sinflarga ilovadagidek bog'laydi (TZ P14): forma ro'yxati (`SchoolStaffClass`) + vakolat — sinf rahbari uchun
+ * `SchoolClass.homeroomStaffId`, fan o'qituvchisi uchun ochiq dars yuklamasi.
+ */
+export async function bindStaffClasses(
+  prisma: PrismaClient,
+  staff: { id: string; schoolId: string; role: SchoolStaffRole },
+  classIds: readonly string[],
+): Promise<void> {
+  if (classIds.length === 0) return;
+  await prisma.schoolStaffClass.createMany({ data: classIds.map((classId) => ({ staffId: staff.id, classId })), skipDuplicates: true });
+  if (staff.role === 'HOMEROOM') {
+    await prisma.schoolClass.updateMany({ where: { id: { in: [...classIds] } }, data: { homeroomStaffId: staff.id } });
+  } else if (staff.role === 'TEACHER') {
+    await prisma.schoolTeachingAssignment.createMany({
+      data: classIds.map((classId) => ({ schoolId: staff.schoolId, staffId: staff.id, classId, startsOn: '2000-01-01' })),
+    });
+  }
+}
+
 export async function createStaff(
   prisma: PrismaClient,
   schoolId: string,
@@ -24,16 +44,11 @@ export async function createStaff(
   username: string,
   classIds: string[] = [],
 ) {
-  return prisma.schoolStaff.create({
-    data: {
-      schoolId,
-      fullName: `${role} xodim`,
-      role,
-      username,
-      passwordHash: await hashStaffPassword(PASSWORD),
-      classes: { create: classIds.map((classId) => ({ classId })) },
-    },
+  const staff = await prisma.schoolStaff.create({
+    data: { schoolId, fullName: `${role} xodim`, role, username, passwordHash: await hashStaffPassword(PASSWORD) },
   });
+  await bindStaffClasses(prisma, staff, classIds);
+  return staff;
 }
 
 export interface LoggedIn {

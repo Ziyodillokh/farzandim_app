@@ -201,3 +201,17 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
 export function roleHas(role: RoleKey, permission: Permission): boolean {
   return ROLES[role].permissions.includes(permission);
 }
+
+/**
+ * Sinf bog'lanishi (TZ P14, backend `classBindingOf` bilan bir xil): sinf doirasidagi ruxsat qaysi sinflarda amal qiladi.
+ * - TEACHING — fan o'qituvchisi vakolati: dars yuklamasi bor HAR BIR sinfda (va o'z sinfida);
+ * - HOMEROOM — sinf rahbari vakolati: faqat o'zi rahbar bo'lgan sinfda.
+ * Fan o'qituvchisi ruxsatlari — aynan TEACHER rolining to'plami; qolgan har bir ruxsat — faqat rahbarlik sinfida.
+ */
+export type ClassBinding = 'TEACHING' | 'HOMEROOM';
+
+const TEACHING_PERMISSIONS: ReadonlySet<Permission> = new Set(ROLES.TEACHER.permissions);
+
+export function classBindingOf(permission: Permission): ClassBinding {
+  return TEACHING_PERMISSIONS.has(permission) ? 'TEACHING' : 'HOMEROOM';
+}

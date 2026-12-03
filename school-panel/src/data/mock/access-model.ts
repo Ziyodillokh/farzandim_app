@@ -3,6 +3,7 @@ import type { InviteCode, RecoveryRequest, RoleKey, Staff, Student } from '@/dat
 import { LOGIN_PATTERN } from '@/data/schemas/access';
 import { hashString } from '@/lib/rng';
 import type { AccessTables, MockInviteCode } from './access-tables';
+import { boundClassIds, type StaffScope } from './staff-scope';
 
 /**
  * Kirish (5-bosqich) sof yordamchilari: login taklifi, vaqtinchalik parol, 6 xonali kod. Backend (K1/K2) bilan bir xil qoidalar:
@@ -132,12 +133,16 @@ export const ACTION_PERMISSION: Readonly<Record<AccessNotificationKind, Permissi
 /** Xodim bildirishnomasining qabul qiluvchilari: `staffIds` (aniq xodimlar) va ularning rollari. */
 export type NotificationAudience = { staffIds: string[]; roles: RoleKey[] };
 
-type Recipient = Pick<Staff, 'id' | 'role' | 'active' | 'classIds'>;
+/** Qabul qiluvchi nomzod: xodim va uning sinf doirasi (`staffScopeOf` — dars yuklamasi va rahbarlik sinflari). */
+export type Recipient = Pick<Staff, 'id' | 'role' | 'active'> & StaffScope;
 
-/** Rol doirasi o'quvchi sinfini qamraydimi: `SCHOOL` — hammasi; sinf doirali rol — faqat o'z sinflari (sinfsiz o'quvchi — yo'q). */
-function coversClass(staff: Recipient, classId: string | null): boolean {
+/**
+ * Rol doirasi o'quvchi sinfini qamraydimi: `SCHOOL` — hammasi; sinf doirali rol — ruxsat bog'lanishi bo'yicha (TZ P14):
+ * sinf rahbari ruxsati — faqat rahbarlik sinfi, fan o'qituvchisi ruxsati — dars yuklamasi va rahbarlik sinflari. Sinfsiz o'quvchi — yo'q.
+ */
+function coversClass(staff: Recipient, permission: Permission, classId: string | null): boolean {
   if (ROLES[staff.role].scope === 'SCHOOL') return true;
-  return classId !== null && staff.classIds.includes(classId);
+  return classId !== null && boundClassIds(staff, permission).includes(classId);
 }
 
 const ROLE_ORDER = Object.keys(ROLES) as RoleKey[];
@@ -158,7 +163,7 @@ export function notificationAudience(
   can: (role: RoleKey, permission: Permission) => boolean = roleHas,
 ): NotificationAudience | null {
   const permission = ACTION_PERMISSION[kind];
-  const recipients = staff.filter((s) => s.active && can(s.role, permission) && coversClass(s, classId));
+  const recipients = staff.filter((s) => s.active && can(s.role, permission) && coversClass(s, permission, classId));
   if (recipients.length > 0) {
     const roles = new Set(recipients.map((s) => s.role));
     return { staffIds: recipients.map((s) => s.id), roles: ROLE_ORDER.filter((role) => roles.has(role)) };

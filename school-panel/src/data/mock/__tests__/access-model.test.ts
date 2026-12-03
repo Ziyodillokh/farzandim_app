@@ -11,6 +11,7 @@ import {
   generateTemporaryPassword,
   isActiveInvite,
   notificationAudience,
+  type Recipient,
   TEMP_PASSWORD_ALPHABET,
   TEMP_PASSWORD_LENGTH,
   suggestLogin,
@@ -154,21 +155,23 @@ describe('accessNotificationId', () => {
 });
 
 describe('notificationAudience: bildirishnoma FAOL va ish qila oladigan xodimlarga (backend `staff-recipients.ts`)', () => {
-  const person = (id: string, role: Staff['role'], patch: Partial<Staff> = {}): Pick<Staff, 'id' | 'role' | 'active' | 'classIds'> => ({
+  // Sinf doirasi (TZ P14): sinf rahbari — rahbarlik sinfi, fan o'qituvchisi — dars yuklamasi sinfi.
+  const person = (id: string, role: Staff['role'], patch: Partial<Recipient> = {}): Recipient => ({
     id,
     role,
     active: true,
-    classIds: role === 'HOMEROOM' || role === 'TEACHER' ? [`cls-${id}`] : [],
+    teachingClassIds: role === 'TEACHER' ? [`cls-${id}`] : [],
+    homeroomClassIds: role === 'HOMEROOM' ? [`cls-${id}`] : [],
     ...patch,
   });
   const staff = [
     person('dir', 'DIRECTOR'),
     person('adm', 'ADMIN'),
-    person('hr-a', 'HOMEROOM', { classIds: ['cls-a'] }),
-    person('hr-b', 'HOMEROOM', { classIds: ['cls-b'] }),
+    person('hr-a', 'HOMEROOM', { homeroomClassIds: ['cls-a'] }),
+    person('hr-b', 'HOMEROOM', { homeroomClassIds: ['cls-b'] }),
     person('psy', 'PSYCHOLOGIST'),
     person('duty', 'DUTY'),
-    person('teacher', 'TEACHER', { classIds: ['cls-a'] }),
+    person('teacher', 'TEACHER', { teachingClassIds: ['cls-a'] }),
   ];
 
   it('tiklash so\'rovi (`students.manage`): direktor va administrator; sinf rahbari — yo\'q (unda bu ruxsat yo\'q)', () => {
@@ -178,6 +181,11 @@ describe('notificationAudience: bildirishnoma FAOL va ish qila oladigan xodimlar
   it.each(['LINK_REVIEW', 'LINK_CORRECTION'] as const)('%s (`guardians.link`): direktor, administrator va FAQAT o\'quvchi sinfining sinf rahbari', (kind) => {
     expect(notificationAudience(staff, kind, 'cls-a')).toEqual({ staffIds: ['dir', 'adm', 'hr-a'], roles: ['DIRECTOR', 'ADMIN', 'HOMEROOM'] });
     expect(notificationAudience(staff, kind, 'cls-b')).toEqual({ staffIds: ['dir', 'adm', 'hr-b'], roles: ['DIRECTOR', 'ADMIN', 'HOMEROOM'] });
+  });
+
+  it('sinf rahbari ruxsati (`guardians.link`) faqat rahbarlik sinfida: u dars beradigan boshqa sinf uchun bildirishnoma olmaydi', () => {
+    const teachesB = staff.map((s) => (s.id === 'hr-a' ? { ...s, teachingClassIds: ['cls-b'] } : s));
+    expect(notificationAudience(teachesB, 'LINK_REVIEW', 'cls-b')).toEqual({ staffIds: ['dir', 'adm', 'hr-b'], roles: ['DIRECTOR', 'ADMIN', 'HOMEROOM'] });
   });
 
   it('sinfsiz o\'quvchi: faqat butun maktab doirasidagi rollar (sinf rahbari yo\'q)', () => {
@@ -200,7 +208,7 @@ describe('notificationAudience: bildirishnoma FAOL va ish qila oladigan xodimlar
 
   it('hech kim mos kelmasa — maktabning faol direktorlari (ruxsati bo\'lmasa ham); `staffIds` bo\'sh, rol bo\'yicha', () => {
     expect(notificationAudience(staff, 'LINK_REVIEW', 'cls-a', () => false)).toEqual({ staffIds: [], roles: ['DIRECTOR'] });
-    const onlyDirector = [person('dir', 'DIRECTOR'), person('hr-a', 'HOMEROOM', { classIds: ['cls-a'] })];
+    const onlyDirector = [person('dir', 'DIRECTOR'), person('hr-a', 'HOMEROOM', { homeroomClassIds: ['cls-a'] })];
     expect(notificationAudience(onlyDirector, 'LINK_CORRECTION', 'cls-a', (role) => role === 'TEACHER')).toEqual({ staffIds: [], roles: ['DIRECTOR'] });
   });
 

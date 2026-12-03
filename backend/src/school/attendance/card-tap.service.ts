@@ -56,7 +56,6 @@ const staffTapSelect = {
   photo: true,
   portrait: true,
   active: true,
-  classes: { select: { classId: true } },
 } as const;
 type StaffCardTap = Prisma.SchoolStaffCardGetPayload<{ include: { staff: { select: typeof staffTapSelect } } }>;
 

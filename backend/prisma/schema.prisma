@@ -2214,6 +2214,7 @@ model School {
   staffCards          SchoolStaffCard[]
   staffDays           SchoolStaffDay[]
   staffCardReservations SchoolStaffCardReservation[]
+  teachingAssignments SchoolTeachingAssignment[]
   cardReservations    SchoolCardReservation[]
 
   @@map("schools")
@@ -2269,6 +2270,7 @@ model SchoolClass {
   shift            SchoolShift             @relation(fields: [shiftId], references: [id], onDelete: Restrict)
   homeroom         SchoolStaff?            @relation("ClassHomeroom", fields: [homeroomStaffId], references: [id], onDelete: SetNull)
   staff            SchoolStaffClass[]
+  teachingAssignments SchoolTeachingAssignment[]
   students         SchoolStudent[]
   timetableLessons SchoolTimetableLesson[]
 
@@ -2307,6 +2309,7 @@ model SchoolStaff {
   school        School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   classes       SchoolStaffClass[]
   homeroomOf    SchoolClass[]        @relation("ClassHomeroom")
+  teachingAssignments SchoolTeachingAssignment[]
   parentThreads SchoolParentThread[]
   sessions      SchoolStaffSession[]
   cards         SchoolStaffCard[]
@@ -2320,6 +2323,63 @@ model SchoolStaff {
 }
 
 /// Sinf doirasi (sinf rahbari / o'qituvchi).
+/// Maktab fanlari lug'ati (TZ P15) — dars yuklamasi, jadval va topshiriqlar uchun yagona kalit. `LearningSubject` bilan
+/// mos kelgan joyda nomlar bir xil; o'zbek / rus nomlari panel tarjimalarida.
+enum SchoolSubjectKey {
+  PRIMARY
+  NATIVE
+  LITERATURE
+  UZBEK
+  RUSSIAN
+  ENGLISH
+  FOREIGN_OTHER
+  MATH
+  ALGEBRA
+  GEOMETRY
+  PHYSICS
+  CHEMISTRY
+  BIOLOGY
+  GEOGRAPHY
+  HISTORY
+  LAW
+  EDUCATION
+  INFORMATICS
+  TECHNOLOGY
+  MUSIC
+  ART
+  DRAWING
+  PHYSICAL_EDUCATION
+  DEFENSE
+  ECONOMICS
+  OTHER
+}
+
+/// Dars yuklamasi (TZ P14): xodim × sinf × fan [× guruh] × muddat — fan o'qituvchisi huquqlarining YAGONA manbai (dars
+/// jadvali huquq bermaydi). Faol: startsOn <= bugun va (endsOn yo'q yoki >= bugun). Sinf rahbarligi — alohida
+/// (`SchoolClass.homeroomStaffId`).
+model SchoolTeachingAssignment {
+  id          String            @id @default(uuid())
+  schoolId    String            @map("school_id")
+  staffId     String            @map("staff_id")
+  classId     String            @map("class_id")
+  /// null — fan hali belgilanmagan (eski xodim–sinf bog'lanishidan ko'chirilgan yoki xodim formasidan).
+  subject     SchoolSubjectKey?
+  /// Guruhga bo'lingan dars (masalan «1-guruh»); null — butun sinf.
+  groupName   String?           @map("group_name")
+  startsOn    String            @map("starts_on")
+  endsOn      String?           @map("ends_on")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  createdById String?           @map("created_by_id")
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  class  SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, classId])
+  @@index([staffId])
+  @@map("school_teaching_assignments")
+}
+
 model SchoolStaffClass {
   staffId String @map("staff_id")
   classId String @map("class_id")

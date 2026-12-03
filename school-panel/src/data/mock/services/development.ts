@@ -18,7 +18,7 @@ import { termOf } from '@/lib/psych/terms';
 import { sharePercent } from '@/lib/utils';
 import { addDays, isSchoolDay, toIsoDate } from '../calendar';
 import { clockToday } from '../clock';
-import { type Actor, assertCan, assertClassInScope, currentActor, latency } from '../context';
+import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, isSchoolWide, latency } from '../context';
 import { getTables } from '../db';
 import { compareClasses, studentName } from '../lookups';
 import { HISTORY_MIN_GRADE } from '../psych/history';
@@ -51,7 +51,6 @@ const MAX_LOOKBACK_DAYS = 90;
 
 /** Psixolog (testlarni boshqaradi) — to'liq ma'lumot; qolganlar — himoyalangan ko'rinish. */
 const canSeeRaw = (actor: Actor) => roleHas(actor.role, 'assessments.manage');
-const isSchoolWide = (actor: Actor) => actor.scope === 'SCHOOL';
 
 function parseTerm(termKey: string | undefined, idx: DevIndex): string | undefined {
   if (termKey === undefined) return undefined;
@@ -269,7 +268,8 @@ export function buildSchoolOverview(t: Tables, actor: Actor, termKey: string | u
 }
 
 function termCounts(t: Tables, idx: DevIndex, actor: Actor): Array<{ key: string; n: number }> {
-  const allowed = isSchoolWide(actor) ? null : new Set(actor.classIds);
+  const scoped = allowedClassIds(actor, 'development.view');
+  const allowed = scoped ? new Set(scoped) : null;
   return idx.terms
     .map((key) => ({ key, n: [...(idx.snapshot.get(key)?.values() ?? [])].filter((st) => !allowed || allowed.has(st.classId)).length }))
     .filter((x) => x.n > 0 && (canSeeRaw(actor) || !isSchoolWide(actor) || x.n >= K))
@@ -283,7 +283,7 @@ export const developmentService = {
     assertCan(actor, 'development.individual');
     const t = getTables();
     const student = findStudent(t, studentId);
-    assertClassInScope(actor, student.classId);
+    assertClassInScope(actor, 'development.individual', student.classId);
     return buildProfile(t, actor, student, clockToday());
   },
 
@@ -293,7 +293,7 @@ export const developmentService = {
     assertCan(actor, 'development.individual');
     const t = getTables();
     const cls = findClass(t, classId);
-    assertClassInScope(actor, cls.id);
+    assertClassInScope(actor, 'development.individual', cls.id);
     return buildClassOverview(t, actor, cls, parseTerm(termKey, devIndex(t)), clockToday());
   },
 
@@ -319,7 +319,8 @@ export const developmentService = {
     await latency(20, 60);
     const actor = currentActor();
     assertCan(actor, 'development.individual');
-    const allowed = isSchoolWide(actor) ? null : new Set(actor.classIds);
+    const scoped = allowedClassIds(actor, 'development.individual');
+    const allowed = scoped ? new Set(scoped) : null;
     return [...getTables().classes]
       .filter((c) => (allowed ? allowed.has(c.id) : c.grade >= HISTORY_MIN_GRADE))
       .sort(compareClasses)

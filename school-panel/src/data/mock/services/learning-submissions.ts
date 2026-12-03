@@ -3,7 +3,7 @@ import type { HomeworkSubmission, LearningAssignment, StudentSubmissionRow, Subm
 import { ServiceError } from '@/data/contracts';
 import { type ReviewInput, reviewInputSchema, WRITTEN_MATERIAL_ID } from '@/data/schemas/learning';
 import { parseOrThrow } from '@/data/schemas/validate';
-import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, latency, writeAudit } from '../context';
+import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, isSchoolWide, latency, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { buildIndexes, compareClasses, studentFullName, studentName } from '../lookups';
 import { notebookPhotoUrl } from '../seed/notebook-photo';
@@ -14,7 +14,7 @@ import { nowLocalIso } from './comms-shared';
  * `canManageAssignment` bilan bir xil (TZ P03): boshqa sinf rahbari yoki o'qituvchi birovning topshirig'iga tegmaydi.
  */
 export function canManageAssignment(actor: Actor, assignment: Pick<LearningAssignment, 'byStaffId'>): boolean {
-  return roleHas(actor.role, 'learning.assign') && (assignment.byStaffId === actor.staffId || allowedClassIds(actor) === null);
+  return roleHas(actor.role, 'learning.assign') && (assignment.byStaffId === actor.staffId || isSchoolWide(actor));
 }
 
 /**
@@ -44,7 +44,7 @@ export const learningSubmissionsService = {
     const t = getTables();
     const assignment = t.assignments.find((a) => a.id === assignmentId);
     if (!assignment || assignment.materialId !== WRITTEN_MATERIAL_ID) throw new ServiceError('NOT_FOUND', assignmentId);
-    const allowed = allowedClassIds(actor);
+    const allowed = allowedClassIds(actor, 'learning.view');
     if (allowed && !assignment.classIds.some((id) => allowed.includes(id))) throw new ServiceError('FORBIDDEN', assignmentId);
     const idx = buildIndexes(t);
     const records = new Map(t.submissions.filter((s) => s.assignmentId === assignmentId).map((s) => [s.studentId, s]));
@@ -73,7 +73,7 @@ export const learningSubmissionsService = {
       if (!record || !student) throw new ServiceError('NOT_FOUND', submissionId);
       const assignment = t.assignments.find((a) => a.id === record.assignmentId);
       if (!assignment || !canManageAssignment(actor, assignment)) throw new ServiceError('FORBIDDEN', submissionId);
-      assertClassInScope(actor, student.classId);
+      assertClassInScope(actor, 'learning.assign', student.classId);
       const next: SubmissionRecord = { ...record, status: data.status, reviewedAt: nowLocalIso(), reviewNote: data.note?.trim() || null };
       t.submissions = t.submissions.map((s) => (s.id === submissionId ? next : s));
       const name = studentFullName(student);
