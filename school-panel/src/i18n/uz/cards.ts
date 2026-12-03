@@ -136,6 +136,7 @@ export const cards = {
       RESERVATION_NOT_FOUND: 'bunday raqam navbatda yo\'q',
       INVALID_UID: 'UID noto\'g\'ri',
       STUDENT_ARCHIVED: 'o\'quvchi arxivda',
+      STAFF_INACTIVE: 'xodim faol emas',
       ERROR: 'xato',
     },
   },

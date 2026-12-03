@@ -27,6 +27,19 @@ export type StaffCard = {
 
 export type AssignedStaffCard = StaffCard & { replacedNumber: string | null };
 
+/** Xodim kartasi partiyasi (bosmaxona navbati): raqam ajratilgan, chip hali bog'lanmagan. */
+export type StaffCardReservation = {
+  id: Id;
+  number: string;
+  staffId: Id;
+  staffName: string;
+  position: string;
+  role: RoleKey;
+  /** Xodimning rasmi bor — bosmaxona arxiviga «<raqam>.jpg» bo'lib tushadi. */
+  hasPhoto: boolean;
+  createdAt: IsoDateTime;
+};
+
 export type StaffDayView = {
   date: IsoDate;
   status: StaffDayStatus;

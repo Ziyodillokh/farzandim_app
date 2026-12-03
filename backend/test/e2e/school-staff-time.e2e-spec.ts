@@ -134,6 +134,54 @@ describe('Xodimlar davomati', () => {
     expect((await api(accountant, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'CLEAR' })).statusCode).toBe(403);
   });
 
+  it('bosmaxona partiyasi: raqam berish, rasmlar, ketma-ket biriktirish, ta\'minotchi fayli', async () => {
+    const ids = [w.teacher.staffId, w.homeroom.staffId, w.duty.staffId];
+    const reserved = await api(w.director, 'POST', '/staff-time/reservations', { staffIds: ids });
+    expect(reserved.statusCode).toBe(200);
+    expect(reserved.json().created).toBe(3);
+    expect((await api(w.director, 'POST', '/staff-time/reservations', { staffIds: ids })).json().created).toBe(0);
+    const items: Array<{ id: string; staffId: string; number: string; hasPhoto: boolean }> = reserved.json().items;
+    expect(items.every((i) => /^[1-9]\d{9}$/.test(i.number) && !i.hasPhoto)).toBe(true);
+    const byStaff = new Map(items.map((i) => [i.staffId, i]));
+
+    await t.prisma.schoolStaff.update({ where: { id: w.teacher.staffId }, data: { photo: 'data:image/jpeg;base64,AAAA' } });
+    expect((await api(w.director, 'GET', '/staff-time/reservations/photos')).json().items).toEqual([
+      { number: byStaff.get(w.teacher.staffId)!.number, photo: 'data:image/jpeg;base64,AAAA' },
+    ]);
+
+    // Ketma-ket biriktirish: chop etilgan karta raqami saqlanadi, navbatdan chiqadi.
+    const bound = await api(w.director, 'POST', `/staff-time/reservations/${byStaff.get(w.teacher.staffId)!.id}/bind`, { uid: UID_T });
+    expect(bound.statusCode).toBe(201);
+    expect(bound.json()).toMatchObject({ staffId: w.teacher.staffId, number: byStaff.get(w.teacher.staffId)!.number, status: 'ACTIVE' });
+    // Oddiy biriktirish ham ajratilgan raqamni oladi (qo'ldagi karta — o'sha chop etilgan karta).
+    const direct = (await api(w.admin, 'POST', '/staff-time/cards', { staffId: w.homeroom.staffId, uid: UID_H })).json();
+    expect(direct.number).toBe(byStaff.get(w.homeroom.staffId)!.number);
+
+    const imported = (
+      await api(w.director, 'POST', '/staff-time/import', {
+        rows: [
+          { number: byStaff.get(w.duty.staffId)!.number, uid: '04:aa:bb:cc:dd:ee:09' },
+          { number: '1234567890', uid: '04:aa:bb:cc:dd:ee:10' },
+          { number: byStaff.get(w.teacher.staffId)!.number, uid: 'zz' },
+        ],
+      })
+    ).json();
+    expect(imported).toEqual({
+      bound: 1,
+      results: [
+        { number: byStaff.get(w.duty.staffId)!.number, ok: true, code: null },
+        { number: '1234567890', ok: false, code: 'RESERVATION_NOT_FOUND' },
+        { number: byStaff.get(w.teacher.staffId)!.number, ok: false, code: 'INVALID_UID' },
+      ],
+    });
+    expect((await api(w.director, 'GET', '/staff-time/reservations')).json().items).toEqual([]);
+    expect(await t.prisma.schoolStaffCard.count({ where: { status: 'ACTIVE' } })).toBe(3);
+    expect(await t.prisma.schoolAuditLog.count({ where: { action: 'staffCard.reserve' } })).toBe(1);
+
+    expect((await api(accountant, 'GET', '/staff-time/reservations')).statusCode).toBe(403);
+    expect((await api(w.teacher, 'POST', '/staff-time/reservations', { staffIds: ids })).statusCode).toBe(403);
+  });
+
   it('sozlama: kelish oralig\'i; bloklangan karta va faolsizlantirilgan xodim — BLOCKED', async () => {
     await t.prisma.school.update({ where: { id: w.schoolId }, data: { staffArrivalLeadMinutes: 30 } });
     // Eski panel oynasi maydonsiz saqlasa — sozlama o'zgarmaydi.

@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, 
 import { ApiTags } from '@nestjs/swagger';
 import { Actor, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
+import { StaffCardReservationsService } from './staff-card-reservations.service';
 import { StaffCardsService } from './staff-cards.service';
 import { StaffDaysService } from './staff-days.service';
 
@@ -13,7 +14,44 @@ export class StaffTimeController {
   constructor(
     private readonly cards: StaffCardsService,
     private readonly days: StaffDaysService,
+    private readonly reservations: StaffCardReservationsService,
   ) {}
+
+  /** Xodim kartasi partiyasi: bosmaxona navbati (raqam ajratilgan, chip bog'lanmagan). */
+  @Get('reservations')
+  listReservations(@Actor() actor: SchoolActor) {
+    return this.reservations.list(actor);
+  }
+
+  @Post('reservations')
+  @HttpCode(HttpStatus.OK)
+  reserve(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.reservations.reserve(actor, body);
+  }
+
+  /** Bosmaxona uchun rasmlar (data URL, karta raqami bilan). */
+  @Get('reservations/photos')
+  reservationPhotos(@Actor() actor: SchoolActor) {
+    return this.reservations.photos(actor);
+  }
+
+  @Delete('reservations/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async cancelReservation(@Actor() actor: SchoolActor, @Param('id') id: string) {
+    await this.reservations.cancel(actor, id);
+  }
+
+  @Post('reservations/:id/bind')
+  bindReservation(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
+    return this.reservations.bind(actor, id, body);
+  }
+
+  /** Ta'minotchi fayli: kartaga bosilgan raqam ↔ chip UID, bir yo'la. */
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  importBindings(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.reservations.importBindings(actor, body);
+  }
 
   @Get('cards')
   listCards(@Actor() actor: SchoolActor) {

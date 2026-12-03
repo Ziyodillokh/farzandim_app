@@ -96,3 +96,45 @@ export function useCorrectStaffDay() {
     () => toast.success(t('staffTime.correct.saved')),
   );
 }
+
+// ── Xodim kartasi partiyasi (bosmaxona navbati) ─────────────────────────
+export const staffBatchKey = [...staffTimeKeys.all, 'reservations'] as const;
+
+export function useStaffCardReservations(enabled = true) {
+  return useQuery({ queryKey: staffBatchKey, queryFn: () => api.staffCardBatches.list(), enabled });
+}
+
+export function useReserveStaffCards() {
+  const { t } = useI18n();
+  return useStaffTimeMutation(
+    (staffIds: string[]) => api.staffCardBatches.reserve(staffIds),
+    ({ created }) => (created > 0 ? toast.success(t('staffTime.batch.reserved', { count: created })) : toast.info(t('staffTime.batch.reservedNone'))),
+  );
+}
+
+export function useCancelStaffReservation() {
+  const { t } = useI18n();
+  return useStaffTimeMutation(
+    (id: string) => api.staffCardBatches.cancel(id),
+    () => toast.success(t('cards.batch.cancelled')),
+  );
+}
+
+/** Ketma-ket biriktirish: natija stansiya ekranida (toast emas). */
+export function useBindStaffReservation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: { uid?: string; url?: string } }) => api.staffCardBatches.bind(id, input),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: staffTimeKeys.all }),
+  });
+}
+
+export function useImportStaffCards() {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rows: Array<{ number: string; uid: string }>) => api.staffCardBatches.importBindings({ rows }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: staffTimeKeys.all }),
+    onError: (error) => toast.error(t(errorKey(error))),
+  });
+}

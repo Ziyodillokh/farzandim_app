@@ -93,6 +93,26 @@ function monthView(t: Tables, month: string | undefined, only?: string): StaffMo
   };
 }
 
+/**
+ * Kartani berish (backend `StaffCardsService.issue`): chip band — rad; faol karta «almashtirildi»; xodimga
+ * bosmaxona raqami ajratilgan bo'lsa — o'sha raqam (chop etilgan karta) va partiya yozuvi o'chiriladi.
+ */
+export function issueStaffCard(t: Tables, actor: Actor, staff: Staff, uid: string, reservationId?: string): AssignedStaffCard {
+  assertChipFree(t, uid);
+  const reservations = t.staffCardReservations ?? [];
+  const reservation = reservations.find((r) => r.staffId === staff.id && (!reservationId || r.id === reservationId));
+  if (reservationId && !reservation) throw new ServiceError('NOT_FOUND', reservationId);
+  if (reservation) t.staffCardReservations = reservations.filter((r) => r.id !== reservation.id);
+  const now = clockNow().toISOString();
+  const previous = t.staffCards.find((c) => c.staffId === staff.id && c.status === 'ACTIVE');
+  if (previous) Object.assign(previous, { status: 'BLOCKED', blockedAt: now, blockedReason: REPLACED_REASON });
+  const number = reservation?.number ?? nextCardNumber(t);
+  const card: MockStaffCard = { id: newId('scard'), number, uid, kind: 'UID', status: 'ACTIVE', staffId: staff.id, issuedAt: now, lastTapAt: null, blockedAt: null, blockedReason: null };
+  t.staffCards.push(card);
+  writeAudit(t, actor, 'STAFF', 'staffCard.assign', `Xodim kartasi ${number} biriktirildi: ${staff.fullName}`, card.id, null, card, { number, name: staff.fullName });
+  return { ...cardView(t, card), replacedNumber: previous?.number ?? null };
+}
+
 /** Kiosk: xodim kartasi tegildi (backend `StaffDaysService.tap`). 1 daqiqa ichida qayta — NONE. */
 export function staffCardTap(t: Tables, staff: Staff, now: Date, today: IsoDate, minute: number): { result: 'IN' | 'OUT' | 'NONE'; day: MockStaffDay | null } {
   const existing = t.staffDays.find((d) => d.staffId === staff.id && d.date === today) ?? null;
@@ -188,15 +208,7 @@ export const staffTimeService = {
     return transact((t) => {
       const staff = t.staff.find((s) => s.id === data.staffId && s.active);
       if (!staff) throw new ServiceError('NOT_FOUND', data.staffId);
-      assertChipFree(t, uid);
-      const now = clockNow().toISOString();
-      const previous = t.staffCards.find((c) => c.staffId === staff.id && c.status === 'ACTIVE');
-      if (previous) Object.assign(previous, { status: 'BLOCKED', blockedAt: now, blockedReason: REPLACED_REASON });
-      const number = nextCardNumber(t);
-      const card: MockStaffCard = { id: newId('scard'), number, uid, kind: 'UID', status: 'ACTIVE', staffId: staff.id, issuedAt: now, lastTapAt: null, blockedAt: null, blockedReason: null };
-      t.staffCards.push(card);
-      writeAudit(t, actor, 'STAFF', 'staffCard.assign', `Xodim kartasi ${number} biriktirildi: ${staff.fullName}`, card.id, null, card, { number, name: staff.fullName });
-      return { ...cardView(t, card), replacedNumber: previous?.number ?? null };
+      return issueStaffCard(t, actor, staff, uid);
     });
   },
 

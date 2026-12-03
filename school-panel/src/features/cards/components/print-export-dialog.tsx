@@ -6,12 +6,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { CardReservation } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { downloadCsv } from '@/lib/csv';
 import { cn } from '@/lib/utils';
 import { downloadXlsx } from '@/lib/xlsx';
-import { formatIssuedDate, printRows, printTemplateColumns } from '../batch-csv';
+import { formatIssuedDate, type PrintSheet } from '../batch-csv';
 
 type PrintFormat = 'xlsx' | 'csv';
 const FORMAT_KEY = 'parvoz.cards.printFormat';
@@ -25,17 +24,25 @@ const savedFormat = (): PrintFormat => {
 };
 
 /**
- * Bosmaxona ro'yxatini yuklash: «Berilgan sana» va format (Excel XLSX — standart, yoki CSV) shu yerda
- * tanlanadi. Sana sahifa ochiq turguncha, format esa brauzerda eslab qolinadi.
+ * Bosmaxona ro'yxatini yuklash (o'quvchi va xodim kartalari uchun umumiy): «Berilgan sana» va format
+ * (Excel XLSX — standart, yoki CSV) shu yerda tanlanadi. Jadvalni `build` quradi (shablon chaqiruvchida).
+ * Sana sahifa ochiq turguncha, format esa brauzerda eslab qolinadi.
  */
 export function PrintExportDialog({
   open,
   onOpenChange,
-  items,
+  count,
+  build,
+  filePrefix = 'bosmaxona',
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items: readonly CardReservation[];
+  count: number;
+  build: (issuedOn: string) => PrintSheet;
+  filePrefix?: string;
+  /** Qo'shimcha (masalan, xodimlar rasmlari arxivi). */
+  children?: React.ReactNode;
 }) {
   const { t, formatDate } = useI18n();
   const [issuedOn, setIssuedOn] = useState(() => formatDate(new Date(), 'yyyy-MM-dd'));
@@ -52,18 +59,12 @@ export function PrintExportDialog({
   };
 
   const download = () => {
-    const rows = printRows(items);
-    const columns = printTemplateColumns(issuedOn);
-    const filename = `bosmaxona-${issuedOn}`;
+    const sheet = build(issuedOn);
+    const filename = `${filePrefix}-${issuedOn}`;
     if (format === 'csv') {
-      downloadCsv(filename, rows, columns);
+      downloadCsv(filename, sheet.rows, sheet.header.map((header, i) => ({ header, value: (row: (string | number)[]) => row[i] })));
     } else {
-      downloadXlsx(filename, {
-        name: 'Bosmaxona',
-        header: columns.map((c) => c.header),
-        rows: rows.map((r) => columns.map((c) => c.value(r))),
-        widths: [6, 16, 20, 22, 15],
-      });
+      downloadXlsx(filename, { name: 'Bosmaxona', header: sheet.header, rows: sheet.rows, widths: sheet.widths });
     }
     onOpenChange(false);
   };
@@ -88,7 +89,7 @@ export function PrintExportDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{t('cards.batch.printTitle')}</DialogTitle>
-          <DialogDescription>{t('cards.batch.printText', { count: items.length })}</DialogDescription>
+          <DialogDescription>{t('cards.batch.printText', { count })}</DialogDescription>
         </DialogHeader>
 
         <label className="grid gap-1.5 text-sm font-medium">
@@ -104,12 +105,13 @@ export function PrintExportDialog({
             {formatButton('csv', FileText, 'CSV')}
           </div>
         </div>
+        {children}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button type="button" disabled={!valid || items.length === 0} onClick={download}>
+          <Button type="button" disabled={!valid || count === 0} onClick={download}>
             <Download />
             {t('cards.batch.download')}
           </Button>

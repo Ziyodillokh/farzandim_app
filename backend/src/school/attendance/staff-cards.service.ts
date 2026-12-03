@@ -11,7 +11,7 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { AttendanceClock } from './attendance-time';
-import { CardKeyService } from './card-keys.service';
+import { CardIdentity, CardKeyService } from './card-keys.service';
 import { cardBlockSchema, staffCardAssignSchema } from './cards.schemas';
 import { assertChipFree, cardConflict, freshCardNumbers, REPLACED_REASON } from './cards.service';
 
@@ -65,11 +65,25 @@ export class StaffCardsService {
     if (!identity) throw cardConflict('CARD_CODE_INVALID', 'Card code failed verification');
     const staff = await this.prisma.schoolStaff.findFirst({ where: { id: data.staffId, schoolId: actor.schoolId, active: true }, select: staffCardOwnerSelect });
     if (!staff) throw notFound(data.staffId);
+    return this.issue(actor, staff, identity);
+  }
+
+  /**
+   * Kartani berish (oddiy biriktirish va partiyadan bog'lash uchun umumiy): chip band bo'lsa — rad; xodimning
+   * faol kartasi «almashtirildi» deb bloklanadi. Xodimga bosmaxona uchun raqam ajratilgan bo'lsa — o'sha raqam
+   * ishlatiladi (chop etilgan karta aynan shu) va partiya yozuvi o'chiriladi.
+   */
+  async issue(actor: SchoolActor, staff: { id: string; fullName: string }, identity: CardIdentity, reservationId?: string) {
     const now = this.clock.now();
     const { card, replaced } = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`school-card:${actor.schoolId}`}, 0))`;
       await assertChipFree(tx, actor.schoolId, identity.uid);
-      const [number] = await freshCardNumbers(tx, 1);
+      const reservation = await tx.schoolStaffCardReservation.findFirst({
+        where: { schoolId: actor.schoolId, staffId: staff.id, ...(reservationId && { id: reservationId }) },
+      });
+      if (reservationId && !reservation) throw notFound(reservationId);
+      if (reservation) await tx.schoolStaffCardReservation.delete({ where: { id: reservation.id } });
+      const number = reservation?.number ?? (await freshCardNumbers(tx, 1))[0];
       const previous = await tx.schoolStaffCard.findFirst({ where: { staffId: staff.id, status: 'ACTIVE' } });
       if (previous) {
         await tx.schoolStaffCard.update({ where: { id: previous.id }, data: { status: 'BLOCKED', blockedAt: now, blockedReason: REPLACED_REASON } });

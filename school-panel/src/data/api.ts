@@ -28,6 +28,7 @@ import { inboxService } from './mock/services/inbox';
 import { cardBatchService } from './mock/services/card-batches';
 import { cardsService } from './mock/services/cards';
 import { staffTimeService } from './mock/services/staff-time';
+import { staffCardBatchService } from './mock/services/staff-card-batches';
 
 import { createHttpApi } from './http';
 import { isHttpMode } from './source';
@@ -59,6 +60,7 @@ const mockApi = {
   cards: cardsService,
   cardBatches: cardBatchService,
   staffTime: staffTimeService,
+  staffCardBatches: staffCardBatchService,
   demo: demoService,
 };
 

@@ -139,6 +139,7 @@ export const cards: DeepString<typeof uzCards> = {
       RESERVATION_NOT_FOUND: 'такого номера нет в очереди',
       INVALID_UID: 'неверный UID',
       STUDENT_ARCHIVED: 'ученик в архиве',
+      STAFF_INACTIVE: 'сотрудник не активен',
       ERROR: 'ошибка',
     },
   },
