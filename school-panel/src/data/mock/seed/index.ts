@@ -79,6 +79,7 @@ export function generateSeed(seed: number, now: Date): Tables {
     cardTaps: [],
     cardReservations: [],
     staffCards: buildStaffCards(people.staff),
+    staffCardReservations: [],
     staffDays: [],
     sim: { date: '', processedUntilMinute: -1 },
   };

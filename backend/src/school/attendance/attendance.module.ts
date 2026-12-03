@@ -28,6 +28,7 @@ import { CardTapService } from './card-tap.service';
 import { CardsController } from './cards.controller';
 import { CardReservationsService } from './card-reservations.service';
 import { CardsService } from './cards.service';
+import { StaffCardReservationsService } from './staff-card-reservations.service';
 import { StaffCardsService } from './staff-cards.service';
 import { StaffDaysService } from './staff-days.service';
 import { StaffTimeController } from './staff-time.controller';
@@ -64,6 +65,7 @@ import { StaffTimeController } from './staff-time.controller';
     CardTapService,
     StaffCardsService,
     StaffDaysService,
+    StaffCardReservationsService,
   ],
   exports: [AttendanceBoardService],
 })

@@ -88,6 +88,11 @@ export const calendarDateSchema = isoDateSchema.refine((d) => {
 
 export const staffDayQuerySchema = z.object({ date: calendarDateSchema.optional() });
 
+/** Xodim kartasi partiyasi: tanlangan (faol, kartasiz) xodimlarga raqam ajratish. */
+export const staffCardReserveSchema = z.object({
+  staffIds: z.array(idSchema).min(1, msg.required).max(500, msg.tooLong),
+});
+
 export const staffMonthQuerySchema = z.object({
   month: z
     .string()

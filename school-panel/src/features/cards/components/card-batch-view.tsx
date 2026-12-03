@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button';
 import type { CardReservation } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { formatCardNumber } from '@/lib/card-number';
-import { useCancelReservation, useCardReservations } from '../batch-hooks';
-import { BindStationDialog } from './bind-station-dialog';
+import { studentPrintSheet } from '../batch-csv';
+import { useBindReservation, useCancelReservation, useCardReservations, useImportCards } from '../batch-hooks';
+import { BindStationDialog, type StationItem } from './bind-station-dialog';
 import { ImportCardsDialog } from './import-cards-dialog';
 import { PrintExportDialog } from './print-export-dialog';
 import { ReserveCardsDialog } from './reserve-cards-dialog';
@@ -26,10 +27,16 @@ export function CardBatchView() {
   const { t } = useI18n();
   const reservations = useCardReservations();
   const cancel = useCancelReservation();
+  const bind = useBindReservation();
+  const importCards = useImportCards();
   const [dialog, setDialog] = useState<BatchDialog>(null);
   const [cancelling, setCancelling] = useState<CardReservation | null>(null);
   const items = useMemo(() => reservations.data ?? [], [reservations.data]);
   const closeDialog = (open: boolean) => !open && setDialog(null);
+  const stationItems = useMemo<StationItem[]>(
+    () => items.map((r) => ({ id: r.id, number: r.number, name: r.studentName, sub: r.studentCode, groupId: r.classId, groupName: r.className })),
+    [items],
+  );
 
   const columns = useMemo<Column<CardReservation>[]>(
     () => [
@@ -103,9 +110,21 @@ export function CardBatchView() {
       )}
 
       <ReserveCardsDialog open={dialog === 'reserve'} onOpenChange={closeDialog} />
-      <PrintExportDialog open={dialog === 'print'} onOpenChange={closeDialog} items={items} />
-      <BindStationDialog open={dialog === 'station'} onOpenChange={closeDialog} items={items} />
-      <ImportCardsDialog open={dialog === 'import'} onOpenChange={closeDialog} />
+      <PrintExportDialog open={dialog === 'print'} onOpenChange={closeDialog} count={items.length} build={(issuedOn) => studentPrintSheet(items, issuedOn)} />
+      <BindStationDialog
+        open={dialog === 'station'}
+        onOpenChange={closeDialog}
+        items={stationItems}
+        groupLabel={t('cards.batch.csv.className')}
+        allGroupsLabel={t('cards.batch.allClasses')}
+        onBind={(id, input) => bind.mutateAsync({ id, input }).then((card) => ({ name: card.studentName, number: card.number }))}
+      />
+      <ImportCardsDialog
+        open={dialog === 'import'}
+        onOpenChange={closeDialog}
+        pending={importCards.isPending}
+        onImport={(rows, onDone) => importCards.mutate({ rows }, { onSuccess: onDone })}
+      />
       <ConfirmDialog
         open={Boolean(cancelling)}
         onOpenChange={(open) => !open && setCancelling(null)}

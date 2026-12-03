@@ -2,9 +2,9 @@ import { ServiceError } from '@/data/contracts';
 import { randomCardNumber } from '@/lib/card-number';
 import type { Tables } from './tables';
 
-/** Yangi tasodifiy 10 xonali raqam (backend `freshCardNumbers`): o'quvchi va xodim kartalari, partiya bilan takrorlanmaydi. */
+/** Yangi tasodifiy 10 xonali raqam (backend `freshCardNumbers`): o'quvchi va xodim kartalari va ularning partiyalari bilan takrorlanmaydi. */
 export function nextCardNumber(t: Tables): string {
-  const used = new Set([...t.cards, ...t.cardReservations, ...(t.staffCards ?? [])].map((c) => c.number));
+  const used = new Set([...t.cards, ...t.cardReservations, ...(t.staffCards ?? []), ...(t.staffCardReservations ?? [])].map((c) => c.number));
   let number = randomCardNumber();
   while (used.has(number)) number = randomCardNumber();
   return number;

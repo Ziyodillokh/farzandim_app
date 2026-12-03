@@ -264,6 +264,8 @@ export class StaffService {
           where: { staffId: id, revokedAt: null },
           data: { revokedAt: new Date() },
         });
+        // Bosmaxona navbatidan chiqadi: faolsiz xodimga karta chop etilmaydi, raqam bo'shaydi.
+        await tx.schoolStaffCardReservation.deleteMany({ where: { staffId: id, schoolId: actor.schoolId } });
       }
       await this.audit.write(
         actor,

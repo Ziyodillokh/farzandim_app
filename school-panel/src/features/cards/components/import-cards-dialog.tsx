@@ -11,16 +11,27 @@ import { useI18n } from '@/i18n';
 import { formatCardNumber } from '@/lib/card-number';
 import { parseCsv } from '@/lib/csv';
 import { importRowsFromCsv } from '../batch-csv';
-import { useImportCards } from '../batch-hooks';
 
-const IMPORT_CODES = ['CARD_TAKEN', 'RESERVATION_NOT_FOUND', 'INVALID_UID', 'STUDENT_ARCHIVED'] as const;
+const IMPORT_CODES = ['CARD_TAKEN', 'RESERVATION_NOT_FOUND', 'INVALID_UID', 'STUDENT_ARCHIVED', 'STAFF_INACTIVE'] as const;
 type ImportCode = (typeof IMPORT_CODES)[number] | 'ERROR';
 const importCode = (code: string | null): ImportCode => (IMPORT_CODES as readonly string[]).includes(code ?? '') ? (code as ImportCode) : 'ERROR';
 
-/** Ta'minotchi fayli (kartaga bosilgan raqam ↔ chip UID): butun partiya bir yo'la bog'lanadi. */
-export function ImportCardsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+/**
+ * Ta'minotchi fayli (kartaga bosilgan raqam ↔ chip UID): butun partiya bir yo'la bog'lanadi (o'quvchi va
+ * xodim partiyalari uchun umumiy — bog'lashni `onImport` bajaradi).
+ */
+export function ImportCardsDialog({
+  open,
+  onOpenChange,
+  onImport,
+  pending,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImport: (rows: CardImportRow[], onDone: (summary: CardImportSummary) => void) => void;
+  pending: boolean;
+}) {
   const { t } = useI18n();
-  const importCards = useImportCards();
   const [rows, setRows] = useState<CardImportRow[] | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [summary, setSummary] = useState<CardImportSummary | null>(null);
@@ -82,7 +93,7 @@ export function ImportCardsDialog({ open, onOpenChange }: { open: boolean; onOpe
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.close')}
           </Button>
-          <Button type="button" disabled={!canRun} loading={importCards.isPending} onClick={() => rows && importCards.mutate({ rows }, { onSuccess: setSummary })}>
+          <Button type="button" disabled={!canRun} loading={pending} onClick={() => rows && onImport(rows, setSummary)}>
             {t('cards.batch.importRun')}
           </Button>
         </DialogFooter>

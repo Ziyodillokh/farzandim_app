@@ -269,19 +269,20 @@ export class CardsService {
 }
 
 /**
- * `count` ta yangi tasodifiy 10 xonali raqam: butun platformada — o'quvchi va xodim kartalari, partiyadagi raqamlar
+ * `count` ta yangi tasodifiy 10 xonali raqam: butun platformada — o'quvchi va xodim kartalari, ularning partiyalaridagi raqamlar
  * bilan takrorlanmaydi (1 mlrd ichidan; band chiqqanlari qayta tanlanadi, bir so'rovda tekshiriladi).
  */
 export async function freshCardNumbers(tx: Prisma.TransactionClient, count: number): Promise<string[]> {
   const fresh = new Set<string>();
   for (let round = 0; fresh.size < count && round < NUMBER_ATTEMPTS; round += 1) {
     const candidates = [...new Set(Array.from({ length: count - fresh.size }, () => randomCardNumber()))].filter((n) => !fresh.has(n));
-    const [cards, reserved, staffCards] = await Promise.all([
+    const [cards, reserved, staffCards, staffReserved] = await Promise.all([
       tx.schoolCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
       tx.schoolCardReservation.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
       tx.schoolStaffCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
+      tx.schoolStaffCardReservation.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
     ]);
-    const used = new Set([...cards, ...reserved, ...staffCards].map((r) => r.number));
+    const used = new Set([...cards, ...reserved, ...staffCards, ...staffReserved].map((r) => r.number));
     for (const number of candidates) if (!used.has(number)) fresh.add(number);
   }
   if (fresh.size < count) throw new Error(`no free card numbers after ${NUMBER_ATTEMPTS} rounds`);

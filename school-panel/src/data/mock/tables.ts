@@ -90,6 +90,9 @@ export type MockStaffCard = {
   blockedReason: string | null;
 };
 
+/** Xodim kartasi partiyasi (mock): raqam ajratilgan, chip hali bog'lanmagan xodim. */
+export type MockStaffCardReservation = { id: string; number: string; staffId: string; createdAt: string };
+
 /** Xodimning ish kuni (mock, backend `school_staff_days`). */
 export type MockStaffDay = {
   id: string;
@@ -166,6 +169,7 @@ export type Tables = {
   cardReservations: MockCardReservation[];
   /** Xodim kartalari va ish kunlari (tabel). `staffSim` — demo simulyatori qaysi kungacha yurgan. */
   staffCards: MockStaffCard[];
+  staffCardReservations?: MockStaffCardReservation[];
   staffDays: MockStaffDay[];
   staffSim?: { date: string };
   /** Simulyator holati: qaysi sana va qaysi daqiqagacha qayta ishlangan. */

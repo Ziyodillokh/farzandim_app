@@ -57,6 +57,19 @@ export function printTemplateColumns(issuedOn: string): CsvColumn<PrintRow>[] {
   ];
 }
 
+/** Bosmaxona jadvali (XLSX yoki CSV): sarlavha, qatorlar va Excel ustun kengliklari. */
+export type PrintSheet = { header: string[]; rows: (string | number)[][]; widths: number[] };
+
+/** O'quvchi kartalari bosmaxona jadvali (shablon: № · STUDENT ID · Ism · Familiya · Berilgan sana). */
+export function studentPrintSheet(items: readonly CardReservation[], issuedOn: string): PrintSheet {
+  const columns = printTemplateColumns(issuedOn);
+  return {
+    header: columns.map((c) => c.header),
+    rows: printRows(items).map((r) => columns.map((c) => c.value(r) ?? '')),
+    widths: [6, 16, 20, 22, 15],
+  };
+}
+
 const NUMBER_HEADER = /raqam|number|номер|karta|card/i;
 const UID_HEADER = /uid|serial|chip|чип/i;
 
