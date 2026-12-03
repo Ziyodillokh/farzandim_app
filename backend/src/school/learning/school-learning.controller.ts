@@ -66,6 +66,12 @@ export class SchoolLearningController {
     return this.learning.createAssignment(actor, body);
   }
 
+  @Post('assignments/transfer')
+  @HttpCode(200)
+  transferAssignments(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.learning.transferAssignments(actor, body);
+  }
+
   @Delete('assignments/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteAssignment(@Actor() actor: SchoolActor, @Param('id') id: string) {

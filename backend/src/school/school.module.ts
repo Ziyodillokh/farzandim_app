@@ -8,6 +8,7 @@ import { AuditController } from './audit/audit.controller';
 import { AuditService } from './audit/audit.service';
 import { SchoolAuthController } from './auth/school-auth.controller';
 import { SchoolAuthService } from './auth/school-auth.service';
+import { SchoolTotpService } from './auth/school-totp.service';
 import { ClassesController } from './classes/classes.controller';
 import { ClassesService } from './classes/classes.service';
 import { CommsModule } from './comms/comms.module';
@@ -40,6 +41,6 @@ import { PublicPageService } from './structure/public-page.service';
     AuditController,
     ProfileController,
   ],
-  providers: [SchoolAuthService, SchoolInfoService, PublicPageService, ClassesService, StaffService, AuditService, ProfileService],
+  providers: [SchoolAuthService, SchoolTotpService, SchoolInfoService, PublicPageService, ClassesService, StaffService, AuditService, ProfileService],
 })
 export class SchoolModule {}

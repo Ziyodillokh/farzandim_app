@@ -3,6 +3,7 @@
 
 import * as speakeasy from 'speakeasy';
 import { MAX_FAILED_LOGINS, REFRESH_GRACE_MS } from '../../src/school/auth/school-auth.service';
+import { SCHOOL_REFRESH_LIMIT, STAFF_WRITE_LIMIT } from '../../src/common/throttle/throttle.config';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, PASSWORD } from './school-fixtures';
 import { createTestApp, TestApp } from './test-app';
@@ -182,15 +183,45 @@ describe('School auth', () => {
     const code = speakeasy.totp({ secret: setup.secret, encoding: 'base32' });
     expect((await post('/2fa/enable', { code }, auth)).statusCode).toBe(204);
 
+    // P02: sir bazada shifrlangan; yoqishdagi kod qayta ishlamaydi.
+    const stored = await t.prisma.schoolStaff.findFirstOrThrow({ where: { username: 'direktor' } });
+    expect(stored.totpSecret).toMatch(/^v1\./);
+    expect(stored.totpSecret).not.toContain(setup.secret);
+
     const noCode = await post('/login', { school: 'test-school', username: 'direktor', password: PASSWORD });
     expect(noCode.json().code).toBe('TOTP_REQUIRED');
-    const ok = await post('/login', {
-      school: 'test-school',
-      username: 'direktor',
-      password: PASSWORD,
-      totp: speakeasy.totp({ secret: setup.secret, encoding: 'base32' }),
-    });
-    expect(ok.statusCode).toBe(200);
+    const creds = { school: 'test-school', username: 'direktor', password: PASSWORD };
+    expect((await post('/login', { ...creds, totp: code })).json().code).toBe('TOTP_INVALID');
+    // Keyingi 30 soniyalik kod (soat farqi oynasida) — bir marta o'tadi, ikkinchi marta — yo'q.
+    const next = speakeasy.totp({ secret: setup.secret, encoding: 'base32', time: Math.floor(Date.now() / 1000) + 30 });
+    expect((await post('/login', { ...creds, totp: next })).statusCode).toBe(200);
+    expect((await post('/login', { ...creds, totp: next })).json().code).toBe('TOTP_INVALID');
+  });
+
+  it('P07: xodim boshiga yozish limiti (o\'qish va kiosk alohida), refresh — IP boshiga', async () => {
+    const school = await t.prisma.school.findFirstOrThrow({ where: { code: 'test-school' } });
+    await createStaff(t.prisma, school.id, 'DUTY', 'navbatchi');
+    const director = await login(t.app, 'direktor');
+    const other = await login(t.app, 'navbatchi');
+    const as = (token: string, method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) =>
+      t.app.inject({ method, url: `/api/school${url}`, headers: { authorization: `Bearer ${token}` }, ...(payload && { payload }) });
+
+    for (let i = 0; i < STAFF_WRITE_LIMIT.limit; i++) expect((await as(director.token, 'PUT', '/info', {})).statusCode).toBe(400);
+    const limited = await as(director.token, 'PUT', '/info', {});
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: expect.any(Number) });
+
+    // Limit xodimning barcha yo'llari bo'yicha umumiy — boshqa yozish yo'li ham yopiq.
+    expect((await as(director.token, 'POST', '/holidays', { date: '2026-12-31', name: 'X' })).statusCode).toBe(429);
+    expect((await as(director.token, 'GET', '/info')).statusCode).toBe(200);
+    expect((await as(other.token, 'PUT', '/info', {})).statusCode).not.toBe(429);
+    // Kiosk tegishlari umumiy yozish limitiga kirmaydi (ertalabki oqim) — o'z limiti bor.
+    expect((await as(director.token, 'POST', '/attendance/kiosk/card-tap', { uid: '04:00:00:00:00:00:09' })).statusCode).not.toBe(429);
+
+    // Shu fayldagi oldingi testlar ham bir IP'dan refresh qilgan (ombor ilova bilan yashaydi) — xossa tekshiriladi.
+    const refreshes = await Promise.all(Array.from({ length: SCHOOL_REFRESH_LIMIT.limit + 1 }, () => post('/refresh')));
+    expect(refreshes.filter((r) => r.statusCode !== 429).length).toBeLessThanOrEqual(SCHOOL_REFRESH_LIMIT.limit);
+    expect(refreshes.find((r) => r.statusCode === 429)?.json()).toMatchObject({ code: 'RATE_LIMITED' });
   });
 
   it('tenant: boshqa maktab xodimi, rol va sinf doirasi /me da', async () => {

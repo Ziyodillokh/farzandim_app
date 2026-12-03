@@ -14,9 +14,12 @@ export const submissionFieldsSchema = z.object({
   requestId: z.guid({ error: msg.required }).nullish().transform((v) => v ?? null),
 });
 
-export const reviewInputSchema = z.object({
-  status: z.enum(['ACCEPTED', 'RETURNED'], { error: msg.required }),
-  note: z.string().trim().max(REVIEW_NOTE_MAX, msg.tooLong).nullish().transform(blankToNull),
-});
+/** Qaytarishda izoh majburiy (TZ P05): bola nimani tuzatishni bilishi kerak. Qabul qilishda — ixtiyoriy. */
+export const reviewInputSchema = z
+  .object({
+    status: z.enum(['ACCEPTED', 'RETURNED'], { error: msg.required }),
+    note: z.string().trim().max(REVIEW_NOTE_MAX, msg.tooLong).nullish().transform(blankToNull),
+  })
+  .refine((v) => v.status !== 'RETURNED' || v.note !== null, { path: ['note'], message: msg.required });
 
 export type SubmissionFields = z.output<typeof submissionFieldsSchema>;

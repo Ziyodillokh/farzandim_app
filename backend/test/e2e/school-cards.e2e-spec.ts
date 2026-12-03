@@ -123,6 +123,29 @@ describe('NFC kartalar', () => {
     expect((await cards(w.director, 'POST', `/${card.id}/unblock`)).json().status).toBe('ACTIVE');
   });
 
+  it("P04: sababli (EXCUSED) o'quvchi kelsa — holat saqlanadi, kirish vaqti yoziladi; xodim qo'ygan ABSENT esa tuzatiladi", async () => {
+    await cards(w.director, 'POST', '', { studentId: w.vali, uid: UID_A });
+    await cards(w.director, 'POST', '', { studentId: w.malika, uid: UID_B });
+    const mark = (studentId: string, status: string, reason: string) =>
+      t.app.inject({ method: 'POST', url: '/api/school/attendance/mark', headers: { authorization: `Bearer ${w.admin.token}` }, payload: { studentId, status, reason } });
+    expect((await mark(w.vali, 'EXCUSED', "Kasal, shifokor ma'lumotnomasi")).statusCode).toBe(200);
+    expect((await mark(w.malika, 'ABSENT', "Yo'qlamada yo'q")).statusCode).toBe(200);
+    setNow(t, at(DAY, '08:20'));
+
+    expect((await tap(w.duty, { uid: UID_A })).json()).toMatchObject({ result: 'IN', status: 'EXCUSED', time: '08:20' });
+    expect((await tap(w.duty, { uid: UID_B })).json()).toMatchObject({ result: 'IN', status: 'LATE' });
+
+    const record = (studentId: string) =>
+      t.prisma.schoolAttendance.findUniqueOrThrow({ where: { studentId_date: { studentId, date: DAY } }, include: { corrections: { orderBy: { at: 'asc' } } } });
+    const vali = await record(w.vali);
+    expect(vali).toMatchObject({ status: 'EXCUSED', inAt: '08:20', source: 'MANUAL' });
+    expect(vali.corrections.map((c) => [c.from, c.to])).toEqual([]);
+    const malika = await record(w.malika);
+    expect(malika).toMatchObject({ status: 'LATE', inAt: '08:20', source: 'CARD' });
+    expect(malika.corrections.map((c) => [c.from, c.to])).toEqual([['ABSENT', 'LATE']]);
+    expect(await t.prisma.schoolAttendanceEvent.count({ where: { kind: 'IN', date: DAY } })).toBe(2);
+  });
+
   it('chiqish, shubhali tegish va oflayn navbat', async () => {
     await cards(w.director, 'POST', '', { studentId: w.vali, uid: UID_A });
     await cards(w.director, 'POST', '', { studentId: w.malika, uid: UID_B });

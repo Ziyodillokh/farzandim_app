@@ -42,3 +42,11 @@ export const assignmentInputSchema = z
 export type AssignmentInput = z.output<typeof assignmentInputSchema>;
 
 export const isWrittenInput = (v: AssignmentInput) => v.materialKind === WRITTEN_KIND || v.materialId === WRITTEN_MATERIAL_ID;
+
+/** Ketayotgan xodimning topshiriqlarini boshqa o'qituvchiga o'tkazish (TZ P03). */
+export const assignmentTransferSchema = z
+  .object({
+    fromStaffId: z.string({ error: msg.required }).trim().min(1, msg.required),
+    toStaffId: z.string({ error: msg.required }).trim().min(1, msg.required),
+  })
+  .refine((v) => v.fromStaffId !== v.toStaffId, { path: ['toStaffId'], message: 'errors.form.transferSame' });

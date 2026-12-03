@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 
-import { useCan } from '@/auth/use-session';
 import { type Column, DataTable } from '@/components/common/data-table';
 import { ErrorState } from '@/components/common/error-state';
 import { Button } from '@/components/ui/button';
@@ -22,7 +21,6 @@ const FILTERS: readonly SubmissionFilter[] = ['ALL', 'SUBMITTED', 'ACCEPTED', 'R
 /** Yozma vazifa topshiriqlari: o'quvchilar jadvali (holat belgilari, filtr) va tekshirish paneli. */
 export function SubmissionsSheet({ assignment, onClose }: { assignment: AssignmentRow | null; onClose: () => void }) {
   const { t, tc, formatDate } = useI18n();
-  const can = useCan();
   const query = useAssignmentSubmissions(assignment?.id ?? null);
   const classes = useLearningClassOptions();
   const [filter, setFilter] = useState<SubmissionFilter>('ALL');
@@ -62,13 +60,13 @@ export function SubmissionsSheet({ assignment, onClose }: { assignment: Assignme
         header: <span className="sr-only">{t('common.actions')}</span>,
         className: 'w-[1%] text-right',
         cell: (r) => (
-          <Button type="button" size="sm" variant={stateOf(r) === 'SUBMITTED' && can('learning.assign') ? 'soft' : 'ghost'} onClick={() => setSelected(r.student.id)} aria-label={`${t('learning.submissions.view')}: ${r.student.fullName}`}>
+          <Button type="button" size="sm" variant={stateOf(r) === 'SUBMITTED' && assignment?.canReview ? 'soft' : 'ghost'} onClick={() => setSelected(r.student.id)} aria-label={`${t('learning.submissions.view')}: ${r.student.fullName}`}>
             {t('learning.submissions.view')}
           </Button>
         ),
       },
     ],
-    [t, tc, formatDate, classes.data, can],
+    [t, tc, formatDate, classes.data, assignment?.canReview],
   );
 
   const summary: Array<{ key: string; label: string; value: number; emphasis?: boolean }> = [
@@ -141,7 +139,7 @@ export function SubmissionsSheet({ assignment, onClose }: { assignment: Assignme
           row={selectedRow}
           rows={rows}
           className={selectedRow ? className(selectedRow.classId) : ''}
-          canReview={can('learning.assign')}
+          canReview={assignment.canReview}
           onClose={() => setSelected(null)}
           onSelectStudent={setSelected}
           onReload={() => void query.refetch()}

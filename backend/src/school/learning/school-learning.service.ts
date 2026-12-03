@@ -8,18 +8,19 @@ import { LearningSubject } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { addDays, isoWeekday, tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
-import { actorCan, allowedClassIds, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
+import { allowedClassIds, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
+import { roleHas, SCHOOL_ROLES } from '../auth/permissions';
 import { compareClasses, matchesSearch } from '../common/list-query';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { buildCells, cellKey, LEARNING_MIN_COHORT, LearningCell, mondayOf, totalsOf } from './learning-cells';
 import { loadCatalog, PANEL_SUBJECT } from './school-learning-catalog';
-import { AssignmentInput, assignmentInputSchema, isWrittenInput, WRITTEN_KIND, WRITTEN_MATERIAL_ID } from './school-learning.schemas';
-import { HomeworkStorageService } from '../homework/homework-storage.service';
+import { AssignmentInput, assignmentInputSchema, assignmentTransferSchema, isWrittenInput, WRITTEN_KIND, WRITTEN_MATERIAL_ID } from './school-learning.schemas';
 import { LESSON_KIND, parseSchoolMaterialId, schoolMaterialId } from './school-materials';
 import { SchoolMaterialsService } from './school-materials.service';
-import { homeworkKeysOf } from '../homework/homework-purge';
+import { canManageAssignment } from './assignment-access';
+import { LIVE_ASSIGNMENT } from './assignment-visibility';
 
 /** Faollik grafigi — oxirgi shuncha hafta (panel: "oxirgi 6 hafta"). */
 const ACTIVITY_WEEKS = 6;
@@ -51,7 +52,6 @@ export class SchoolLearningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: SchoolAuditService,
-    private readonly homeworkStorage: HomeworkStorageService,
     private readonly schoolMaterials: SchoolMaterialsService,
   ) {}
 
@@ -145,7 +145,7 @@ export class SchoolLearningService {
     const [catalog, own, assignments] = await Promise.all([
       loadCatalog(this.prisma),
       this.schoolMaterials.list(actor),
-      this.prisma.schoolLearningAssignment.findMany({ where: { schoolId: actor.schoolId }, select: { materialId: true, classIds: true } }),
+      this.prisma.schoolLearningAssignment.findMany({ where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId }, select: { materialId: true, classIds: true } }),
     ]);
     const allowed = allowedClassIds(actor);
     // Maktabning o'z materiallari birinchi (yangilari tepada), keyin Parvoz katalogi.
@@ -170,7 +170,7 @@ export class SchoolLearningService {
     const allowed = allowedClassIds(actor);
     const [rows, catalog, own, classes, staff] = await Promise.all([
       this.prisma.schoolLearningAssignment.findMany({
-        where: { schoolId: actor.schoolId, ...(allowed && { classIds: { hasSome: allowed } }) },
+        where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, ...(allowed && { classIds: { hasSome: allowed } }) },
         orderBy: { dueDate: 'asc' },
         include: { _count: { select: { reads: true } } },
       }),
@@ -210,7 +210,9 @@ export class SchoolLearningService {
           .map((c) => c.name),
         byName: staffName.get(a.byStaffId) ?? '—',
         overdue: a.dueDate < today,
-        canDelete: actorCan(actor, 'learning.assign') && (!allowed || a.classIds.every((id) => allowed.includes(id))),
+        /** O'chirish va tekshirish — muallif yoki direktor / admin (TZ P03). */
+        canDelete: canManageAssignment(actor, a),
+        canReview: canManageAssignment(actor, a),
       };
     });
   }
@@ -222,7 +224,7 @@ export class SchoolLearningService {
     const allowed = allowedClassIds(actor);
     const today = tashkentDay();
     const dueThisWeek = await this.prisma.schoolLearningAssignment.count({
-      where: { schoolId: actor.schoolId, dueDate: { gte: today, lte: addDays(today, 7) }, ...(allowed && { classIds: { hasSome: allowed } }) },
+      where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, dueDate: { gte: today, lte: addDays(today, 7) }, ...(allowed && { classIds: { hasSome: allowed } }) },
     });
     return {
       weekStart: act.latestWeek,
@@ -247,7 +249,7 @@ export class SchoolLearningService {
     const [classes, assignments] = await Promise.all([
       this.prisma.schoolClass.findMany({ where: { schoolId: actor.schoolId }, select: { id: true } }),
       this.prisma.schoolLearningAssignment.count({
-        where: { schoolId: actor.schoolId, createdAt: { gte: tashkentDayStart(first), lt: tashkentDayStart(addDays(last, 1)) } },
+        where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, createdAt: { gte: tashkentDayStart(first), lt: tashkentDayStart(addDays(last, 1)) } },
       }),
     ]);
     const ids = classes.map((c) => c.id);
@@ -336,19 +338,68 @@ export class SchoolLearningService {
     return material;
   }
 
+  /**
+   * Yumshoq o'chirish (TZ P03): muallif yoki direktor / admin. Topshiriq hamma joyda yashirinadi; bolalar ishlari va rasmlari
+   * `AssignmentPurgeService` ularni 30 kundan keyin o'chirguncha saqlanadi (xato bilan o'chirilsa — tiklash mumkin).
+   */
   async deleteAssignment(actor: SchoolActor, id: string): Promise<void> {
     assertCan(actor, 'learning.assign');
-    const assignment = await this.prisma.schoolLearningAssignment.findFirst({ where: { id, schoolId: actor.schoolId } });
+    const assignment = await this.prisma.schoolLearningAssignment.findFirst({ where: { ...LIVE_ASSIGNMENT, id, schoolId: actor.schoolId } });
     if (!assignment) throw notFound(id);
-    const allowed = allowedClassIds(actor);
-    if (allowed && !assignment.classIds.every((c) => allowed.includes(c))) throw forbidden(id);
-    // Topshiriq rasmlari (MinIO) — qatorlar cascade o'chadi, obyektlar tranzaksiyadan keyin.
-    const keys = await homeworkKeysOf(this.prisma, { assignmentId: id });
+    if (!canManageAssignment(actor, assignment)) throw forbidden(id);
     await this.prisma.$transaction(async (tx) => {
-      await tx.schoolLearningAssignment.delete({ where: { id } });
+      const res = await tx.schoolLearningAssignment.updateMany({
+        where: { ...LIVE_ASSIGNMENT, id },
+        data: { deletedAt: new Date(), deletedById: actor.staffId },
+      });
+      if (res.count !== 1) throw notFound(id);
       await this.audit.write(actor, { module: 'LEARNING', action: 'learning.unassign', summary: 'Topshiriq o\'chirildi', entityId: id, before: assignment, params: {} }, tx);
     });
-    await this.homeworkStorage.deleteKeys(keys);
+  }
+
+  /**
+   * Ketayotgan xodimning o'chirilmagan topshiriqlarini boshqa o'qituvchiga o'tkazish (TZ P03) — butun maktab
+   * doirasidagi `learning.assign` egalari (DIRECTOR, ADMIN). P14 dagi `teaching.manage` kelgach, shu ruxsatga o'tadi.
+   * Faqat yangi egasi o'qitadigan sinflardagi topshiriqlar o'tadi (aks holda u ularni tekshira olmaydi) —
+   * qolganlari eski egasida qoladi va `skipped` da sanaladi.
+   */
+  async transferAssignments(actor: SchoolActor, input: unknown): Promise<{ moved: number; skipped: number }> {
+    assertCan(actor, 'learning.assign');
+    if (allowedClassIds(actor) !== null) throw forbidden('learning.transfer');
+    const { fromStaffId, toStaffId } = parseOrThrow(assignmentTransferSchema, input);
+    const [from, to] = await Promise.all([
+      this.prisma.schoolStaff.findFirst({ where: { id: fromStaffId, schoolId: actor.schoolId }, select: { id: true, fullName: true } }),
+      this.prisma.schoolStaff.findFirst({
+        where: { id: toStaffId, schoolId: actor.schoolId },
+        select: { id: true, fullName: true, role: true, active: true, classes: { select: { classId: true } } },
+      }),
+    ]);
+    if (!from) throw notFound(fromStaffId);
+    if (!to) throw notFound(toStaffId);
+    if (!to.active || !roleHas(to.role, 'learning.assign')) throw invalid('toStaffId: errors.form.transferTarget');
+    const scope = SCHOOL_ROLES[to.role].scope === 'SCHOOL' ? null : new Set(to.classes.map((c) => c.classId));
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.schoolLearningAssignment.findMany({
+        where: { ...LIVE_ASSIGNMENT, schoolId: actor.schoolId, byStaffId: from.id },
+        select: { id: true, classIds: true },
+      });
+      const movable = rows.filter((r) => !scope || r.classIds.every((id) => scope.has(id))).map((r) => r.id);
+      if (movable.length > 0) {
+        await tx.schoolLearningAssignment.updateMany({ where: { id: { in: movable } }, data: { byStaffId: to.id } });
+        await this.audit.write(
+          actor,
+          {
+            module: 'LEARNING',
+            action: 'learning.transfer',
+            summary: `${movable.length} ta topshiriq: ${from.fullName} → ${to.fullName}`,
+            entityId: from.id,
+            params: { count: movable.length, from: from.fullName, to: to.fullName },
+          },
+          tx,
+        );
+      }
+      return { moved: movable.length, skipped: rows.length - movable.length };
+    });
   }
 
   /** (urinish paytidagi sinf, hafta) kataklari — barcha hisobotlarda bir xil bo'linish (learning-cells). */

@@ -19,6 +19,7 @@ import {
   ReminderAssignment,
   ReminderStudent,
 } from './homework-reminder';
+import { LIVE_ASSIGNMENT } from './assignment-visibility';
 import { testSubjectOf } from './school-learning-catalog';
 import { WRITTEN_KIND } from './school-learning.schemas';
 
@@ -69,7 +70,7 @@ export class HomeworkReminderService {
     const today = tashkentDay(now);
     const tomorrow = addDays(today, 1);
     const assignments = await this.prisma.schoolLearningAssignment.findMany({
-      where: { dueDate: tomorrow, school: { status: 'ACTIVE' } },
+      where: { ...LIVE_ASSIGNMENT, dueDate: tomorrow, school: { status: 'ACTIVE' } },
       select: { id: true, schoolId: true, classIds: true, materialKind: true, materialId: true, dueDate: true, createdAt: true },
     });
     let sent = 0;

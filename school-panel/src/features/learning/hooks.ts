@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 
 import { api } from '@/data/api';
-import { type AssignmentInput, isVisibleMaterialKind, type MaterialFilter, type MaterialInput, type ReviewInput } from '@/data/schemas/learning';
+import { type AssignmentInput, type AssignmentTransferInput, isVisibleMaterialKind, type MaterialFilter, type MaterialInput, type ReviewInput } from '@/data/schemas/learning';
 import { type TKey, useI18n } from '@/i18n';
 import { errorKey } from '@/lib/errors';
 import { applyOptimisticReview, rollbackReview, submissionsKey } from './lib/optimistic-review';
@@ -83,6 +83,22 @@ export function useSaveMaterial() {
 
 export function useArchiveMaterial() {
   return useLearningMutation((id: string) => api.learning.archiveMaterial(id), 'learning.materials.form.archived');
+}
+
+/** Topshiriqlarni boshqa o'qituvchiga o'tkazish: natija — nechtasi o'tdi, nechtasi (sinflar mos kelmagani uchun) qoldi. */
+export function useTransferAssignments() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: (input: AssignmentTransferInput) => api.learning.transferAssignments(input),
+    onSuccess: ({ moved, skipped }) => {
+      void queryClient.invalidateQueries({ queryKey: learningKeys.all });
+      if (moved === 0) toast.info(t('learning.assignments.transfer.none'));
+      else toast.success(t('learning.assignments.transfer.done', { count: moved }));
+      if (skipped > 0) toast.warning(t('learning.assignments.transfer.skipped', { count: skipped }));
+    },
+    onError: (error) => toast.error(t(errorKey(error))),
+  });
 }
 
 export function useDeleteAssignment() {

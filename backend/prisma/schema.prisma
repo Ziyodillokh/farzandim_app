@@ -2298,6 +2298,8 @@ model SchoolStaff {
   lockedUntil        DateTime?       @map("locked_until")
   lastLoginAt        DateTime?       @map("last_login_at")
   totpSecret         String?         @map("totp_secret")
+  /// Oxirgi qabul qilingan TOTP kodining 30 soniyalik qadami — kod ikkinchi marta o'tmaydi (TZ P02).
+  totpLastStep       Int?            @map("totp_last_step")
   totpEnabled        Boolean         @default(false) @map("totp_enabled")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
@@ -2308,6 +2310,7 @@ model SchoolStaff {
   parentThreads SchoolParentThread[]
   sessions      SchoolStaffSession[]
   cards         SchoolStaffCard[]
+  idempotencyKeys SchoolIdempotencyKey[]
   days          SchoolStaffDay[]
   cardReservation SchoolStaffCardReservation?
 
@@ -2731,6 +2734,26 @@ model SchoolCardReservation {
 
 /// Xodim kartasi partiyasi: bosmaxonaga beriladigan raqam ajratilgan, chip hali bog'lanmagan xodim.
 /// Raqam o'quvchi kartalari va partiyalari bilan ham takrorlanmaydi (`freshCardNumbers`).
+/// Xodim yozish so'rovlarining `Idempotency-Key` ombori (TZ P10): bir xodim + kalit = bitta natija, 48 soat.
+/// `statusCode` null — so'rov hali bajarilmoqda.
+model SchoolIdempotencyKey {
+  id          String   @id @default(uuid())
+  staffId     String   @map("staff_id")
+  key         String
+  method      String
+  path        String
+  requestHash String   @map("request_hash")
+  statusCode  Int?     @map("status_code")
+  response    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  staff SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, key])
+  @@index([createdAt])
+  @@map("school_idempotency_keys")
+}
+
 model SchoolStaffCardReservation {
   id        String   @id @default(uuid())
   schoolId  String   @map("school_id")
@@ -3315,6 +3338,9 @@ model SchoolLearningAssignment {
   note             String   @default("")
   byStaffId        String   @map("by_staff_id")
   createdAt        DateTime @default(now()) @map("created_at")
+  /// Yumshoq o'chirish (TZ P03): hamma joyda yashirinadi, rasmlar 30 kun saqlanib, so'ng kunlik tozalashda o'chadi.
+  deletedAt        DateTime? @map("deleted_at")
+  deletedById      String?   @map("deleted_by_id")
 
   school      School                     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   submissions SchoolHomeworkSubmission[]

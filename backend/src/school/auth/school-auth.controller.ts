@@ -14,18 +14,20 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { EnvConfig } from '../../common/config/env.schema';
-import { SCHOOL_LOGIN_LIMIT } from '../../common/throttle/throttle.config';
+import { SCHOOL_LOGIN_LIMIT, SCHOOL_REFRESH_IP_LIMIT, SCHOOL_REFRESH_LIMIT } from '../../common/throttle/throttle.config';
+import { SchoolRefreshThrottlerGuard } from './school-staff-throttler.guard';
+import { SkipIdempotency } from '../common/idempotency/school-idempotency.interceptor';
 import { Actor, AllowTempPassword, SchoolAuth } from './decorators';
 import { SchoolActor } from './school-actor';
 import { IssuedSession, SchoolAuthService } from './school-auth.service';
-import { SCHOOL_REFRESH_TTL_MS } from './school-tokens.service';
+import { SCHOOL_REFRESH_COOKIE, SCHOOL_REFRESH_TTL_MS } from './school-tokens.service';
 
-export const SCHOOL_REFRESH_COOKIE = 'parvoz_school_rt';
 const COOKIE_PATH = '/api/school/auth';
 
 type Req = FastifyRequest & { cookies?: Record<string, string | undefined> };
 
 @ApiTags('School - Auth')
+@SkipIdempotency()
 @Controller('school/auth')
 export class SchoolAuthController {
   constructor(
@@ -48,6 +50,8 @@ export class SchoolAuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(SchoolRefreshThrottlerGuard)
+  @Throttle({ schoolRefresh: SCHOOL_REFRESH_LIMIT, schoolRefreshIp: SCHOOL_REFRESH_IP_LIMIT })
   @ApiOperation({ summary: 'Access tokenni yangilash (httpOnly cookie, rotatsiya)' })
   async refresh(@Req() req: Req, @Res({ passthrough: true }) reply: FastifyReply) {
     try {

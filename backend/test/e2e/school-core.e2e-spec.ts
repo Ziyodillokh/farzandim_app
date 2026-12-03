@@ -67,9 +67,13 @@ describe('School core (S1)', () => {
 
   describe('maktab profili', () => {
     it('ma\'lumot, tahrirlash (validatsiya xabari panel formatida), logo, bayramlar', async () => {
+      // P01: karta kaliti, ochiq sahifa va boshqa ichki maydonlar javobga ham, auditga ham chiqmaydi.
+      await t.prisma.school.update({ where: { id: schoolId }, data: { cardKey: 'enc:karta-kaliti', publicId: 'PUB123', publicPage: { about: 'x' } } });
       const info = (await call(director, 'GET', '/info')).json();
       expect(info.school).toMatchObject({ name: 'Test maktab', lateAfterMinutes: 10 });
-      expect(info.school).not.toHaveProperty('kioskSecret');
+      for (const hidden of ['kioskSecret', 'cardKey', 'publicId', 'publicPage', 'status', 'createdAt', 'updatedAt']) {
+        expect(info.school).not.toHaveProperty(hidden);
+      }
       expect(info.shifts[0].periods.length).toBeGreaterThan(0);
 
       const bad = await call(director, 'PUT', '/info', { name: '', shortName: 'T', city: 'X', academicYear: '2026', lateAfterMinutes: 5 });
@@ -79,6 +83,9 @@ describe('School core (S1)', () => {
         name: '14-maktab', shortName: '14-M', city: 'Toshkent', academicYear: '2026–2027', lateAfterMinutes: 15,
       });
       expect(ok.json()).toMatchObject({ name: '14-maktab', lateAfterMinutes: 15 });
+      expect(ok.json()).not.toHaveProperty('cardKey');
+      const audit = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { schoolId, action: 'school.update' } });
+      expect(JSON.stringify([audit.before, audit.after])).not.toMatch(/cardKey|karta-kaliti|publicPage|kioskSecret/);
 
       expect((await call(director, 'PUT', '/logo', { logo: 'javascript:alert(1)' })).statusCode).toBe(400);
       expect((await call(director, 'PUT', '/logo', { logo: 'data:image/png;base64,iVBORw0KGgo=' })).json().logo).toContain('data:image/png');

@@ -1,0 +1,142 @@
+# «Parvoz Ustoz» — qurish rejasi (5 bosqich)
+
+Holat: 2026-12-03 · Asos: [konsepsiya va TZ](https://claude.ai/artifact/LrEztmDU3JTifFqig8in2M) (U/E/P/Q/R raqamlari shu hujjatdan), dizayn kanvasi `feat/ustoz-design` → `design/ustoz/` (1–4 qism).
+
+O'qituvchi ilovasi 5 bosqichda quriladi. Har bosqich alohida PR'lar bilan tugaydi: testlar o'tgan, ko'rib chiqilgan, birlashtirilgan va
+ishlab turgan natija bilan. Keyingi bosqich oldingisi yopilmaguncha boshlanmaydi. Server birinchi bo'ladi: ilova xavfsiz va to'g'ri vakolatli API
+ustiga quriladi, aksincha emas.
+
+| # | Bosqich | Natija (bosqich oxirida nima ishlaydi) | TZ ishlari | Egasidan kerak |
+|---|---------|-----------------------------------------|------------|----------------|
+| 1 | Xavfsizlik va vakolat poydevori | Server o'qituvchini xavfsiz kirita oladi; panelda «Dars yuklamasi» — kim qaysi sinfda qaysi fanni o'qitadi | P01–P10, P14, P15 | — |
+| 2 | Ilova poydevori va kirish | O'qituvchi ilovani o'rnatadi, QR bilan ulanadi, PIN/biometriya bilan kiradi; push keladi; ichki APK | P11–P13, P17, P22, P24, P25, P27 | Dizayn 1-qism tasdig'i (G1) |
+| 3 | O'qituvchining kundalik ishi (MVP-1) | «Bugun», «Xabarlar», «Uy ishi», «Sinflarim», sinf rahbari varaqlari; «Namuna maktabi»; 1-to'lqin pilotiga tayyor | P16, P18–P21, P23 | Dizayn 2-qism tasdig'i |
+| 4 | Yo'qlama va «Sababli» (MVP-2) | Birinchi dars yo'qlamasi (SHADOW → ROLLCALL), sababli kelmaslik xabarnomalari; Parents va Growth relizlari | P29–P32 | Q02, dizayn 3-qism tasdig'i |
+| 5 | «Rahbar» va reliz | Direktor/admin ilovada (RBAC, 2FA, step-up); do'konlarga reliz; ishlash va xavfsizlik auditi | U52–U62, P28, P39 | Dizayn 4-qism tasdig'i, Q12, Q13 |
+
+Egasining Q01–Q16 qarorlari chiqmaguncha TZ'dagi «Tavsiya» javobi standart hisoblanadi (R10). 1-bosqichni hech bir qaror ushlab turmaydi.
+
+## Arxitektura
+
+### Server (mavjud NestJS + PostgreSQL)
+
+Yangi server yo'q — Ustoz `/api/school` ning yangi mijozi. Qoidalar:
+
+- **Vakolat — yagona manba.** Huquq faqat `SchoolTeachingAssignment` (sinf × fan × xodim) va aniq sinf rahbari bog'lanishidan keladi; dars jadvali
+  huquq bermaydi. Har bir tekshiruv `allowedClassIds(actor, permission)` orqali — ruxsat parametri majburiy, shuning uchun har chaqiruv joyi
+  qaysi huquqni tekshirayotgani ko'rinib turadi.
+- **Mobil — oq ro'yxat.** Ilova faqat `@MobileAllowed()` belgili yo'llarni chaqira oladi, qolganlari `403 MOBILE_NOT_ALLOWED`. Manifest testi
+  ro'yxatni qotiradi: yangi yo'l tasodifan mobilga ochilib qolmaydi.
+- **Mobil DTO alohida.** Panel ko'rinishlari ilovaga berilmaydi: telefon, tug'ilgan sana, to'lov, psixologik va karta kaliti maydonlari mobil
+  javoblarda bo'lmaydi (avtomatik test tekshiradi).
+- **Yozish idempotent.** Har bir yozish so'rovi `Idempotency-Key` bilan (48 soatlik ombor) — internet uzilib qayta yuborilgan amal ikki marta
+  bajarilmaydi.
+- **Migratsiyalar faqat qo'shuvchi.** Ustun yoki jadval o'chirilmaydi, mavjud ma'lumot ko'chirib to'ldiriladi (backfill).
+- Yangi modullar: `school/teaching` (yuklama), `school/mobile` (mobil sessiyalar, faollashtirish), `school/push` (xodim pushi va yetkazish
+  dispetcheri).
+
+### Ilova (Flutter)
+
+Joylashuv — monorepo ildizida:
+
+```
+farzandim_teacher/            # «Parvoz Ustoz» ilovasi (com.farzandim.teacher)
+  lib/
+    main_dev.dart, main_prod.dart   # flavor kirish nuqtalari → bootstrap()
+    app/                      # bootstrap, ProviderScope, router (rol bo'yicha qobiq), qulf, hayot sikli
+    core/                     # flavor/env, xato turlari, log, l10n
+    features/<feature>/
+      domain/                 # o'zgarmas entity'lar (freezed), repozitoriy interfeysi
+      data/                   # DTO (json_serializable), API manbasi, mahalliy kesh, repozitoriy
+      presentation/           # ekranlar, vidjetlar, controller'lar (Riverpod Notifier)
+packages/parvoz_core/         # API mijozi: token, imzolangan refresh, Idempotency-Key, qayta urinish, xato xaritasi;
+                              # xavfsiz ombor, qurilma kaliti, push marshrutlash
+packages/parvoz_glass/        # «Tungi shisha» dizayn tizimi: ranglar, tipografiya, oraliqlar, komponentlar, Phosphor Duotone
+```
+
+Tanlovlar va sabablari:
+
+| Qatlam | Tanlov | Nega |
+|--------|--------|------|
+| Holat | Riverpod (generator bilan) | Parents va Growth bilan bir xil; test qilish oson, global holat yo'q |
+| Modellar | freezed + json_serializable | O'zgarmas ob'ektlar, `copyWith`, qo'lda yozilgan parser xatolari yo'q |
+| Navigatsiya | go_router, typed route'lar | Rol bo'yicha qobiq (o'qituvchi / sinf rahbari / rahbar) bitta `redirect`da; push'dan chuqur havola |
+| Tarmoq | dio + parvoz_core interceptor'lari | Token, refresh, idempotentlik va xato xaritasi bitta joyda |
+| Mahalliy ma'lumot | drift (SQLite), shifrlangan | Oflayn «Bugun» va qoralamalar; yo'qolgan telefonda ochiq ma'lumot yo'q |
+| Xavfsizlik | flutter_secure_storage, local_auth, qurilma kaliti | Ilovaning o'z PIN/biometriyasi, masofadan tozalash (U03–U06) |
+| iOS ishga tushishi | UIScene + AppDelegate'dagi FlutterEngine shabloni, so'zma-so'z | iOS 27 da qulash va yo'qolgan push'ning oldini oladi (R11) |
+
+**«Qotmaydi» qoidalari** (har PR'da tekshiriladi):
+
+1. Aylantiriladigan ro'yxatlarda jonli `BackdropFilter` yo'q — shisha effekti statik qatlam bilan chiziladi (arzon Android'da ham 60 fps).
+2. Ro'yxatlar faqat `ListView.builder`/sliver; `const` vidjetlar; katta JSON (>50 KB) izolyatda o'qiladi.
+3. Rasmlar o'lchamiga qarab keshlanadi (`cacheWidth`), xotira chegarasi bilan.
+4. Profil rejimida kadr vaqti o'lchanadi: arzon Android qurilmada asosiy ekranlarda p90 ≤ 16 ms.
+5. Tarmoq kutilayotganda UI bloklanmaydi: skelet, oflayn kesh, keyin yangilash.
+
+**Sifat darvozasi** (birorta PR bularsiz birlashtirilmaydi):
+
+- `flutter analyze --fatal-infos` (very_good_analysis), formatlash;
+- unit + vidjet + golden (dizayn tizimi) testlari, domain/data qatlamida qamrov ≥ 80%;
+- integratsiya testlari asosiy oqimlar uchun;
+- server: jest + e2e (rol × vakolat × boshqa sinf/maktab → 403 matritsasi); panel: vitest + Playwright;
+- kod ko'rib chiqish agenti, topilgan CRITICAL/HIGH tuzatilmaguncha birlashtirilmaydi;
+- AAB faqat CI'da imzolanadi.
+
+## Bosqichlar batafsil
+
+### 1-bosqich — Xavfsizlik va vakolat poydevori (server + panel)
+
+PR'lar:
+
+1. **Xavfsizlik tuzatishlari:** P01 (`GET /info` va auditdan `cardKey`/`publicPage` — ko'rinish oq ro'yxatga o'tadi), P02 (`totpSecret`
+   shifrlanadi, kodni qayta ishlatishdan himoya), P03 (topshiriqni faqat muallif tahrirlaydi/o'chiradi, yumshoq o'chirish), P04 (karta tegishi
+   `EXCUSED`ni bosib ketmaydi, ziddiyat ochiladi), P05 (`RETURNED`da izoh majburiy), P07 (xodim so'rovlariga throttler), P10 (`Idempotency-Key`
+   ombori).
+2. **Ruxsat dekoratorlari:** P06 — `@SchoolPermissions`, `@MobileAllowed`, manifest testi, mobil DTO'lar.
+3. **Vakolat modeli:** P14 — `SchoolTeachingAssignment`, sinf rahbari bog'lanishi, `allowedClassIds(actor, perm)` (barcha chaqiruv joylari),
+   `SchoolStaffClass`dan backfill, `/auth/me`da sinf bo'yicha huquqlar; P15 — yagona fanlar lug'ati; panelda «Dars yuklamasi».
+4. **Tekshiruv matritsasi:** P08 — `TEACHER` demo hisobi, AT-S4 e2e matritsasi, panel Playwright'iga qo'shiladi; P09 — `hasAccount` tuzatmasi.
+
+Qabul: barcha e2e yashil; mobil javoblarda maxfiy maydon yo'qligini test tasdiqlaydi; panelning mavjud funksiyalari o'zgarmagan (regressiya yo'q).
+
+### 2-bosqich — Ilova poydevori va kirish
+
+- Server: P11 mobil sessiyalar (qurilma kaliti, imzolangan refresh, rotatsiya tuzatmasi, qurilmalar ro'yxati), P12 faollashtirish kodlari va
+  panelda «Ilovaga ulash» varag'i, P13 panelda 2FA, P17 xodim pushi, P22 `/mobile/config` va hisobni o'chirish so'rovi.
+- Ilova: `parvoz_core`, `parvoz_glass` (golden testlar bilan), ilova qobig'i (flavor'lar, UIScene shabloni, qulf, shifrlangan kesh,
+  tozalash), CI (P27).
+- Ekranlar: kirish (QR/kod, zaxira login, 2FA), qulf, «Profil» (qurilmalar, chiqish, hisobni o'chirish).
+
+Qabul: haqiqiy Android telefonda QR bilan ulanish → push keladi → qurilmani paneldan bekor qilish ilovani tozalaydi; ichki test APK.
+
+### 3-bosqich — O'qituvchining kundalik ishi (MVP-1)
+
+- Server: P16 jadvalda o'qituvchi va `/me/today`, P18 yetkazish dispetcheri (sokin soatlar, keyingi tanaffus), P19 o'qilganlik holati,
+  P20 topshiriqlar, P21 davomat (`expectedStatus`, erta ketish, ziddiyat pushlari), P23 «Namuna maktabi».
+- Ekranlar: «Bugun» (E06), «Xabarlar» va suhbat (E09–E10), «Uy ishi» (E12–E16), «Sinflarim» va sinf rahbari varaqlari (E17–E22).
+
+Qabul: TZ qabul testlari (AT-U07, AT-U17 va boshqalar); oflayn rejimda ochiladi; 1-to'lqin pilotiga tayyor.
+
+### 4-bosqich — Yo'qlama va «Sababli» (MVP-2)
+
+- Server: P29 yo'qlama mexanizmi (SHADOW → ROLLCALL, idempotent ommaviy tasdiq, o'rinbosarlar), P30 «Sababli» xabarnomalari.
+- Ekranlar: «Yo'qlama», ziddiyatlar, «Sababli» (E23–E26).
+- P31 Parents va P32 Growth relizlari (uy ishi tafsiloti, «Ustoz tasdiqladi», sababli kelmaslik formasi).
+
+Qabul: SHADOW o'lchovi — 1 000 o'quvchi-kunga ≤ 1 soxta «kelmadi» (G4); AT-U35, AT-U39, AT-U40.
+
+### 5-bosqich — «Rahbar» va reliz
+
+- Server: direktor/admin uchun mobil yo'llar (U52–U62) — majburiy 2FA, bitta telefon, sezgir amallarda biometrik tasdiq.
+- Ekranlar: R00, D01–D19 (Maktab / Davomat / Xabarlar / Boshqaruv).
+- Reliz: do'kon listinglari va tekshiruvchi hisoblari, P28 operatsion ishlar, arzon qurilmada ishlash auditi, xavfsizlik auditi, iOS yig'ish
+  (P39).
+
+Qabul: Google Play va App Store'da tasdiqlangan; crash-free ≥ 99,5%.
+
+## Ish tartibi
+
+- Har bosqich alohida worktree va `feat/ustoz-pN-*` shoxchalarida; har PR o'z testlari bilan.
+- Har bosqich boshida shu hujjatdagi ro'yxat aniqlashtiriladi, oxirida natija va qolgan ishlar yoziladi.
+- Server PR'lari birlashtirilgach avtomatik deploy bo'ladi; ilova relizlari (Play/App Store) faqat egasi bilan kelishib.

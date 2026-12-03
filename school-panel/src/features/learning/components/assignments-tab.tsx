@@ -1,9 +1,11 @@
 'use client';
 
-import { ClipboardCheck, ClipboardList, Plus, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, ClipboardCheck, ClipboardList, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { Can } from '@/auth/can';
+import { ROLES } from '@/auth/permissions';
+import { useCan, useSession } from '@/auth/use-session';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { DataTable, type Column } from '@/components/common/data-table';
 import { ErrorState } from '@/components/common/error-state';
@@ -17,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { useDeleteAssignment, useLearningAssignments } from '../hooks';
 import { assignmentKind, assignmentTitle, isWrittenAssignment, KIND_ICONS, KIND_TONES } from '../lib/format';
 import { AssignmentFormDialog } from './assignment-form-dialog';
+import { AssignmentsTransferDialog } from './assignments-transfer-dialog';
 import { SubmissionCounter } from './submission-counter';
 import { SubmissionsSheet } from './submissions-sheet';
 
@@ -26,7 +29,10 @@ function daysUntil(date: string): number {
   return Math.round((fromIsoDate(date).getTime() - fromIsoDate(clockToday()).getTime()) / DAY_MS);
 }
 
-/** Topshiriqlar ro'yxati; yaratish va o'chirish — `learning.assign` (sinf rahbari — o'z sinfi). */
+/**
+ * Topshiriqlar ro'yxati; yaratish — `learning.assign` (sinf rahbari — o'z sinfi), o'chirish va tekshirish — muallif yoki
+ * direktor / admin (server `canDelete` / `canReview`), o'tkazish — direktor / admin.
+ */
 export function AssignmentsTab() {
   const { t, tc, formatDate } = useI18n();
   const assignments = useLearningAssignments();
@@ -34,6 +40,10 @@ export function AssignmentsTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<AssignmentRow | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const session = useSession();
+  const can = useCan();
+  const canTransfer = Boolean(session && ROLES[session.role].scope === 'SCHOOL' && can('learning.assign'));
   const viewing = assignments.data?.find((a) => a.id === viewingId) ?? null;
 
   const columns = useMemo<Column<AssignmentRow>[]>(
@@ -140,7 +150,13 @@ export function AssignmentsTab() {
   return (
     <>
       <Can perm="learning.assign">
-        <div className="mb-4 flex justify-end">
+        <div className="mb-4 flex flex-wrap justify-end gap-2">
+          {canTransfer && (
+            <Button variant="outline" disabled={!assignments.data?.length} onClick={() => setTransferOpen(true)}>
+              <ArrowRightLeft />
+              {t('learning.assignments.transfer.action')}
+            </Button>
+          )}
           <Button onClick={() => setCreateOpen(true)}>
             <Plus />
             {t('learning.assignments.create')}
@@ -158,6 +174,7 @@ export function AssignmentsTab() {
       />
       <AssignmentFormDialog open={createOpen} onOpenChange={setCreateOpen} />
       <SubmissionsSheet assignment={viewing} onClose={() => setViewingId(null)} />
+      {canTransfer && <AssignmentsTransferDialog open={transferOpen} onOpenChange={setTransferOpen} assignments={assignments.data ?? []} />}
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}

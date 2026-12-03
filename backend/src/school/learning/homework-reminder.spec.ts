@@ -146,6 +146,7 @@ describe('isAssignmentVisible (must mirror childAssignmentWhere)', () => {
     const where = childAssignmentWhere(s, TODAY);
 
     expect(where).toEqual({
+      deletedAt: null,
       schoolId: 's-1',
       classIds: { has: 'c-5a' },
       dueDate: { gte: '2026-10-30' },
@@ -153,6 +154,11 @@ describe('isAssignmentVisible (must mirror childAssignmentWhere)', () => {
     expect(isAssignmentVisible(s, { ...base, dueDate: '2026-10-30' }, TODAY)).toBe(true);
     expect(isAssignmentVisible(s, { ...base, dueDate: '2026-10-29' }, TODAY)).toBe(false);
     expect(OVERDUE_VISIBLE_DAYS).toBe(7);
+  });
+
+  it('hides soft-deleted assignments, like the Prisma filter (P03)', () => {
+    expect(isAssignmentVisible(s, { ...base, deletedAt: new Date() }, TODAY)).toBe(false);
+    expect(isAssignmentVisible(s, { ...base, deletedAt: null }, TODAY)).toBe(true);
   });
 
   it('requires the same school and the current class', () => {

@@ -18,17 +18,47 @@ import {
 import { parseOrThrow } from '../common/school-zod';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
 
-export type SchoolView = Omit<School, 'kioskSecret' | 'status' | 'createdAt' | 'updatedAt' | 'code'> & {
-  code: string;
-};
+/**
+ * Xodimlarga beriladigan maktab ko'rinishi — OQ RO'YXAT. Jadvalga yangi ustun (kalit, sir, ichki holat) qo'shilsa,
+ * u bu yerga ataylab yozilmaguncha javobga ham, auditga ham chiqmaydi (TZ P01: `cardKey` shu yo'l bilan sizgan edi).
+ */
+export type SchoolView = Pick<
+  School,
+  | 'id'
+  | 'code'
+  | 'name'
+  | 'shortName'
+  | 'city'
+  | 'address'
+  | 'phone'
+  | 'logo'
+  | 'academicYear'
+  | 'lateAfterMinutes'
+  | 'staffArrivalLeadMinutes'
+  | 'latitude'
+  | 'longitude'
+  | 'zoneRadiusM'
+  | 'quarters'
+>;
 
 export function toSchoolView(s: School): SchoolView {
-  const { kioskSecret: _secret, status: _status, createdAt: _c, updatedAt: _u, ...rest } = s;
-  void _secret;
-  void _status;
-  void _c;
-  void _u;
-  return rest;
+  return {
+    id: s.id,
+    code: s.code,
+    name: s.name,
+    shortName: s.shortName,
+    city: s.city,
+    address: s.address,
+    phone: s.phone,
+    logo: s.logo,
+    academicYear: s.academicYear,
+    lateAfterMinutes: s.lateAfterMinutes,
+    staffArrivalLeadMinutes: s.staffArrivalLeadMinutes,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    zoneRadiusM: s.zoneRadiusM,
+    quarters: s.quarters,
+  };
 }
 
 export function toShiftView(s: SchoolShift) {

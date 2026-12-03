@@ -219,7 +219,7 @@ export class AdminSchoolsService {
             failedLogins: 0,
             lockedUntil: null,
             tokenVersion: { increment: 1 },
-            ...(resetTotp && { totpEnabled: false, totpSecret: null }),
+            ...(resetTotp && { totpEnabled: false, totpSecret: null, totpLastStep: null }),
           },
           select: ACCOUNT_SELECT,
         });

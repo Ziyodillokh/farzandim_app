@@ -138,6 +138,49 @@ describe('yozma vazifa: tekshirish', () => {
     await expect(learningService.reviewSubmission('sub-yoq', { status: 'ACCEPTED' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('boshqaruv (TZ P03): muallif yoki direktor / admin; boshqa sinf rahbari birovning topshirig\'iga tegmaydi', async () => {
+    loginAs('HOMEROOM');
+    const rows = await learningService.assignments();
+    const own = rows.find((a) => a.id === 'asg-6');
+    const admins = rows.find((a) => a.byStaffId === 'stf-admin' && a.classIds.includes('cls-7a'));
+    expect(own).toMatchObject({ canDelete: true, canReview: true });
+    expect(admins).toMatchObject({ canDelete: false, canReview: false });
+    const theirs = (await learningService.submissions(admins!.id)).find((r) => r.classId === 'cls-7a' && r.submission)?.submission;
+    if (theirs) await expect(learningService.reviewSubmission(theirs.id, { status: 'ACCEPTED' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(learningService.deleteAssignment(admins!.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    loginAs('DIRECTOR');
+    expect((await learningService.assignments()).find((a) => a.id === 'asg-6')).toMatchObject({ canDelete: true, canReview: true });
+    const pending = await pendingOf('asg-6');
+    await expect(learningService.reviewSubmission(pending.id, { status: 'ACCEPTED' })).resolves.toMatchObject({ status: 'ACCEPTED' });
+  });
+
+  it('o\'tkazish: faqat direktor / admin; yangi o\'qituvchi dars bermaydigan sinflardagilari qoladi', async () => {
+    loginAs('ADMIN');
+    await learningService.createAssignment({ ...base, title: 'Faqat 7-A uchun', classIds: ['cls-7a'] });
+    const adminOwn = getTables().assignments.filter((a) => a.byStaffId === 'stf-admin');
+    const movable = adminOwn.filter((a) => a.classIds.every((id) => id === 'cls-7a'));
+    expect(movable.length).toBeGreaterThan(0);
+    expect(adminOwn.length).toBeGreaterThan(movable.length);
+
+    loginAs('HOMEROOM');
+    await expect(learningService.transferAssignments({ fromStaffId: 'stf-admin', toStaffId: 'stf-homeroom-7a' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    loginAs('DIRECTOR');
+    await expect(learningService.transferAssignments({ fromStaffId: 'stf-admin', toStaffId: 'stf-psychologist' })).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: 'toStaffId: errors.form.transferTarget',
+    });
+    await expect(learningService.transferAssignments({ fromStaffId: 'stf-admin', toStaffId: 'stf-admin' })).rejects.toMatchObject({ code: 'VALIDATION' });
+
+    const result = await learningService.transferAssignments({ fromStaffId: 'stf-admin', toStaffId: 'stf-homeroom-7a' });
+
+    expect(result).toEqual({ moved: movable.length, skipped: adminOwn.length - movable.length });
+    const after = getTables().assignments;
+    for (const a of movable) expect(after.find((x) => x.id === a.id)?.byStaffId).toBe('stf-homeroom-7a');
+    expect(after.filter((a) => a.byStaffId === 'stf-admin')).toHaveLength(adminOwn.length - movable.length);
+    expect(getTables().audit.at(-1)).toMatchObject({ action: 'learning.transfer' });
+  });
+
   it('topshiriq o\'chirilganda uning ishlari ham o\'chadi', async () => {
     loginAs('ADMIN');
     expect(getTables().submissions.some((s) => s.assignmentId === 'asg-8')).toBe(true);

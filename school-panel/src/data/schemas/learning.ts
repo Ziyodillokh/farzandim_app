@@ -104,6 +104,16 @@ export const materialInputSchema = z.object({
 });
 
 export type AssignmentInput = z.input<typeof assignmentInputSchema>;
+
+/** Ketayotgan xodimning topshiriqlarini boshqa o'qituvchiga o'tkazish (backend `POST /learning/assignments/transfer`). */
+export const assignmentTransferSchema = z
+  .object({
+    fromStaffId: z.string({ required_error: msg.required }).min(1, msg.required),
+    toStaffId: z.string({ required_error: msg.required }).min(1, msg.required),
+  })
+  .refine((v) => v.fromStaffId !== v.toStaffId, { path: ['toStaffId'], message: 'errors.form.transferSame' });
+export type AssignmentTransferInput = z.input<typeof assignmentTransferSchema>;
+export type AssignmentTransferResult = { moved: number; skipped: number };
 export type MaterialInput = z.input<typeof materialInputSchema>;
 export type MaterialFilter = z.input<typeof materialFilterSchema>;
 export type ReviewInput = z.input<typeof reviewInputSchema>;
