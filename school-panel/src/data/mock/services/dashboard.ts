@@ -22,6 +22,7 @@ import { classModeState, liveEmergency } from '../school-mode-state';
 import type { Tables } from '../tables';
 import { attendedRate, resolveRecord, type DayCounts } from './attendance';
 import { computeCareAggregate, defaultSurvey } from './care-aggregate';
+import { type PaymentStats, paymentStats } from './comms-payments';
 import { nextOccurrence } from './comms-reminders';
 import { audienceTouchesScope, localIso } from './comms-shared';
 import { developmentSummary } from './development-summary';
@@ -37,7 +38,8 @@ export type DashboardAlertKind =
   | 'CARE_URGENT'
   | 'CARE_NEW'
   | 'ABSENT'
-  | 'NO_PERMISSION';
+  | 'NO_PERMISSION'
+  | 'PAYMENT_OVERDUE';
 export type DashboardAlert = { kind: DashboardAlertKind; count: number; href: string; tone: 'destructive' | 'warning' | 'info' };
 
 export type ClassToday = { classId: string; className: string; rate: number; arrived: number; total: number; late: number; absent: number };
@@ -93,6 +95,8 @@ export type DashboardOverview = {
     suppressed: boolean;
     dueThisWeek: number;
   } | null;
+  /** Buxgalter (to'lovlar bilan ishlaydi, davomatsiz): to'lov eslatmalari xulosasi va ochiq tekshiruvlar. */
+  payments: (PaymentStats & { openVerifications: number }) | null;
 };
 
 const EMPTY: DayCounts = { present: 0, late: 0, absent: 0, leftEarly: 0, excused: 0, pending: 0, total: 0 };
@@ -243,9 +247,10 @@ type AlertInput = {
   nowMs: number;
   absent: number | null;
   schoolMode: DashboardOverview['schoolMode'];
+  payments: DashboardOverview['payments'];
 };
 
-function buildAlerts({ tables, actor, can, nowMs, absent, schoolMode }: AlertInput): DashboardAlert[] {
+function buildAlerts({ tables, actor, can, nowMs, absent, schoolMode, payments }: AlertInput): DashboardAlert[] {
   const alerts: DashboardAlert[] = [];
   const push = (kind: DashboardAlertKind, n: number, href: string, tone: DashboardAlert['tone']) => {
     if (n > 0) alerts.push({ kind, count: n, href, tone });
@@ -263,6 +268,7 @@ function buildAlerts({ tables, actor, can, nowMs, absent, schoolMode }: AlertInp
   }
   if (absent !== null) push('ABSENT', absent, '/attendance', 'warning');
   if (can('payments.manage')) push('VERIFICATION', tables.verifications.filter((v) => v.status === 'OPEN').length, '/reminders/verifications', 'info');
+  if (payments) push('PAYMENT_OVERDUE', payments.overdue, '/reminders/payments', 'warning');
   if (schoolMode) push('NO_PERMISSION', schoolMode.devices.NO_PERMISSION, '/school-mode', 'info');
   return alerts;
 }
@@ -310,6 +316,10 @@ export const dashboardService = {
     });
 
     const att = can('attendance.view') ? attendanceToday(tables, classIds, today) : null;
+    const payments =
+      can('payments.manage') && !can('attendance.view')
+        ? { ...paymentStats(tables, today), openVerifications: tables.verifications.filter((v) => v.status === 'OPEN').length }
+        : null;
     const schoolMode = can('schoolMode.view')
       ? schoolModeSummary({ tables, actor, classes: inScopeClasses, studentIds: new Set(students.map((s) => s.id)), today, minute, nowMs })
       : null;
@@ -326,11 +336,12 @@ export const dashboardService = {
       parents: can('students.view') && !can('care.individual') ? parentLinkSummary(tables, allowed) : null,
       openRequests: can('attendance.view') ? openRequests(tables, actor) : null,
       development: can('development.view') ? developmentSummary(tables, actor, today) : null,
-      alerts: buildAlerts({ tables, actor, can, nowMs, absent: att ? att.totals.absent : null, schoolMode }),
+      alerts: buildAlerts({ tables, actor, can, nowMs, absent: att ? att.totals.absent : null, schoolMode, payments }),
       upcoming: can('messages.view') ? upcomingReminders(tables, actor, now) : null,
       care: can('care.aggregate') ? careAggregate(tables, today) : null,
       careInbox: can('care.individual') ? careInbox(tables, today) : null,
       learning: can('learning.view') ? learningSummary(tables, classIds, students.length, today) : null,
+      payments,
     };
   },
 };

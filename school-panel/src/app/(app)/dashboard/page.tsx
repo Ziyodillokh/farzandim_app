@@ -12,6 +12,7 @@ import { KpiRow } from '@/features/dashboard/components/kpi-row';
 import { LearningCard } from '@/features/dashboard/components/learning-card';
 import { LiveFeed } from '@/features/dashboard/components/live-feed';
 import { MyClassCard } from '@/features/dashboard/components/my-class-card';
+import { PaymentsDueCard } from '@/features/dashboard/components/payments-due-card';
 import { TrendChart } from '@/features/dashboard/components/trend-chart';
 import { UpcomingCard } from '@/features/dashboard/components/upcoming-card';
 import { useOverview } from '@/features/dashboard/hooks';
@@ -61,6 +62,7 @@ export default function DashboardPage() {
       <div className="mb-6 grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {data?.careInbox && <CareInboxCard inbox={data.careInbox} />}
+          {data?.payments && <PaymentsDueCard today={data.date} />}
           {can('attendance.history') && <TrendChart />}
           {singleClass ? (
             <MyClassCard classId={singleClass.classId} />

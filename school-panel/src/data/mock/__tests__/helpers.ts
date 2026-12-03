@@ -13,7 +13,7 @@ export function freshDb(): void {
   getDb();
 }
 
-/** Demo hisob bilan "kirish" (DIRECTOR | ADMIN | HOMEROOM | PSYCHOLOGIST | DUTY). */
+/** Demo hisob bilan "kirish" (DIRECTOR | ADMIN | HOMEROOM | PSYCHOLOGIST | DUTY | ACCOUNTANT). */
 export function loginAs(role: Exclude<RoleKey, 'TEACHER'>): void {
   const account = DEMO_ACCOUNTS.find((a) => a.role === role);
   if (!account) throw new Error(role);

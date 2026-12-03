@@ -181,6 +181,15 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
     scope: 'OWN_CLASS',
     permissions: ['dashboard.view', 'classes.view', 'students.view', 'attendance.view', 'learning.view', 'learning.assign', 'inbox.parents'],
   },
+  /**
+   * Buxgalter — to'lov eslatmalari va ota-onaning "to'ladim, tekshiring" so'rovlari (TZ 4.5: platforma pul
+   * qabul qilmaydi va qarz hisoblamaydi). O'quvchi kartasi, davomat, xabarlar va maxfiy bo'limlarga kirmaydi.
+   */
+  ACCOUNTANT: {
+    key: 'ACCOUNTANT',
+    scope: 'SCHOOL',
+    permissions: ['dashboard.view', 'payments.view', 'payments.manage'],
+  },
 };
 
 export function roleHas(role: RoleKey, permission: Permission): boolean {

@@ -91,6 +91,7 @@ export const staff = {
       PSYCHOLOGIST: 'Bola ovozi to\'liq; boshqa modullardan faqat o\'quvchi ismi va sinfi.',
       DUTY: 'Kirish nuqtasi (kiosk) va bugungi davomat.',
       TEACHER: 'Biriktirilgan sinflarni ko\'rish (o\'quvchilar, davomat).',
+      ACCOUNTANT: 'To\'lov eslatmalari va ota-onalarning «to\'ladim» so\'rovlari. O\'quvchi va davomat ma\'lumotlari yopiq.',
     },
   },
   modules: {

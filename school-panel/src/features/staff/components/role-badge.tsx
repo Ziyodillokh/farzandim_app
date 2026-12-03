@@ -13,6 +13,7 @@ export const ROLE_DOT: Record<RoleKey, string> = {
   PSYCHOLOGIST: 'bg-blue-400',
   DUTY: 'bg-slate-400',
   TEACHER: 'bg-sky-300',
+  ACCOUNTANT: 'bg-teal-500',
 };
 
 export function RoleBadge({ role, className }: { role: RoleKey; className?: string }) {

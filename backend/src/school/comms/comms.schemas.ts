@@ -24,7 +24,7 @@ export const PRIORITIES = ['NORMAL', 'IMPORTANT'] as const;
 export const MESSAGE_STATUSES = ['DRAFT', 'SCHEDULED', 'SENT'] as const;
 export const REMINDER_KINDS = ['MEETING', 'EXAM', 'EVENT', 'HOLIDAY', 'ANNOUNCEMENT', 'SCHEDULE_CHANGE'] as const;
 export const REMINDER_REPEATS = ['NONE', 'WEEKLY', 'MONTHLY'] as const;
-export const PAYMENT_FILTERS = ['ALL', 'DUE_SOON', 'PREPAID', 'PAUSED'] as const;
+export const PAYMENT_FILTERS = ['ALL', 'OVERDUE', 'DUE_SOON', 'PREPAID', 'PAUSED'] as const;
 export const VERIFICATION_STATUSES = ['OPEN', 'ANSWERED', 'CLOSED'] as const;
 
 export type AudienceKind = (typeof AUDIENCE_KINDS)[number];

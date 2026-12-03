@@ -173,14 +173,14 @@ describe('xodimlar', () => {
     expect(lastAudit()).toMatchObject({ action: 'staff.deactivate', before: { active: true }, after: { active: false } });
     const summary = await staffService.summary();
     expect(summary.inactive).toBe(1);
-    expect(summary.demo).toBe(5);
+    expect(summary.demo).toBe(6);
     expect(summary.byRole.DIRECTOR).toBe(1);
   });
 
   it('rollar matritsasi — har rol ma\'lum ruxsatlardan iborat', async () => {
     loginAs('ADMIN');
     const roles = await staffService.roles();
-    expect(roles).toHaveLength(6);
+    expect(roles).toHaveLength(7);
     for (const r of roles) for (const p of r.permissions) expect(PERMISSIONS).toContain(p);
     loginAs('HOMEROOM');
     await expect(staffService.roles()).rejects.toMatchObject({ code: 'FORBIDDEN' });

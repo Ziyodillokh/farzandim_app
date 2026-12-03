@@ -50,7 +50,7 @@ export const classInputSchema = z.object({
   room: z.string().trim().max(10, msg.tooLong).default(''),
 });
 
-export const STAFF_ROLES = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER'] as const;
+export const STAFF_ROLES = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT'] as const;
 
 export const staffInputSchema = z.object({
   fullName: requiredText(80),

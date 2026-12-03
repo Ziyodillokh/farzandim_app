@@ -3,14 +3,17 @@
 import {
   ArrowRight,
   CalendarClock,
+  CalendarX2,
   Clock,
   HeartHandshake,
   Inbox,
   MessageCircleWarning,
+  Receipt,
   ShieldCheck,
   TriangleAlert,
   UserCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -24,6 +27,7 @@ import { cn, percent } from '@/lib/utils';
 type Overview = DashboardOverview;
 type T = ReturnType<typeof useI18n>['t'];
 type FormatNumber = ReturnType<typeof useI18n>['formatNumber'];
+type FormatDate = ReturnType<typeof useI18n>['formatDate'];
 
 /** Kartalar soniga qarab setka: bo'sh katak qolmasligi uchun 5 ta — 2 keng + 3 tor. */
 const GRID: Record<number, string> = {
@@ -112,6 +116,57 @@ function OpenRequestsCard({ open }: { open: NonNullable<Overview['openRequests']
   );
 }
 
+function OpenLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="group inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+      {label}
+      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+/** Buxgalter: to'lov eslatmalari ko'rsatkichlari (/reminders/payments bilan bir xil hisob). */
+function paymentCards(p: NonNullable<Overview['payments']>, t: T, formatNumber: FormatNumber, formatDate: FormatDate): ReactNode[] {
+  const open = t('dashboard.kpi.payOpen');
+  return [
+    <StatCard
+      key="pay-overdue"
+      icon={<CalendarX2 />}
+      tone="destructive"
+      label={t('dashboard.kpi.payOverdue')}
+      value={formatNumber(p.overdue)}
+      hint={t('dashboard.kpi.payOverdueHint')}
+      footer={p.overdue > 0 && <OpenLink href="/reminders/payments?filter=OVERDUE" label={open} />}
+    />,
+    <StatCard
+      key="pay-soon"
+      icon={<CalendarClock />}
+      tone="warning"
+      label={t('dashboard.kpi.payDueSoon', { days: p.dueSoonDays })}
+      value={formatNumber(p.dueSoon)}
+      hint={p.nearestDate ? t('dashboard.kpi.payDueSoonHint', { date: formatDate(p.nearestDate, 'd MMMM') }) : undefined}
+      footer={p.dueSoon > 0 && <OpenLink href="/reminders/payments?filter=DUE_SOON" label={open} />}
+    />,
+    <StatCard
+      key="pay-ver"
+      icon={<Receipt />}
+      tone="info"
+      label={t('dashboard.kpi.payVerifications')}
+      value={formatNumber(p.openVerifications)}
+      hint={t('dashboard.kpi.payVerificationsHint')}
+      footer={p.openVerifications > 0 && <OpenLink href="/reminders/verifications" label={open} />}
+    />,
+    <StatCard
+      key="pay-families"
+      icon={<Wallet />}
+      tone="primary"
+      label={t('dashboard.kpi.payFamilies')}
+      value={formatNumber(p.families)}
+      hint={t('dashboard.kpi.payFamiliesHint', { paused: p.paused, prepaid: p.prepaid })}
+    />,
+  ];
+}
+
 function careInboxCards(inbox: NonNullable<Overview['careInbox']>, t: T): ReactNode[] {
   return [
     <StatCard key="cn" icon={<MessageCircleWarning />} tone="destructive" label={t('dashboard.kpi.careNew')} value={inbox.newCount} />,
@@ -122,7 +177,7 @@ function careInboxCards(inbox: NonNullable<Overview['careInbox']>, t: T): ReactN
 }
 
 export function KpiRow({ data, loading }: { data: Overview | undefined; loading: boolean }) {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, formatDate } = useI18n();
   const cards: ReactNode[] = [];
   const att = data?.attendance;
 
@@ -144,6 +199,7 @@ export function KpiRow({ data, loading }: { data: Overview | undefined; loading:
   }
   if (data?.openRequests) cards.push(<OpenRequestsCard key="open" open={data.openRequests} />);
   if (data?.careInbox) cards.push(...careInboxCards(data.careInbox, t));
+  if (data?.payments) cards.push(...paymentCards(data.payments, t, formatNumber, formatDate));
   if (cards.length === 0) return null;
 
   return (

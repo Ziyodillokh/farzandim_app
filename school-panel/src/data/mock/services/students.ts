@@ -26,7 +26,7 @@ import {
 import { parseOrThrow } from '@/data/schemas/validate';
 import { hashString } from '@/lib/rng';
 import { clockNow, clockToday } from '../clock';
-import { type Actor, allowedClassIds, assertCan, assertClassInScope, currentActor, inScope, latency, newId, writeAudit } from '../context';
+import { type Actor, allowedClassIds, assertCan, assertCanAny, assertClassInScope, currentActor, inScope, latency, newId, writeAudit } from '../context';
 import { toLocalIso } from '../calendar';
 import { getTables, transact } from '../db';
 import { buildIndexes, compareClasses, studentFullName, studentName } from '../lookups';
@@ -122,11 +122,19 @@ type GuardianRow = Guardian & { children: Array<{ id: string; name: string; clas
 type GuardianFilter = ListQuery & { linkStatus?: ParentLinkStatus; classId?: string };
 
 /**
+ * Taklif kodisiz nusxa — vasiyni ulay olmaydigan xodim (buxgalter: faqat `payments.manage`) uchun
+ * (backend `withoutInvite` bilan bir xil): kod farzandga ulanish imkonini beradi.
+ */
+export function withoutInvite(row: GuardianRow): GuardianRow {
+  return { ...row, inviteCode: null, inviteExpiresAt: null };
+}
+
+/**
  * Doiradagi ota-onalar: sinf rahbari faqat o'z sinfidagi farzandi bor ota-onani
  * va faqat o'z sinfidagi farzandlarini ko'radi (boshqa sinfdagi aka-uka yashirin).
+ * Ruxsat — chaqiruvchida (`list`, `stats`).
  */
 function guardianRows(actor: Actor, filter: GuardianFilter): GuardianRow[] {
-  assertCan(actor, 'guardians.link');
   if (filter.classId) assertClassInScope(actor, filter.classId);
   const t = getTables();
   const idx = buildIndexes(t);
@@ -179,7 +187,8 @@ export const studentsService = {
   async classOptions(): Promise<Array<{ id: string; name: string }>> {
     await latency(30, 80);
     const actor = currentActor();
-    assertCan(actor, 'students.view');
+    // Faqat id va nom — o'quvchilar sahifasi va to'lovlar filtri / eslatma oynasi (buxgalterda `students.view` yo'q).
+    assertCanAny(actor, ['students.view', 'payments.view']);
     return inScope(actor, getTables().classes.map((c) => ({ ...c, classId: c.id })))
       .sort(compareClasses)
       .map((c) => ({ id: c.id, name: c.name }));
@@ -369,8 +378,12 @@ export const studentsService = {
 export const guardiansService = {
   async list(filter: GuardianFilter = {}): Promise<Paginated<GuardianRow>> {
     await latency(80, 180);
-    const rows = guardianRows(currentActor(), filter);
-    return runListQuery(rows, filter, {
+    const actor = currentActor();
+    // `payments.manage` — to'lov eslatmasi oynasida vasiy tanlash uchun (taklif kodisiz).
+    assertCanAny(actor, ['guardians.link', 'payments.manage']);
+    const rows = guardianRows(actor, filter);
+    const visible = roleHas(actor.role, 'guardians.link') ? rows : rows.map(withoutInvite);
+    return runListQuery(visible, filter, {
       searchText: (g) => `${g.fullName} ${g.phone} ${g.children.map((c) => `${c.name} ${c.className}`).join(' ')}`,
       sorters: { name: (g) => g.fullName, status: (g) => g.linkStatus },
       defaultSort: 'name',
@@ -380,7 +393,9 @@ export const guardiansService = {
   /** Statistika: ulanganlar ulushi — sahifalashsiz, to'g'ridan-to'g'ri hisob. */
   async stats(): Promise<Record<ParentLinkStatus, number> & { total: number }> {
     await latency(60, 120);
-    const rows = guardianRows(currentActor(), {});
+    const actor = currentActor();
+    assertCan(actor, 'guardians.link');
+    const rows = guardianRows(actor, {});
     const counts = { LINKED: 0, INVITED: 0, NOT_INVITED: 0, total: rows.length };
     for (const g of rows) counts[g.linkStatus] += 1;
     return counts;

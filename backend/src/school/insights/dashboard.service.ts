@@ -11,6 +11,7 @@ import { actorCan, allowedClassIds, classScopeWhere, SchoolActor } from '../auth
 import { CareInsightsService } from '../care/care-insights.service';
 import { compareUz } from '../common/list-query';
 import { audienceTouchesScope, loadRoster, toAudience } from '../comms/comms-roster';
+import { paymentStats } from '../comms/payment-views';
 import { nextOccurrence, RepeatKind, toLocalDateTime } from '../comms/comms-time';
 import { SchoolModeReadsService } from '../school-mode/school-mode-reads.service';
 import { isSchoolDay, tashkentMinute } from '../school-mode/school-mode-time';
@@ -44,7 +45,7 @@ export class DashboardService {
     const can = (p: Parameters<typeof actorCan>[1]) => actorCan(actor, p);
     const now = new Date();
     const today = tashkentDay(now);
-    const [schoolDay, attendance, schoolMode, parents, open, care, careInbox, upcoming, safety, learning, development] = await Promise.all([
+    const [schoolDay, attendance, schoolMode, parents, open, care, careInbox, upcoming, safety, learning, development, payments] = await Promise.all([
       this.schoolDay(actor, today),
       can('attendance.view') ? this.attendance(actor) : null,
       can('schoolMode.view') ? this.schoolModeSummary(actor) : null,
@@ -58,6 +59,8 @@ export class DashboardService {
       }),
       can('learning.view') ? this.learning.summary(actor) : null,
       can('development.view') ? this.development.developmentSummary(actor) : null,
+      // Buxgalter (to'lovlar bilan ishlaydi, davomatsiz): bosh sahifaning asosiy bo'limi — to'lov eslatmalari.
+      can('payments.manage') && !can('attendance.view') ? this.payments(actor, today) : null,
     ]);
     return {
       date: today,
@@ -72,12 +75,25 @@ export class DashboardService {
       openRequests: open,
       // Rivojlanish (psixologik testlar) — rolga mos xulosa (direktor / admin: K=5, faqat yakuniy natijalar).
       development,
-      alerts: await this.alerts(actor, { safety, absent: attendance?.kpi.counts.absent ?? null, schoolMode, open, careInbox }),
+      alerts: await this.alerts(actor, { safety, absent: attendance?.kpi.counts.absent ?? null, schoolMode, open, careInbox, payments }),
       upcoming,
       care,
       careInbox: careInbox?.view ?? null,
       learning,
+      payments,
     };
+  }
+
+  /** To'lov eslatmalari xulosasi — /reminders/payments ko'rsatkichlari bilan bir xil hisob + ochiq tekshiruvlar. */
+  private async payments(actor: SchoolActor, today: string) {
+    const [rows, openVerifications] = await Promise.all([
+      this.prisma.schoolPaymentReminder.findMany({
+        where: { schoolId: actor.schoolId },
+        select: { paused: true, nextDate: true, prepaidMonths: true },
+      }),
+      this.prisma.schoolVerificationRequest.count({ where: { schoolId: actor.schoolId, status: 'OPEN' } }),
+    ]);
+    return { ...paymentStats(rows, today), openVerifications };
   }
 
   /** Doiradagi sinflardan kamida bittasi uchun bugun o'quv kunimi. */
@@ -197,6 +213,7 @@ export class DashboardService {
       schoolMode: { emergency: boolean; devices: { NO_PERMISSION: number } } | null;
       open: { earlyExits: number; verifications: number | null } | null;
       careInbox: { urgent: number; fresh: number } | null;
+      payments: { overdue: number; openVerifications: number } | null;
     },
   ): Promise<Alert[]> {
     const alerts: Alert[] = [];
@@ -212,7 +229,9 @@ export class DashboardService {
     }
     if (actorCan(actor, 'attendance.earlyExit') && input.open) push('EARLY_EXIT', input.open.earlyExits, '/attendance/early-exit', 'warning');
     if (input.absent !== null) push('ABSENT', input.absent, '/attendance', 'warning');
-    if (input.open?.verifications) push('VERIFICATION', input.open.verifications, '/reminders/verifications', 'info');
+    const verifications = input.open?.verifications ?? input.payments?.openVerifications ?? 0;
+    push('VERIFICATION', verifications, '/reminders/verifications', 'info');
+    if (input.payments) push('PAYMENT_OVERDUE', input.payments.overdue, '/reminders/payments', 'warning');
     if (input.schoolMode) push('NO_PERMISSION', input.schoolMode.devices.NO_PERMISSION, '/school-mode', 'info');
     return alerts;
   }

@@ -2075,6 +2075,8 @@ enum SchoolStaffRole {
   PSYCHOLOGIST
   DUTY
   TEACHER
+  /// Buxgalter — faqat to'lov eslatmalari va "to'ladim" tekshiruvlari (butun maktab).
+  ACCOUNTANT
 }
 
 enum SchoolGender {

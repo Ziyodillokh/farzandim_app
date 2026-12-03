@@ -556,7 +556,7 @@ export interface ApiError {
 // ───────────────────────── SCHOOLS (Parvoz maktablari) ─────────────────────────
 // Kontrakt: backend `admin/admin-schools` (`manage_schools` ruxsati).
 
-export type SchoolStaffRole = 'DIRECTOR' | 'ADMIN' | 'HOMEROOM' | 'PSYCHOLOGIST' | 'DUTY' | 'TEACHER';
+export type SchoolStaffRole = 'DIRECTOR' | 'ADMIN' | 'HOMEROOM' | 'PSYCHOLOGIST' | 'DUTY' | 'TEACHER' | 'ACCOUNTANT';
 
 /** Admin boshqaradigan hisob: direktor yoki himoyalangan rol (psixolog). */
 export interface AdminSchoolAccount {

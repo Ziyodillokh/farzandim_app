@@ -9,6 +9,7 @@ export const enums: DeepString<typeof uz> = {
     PSYCHOLOGIST: 'Психолог',
     DUTY: 'Дежурный',
     TEACHER: 'Учитель',
+    ACCOUNTANT: 'Бухгалтер',
   },
   gender: { MALE: 'Мальчик', FEMALE: 'Девочка' },
   device: { IOS: 'iPhone (iOS)', ANDROID: 'Android', NONE: 'Нет телефона' },

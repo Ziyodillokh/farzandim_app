@@ -15,6 +15,7 @@ export const FIXED_STAFF = {
   /** Ikkinchi psixolog — «navbatchi o'rinbosar» sifatida tanlanadi (demo hisobi yo'q). */
   psychologistDeputy: 'stf-psychologist-2',
   duty: 'stf-duty',
+  accountant: 'stf-accountant',
 } as const;
 
 function phone(rng: Random): string {
@@ -212,7 +213,7 @@ export function buildPeople(classes: SchoolClass[], academicYear: number, baseIs
     }
   }
 
-  staff.push(buildDeputyPsychologist());
+  staff.push(buildDeputyPsychologist(), buildAccountant());
 
   return { staff, students, guardians, families };
 }
@@ -231,6 +232,21 @@ export function buildDeputyPsychologist(): Staff {
     email: 'psychologist-2@pnm.demo.uz',
     classIds: [],
     username: null,
+    active: true,
+  };
+}
+
+/** Buxgalter (demo hisob `buxgalter`). RNG ishlatilmaydi — seed determinizmi o'zgarmaydi. */
+export function buildAccountant(): Staff {
+  return {
+    id: FIXED_STAFF.accountant,
+    fullName: 'Rahimova Gulnora Shavkatovna',
+    position: 'Bosh buxgalter',
+    role: 'ACCOUNTANT',
+    phone: '+998 90 555 03 04',
+    email: 'accountant@pnm.demo.uz',
+    classIds: [],
+    username: 'buxgalter',
     active: true,
   };
 }
