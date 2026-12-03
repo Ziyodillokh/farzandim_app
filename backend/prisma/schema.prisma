@@ -2348,12 +2348,20 @@ model SchoolStaffSession {
   lastUsedAt        DateTime  @default(now()) @map("last_used_at")
   expiresAt         DateTime  @map("expires_at")
   revokedAt         DateTime? @map("revoked_at")
+  /// Qaysi mijoz: panel (WEB) yoki «Parvoz Ustoz» ilovasi (MOBILE). MOBILE sessiya faqat `@MobileAllowed()` yo'llarga
+  /// kiradi (TZ P06).
+  channel           SchoolSessionChannel @default(WEB)
 
   school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
 
   @@index([staffId])
   @@map("school_staff_sessions")
+}
+
+enum SchoolSessionChannel {
+  WEB
+  MOBILE
 }
 
 /// Har o'zgarish — kim, nima, qachon, oldin / keyin.

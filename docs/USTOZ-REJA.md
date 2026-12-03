@@ -8,8 +8,8 @@ ustiga quriladi, aksincha emas.
 
 | # | Bosqich | Natija (bosqich oxirida nima ishlaydi) | TZ ishlari | Egasidan kerak |
 |---|---------|-----------------------------------------|------------|----------------|
-| 1 | Xavfsizlik va vakolat poydevori | Server o'qituvchini xavfsiz kirita oladi; panelda «Dars yuklamasi» — kim qaysi sinfda qaysi fanni o'qitadi | P01–P10, P14, P15 | — |
-| 2 | Ilova poydevori va kirish | O'qituvchi ilovani o'rnatadi, QR bilan ulanadi, PIN/biometriya bilan kiradi; push keladi; ichki APK | P11–P13, P17, P22, P24, P25, P27 | Dizayn 1-qism tasdig'i (G1) |
+| 1 | Xavfsizlik va vakolat poydevori | Server o'qituvchini xavfsiz kirita oladi; panelda «Dars yuklamasi» — kim qaysi sinfda qaysi fanni o'qitadi | P01–P08, P10, P14, P15 | — |
+| 2 | Ilova poydevori va kirish | O'qituvchi ilovani o'rnatadi, QR bilan ulanadi, PIN/biometriya bilan kiradi; push keladi; ichki APK | P09, P11–P13, P17, P22, P24, P25, P27 | Dizayn 1-qism tasdig'i (G1) |
 | 3 | O'qituvchining kundalik ishi (MVP-1) | «Bugun», «Xabarlar», «Uy ishi», «Sinflarim», sinf rahbari varaqlari; «Namuna maktabi»; 1-to'lqin pilotiga tayyor | P16, P18–P21, P23 | Dizayn 2-qism tasdig'i |
 | 4 | Yo'qlama va «Sababli» (MVP-2) | Birinchi dars yo'qlamasi (SHADOW → ROLLCALL), sababli kelmaslik xabarnomalari; Parents va Growth relizlari | P29–P32 | Q02, dizayn 3-qism tasdig'i |
 | 5 | «Rahbar» va reliz | Direktor/admin ilovada (RBAC, 2FA, step-up); do'konlarga reliz; ishlash va xavfsizlik auditi | U52–U62, P28, P39 | Dizayn 4-qism tasdig'i, Q12, Q13 |
@@ -87,16 +87,31 @@ Tanlovlar va sabablari:
 
 ### 1-bosqich — Xavfsizlik va vakolat poydevori (server + panel)
 
+Holat:
+
+| PR | Ishlar | Holat |
+|----|--------|-------|
+| #51 | P01–P05, P07, P10 | birlashtirildi, ishlab turibdi (2026-12-03) |
+| keyingi | P06 | tayyorlanmoqda |
+| keyingi | P14, P15, «Dars yuklamasi» | navbatda |
+| keyingi | P08 | navbatda |
+
+P09 (`hasAccount` QR orqali faollashganlarni ham sanaydi) 2-bosqichga ko'chdi: u P12 (QR faollashtirish) bilan birga ma'noga ega.
+
 PR'lar:
 
 1. **Xavfsizlik tuzatishlari:** P01 (`GET /info` va auditdan `cardKey`/`publicPage` — ko'rinish oq ro'yxatga o'tadi), P02 (`totpSecret`
    shifrlanadi, kodni qayta ishlatishdan himoya), P03 (topshiriqni faqat muallif tahrirlaydi/o'chiradi, yumshoq o'chirish), P04 (karta tegishi
    `EXCUSED`ni bosib ketmaydi, ziddiyat ochiladi), P05 (`RETURNED`da izoh majburiy), P07 (xodim so'rovlariga throttler), P10 (`Idempotency-Key`
    ombori).
-2. **Ruxsat dekoratorlari:** P06 — `@SchoolPermissions`, `@MobileAllowed`, manifest testi, mobil DTO'lar.
+2. **Mobil darvoza:** P06 — sessiyada `channel` (WEB / MOBILE); MOBILE sessiya faqat `@MobileAllowed()` yo'llarga kiradi
+   (boshqasi 403 `MOBILE_NOT_ALLOWED`); mobil yo'llar ro'yxati `backend/src/school/auth/mobile-routes.ts` da qotirilgan va
+   test har bir yo'lning himoyasi va ruxsatini tekshiradi; psixologik testlar, rivojlanish va g'amxo'rlik bo'limlari mobilga
+   hech qachon ochilmaydi; mobil javobda sir, kalit va tug'ilgan sana bo'lsa — javob bloklanadi. Har bir mobil yo'lning
+   o'z ko'rinishi (DTO) o'sha yo'l bilan birga keladi (2–5-bosqichlar).
 3. **Vakolat modeli:** P14 — `SchoolTeachingAssignment`, sinf rahbari bog'lanishi, `allowedClassIds(actor, perm)` (barcha chaqiruv joylari),
    `SchoolStaffClass`dan backfill, `/auth/me`da sinf bo'yicha huquqlar; P15 — yagona fanlar lug'ati; panelda «Dars yuklamasi».
-4. **Tekshiruv matritsasi:** P08 — `TEACHER` demo hisobi, AT-S4 e2e matritsasi, panel Playwright'iga qo'shiladi; P09 — `hasAccount` tuzatmasi.
+4. **Tekshiruv matritsasi:** P08 — `TEACHER` demo hisobi, AT-S4 e2e matritsasi, panel Playwright'iga qo'shiladi.
 
 Qabul: barcha e2e yashil; mobil javoblarda maxfiy maydon yo'qligini test tasdiqlaydi; panelning mavjud funksiyalari o'zgarmagan (regressiya yo'q).
 

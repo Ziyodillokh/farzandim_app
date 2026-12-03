@@ -1,5 +1,5 @@
 // Maktab paneli himoyasi: access JWT → sessiya (bekor qilinmagan) → faol
-// xodim (tokenVersion mos) → faol maktab; `@SchoolPermission(...)` ruxsatlari.
+// xodim (tokenVersion mos) → faol maktab → mobil sessiya faqat `@MobileAllowed()` yo'llarga → `@SchoolPermissions(...)`.
 // Natija — `request.schoolActor`.
 
 import {
@@ -14,6 +14,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { forbidden } from '../common/school-errors';
 import {
   roleHas,
+  SCHOOL_MOBILE_ALLOWED_KEY,
   SCHOOL_PERMISSIONS_KEY,
   SCHOOL_ROLES,
   SCHOOL_TEMP_PASSWORD_OK_KEY,
@@ -46,6 +47,7 @@ export class SchoolAuthGuard implements CanActivate {
       select: {
         revokedAt: true,
         expiresAt: true,
+        channel: true,
         staff: {
           select: {
             id: true,
@@ -85,8 +87,18 @@ export class SchoolAuthGuard implements CanActivate {
       scope: SCHOOL_ROLES[staff.role].scope,
       classIds: staff.classes.map((c) => c.classId),
       ip: request.ip,
+      channel: session.channel,
     };
     request.schoolActor = actor;
+
+    // Mobil ilova — faqat oq ro'yxatdagi yo'llar (TZ P06): panel yo'llari telefonga tasodifan ochilib qolmaydi.
+    if (session.channel === 'MOBILE') {
+      const mobileOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_MOBILE_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!mobileOk) throw new ForbiddenException({ code: 'MOBILE_NOT_ALLOWED', message: 'Not available in the mobile app' });
+    }
 
     // Vaqtinchalik parol: almashtirilguncha faqat `/me` va parol almashtirish.
     const tempOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_TEMP_PASSWORD_OK_KEY, [

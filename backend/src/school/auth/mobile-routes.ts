@@ -1,0 +1,17 @@
+// «Parvoz Ustoz» ilovasi (MOBILE sessiya) chaqira oladigan yo'llar — TZ P06. Ro'yxat QOTIRILGAN:
+// `test/e2e/school-mobile-routes.e2e-spec.ts` ilovadagi barcha `@MobileAllowed()` yo'llarni topadi va aynan shu ro'yxat
+// bilan solishtiradi. Yangi mobil yo'l faqat shu faylga ham yozilganda o'tadi — ko'rib chiqishda telefonga nima
+// ochilayotgani bir joyda ko'rinadi.
+
+/** `self` — xodimning o'zi haqida (ruxsatsiz); `permission` — yo'l `@SchoolPermissions(...)` bilan himoyalangan bo'lishi shart. */
+export type MobileRouteAccess = 'self' | 'permission';
+
+export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAccess }> = [
+  { route: 'GET /api/school/auth/me', access: 'self' },
+];
+
+/**
+ * Hech qachon mobilga ochilmaydigan bo'limlar: psixologik testlar, rivojlanish va g'amxo'rlik (bolaning maxfiy
+ * ma'lumoti va psixolog ishi faqat panelda — TZ, «Faqat maktab paneli»).
+ */
+export const MOBILE_FORBIDDEN_PREFIXES = ['/api/school/assessments', '/api/school/development', '/api/school/care'] as const;

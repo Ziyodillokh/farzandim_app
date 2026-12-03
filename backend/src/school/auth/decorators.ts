@@ -10,8 +10,9 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { STAFF_REQUEST_LIMIT, STAFF_WRITE_LIMIT } from '../../common/throttle/throttle.config';
 import { SchoolIdempotencyInterceptor } from '../common/idempotency/school-idempotency.interceptor';
-import { SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SchoolPermission } from './permissions';
+import { SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SchoolPermission } from './permissions';
 import type { SchoolActor } from './school-actor';
+import { SchoolMobileResponseInterceptor } from './mobile-response.interceptor';
 import { SchoolAuthGuard } from './school-auth.guard';
 import { SchoolStaffThrottlerGuard } from './school-staff-throttler.guard';
 
@@ -20,16 +21,24 @@ export const SchoolPermissions = (...permissions: SchoolPermission[]) =>
   SetMetadata(SCHOOL_PERMISSIONS_KEY, permissions);
 
 /**
- * Controller / route — maktab xodimi tokeni bilan; xodim boshiga so'rov va yozish limitlari (TZ P07) va
- * `Idempotency-Key` sarlavhali yozishlar bir marta bajariladi (TZ P10).
+ * Controller / route — maktab xodimi tokeni bilan; mobil sessiya faqat `@MobileAllowed()` yo'llarga va mobil javobda
+ * maxfiy kalit bo'lmaydi (TZ P06); xodim boshiga so'rov va yozish limitlari (TZ P07); `Idempotency-Key` sarlavhali
+ * yozishlar bir marta bajariladi (TZ P10).
  */
 export const SchoolAuth = () =>
   applyDecorators(
     UseGuards(SchoolAuthGuard, SchoolStaffThrottlerGuard),
-    UseInterceptors(SchoolIdempotencyInterceptor),
+    // Tashqi — mobil javob himoyasi (saqlangan, qayta qaytgan javob ham tekshiriladi), ichki — idempotentlik.
+    UseInterceptors(SchoolMobileResponseInterceptor, SchoolIdempotencyInterceptor),
     Throttle({ schoolStaff: STAFF_REQUEST_LIMIT, schoolStaffWrite: STAFF_WRITE_LIMIT }),
     ApiBearerAuth('school-jwt'),
   );
+
+/**
+ * «Parvoz Ustoz» ilovasi (MOBILE sessiya) chaqira oladigan yo'l (TZ P06). Qolgan barcha yo'llar mobil sessiyaga
+ * 403 MOBILE_NOT_ALLOWED. Ro'yxat `mobile-routes.ts` da qotirilgan va testda tekshiriladi: belgini u yerga ham qo'shing.
+ */
+export const MobileAllowed = () => SetMetadata(SCHOOL_MOBILE_ALLOWED_KEY, true);
 
 /** Vaqtinchalik parol bilan ham ishlaydigan yo'l (qolganlari parol almashtirilguncha 403). */
 export const AllowTempPassword = () => SetMetadata(SCHOOL_TEMP_PASSWORD_OK_KEY, true);
