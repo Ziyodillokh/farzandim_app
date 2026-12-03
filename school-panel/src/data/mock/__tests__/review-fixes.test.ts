@@ -6,7 +6,7 @@ import { simulate } from '../simulator';
 import { dashboardService } from '../services/dashboard';
 import { availableTriggers, demoService } from '../services/demo';
 import { guardiansService, studentsService } from '../services/students';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, HOMEROOM_TEACHING_CLASS, loginAs } from './helpers';
 
 describe('ota-onalar: doira va statistika', () => {
   beforeEach(freshDb);
@@ -78,15 +78,20 @@ describe('demo triggerlari', () => {
     expect(availableTriggers('DIRECTOR')).toContain('VERIFICATION');
   });
 
-  it('sinf rahbari faqat o\'z sinfida hodisa yaratadi va audit yoziladi', () => {
+  it('sinf rahbari faqat o\'z doirasida hodisa yaratadi va audit yoziladi', () => {
     loginAs('HOMEROOM');
     const before = getTables().audit.length;
     demoService.trigger('LATE');
     const t = getTables();
     const latest = t.attendanceEvents[t.attendanceEvents.length - 1];
-    expect(latest?.classId).toBe('cls-7a');
+    // Kechikish — `attendance.view` doirasi: rahbarlik sinfi (7-A) + dars yuklamasi (7-B).
+    expect(['cls-7a', HOMEROOM_TEACHING_CLASS]).toContain(latest?.classId);
     expect(t.audit.length).toBe(before + 1);
     expect(() => demoService.trigger('VERIFICATION')).toThrow();
+
+    dropTeachingLoad();
+    demoService.trigger('LATE');
+    expect(getTables().attendanceEvents.at(-1)?.classId).toBe('cls-7a');
   });
 });
 

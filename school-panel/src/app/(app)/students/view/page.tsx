@@ -48,10 +48,12 @@ function StudentDetailView() {
   const can = useCan();
   const id = useSearchParams().get('id');
   const student = useStudent(id);
-  const tabs = useMemo(() => visibleStudentTabs(can), [can]);
+  // Server o'quvchini qisqartirib bergan bo'lsa (xodim uning sinfida faqat dars beradi) — shaxsiy tablar va maydonlar yo'q.
+  const restricted = Boolean(student.data?.restricted);
+  const tabs = useMemo(() => visibleStudentTabs(can, restricted), [can, restricted]);
   const [tab, setTab] = useTabParam<StudentTab>(tabs, 'profile');
-  // Ota-onaga ulash huquqi yo'q rol (psixolog) — faqat ism va sinf.
-  const minimal = !can('guardians.link');
+  // Ota-onaga ulash huquqi yo'q rol (psixolog) yoki qisqartirilgan o'quvchi — faqat ism va sinf.
+  const minimal = !can('guardians.link') || restricted;
   // Telefonda tablar gorizontal aylanadi — faol tab ko'rinib tursin.
   const tabStrip = useRef<HTMLDivElement>(null);
   const loaded = Boolean(student.data);

@@ -15,6 +15,7 @@ import { buildNotifications } from './notifications';
 import { buildPeople } from './people';
 import { buildDevices, buildExceptions, buildPolicies, INITIAL_EMERGENCY } from './school-mode';
 import { academicYearStart, buildClasses, buildHolidays, buildSchool, buildShifts } from './structure';
+import { buildTeachingAssignments, withDemoTeachingLoad } from './teaching';
 import { buildTimetables } from './timetable';
 
 /**
@@ -27,7 +28,9 @@ export function generateSeed(seed: number, now: Date): Tables {
   const shifts = buildShifts();
   const holidays = buildHolidays(now);
   const classes = buildClasses();
-  const people = buildPeople(classes, academicYearStart(now), baseIso, seed);
+  const built = buildPeople(classes, academicYearStart(now), baseIso, seed);
+  // Demo fan o'qituvchilari sinflarsiz yaratiladi — «Dars yuklamasi» to'liq ko'rinishi uchun lavozimiga mos sinflar.
+  const people = { ...built, staff: withDemoTeachingLoad(built.staff, classes) };
 
   const sizes = new Map<string, number>();
   for (const s of people.students) sizes.set(s.classId, (sizes.get(s.classId) ?? 0) + 1);
@@ -37,7 +40,8 @@ export function generateSeed(seed: number, now: Date): Tables {
   const payments = buildPayments(people.families, baseIso, seed);
   const careRequests = buildCareRequests(people.students, baseIso);
   const assignments = [...buildAssignments(baseIso), ...buildWrittenAssignments(baseIso)];
-  const access = buildAccess({ students: people.students, guardians: people.guardians, classes, staff: people.staff, baseIso, seed });
+  const teachingAssignments = buildTeachingAssignments(people.staff, classes, school.quarters[0]?.start ?? baseIso);
+  const access = buildAccess({ students: people.students, guardians: people.guardians, classes, staff: people.staff, teachingAssignments, baseIso, seed });
 
   return {
     school,
@@ -81,6 +85,7 @@ export function generateSeed(seed: number, now: Date): Tables {
     staffCards: buildStaffCards(people.staff),
     staffCardReservations: [],
     staffDays: [],
+    teachingAssignments,
     sim: { date: '', processedUntilMinute: -1 },
   };
 }

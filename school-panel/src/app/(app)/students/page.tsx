@@ -111,7 +111,7 @@ function StudentsView({ initialSearch }: { initialSearch: string | undefined }) 
         header: t('students.columns.birthDate'),
         sortKey: 'birthDate',
         className: 'whitespace-nowrap text-muted-foreground',
-        cell: (r) => formatDate(r.birthDate, 'dd.MM.yyyy'),
+        cell: (r) => (r.restricted || !r.birthDate ? '—' : formatDate(r.birthDate, 'dd.MM.yyyy')),
       },
       { key: 'link', header: t('students.columns.guardians'), sortKey: 'link', cell: (r) => <LinkBadge status={r.linkStatus} /> },
       { key: 'device', header: t('students.columns.device'), cell: (r) => <DeviceIcon device={r.device} /> },

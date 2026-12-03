@@ -43,6 +43,8 @@ export type StudentRow = Student & {
   guardianNames: string[];
   deviceStatus: DeviceState['status'];
   todayStatus: AttendanceRecord['status'] | null;
+  /** Qisqartirilgan (faqat ism va sinf): psixolog yoki o'quvchi sinfida faqat dars beradigan xodim (server belgilaydi). */
+  restricted?: boolean;
 };
 
 export type StudentFilter = ListQuery & {
@@ -117,6 +119,7 @@ function isMinimalFor(actor: Actor, classId: string): boolean {
 function redact(row: StudentRow): StudentRow {
   return {
     ...row,
+    restricted: true,
     birthDate: '',
     guardianIds: [],
     guardianNames: [],

@@ -21,7 +21,7 @@ import { conflict, invalid } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
 import { SCHOOL_ROLES } from './permissions';
 import { SchoolActor } from './school-actor';
-import { scopeOf, staffScopeSelect } from './staff-scope';
+import { scopeOf, staffClassesOf, staffClassesSelect, StaffClassView, staffScopeSelect } from './staff-scope';
 import { SchoolTotpService } from './school-totp.service';
 import {
   SCHOOL_ACCESS_TTL_SECONDS,
@@ -78,6 +78,8 @@ export interface SchoolMe {
   school: { id: string; code: string; name: string; shortName: string; logo: string | null };
   scope: 'SCHOOL' | 'OWN_CLASS';
   classIds: string[];
+  /** Sinf doirasidagi rol: rahbarlik ∪ faol dars yuklamasi sinflari (shapka va fanlar bilan); butun maktab roli — `[]`. */
+  classes: StaffClassView[];
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
@@ -357,12 +359,13 @@ export class SchoolAuthService {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       include: {
-        ...staffScopeSelect(),
+        ...staffClassesSelect(),
         school: { select: { id: true, code: true, name: true, shortName: true, logo: true } },
       },
     });
     const role = SCHOOL_ROLES[staff.role];
     const { teachingClassIds, homeroomClassIds } = scopeOf(staff);
+    const ownClass = role.scope === 'OWN_CLASS';
     return {
       staff: {
         id: staff.id,
@@ -378,7 +381,8 @@ export class SchoolAuthService {
       school: staff.school,
       scope: role.scope,
       // Panel mosligi: sinf doirasidagi rol uchun dars yuklamasi va rahbarlik sinflari birlashmasi.
-      classIds: role.scope === 'SCHOOL' ? [] : [...new Set([...teachingClassIds, ...homeroomClassIds])],
+      classIds: ownClass ? [...new Set([...teachingClassIds, ...homeroomClassIds])] : [],
+      classes: ownClass ? staffClassesOf(staff) : [],
       permissions: [...role.permissions],
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,

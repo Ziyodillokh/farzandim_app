@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  BookUser,
   Brain,
   CalendarClock,
   CalendarDays,
@@ -110,6 +111,8 @@ export const ROUTES: readonly RouteDef[] = [
   { path: '/school-mode/holidays', perm: 'schoolMode.view', titleKey: 'nav.schoolModeHolidays', icon: CalendarOff, parent: '/school-mode' },
 
   { path: '/timetable', perm: 'classes.view', titleKey: 'nav.timetable', icon: CalendarDays, group: 'school' },
+  // Dars yuklamasi (TZ P14): kim qaysi sinfda qaysi fandan dars beradi — faqat direktor va administrator.
+  { path: '/teaching', perm: 'teaching.manage', titleKey: 'nav.teaching', icon: BookUser, group: 'school' },
 
   { path: '/classes', perm: 'classes.view', titleKey: 'nav.classes', icon: GraduationCap, group: 'school' },
   { path: '/classes/view', perm: 'classes.view', titleKey: 'nav.classes', icon: GraduationCap, hidden: true },

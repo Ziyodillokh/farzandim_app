@@ -153,6 +153,7 @@ export const staff = {
     assessments: 'Psixologik testlar',
     development: 'Rivojlanish',
     timetable: 'Dars jadvali',
+    teaching: 'Dars yuklamasi',
     inbox: 'Ota-onalar xabarlari',
   },
   perm: {
@@ -193,6 +194,7 @@ export const staff = {
     assessments: { manage: 'Psixologik testlar: yaratish, tayinlash, natijalar' },
     development: { view: 'Rivojlanish dashboardi (umumlashgan)', individual: 'O\'quvchining rivojlanish profili (ism bilan)' },
     timetable: { manage: 'Sinf dars jadvalini tahrirlash' },
+    teaching: { manage: 'Dars yuklamasini boshqarish (kim qaysi sinfda qaysi fandan dars beradi)' },
     inbox: { parents: 'Ota-onalar menga yozgan xabarlar (faqat o\'ziga yozilganlar)' },
   },
 };

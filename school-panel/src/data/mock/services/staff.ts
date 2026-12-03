@@ -12,12 +12,14 @@ import {
   type StaffImportResult,
 } from '@/data/schemas/staff-import';
 import { parseOrThrow } from '@/data/schemas/validate';
-import { toIsoDate } from '../calendar';
+import { toIsoDate, toLocalIso } from '../calendar';
+import { clockNow, clockToday } from '../clock';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { buildIndexes } from '../lookups';
 import { runListQuery } from '../query';
 import type { Tables } from '../tables';
+import { syncTeacherClassIds, syncTeachingAssignments } from '../teaching';
 
 export type StaffRow = Staff & { classNames: string[] };
 
@@ -82,6 +84,24 @@ function syncHomeroom(t: Tables, staff: Staff): void {
       ? { ...s, classIds: s.classIds.filter((c) => !owns.has(c)) }
       : s,
   );
+}
+
+/**
+ * O'tish davri (TZ P14, backend `syncTeachingAssignments`): fan o'qituvchisining formadagi sinflari — ochiq dars yuklamasi
+ * (yangi sinf — fan belgilanmagan yuklama, olib tashlangan sinf yoki boshqa rol — yuklama kecha bilan tugaydi). Keyin forma
+ * sinflari ochiq yuklamalardan qayta olinadi (yuklama — yagona manba).
+ */
+function syncTeaching(t: Tables, actor: Actor, staff: Staff, previousRole: RoleKey | null): Staff {
+  const today = clockToday();
+  syncTeachingAssignments(
+    t,
+    { staffId: staff.id, previousRole, role: staff.role, classIds: staff.classIds, actorStaffId: actor.staffId },
+    today,
+    toLocalIso(clockNow()),
+    () => newId('ta'),
+  );
+  syncTeacherClassIds(t, staff.id, today);
+  return t.staff.find((s) => s.id === staff.id) ?? staff;
 }
 
 /** Import tekshiruvi uchun: sinflar (rahbari bormi) va xodimlar telefoni (`+998XXXXXXXXX`). */
@@ -158,8 +178,9 @@ export const staffService = {
       };
       t.staff = [...t.staff, staff];
       syncHomeroom(t, staff);
-      writeAudit(t, actor, 'STAFF', 'staff.create', `Xodim qo'shildi: ${staff.fullName}`, staff.id, null, withoutPhoto(staff), { name: staff.fullName });
-      return staff;
+      const saved = syncTeaching(t, actor, staff, null);
+      writeAudit(t, actor, 'STAFF', 'staff.create', `Xodim qo'shildi: ${saved.fullName}`, saved.id, null, withoutPhoto(saved), { name: saved.fullName });
+      return saved;
     });
   },
 
@@ -180,6 +201,7 @@ export const staffService = {
         const staff: Staff = { id: newId('stf'), ...data, username: null, portrait: assignPortrait(t.staff, data.fullName) };
         t.staff = [...t.staff, staff];
         syncHomeroom(t, staff);
+        syncTeaching(t, actor, staff, null);
         writeAudit(t, actor, 'STAFF', 'staff.create', `Xodim qo'shildi: ${staff.fullName}`, staff.id, null, withoutPhoto(staff), { name: staff.fullName });
       }
       if (candidates.length > 0) {
@@ -210,9 +232,10 @@ export const staffService = {
       };
       t.staff = t.staff.map((s) => (s.id === id ? next : s));
       syncHomeroom(t, next);
+      const saved = syncTeaching(t, actor, next, before.role);
       // Rasm baytlari auditga yozilmaydi (localStorage to'lib qolmasin).
-      writeAudit(t, actor, 'STAFF', 'staff.update', `Xodim yangilandi: ${next.fullName}`, id, withoutPhoto(before), withoutPhoto(next), { name: next.fullName });
-      return next;
+      writeAudit(t, actor, 'STAFF', 'staff.update', `Xodim yangilandi: ${saved.fullName}`, id, withoutPhoto(before), withoutPhoto(saved), { name: saved.fullName });
+      return saved;
     });
   },
 

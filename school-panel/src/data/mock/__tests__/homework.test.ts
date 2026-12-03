@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WRITTEN_MATERIAL_ID } from '@/data/schemas/learning';
 import { getTables } from '../db';
 import { learningService } from '../services/learning';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, HOMEROOM_TEACHING_CLASS, loginAs } from './helpers';
 
 const DUE = '2026-10-20';
 const base = { materialId: WRITTEN_MATERIAL_ID, classIds: ['cls-7a'], dueDate: DUE, note: 'Daftarga yozing' };
@@ -71,8 +71,12 @@ describe('yozma vazifa: topshiriqlar ro\'yxati', () => {
     }
   });
 
-  it('sinf rahbari ikki sinfli topshiriqda faqat o\'z sinfi o\'quvchilarini ko\'radi, direktor — ikkalasini', async () => {
+  it('sinf rahbari ikki sinfli topshiriqda faqat o\'z doirasidagi o\'quvchilarni ko\'radi, direktor — ikkalasini', async () => {
+    // Demo: 7-A rahbari 7-B da ham dars beradi — `learning.view` (fan o'qituvchisi ruxsati) ikkala sinfni qamraydi.
     loginAs('HOMEROOM');
+    expect(new Set((await learningService.submissions('asg-7')).map((r) => r.classId))).toEqual(new Set(['cls-7a', 'cls-7b']));
+    // Dars yuklamasi tugagach — faqat rahbarlik sinfi.
+    dropTeachingLoad();
     expect(new Set((await learningService.submissions('asg-7')).map((r) => r.classId))).toEqual(new Set(['cls-7a']));
     loginAs('DIRECTOR');
     expect(new Set((await learningService.submissions('asg-7')).map((r) => r.classId))).toEqual(new Set(['cls-7a', 'cls-7b']));
@@ -159,7 +163,9 @@ describe('yozma vazifa: tekshirish', () => {
     loginAs('ADMIN');
     await learningService.createAssignment({ ...base, title: 'Faqat 7-A uchun', classIds: ['cls-7a'] });
     const adminOwn = getTables().assignments.filter((a) => a.byStaffId === 'stf-admin');
-    const movable = adminOwn.filter((a) => a.classIds.every((id) => id === 'cls-7a'));
+    // Yangi o'qituvchi (7-A rahbari, 7-B da dars beradi) topshiriq bera oladigan sinflar: rahbarlik + dars yuklamasi.
+    const target = new Set(['cls-7a', HOMEROOM_TEACHING_CLASS]);
+    const movable = adminOwn.filter((a) => a.classIds.every((id) => target.has(id)));
     expect(movable.length).toBeGreaterThan(0);
     expect(adminOwn.length).toBeGreaterThan(movable.length);
 

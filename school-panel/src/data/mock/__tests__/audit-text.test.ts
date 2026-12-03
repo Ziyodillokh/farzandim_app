@@ -9,6 +9,7 @@ import type { Vars } from '@/i18n/types';
 import { getTables } from '../db';
 import { attendanceService } from '../services/attendance';
 import { studentsService } from '../services/students';
+import { teachingService } from '../services/teaching';
 import { freshDb, loginAs } from './helpers';
 
 const ru = (key: TKey, vars?: Vars) => translate('ru', key, vars);
@@ -103,5 +104,21 @@ describe('auditText: servis yozuvlari va seed', () => {
     expect(auditText(ru, getTables().audit.at(-1)!)).toBe('Добавлен ученик: Karimov Aziz');
     await attendanceService.mark(student.id, 'ABSENT');
     expect(auditText(ru, getTables().audit.at(-1)!)).toBe('Karimov Aziz — Отсутствует');
+  });
+});
+
+describe('auditText: dars yuklamasi (`teaching.assign` / `update` / `end`)', () => {
+  beforeEach(freshDb);
+
+  it('fan nomi tilga o\'giriladi; fan belgilanmagan — «Fan belgilanmagan»', async () => {
+    loginAs('DIRECTOR');
+    const row = await teachingService.create({ staffId: 'stf-t-1', classId: 'cls-8a', subject: 'PHYSICS' });
+    const name = getTables().staff.find((s) => s.id === 'stf-t-1')!.fullName;
+    expect(auditText(uz, getTables().audit.at(-1)!)).toBe(`Dars yuklamasi berildi: ${name} — 8-A, Fizika`);
+    expect(auditText(ru, getTables().audit.at(-1)!)).toBe(`Назначена учебная нагрузка: ${name} — 8-A, Физика`);
+    await teachingService.update(row.id, { subject: null });
+    expect(auditText(uz, getTables().audit.at(-1)!)).toBe(`Dars yuklamasi tahrirlandi: ${name} — 8-A, Fan belgilanmagan`);
+    await teachingService.update(row.id, { endsOn: '2026-10-11' });
+    expect(auditText(ru, getTables().audit.at(-1)!)).toBe(`Завершена учебная нагрузка: ${name} — 8-A, Предмет не указан (последний день 2026-10-11)`);
   });
 });

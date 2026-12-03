@@ -25,6 +25,29 @@ describe('demo bazasi migratsiyasi', () => {
     expect(migrated.tables.cardTaps).toEqual([]);
   });
 
+  it('dars yuklamasi: avvalgi bazada xodim sinflaridan (rahbarlik sinfisiz) va demo 7-B matematikadan quriladi', () => {
+    const fresh = createFreshSnapshot(new Date(2026, 9, 14, 10));
+    const { teachingAssignments: _rows, ...rest } = fresh.tables;
+    void _rows;
+    // Foydalanuvchi demo'da fan o'qituvchisiga sinf bergan va sinf rahbariga qo'shimcha sinf qo'shgan.
+    const staff = rest.staff.map((s) =>
+      s.id === 'stf-t-1' ? { ...s, position: 'Kimyo o\'qituvchisi', classIds: ['cls-9a', 'cls-9b'] } : s.id === 'stf-hr-5a' ? { ...s, classIds: ['cls-5a', 'cls-6b'] } : s,
+    );
+    const migrated = migrate({ ...fresh, tables: { ...rest, staff } as typeof fresh.tables });
+    const start = fresh.tables.school.quarters[0]?.start;
+    expect(migrated.tables.teachingAssignments.map((a) => [a.staffId, a.classId, a.subject, a.startsOn, a.endsOn])).toEqual(
+      expect.arrayContaining([
+        ['stf-t-1', 'cls-9a', 'CHEMISTRY', start, null],
+        ['stf-t-1', 'cls-9b', 'CHEMISTRY', start, null],
+        ['stf-hr-5a', 'cls-6b', expect.anything(), start, null],
+        ['stf-homeroom-7a', 'cls-7b', 'MATH', start, null],
+      ]),
+    );
+    // Rahbarlik sinfi yuklamaga aylanmaydi.
+    expect(migrated.tables.teachingAssignments.some((a) => a.staffId === 'stf-hr-5a' && a.classId === 'cls-5a')).toBe(false);
+    expect(migrate(migrated)).toBe(migrated);
+  });
+
   it('yangi baza o\'zgarmaydi (idempotent)', () => {
     const fresh = createFreshSnapshot(new Date(2026, 9, 14, 10));
     expect(migrate(fresh)).toBe(fresh);

@@ -21,6 +21,7 @@ export const errors = {
       'Bu oʻquvchi boshqa oila farzandiga ulangan — tasdiqlab boʻlmaydi. Soʻrovni rad etib, oʻquvchi oʻrnini boʻshatishingiz mumkin',
     ALREADY_ENROLLED:
       'Bu bola allaqachon boshqa faol oʻquvchiga ulangan — tasdiqlab boʻlmaydi. Soʻrovni rad etib, oʻquvchi oʻrnini boʻshatishingiz mumkin',
+    TEACHING_DUPLICATE: 'Bu oʻqituvchi shu sinfda shu fandan (shu guruhda) allaqachon dars beradi',
   },
   storageFull: 'Brauzer xotirasi to\'ldi — o\'zgarishlar faqat shu sessiyada saqlanadi',
   form: {
@@ -52,5 +53,6 @@ export const errors = {
     transferSame: 'Boshqa xodimni tanlang',
     outOfRange: 'Qiymat ruxsat etilgan oraliqdan tashqarida',
     invalidLogin: 'Login 4–24 belgidan iborat: kichik lotin harfi bilan boshlanadi, keyin harf, raqam, nuqta yoki pastki chiziq',
+    teachingStaff: 'Faqat faol fan oʻqituvchisi yoki sinf rahbarini tanlash mumkin',
   },
 };

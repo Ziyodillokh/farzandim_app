@@ -72,6 +72,7 @@ export function FilterSelect({
   placeholder,
   allLabel,
   className,
+  ariaLabel,
 }: {
   value: string | undefined;
   onChange: (value: string | undefined) => void;
@@ -79,11 +80,13 @@ export function FilterSelect({
   placeholder?: string;
   allLabel?: string;
   className?: string;
+  /** Ekran o'qish dasturi uchun filtr nomi (tanlangan qiymat yorliq emas). */
+  ariaLabel?: string;
 }) {
   const { t } = useI18n();
   return (
     <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-      <SelectTrigger className={cn('w-full sm:w-48', className)}>
+      <SelectTrigger className={cn('w-full sm:w-48', className)} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

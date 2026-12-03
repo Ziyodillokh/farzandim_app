@@ -209,6 +209,8 @@ export const classesService = {
       if (t.students.some((s) => !s.archived && s.classId === id)) throw new ServiceError('CONFLICT', 'class has students');
       t.classes = t.classes.filter((c) => c.id !== id);
       t.staff = t.staff.map((s) => (s.classIds.includes(id) ? { ...s, classIds: s.classIds.filter((c) => c !== id) } : s));
+      // Dars yuklamasi sinf bilan birga o'chadi (backend: ON DELETE CASCADE).
+      t.teachingAssignments = t.teachingAssignments.filter((a) => a.classId !== id);
       writeAudit(t, actor, 'CLASSES', 'class.delete', `${cls.name} sinfi o'chirildi`, id, cls, null, { name: cls.name });
     });
   },

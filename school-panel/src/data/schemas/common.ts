@@ -37,4 +37,13 @@ export const phoneSchema = z
 
 export const hhmmSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, msg.time);
 export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg.date);
+
+/** Haqiqiy kalendar sanasi (backend `calendarDateSchema`): «2026-02-31» — rad. */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const at = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
+}
+
+export const calendarDateSchema = z.string().refine(isCalendarDate, msg.date);
 export const emailSchema = z.string().trim().email(msg.email).or(z.literal(''));

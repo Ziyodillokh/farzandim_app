@@ -11,6 +11,10 @@ test('sinf rahbari: yozma vazifa beradi (tekshiruv xatolari bilan)', async ({ pa
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Yozma vazifa' }).click();
+  // Doira — rahbarlik sinfi (7-A) va dars yuklamasi sinfi (7-B, matematika): ikkalasi oldindan tanlangan; bu vazifa faqat 7-A ga.
+  await expect(dialog.getByRole('checkbox', { name: '7-A' })).toBeChecked();
+  await dialog.getByRole('checkbox', { name: '7-B' }).click();
+  await expect(dialog.getByRole('checkbox', { name: '7-B' })).not.toBeChecked();
   // Sarlavhasiz yuborib bo'lmaydi; vaqt 1–240 oralig'ida.
   await dialog.getByLabel(/Taxminiy vaqt/).fill('241');
   await dialog.getByRole('button', { name: 'Topshiriq berish' }).click();

@@ -4,7 +4,7 @@ import { forbiddenHints } from '@/auth/forbidden-hints';
 import { roleHas, type Permission } from '@/auth/permissions';
 import { findRoute } from '@/auth/route-manifest';
 import type { RoleKey } from '@/data/contracts';
-import { visibleStudentTabs } from '@/features/students/student-tabs';
+import { isClassRestricted, visibleStudentTabs } from '@/features/students/student-tabs';
 import { getTables, transact } from '../db';
 import { attendanceService } from '../services/attendance';
 import { schoolModeService } from '../services/school-mode';
@@ -160,6 +160,22 @@ describe('O\'quvchi 360°: rol bo\'yicha tablar', () => {
     expect(tabsOf('HOMEROOM')).toEqual(['profile', 'attendance', 'development', 'history', 'notes', 'access']);
     expect(tabsOf('TEACHER')).toEqual(['profile']);
     expect(tabsOf('DUTY')).toEqual(['profile']);
+  });
+
+  it('qisqartirilgan o\'quvchi (sinf rahbari uning sinfida faqat dars beradi) — shaxsiy tablarsiz', () => {
+    const restricted = (role: RoleKey) => visibleStudentTabs((p: Permission) => roleHas(role, p), true);
+    expect(restricted('HOMEROOM')).toEqual(['profile']);
+    expect(restricted('TEACHER')).toEqual(['profile']);
+    // Psixolog o'quvchini doim qisqartirilgan ko'radi, lekin rivojlanish — uning ishi.
+    expect(restricted('PSYCHOLOGIST')).toEqual(['profile', 'development']);
+  });
+
+  it('sarlavha amallari: rahbar faqat dars beradigan sinf o\'quvchisida yashirin; psixolog va to\'liq ko\'rinish — tegilmaydi', () => {
+    const outOfScope = (role: RoleKey, restricted: boolean) => isClassRestricted((p: Permission) => roleHas(role, p), restricted);
+    expect(outOfScope('HOMEROOM', true)).toBe(true);
+    expect(outOfScope('HOMEROOM', false)).toBe(false);
+    expect(outOfScope('PSYCHOLOGIST', true)).toBe(false);
+    expect(outOfScope('DIRECTOR', false)).toBe(false);
   });
 });
 

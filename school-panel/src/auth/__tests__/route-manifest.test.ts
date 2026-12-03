@@ -50,6 +50,18 @@ describe('dars jadvali', () => {
   });
 });
 
+describe('dars yuklamasi (TZ P14)', () => {
+  it('sahifa Maktab guruhida, Dars jadvalidan keyin; `teaching.manage` — faqat direktor va administrator', () => {
+    const school = ROUTES.filter((r) => r.group === 'school').map((r) => r.path);
+    expect(school.indexOf('/teaching')).toBe(school.indexOf('/timetable') + 1);
+    expect(findRoute('/teaching')?.perm).toBe('teaching.manage');
+    expect(findRoute('/teaching')?.titleKey).toBe('nav.teaching');
+    expect(PERMISSIONS.indexOf('teaching.manage')).toBe(PERMISSIONS.indexOf('classes.manage') + 1);
+    const allowed = Object.values(ROLES).filter((r) => r.permissions.includes('teaching.manage')).map((r) => r.key).sort();
+    expect(allowed).toEqual(['ADMIN', 'DIRECTOR']);
+  });
+});
+
 describe('ulanish so\'rovlari', () => {
   it('sahifa Maktab guruhida, O\'quvchilardan keyin; `guardians.link` bilan: direktor, admin, sinf rahbari', () => {
     const school = ROUTES.filter((r) => r.group === 'school').map((r) => r.path);

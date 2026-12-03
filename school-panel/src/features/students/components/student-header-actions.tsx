@@ -13,6 +13,7 @@ import { EarlyExitDialog } from '@/features/attendance/components/early-exit-dia
 import { ExceptionDialog } from '@/features/school-mode/components/exception-dialog';
 import { useI18n } from '@/i18n';
 import { useArchiveStudent } from '../hooks';
+import { isClassRestricted } from '../student-tabs';
 import { StudentFormDialog } from './student-form-dialog';
 
 type Dialog = 'earlyExit' | 'exception' | 'edit' | 'archive' | null;
@@ -26,10 +27,13 @@ export function messageParentsHref(guardianIds: readonly string[]): string {
  * Karta sarlavhasidagi amallar — har biri faqat o'z ruxsati bilan:
  * xabar (`messages.send*`), erta ketish (`attendance.earlyExit`),
  * School Mode istisnosi (`schoolMode.exception`), tahrirlash/arxiv (`students.manage`).
+ * Barchasi sinf rahbari ruxsatlari: xodim faqat dars beradigan sinf o'quvchisida (`restricted`) — yashirin (server 403 beradi).
  */
 export function StudentHeaderActions({ student: s }: { student: StudentDetail }) {
   const { t } = useI18n();
-  const can = useCan();
+  const canAny = useCan();
+  const outOfScope = isClassRestricted(canAny, Boolean(s.restricted));
+  const can: typeof canAny = (permission) => !outOfScope && canAny(permission);
   const archive = useArchiveStudent();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = (open: boolean) => !open && setDialog(null);

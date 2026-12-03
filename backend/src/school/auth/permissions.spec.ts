@@ -26,6 +26,22 @@ describe('care.settings permission', () => {
   });
 });
 
+/** `teaching.manage` — «Dars yuklamasi»: kim qaysi sinfda qaysi fanni o'qitadi (TZ P14). */
+describe('teaching.manage permission', () => {
+  it.each(['DIRECTOR', 'ADMIN'] as const)('is granted to %s (school-wide)', (role) => {
+    expect(roleHas(role, 'teaching.manage')).toBe(true);
+    expect(SCHOOL_ROLES[role].scope).toBe('SCHOOL');
+  });
+
+  it.each(['HOMEROOM', 'TEACHER', 'DUTY', 'PSYCHOLOGIST', 'ACCOUNTANT'] as const)('is NOT granted to %s', (role) => {
+    expect(roleHas(role, 'teaching.manage')).toBe(false);
+  });
+
+  it('sits right after classes.manage in the catalogue', () => {
+    expect(SCHOOL_PERMISSIONS.indexOf('teaching.manage')).toBe(SCHOOL_PERMISSIONS.indexOf('classes.manage') + 1);
+  });
+});
+
 /** Panel nusxasi (`school-panel/src/auth/permissions.ts`) bilan bir xil matritsa. */
 (existsSync(PANEL_FILE) ? describe : describe.skip)('backend and panel permission matrices', () => {
   const source = existsSync(PANEL_FILE) ? readFileSync(PANEL_FILE, 'utf8') : '';

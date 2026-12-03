@@ -6,7 +6,7 @@ import { dashboardService } from '../services/dashboard';
 import { developmentService } from '../services/development';
 import { ACTIVITY_WEEKS, LEARNING_MIN_COHORT, lastClosedWeek, learningService, learningTotals } from '../services/learning';
 import { reportsService } from '../services/reports';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, HOMEROOM_TEACHING_CLASS, loginAs } from './helpers';
 
 const DUE = '2026-10-20';
 /** Test kuni 2026-10-12 (dushanba): joriy hafta hali tugamagan, oxirgi yopiq hafta — 5-oktabr. */
@@ -83,8 +83,10 @@ describe('Growth Learning — tayinlash doirasi', () => {
 describe('Growth Learning — faollik doirasi', () => {
   beforeEach(freshDb);
 
-  it('sinf rahbari faqat o\'z sinfi faolligini ko\'radi', async () => {
+  it('sinf rahbari faqat o\'z doirasi faolligini ko\'radi (rahbarlik sinfi + dars yuklamasi)', async () => {
     loginAs('HOMEROOM');
+    expect((await learningService.activity()).classes.map((c) => c.classId)).toEqual(['cls-7a', 'cls-7b']);
+    dropTeachingLoad();
     const activity = await learningService.activity();
     expect(activity.classes.map((c) => c.classId)).toEqual(['cls-7a']);
     expect(activity.weeks.length).toBeGreaterThan(1);
@@ -173,6 +175,7 @@ describe('Growth Learning — K=5 kataklar (backend bilan bir xil)', () => {
   });
 
   it('sinf rahbari: yagona sinfi 5 dan kam — hafta ham yashirin; 0 faol — 0 / null / 0', async () => {
+    dropTeachingLoad();
     setLatestActive('cls-7a', 4);
     loginAs('HOMEROOM');
     const small = await learningService.activity();
@@ -191,6 +194,8 @@ describe('Growth Learning — K=5 kataklar (backend bilan bir xil)', () => {
     // Bosh sahifa /learning bilan bir xil hisob (tortilgan ball).
     expect(before.learning).toMatchObject({ activeStudents: week?.activeStudents, completedTasks: week?.completedTasks, avgScore: week?.avgScore, suppressed: false });
 
+    // Yagona sinfli sinf rahbari (dars yuklamasisiz).
+    dropTeachingLoad();
     setLatestActive('cls-7a', 3);
     loginAs('HOMEROOM');
     expect((await dashboardService.overview()).learning).toMatchObject({ activeStudents: 3, completedTasks: null, avgScore: null, suppressed: true });
@@ -273,14 +278,15 @@ describe('Growth Learning — natijalar faqat yopiq haftalardan (backend bilan b
     expect(after.activity.current).toEqual({ weekStart: CURRENT_WEEK, activeStudents: getTables().classes.length * 30 });
   });
 
-  it('bosh sahifa: weekStart — oxirgi yopiq hafta, raqamlar /learning bilan bir xil (sinf rahbari — o\'z sinfi)', async () => {
+  it('bosh sahifa: weekStart — oxirgi yopiq hafta, raqamlar /learning bilan bir xil (sinf rahbari — o\'z doirasi)', async () => {
     loginAs('HOMEROOM');
     const learning = (await dashboardService.overview()).learning;
     const activity = await learningService.activity();
     const week = activity.weeks.at(-1);
     expect(learning?.weekStart).toBe(LAST_CLOSED);
     expect(learning).toMatchObject({ activeStudents: week?.activeStudents, completedTasks: week?.completedTasks, avgScore: week?.avgScore, suppressed: false });
-    expect(activity.current.activeStudents).toBe(activeIn(CURRENT_WEEK, 'cls-7a'));
+    // Rahbarlik sinfi (7-A) + dars yuklamasi sinfi (7-B).
+    expect(activity.current.activeStudents).toBe(activeIn(CURRENT_WEEK, 'cls-7a') + activeIn(CURRENT_WEEK, HOMEROOM_TEACHING_CLASS));
   });
 
   it('faollar sinfning bugungi tarkibidan ko\'p bo\'lsa ham ulush 100% dan oshmaydi', async () => {

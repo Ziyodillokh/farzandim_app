@@ -14,6 +14,7 @@ import type {
 } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { cardBlockSchema, normalizeReaderUid, type CardBlockInput } from '@/data/schemas/cards';
+import { isCalendarDate } from '@/data/schemas/common';
 import { staffCardAssignSchema, staffDayCorrectSchema, type StaffCardAssignInput } from '@/data/schemas/staff-time';
 import { parseOrThrow } from '@/data/schemas/validate';
 import { hhmmToMinutes, minutesToHhmm } from '@/lib/utils';
@@ -31,12 +32,6 @@ import type { MockStaffCard, MockStaffDay, Tables } from '../tables';
  */
 const REPLACED_REASON = 'REPLACED';
 
-/** Haqiqiy kalendar sanasi (backend `calendarDateSchema`): «2026-02-31» — rad. */
-function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const at = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
-}
 const STAFF_TAP_COOLDOWN_MS = 60_000;
 
 function cardView(t: Tables, card: MockStaffCard): StaffCard {

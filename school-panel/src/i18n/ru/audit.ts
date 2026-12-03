@@ -77,6 +77,10 @@ export const audit: DeepString<typeof uz> = {
     title: 'Заголовок',
     body: 'Текст',
     enabled: 'Включено',
+    subject: 'Предмет',
+    groupName: 'Группа',
+    startsOn: 'Дата начала',
+    endsOn: 'Дата окончания',
   },
   actions: {
     assessments_test_create: 'Создан тест «{title}» ({count} вопр.)',
@@ -210,5 +214,8 @@ export const audit: DeepString<typeof uz> = {
     learning_review_accepted: '{student}: работа «{title}» принята',
     learning_review_returned: '{student}: работа «{title}» возвращена',
     timetable_save: 'Расписание {class} обновлено (уроков: {count})',
+    teaching_assign: 'Назначена учебная нагрузка: {staff} — {className}, {subject}',
+    teaching_update: 'Изменена учебная нагрузка: {staff} — {className}, {subject}',
+    teaching_end: 'Завершена учебная нагрузка: {staff} — {className}, {subject} (последний день {endsOn})',
   },
 };

@@ -11,6 +11,7 @@ import { dashboardHttp, notificationsHttp, reportsHttp, searchHttp } from './ser
 import { inboxHttp } from './services/inbox';
 import { cardBatchHttp } from './services/card-batches';
 import { staffTimeHttp } from './services/staff-time';
+import { teachingHttp } from './services/teaching';
 import { staffCardBatchHttp } from './services/staff-card-batches';
 import { cardsHttp } from './services/cards';
 import { learningHttp } from './services/learning';
@@ -54,6 +55,7 @@ export function createHttpApi(): Api {
     cardBatches: cardBatchHttp,
     staffTime: staffTimeHttp,
     staffCardBatches: staffCardBatchHttp,
+    teaching: teachingHttp,
     demo: notAvailable('demo'),
   };
 }

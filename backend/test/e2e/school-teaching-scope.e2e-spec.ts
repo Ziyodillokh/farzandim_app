@@ -54,6 +54,8 @@ describe('School vakolat modeli (P14)', () => {
     expect(own.guardians.length).toBeGreaterThan(0);
     expect(taught.guardians).toEqual([]);
     expect(taught.deviceState).toBeNull();
+    expect(taught.restricted).toBe(true);
+    expect(own.restricted).toBe(false);
     expect(JSON.stringify(taught)).not.toContain('+998 90 111 22 33');
     const list = (await schoolReq(t, w.homeroom, 'GET', `/students?classId=${w.classB}`)).json();
     expect(JSON.stringify(list)).toContain(w.bek);

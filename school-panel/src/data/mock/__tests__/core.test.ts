@@ -12,7 +12,7 @@ import { getTables, transact } from '../db';
 import { staffScopeOf } from '../staff-scope';
 import { attendanceService } from '../services/attendance';
 import { studentsService } from '../services/students';
-import { freshDb, loginAs } from './helpers';
+import { dropTeachingLoad, freshDb, loginAs } from './helpers';
 
 describe('ruxsatlar va marshrutlar', () => {
   it('har marshrut ma\'lum ruxsatga bog\'langan', () => {
@@ -43,9 +43,27 @@ describe('sinf doirasi ruxsatga bog\'liq (TZ P14)', () => {
     }
   });
 
-  it('dars yuklamasi — xodim sinflari MINUS rahbarlik sinflari (backend backfill kabi)', () => {
+  it('doira — FAOL dars yuklamasi (jadvaldan) va rahbarlik; tugagan va hali boshlanmagan yuklama huquq bermaydi', () => {
     const classes = [{ id: 'cls-7a', homeroomStaffId: 'hr' }, { id: 'cls-8b', homeroomStaffId: 'other' }, { id: 'cls-9a', homeroomStaffId: 'hr' }];
-    expect(staffScopeOf({ id: 'hr', classIds: ['cls-7a', 'cls-8b'] }, classes)).toEqual({ teachingClassIds: ['cls-8b'], homeroomClassIds: ['cls-7a', 'cls-9a'] });
+    const row = (id: string, classId: string, startsOn: string, endsOn: string | null, staffId = 'hr') => ({
+      id,
+      staffId,
+      classId,
+      subject: null,
+      groupName: null,
+      startsOn,
+      endsOn,
+      createdAt: `${startsOn}T08:00:00`,
+      createdById: null,
+    });
+    const teachingAssignments = [
+      row('a', 'cls-8b', '2026-09-02', null),
+      row('b', 'cls-9b', '2026-09-02', '2026-10-11'), // kecha tugagan
+      row('c', 'cls-10a', '2026-10-13', null), // ertaga boshlanadi
+      row('d', 'cls-7a', '2026-09-02', '2026-10-12'), // o'z sinfida ham dars beradi; bugun oxirgi kun
+      row('e', 'cls-11a', '2026-09-02', null, 'other'),
+    ];
+    expect(staffScopeOf('hr', { classes, teachingAssignments }, '2026-10-12')).toEqual({ teachingClassIds: ['cls-8b', 'cls-7a'], homeroomClassIds: ['cls-7a', 'cls-9a'] });
   });
 
   it('fan o\'qituvchisi ruxsati — dars + rahbarlik sinflari; sinf rahbari ruxsati — faqat rahbarlik sinfi', () => {
@@ -62,23 +80,27 @@ describe('sinf doirasi ruxsatga bog\'liq (TZ P14)', () => {
     expect(allowedClassIds(director, 'attendance.history')).toBeNull();
   });
 
-  it('demo sinf rahbari (`stf-homeroom-7a`) — faqat 7-A rahbari, dars yuklamasi yo\'q', () => {
+  it('demo sinf rahbari (`stf-homeroom-7a`) — 7-A rahbari, 7-B da matematika (dars yuklamasi seed\'i)', () => {
     loginAs('HOMEROOM');
     const actor = currentActor();
     expect(actor.homeroomClassIds).toEqual(['cls-7a']);
-    expect(actor.teachingClassIds).toEqual([]);
+    expect(actor.teachingClassIds).toEqual(['cls-7b']);
+    expect(allowedClassIds(actor, 'students.view')).toEqual(['cls-7b', 'cls-7a']);
+    expect(allowedClassIds(actor, 'attendance.mark')).toEqual(['cls-7a']);
   });
 });
 
 describe('xizmatlar: doira va audit', () => {
   beforeEach(freshDb);
 
-  it('sinf rahbari faqat o\'z sinfini ko\'radi', async () => {
+  it('sinf rahbari faqat o\'z doirasini ko\'radi: rahbarlik sinfi + dars yuklamasi sinfi', async () => {
     loginAs('HOMEROOM');
     const page = await studentsService.list({ limit: 500 });
     expect(page.items.length).toBeGreaterThan(20);
-    expect(new Set(page.items.map((s) => s.classId))).toEqual(new Set(['cls-7a']));
+    expect(new Set(page.items.map((s) => s.classId))).toEqual(new Set(['cls-7a', 'cls-7b']));
     await expect(studentsService.list({ classId: 'cls-8b' })).rejects.toBeInstanceOf(ServiceError);
+    dropTeachingLoad();
+    expect(new Set((await studentsService.list({ limit: 500 })).items.map((s) => s.classId))).toEqual(new Set(['cls-7a']));
   });
 
   it('navbatchi o\'quvchi qo\'sha olmaydi', async () => {

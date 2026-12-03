@@ -30,9 +30,10 @@ describe('davomat UI: taxta va sinf', () => {
     const all = await attendanceService.classOptions();
     expect(all).toHaveLength(board.rows.length);
 
+    // `attendance.view` — fan o'qituvchisi ruxsati: rahbarlik sinfi (7-A) + dars yuklamasi (7-B, matematika).
     loginAs('HOMEROOM');
     const own = await attendanceService.classOptions();
-    expect(own.map((c) => c.id)).toEqual(['cls-7a']);
+    expect(own.map((c) => c.id)).toEqual(['cls-7a', 'cls-7b']);
   });
 
   it('navbatchi o\'tgan kunni ko\'ra olmaydi', async () => {

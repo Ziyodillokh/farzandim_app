@@ -24,6 +24,7 @@ import { StaffController } from './staff/staff.controller';
 import { StudentCredentialsModule } from './credentials/student-credentials.module';
 import { StaffService } from './staff/staff.service';
 import { StudentsModule } from './students/students.module';
+import { TeachingModule } from './teaching/teaching.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { SchoolInfoController } from './structure/school-info.controller';
 import { SchoolInfoService } from './structure/school-info.service';
@@ -31,7 +32,7 @@ import { PublicPageController } from './structure/public-page.controller';
 import { PublicPageService } from './structure/public-page.service';
 
 @Module({
-  imports: [SchoolCoreModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule],
+  imports: [SchoolCoreModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule],
   controllers: [
     SchoolAuthController,
     SchoolInfoController,

@@ -1,5 +1,5 @@
 import { setSession, type Session } from '@/auth/session';
-import type { RoleKey } from '@/data/contracts';
+import type { MeClass, RoleKey } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { API_BASE } from '@/data/source';
 import { http, setAccessToken, setRefreshHandler, setSessionLostHandler } from './client';
@@ -11,6 +11,8 @@ export type HttpMe = {
   school: { id: string; code: string; name: string; shortName: string; logo: string | null };
   scope: 'SCHOOL' | 'OWN_CLASS';
   classIds: string[];
+  /** Xodimning sinflari: «shlyapa» (sinf rahbari / fan o'qituvchisi) va dars yuklamasidagi fanlar (TZ P14). Eski backend — yo'q. */
+  classes?: MeClass[];
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
