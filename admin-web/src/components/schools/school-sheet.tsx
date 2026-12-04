@@ -11,6 +11,7 @@ import type { AdminSchool } from '@/types/api.types';
 import type { ShownCredentials } from './credentials-dialog';
 import { SchoolAccountRow } from './school-account-row';
 import { SchoolAddAccount } from './school-add-account';
+import { SchoolUstozToggle } from './school-ustoz-toggle';
 import { SCHOOL_PANEL_URL } from './school-form';
 import { formatDate } from './school-format';
 import { schoolsErrorMessage } from './schools-errors';
@@ -78,6 +79,8 @@ function Body({ initial, onCredentials }: { initial: AdminSchool; onCredentials:
         >
           Maktab paneli <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
+
+        <SchoolUstozToggle school={s} />
 
         <section className="space-y-3">
           <div>

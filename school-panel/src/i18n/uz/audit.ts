@@ -14,9 +14,17 @@ export const audit = {
   csv: { action: 'Amal kodi', entity: 'Obyekt ID', before: 'Oldin', after: 'Keyin' },
   empty: 'Jurnalda yozuv topilmadi',
   retention: 'Demo jurnal oxirgi 1500 ta yozuvni saqlaydi.',
+  /** Amal qayerdan qilingan (TZ P22). */
+  channel: {
+    PANEL: 'Maktab paneli',
+    MOBILE: '«Parvoz Ustoz» ilovasi',
+    SYSTEM: 'Tizim yoki ota-ona ilovasi',
+    mobileBadge: 'Ilova',
+  },
   detail: {
     title: 'Yozuv tafsiloti',
     at: 'Vaqt',
+    channel: 'Qayerdan',
     actor: 'Xodim',
     module: 'Modul',
     action: 'Amal kodi',
@@ -155,6 +163,9 @@ export const audit = {
     staff_photo: 'Xodim rasmi yangilandi: {name}',
     staff_photoRemove: 'Xodim rasmi olib tashlandi: {name}',
     staff_mobileRevoke: '{name} «Parvoz Ustoz» ilovasidan chiqarildi',
+    staff_appCode: '{name} uchun «Parvoz Ustoz» ulanish kodi berildi',
+    school_ustozEnable: '«Parvoz Ustoz» ilovasi maktabda yoqildi',
+    school_ustozDisable: '«Parvoz Ustoz» ilovasi maktabda vaqtincha o\'chirildi',
     attendance_mark: '{name} — {status}',
     attendance_correct: '{name} ({date}): {from} → {to}',
     attendance_correct_classNote: '{className}: «{from}» → «{to}» ({reason})',

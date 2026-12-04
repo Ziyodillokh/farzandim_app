@@ -7,7 +7,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../../common/database/prisma.service';
 
-type PlatformInfo = {
+export type PlatformInfo = {
   latest: string;
   minSupported: string;
   playStoreUrl?: string;
@@ -24,7 +24,7 @@ type PlatformInfo = {
   releaseNotes?: string;
 };
 
-type AppVersionEntry = {
+export type AppVersionEntry = {
   android: PlatformInfo;
   ios: PlatformInfo;
   /** ESKI klientlar uchun umumiy qiymatlar — platforma maydonlari ustun. */
@@ -46,9 +46,13 @@ export function withPlatformDefaults(entry: AppVersionEntry): AppVersionEntry {
   return { ...entry, android: fill(entry.android), ios: fill(entry.ios) };
 }
 
+/** Ilovalar: ota-ona, bola va «Parvoz Ustoz» (o'qituvchi, TZ U09). */
+export type AppKey = 'parent' | 'child' | 'teacher';
+
 type AppVersionsConfig = {
   parent: AppVersionEntry;
   child: AppVersionEntry;
+  teacher?: AppVersionEntry;
 };
 
 const CONFIG_PATH = join(process.cwd(), 'config', 'app-versions.json');
@@ -77,7 +81,7 @@ export class AppVersionService {
    * xulq. Bu yerda hech qachon xato tashlamaymiz: versiya endpointi
    * yiqilsa ilova yangilanishni umuman tekshira olmaydi.
    */
-  async getVersion(app: 'parent' | 'child'): Promise<AppVersionEntry> {
+  async getVersion(app: AppKey): Promise<AppVersionEntry> {
     let entry: AppVersionEntry;
     try {
       const config = this.readConfig();

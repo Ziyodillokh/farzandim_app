@@ -19,6 +19,8 @@ import {
   SCHOOL_TEMP_PASSWORD_OK_KEY,
   SchoolPermission,
 } from './permissions';
+import { appDisabled } from '../mobile/mobile-errors';
+import { APP_VERSION_HEADER, MobileVersionPolicy } from '../mobile/mobile-version.policy';
 import { actorCan, mobileDenial, SchoolActor } from './school-actor';
 import { SchoolTokensService } from './school-tokens.service';
 import { scopeOf, staffScopeSelect } from './staff-scope';
@@ -29,6 +31,7 @@ export class SchoolAuthGuard implements CanActivate {
     private readonly prisma: PrismaService,
     private readonly tokens: SchoolTokensService,
     private readonly reflector: Reflector,
+    private readonly versions: MobileVersionPolicy,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -48,6 +51,7 @@ export class SchoolAuthGuard implements CanActivate {
         revokedAt: true,
         expiresAt: true,
         channel: true,
+        devicePlatform: true,
         staff: {
           select: {
             id: true,
@@ -58,7 +62,7 @@ export class SchoolAuthGuard implements CanActivate {
             mustChangePassword: true,
             tokenVersion: true,
             ...staffScopeSelect(),
-            school: { select: { status: true } },
+            school: { select: { status: true, ustozEnabled: true } },
           },
         },
       },
@@ -104,6 +108,9 @@ export class SchoolAuthGuard implements CanActivate {
       if (mobileDenial(staff.role, actor) === 'MOBILE_PANEL_ONLY') {
         throw new ForbiddenException({ code: 'MOBILE_PANEL_ONLY', message: 'Use the school panel' });
       }
+      // TZ U09: maktab bo'yicha o'chirish kaliti va eng kichik versiya.
+      if (!staff.school.ustozEnabled) throw appDisabled();
+      await this.versions.assertSupported(session.devicePlatform, request.headers[APP_VERSION_HEADER]);
     }
 
     // Vaqtinchalik parol: almashtirilguncha faqat `/me` va parol almashtirish. Telefon ulanish kodi bilan ulanadi va

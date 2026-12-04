@@ -86,6 +86,9 @@ export const resetPasswordSchema = z
   .object({ resetTotp: z.boolean().default(false), username: usernameSchema.optional() })
   .default({ resetTotp: false });
 
+/** «Parvoz Ustoz» maktab bo'yicha o'chirish kaliti (TZ U09). */
+export const setUstozSchema = z.object({ enabled: z.boolean() });
+
 export const listSchoolsSchema = z.object({
   q: z.string().trim().max(LIMITS.search).optional().transform((v) => v || undefined),
   page: z.coerce.number().int().min(1).default(1),

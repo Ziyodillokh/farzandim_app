@@ -2,7 +2,7 @@
 // Tranzaksiya ichida ham chaqiriladi: o'zgarish va yozuv birga saqlanadi.
 
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, SchoolAuditChannel } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { SchoolActor } from '../auth/school-actor';
 
@@ -45,8 +45,20 @@ const json = (value: unknown) =>
 export class SchoolAuditService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Xodim amali — kanal (panel / «Parvoz Ustoz») va sessiya bilan (TZ P22). */
   async write(actor: SchoolActor, entry: AuditEntry, db: Db = this.prisma): Promise<void> {
-    await this.create(db, { schoolId: actor.schoolId, actorId: actor.staffId, actorName: actor.name, ip: actor.ip }, entry);
+    await this.create(
+      db,
+      {
+        schoolId: actor.schoolId,
+        actorId: actor.staffId,
+        actorName: actor.name,
+        ip: actor.ip,
+        channel: actor.channel === 'MOBILE' ? 'MOBILE' : 'PANEL',
+        sessionId: actor.sessionId || null,
+      },
+      entry,
+    );
   }
 
   /**
@@ -54,12 +66,12 @@ export class SchoolAuditService {
    * `actorName` jurnalda ko'rinadi ("Ota-ona: …", "Tizim").
    */
   async writeExternal(schoolId: string, actorName: string, entry: AuditEntry, db: Db = this.prisma): Promise<void> {
-    await this.create(db, { schoolId, actorId: null, actorName }, entry);
+    await this.create(db, { schoolId, actorId: null, actorName, channel: 'SYSTEM', sessionId: null }, entry);
   }
 
   private async create(
     db: Db,
-    who: { schoolId: string; actorId: string | null; actorName: string; ip?: string },
+    who: { schoolId: string; actorId: string | null; actorName: string; ip?: string; channel: SchoolAuditChannel; sessionId: string | null },
     entry: AuditEntry,
   ): Promise<void> {
     await db.schoolAuditLog.create({
@@ -67,6 +79,8 @@ export class SchoolAuditService {
         schoolId: who.schoolId,
         actorId: who.actorId,
         actorName: who.actorName,
+        channel: who.channel,
+        sessionId: who.sessionId,
         module: entry.module,
         action: entry.action,
         entityId: entry.entityId ?? null,

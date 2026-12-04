@@ -30,7 +30,8 @@ import {
 } from './activation-code';
 import { deviceSchema, MobileAuthService, MobileIssued } from './mobile-auth.service';
 import { normalizeDevicePublicKey } from './mobile-device-key';
-import { mobileError } from './mobile-errors';
+import { appDisabled, mobileError } from './mobile-errors';
+import { MobileVersionPolicy } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -62,6 +63,7 @@ export class ActivationService {
     private readonly auth: SchoolAuthService,
     private readonly audit: SchoolAuditService,
     private readonly push: StaffPushService,
+    private readonly versions: MobileVersionPolicy,
   ) {}
 
   /** Panel: xodimga ulanish kodi. Direktorga kodni faqat direktor beradi. */
@@ -100,6 +102,8 @@ export class ActivationService {
   /** Ilova: kod bilan ulanish — qurilma kaliti bog'lanadi, MOBILE sessiya ochiladi. */
   async activate(input: unknown, meta: SessionMeta): Promise<MobileIssued> {
     const data = parseOrThrow(activateSchema, input);
+    // Eski ilova kodni sarflamaydi — avval yangilanadi.
+    await this.versions.assertSupported(data.device.platform, data.device.appVersion);
     const publicKey = normalizeDevicePublicKey(data.device.publicKey);
     if (!publicKey) throw invalid('device.publicKey: errors.mobile.deviceKey');
     const code = normalizeActivationCode(data.code);
@@ -119,10 +123,11 @@ export class ActivationService {
 
     const staff = await this.prisma.schoolStaff.findUnique({
       where: { id: row.staffId },
-      select: { id: true, schoolId: true, role: true, active: true, school: { select: { status: true } }, ...staffScopeSelect() },
+      select: { id: true, schoolId: true, role: true, active: true, school: { select: { status: true, ustozEnabled: true } }, ...staffScopeSelect() },
     });
     if (!staff || !staff.active) throw mobileError(HttpStatus.FORBIDDEN, 'STAFF_INACTIVE', 'Staff member is inactive');
     if (staff.school.status !== 'ACTIVE') throw mobileError(HttpStatus.FORBIDDEN, 'SCHOOL_SUSPENDED', 'School is suspended');
+    if (!staff.school.ustozEnabled) throw appDisabled();
     const denial = mobileDenial(staff.role, scopeOf(staff));
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, 'Mobile access is not available');
 

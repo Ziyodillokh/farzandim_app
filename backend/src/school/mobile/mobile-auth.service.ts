@@ -23,9 +23,10 @@ import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
-import { mobileError } from './mobile-errors';
+import { appDisabled, mobileError } from './mobile-errors';
 import { normalizeDevicePublicKey, refreshSigningInput, verifyRefreshSignature } from './mobile-device-key';
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
+import { MobileVersionPolicy } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
 
 export const deviceSchema = z.object({
@@ -64,11 +65,13 @@ export class MobileAuthService {
     private readonly tokens: SchoolTokensService,
     private readonly audit: SchoolAuditService,
     private readonly push: StaffPushService,
+    private readonly versions: MobileVersionPolicy,
   ) {}
 
   /** Zaxira kirish (TZ U02): TOTP vebda yoqilmagan yoki vaqtinchalik parol — sessiya yo'q. */
   async login(input: unknown, meta: SessionMeta): Promise<MobileIssued> {
     const data = parseOrThrow(mobileLoginSchema, input);
+    await this.versions.assertSupported(data.device.platform, data.device.appVersion);
     const publicKey = normalizeDevicePublicKey(data.device.publicKey);
     if (!publicKey) throw invalid('device.publicKey: errors.mobile.deviceKey');
 
@@ -103,6 +106,7 @@ export class MobileAuthService {
     const session = await this.prisma.schoolStaffSession.findUnique({ where: { id: sessionId } });
     if (!session || session.channel !== 'MOBILE' || !session.devicePublicKey || session.revokedAt) throw sessionRevoked();
     if (session.expiresAt <= now) throw new UnauthorizedException({ code: 'SESSION_EXPIRED', message: 'Session expired' });
+    await this.versions.assertSupported(session.devicePlatform, meta.appVersion);
     if (Math.abs(data.timestamp - now.getTime()) > REFRESH_CLOCK_SKEW_MS) {
       throw new UnauthorizedException({ code: 'CLOCK_SKEW', message: 'Device clock is off', serverTime: now.getTime() });
     }
@@ -139,7 +143,11 @@ export class MobileAuthService {
   // ── Ichki ──────────────────────────────────────────────────────────
 
   private async assertEligible(staffId: string): Promise<void> {
-    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staffId }, select: { role: true, ...staffScopeSelect() } });
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
+      where: { id: staffId },
+      select: { role: true, school: { select: { ustozEnabled: true } }, ...staffScopeSelect() },
+    });
+    if (!staff.school.ustozEnabled) throw appDisabled();
     const denial = mobileDenial(staff.role, scopeOf(staff));
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, denial === 'MOBILE_PANEL_ONLY' ? 'Use the school panel' : 'No class assignment');
   }
@@ -148,13 +156,14 @@ export class MobileAuthService {
   private async assertStaffUsable(session: SchoolStaffSession): Promise<void> {
     const staff = await this.prisma.schoolStaff.findUnique({
       where: { id: session.staffId },
-      select: { active: true, role: true, school: { select: { status: true } }, ...staffScopeSelect() },
+      select: { active: true, role: true, school: { select: { status: true, ustozEnabled: true } }, ...staffScopeSelect() },
     });
     if (!staff || !staff.active) {
       await this.revokeSession(session.id);
       throw sessionRevoked();
     }
     if (staff.school.status !== 'ACTIVE') throw mobileError(HttpStatus.FORBIDDEN, 'SCHOOL_SUSPENDED', 'School is suspended');
+    if (!staff.school.ustozEnabled) throw appDisabled();
     const denial = mobileDenial(staff.role, scopeOf(staff));
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, 'Mobile access is not available');
   }

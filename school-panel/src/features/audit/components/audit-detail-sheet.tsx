@@ -80,6 +80,7 @@ export function AuditDetailSheet({ entry, onOpenChange }: { entry: AuditLog | nu
                 <dl className={cn('grid grid-cols-2 gap-4 p-4', INNER_TILE)}>
                   <Meta label={t('audit.detail.at')}>{formatDate(entry.at, 'd MMMM yyyy, HH:mm:ss')}</Meta>
                   <Meta label={t('audit.detail.module')}>{t(`enums.auditModule.${entry.module}`)}</Meta>
+                  {entry.channel && <Meta label={t('audit.detail.channel')}>{t(`audit.channel.${entry.channel}`)}</Meta>}
                   <Meta label={t('audit.detail.action')}>
                     <code className="text-xs">{entry.action}</code>
                   </Meta>

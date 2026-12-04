@@ -1,10 +1,26 @@
 # «Parvoz Ustoz» — kirish va sessiya API
 
-TZ: U01, U02, U03, U05, U06, U07 (P11, P12). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob tanasida** oladi
-va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
+TZ: U01, U02, U03, U05, U06, U07, U09 (P11, P12, P17, P22). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob
+tanasida** oladi va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
 
 Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login, parol va 2FA
 (`POST /auth/mobile/login`).
+
+## Sozlama va versiya (U09)
+
+- **`GET /mobile/config?platform=android|ios&version=1.0.0`** — tokensiz. Ilova uni har ishga tushishda chaqiradi.
+  - Javob: `{ platform, latest, minSupported, updateRequired, updateAvailable, isForceUpdate, releaseNotes, storeUrl,
+    serverTime }`.
+  - `updateRequired: true` bo'lsa, «Yangilang» ekrani ochiladi (`storeUrl` bilan).
+  - `serverTime` (ms) refresh imzosi uchun soat farqini hisoblashga kerak.
+- **Versiya manbasi** — `backend/config/app-versions.json` → `teacher`. Ota-ona va bola ilovalari ham shu fayldan o'qiydi.
+- **`X-App-Version`** sarlavhasi (masalan `1.0.3+27`) har so'rovda, jumladan refresh'da yuboriladi.
+  - Versiya `minSupported` dan eski bo'lsa — `426 UPDATE_REQUIRED`, `{ minVersion, storeUrl }` bilan.
+  - Ulanish (`activate`) va zaxira kirish `device.appVersion` ni tekshiradi. Eski ilova kodni sarflamaydi.
+- **Maktab bo'yicha o'chirish kaliti** — Parvoz operatori boshqaradi (admin panel, `PATCH /api/admin/schools/:id/ustoz`).
+  - O'chirilsa, shu maktab telefonlari `403 APP_DISABLED` oladi: so'rov, refresh, ulanish va kirish.
+  - Ilova «Ilova vaqtincha o'chirilgan» ekranini ko'rsatadi. Sessiya saqlanadi, kalit yoqilgach ilova davom etadi.
+  - Maktab paneli ishlayveradi.
 
 ## Qurilma kaliti
 
@@ -140,6 +156,14 @@ Muddat: har refresh sessiyani 30 kunga uzaytiradi, lekin o'quv yili oxiri — **
 `Authorization: Bearer <accessToken>`, 15 daqiqa. MOBILE sessiya faqat `@MobileAllowed()` yo'llarga kiradi. Qolgan
 yo'llarga `403 MOBILE_NOT_ALLOWED` qaytadi. Ro'yxat — `backend/src/school/auth/mobile-routes.ts`. Bekor qilingan sessiya
 darhol `401` oladi. Shunda ilova refresh qiladi va `SESSION_REVOKED` ni oladi.
+
+Har so'rovda kelishi mumkin bo'lgan to'siqlar:
+- `426 UPDATE_REQUIRED` — ilova eski;
+- `403 APP_DISABLED` — maktabda ilova o'chirilgan;
+- `403 MOBILE_PANEL_ONLY` — rol psixologga o'zgargan.
+
+Ilovadagi har bir yozish amali maktab audit jurnalida **ilova kanali** (`MOBILE`) va sessiya identifikatori bilan qayd
+etiladi. Panelda u «Ilova» belgisi bilan ko'rinadi.
 
 ## «Qurilmalarim» (E28)
 

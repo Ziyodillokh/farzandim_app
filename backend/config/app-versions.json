@@ -32,5 +32,18 @@
     },
     "releaseNotes": "Barqarorlik yaxshilandi va Android 16 qo'llab-quvvatlanadi.",
     "isForceUpdate": false
+  },
+  "teacher": {
+    "_comment": "«Parvoz Ustoz» (com.farzandim.teacher). minSupported dan eski ilova serverdan 426 UPDATE_REQUIRED oladi (TZ U09). Do'konda chiqqach havolalarni qo'shing.",
+    "android": {
+      "latest": "1.0.0",
+      "minSupported": "1.0.0"
+    },
+    "ios": {
+      "latest": "1.0.0",
+      "minSupported": "1.0.0"
+    },
+    "releaseNotes": "",
+    "isForceUpdate": false
   }
 }

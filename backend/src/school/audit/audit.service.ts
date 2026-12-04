@@ -28,6 +28,8 @@ export function toAuditView(a: SchoolAuditLog) {
     entityId: a.entityId,
     summary: a.summary,
     ...(a.params && { params: a.params as Record<string, string | number> }),
+    // Qayerdan (TZ P22): panel / «Parvoz Ustoz» / tizim. Eski yozuvlarda yo'q. Sessiya identifikatori faqat bazada.
+    ...(a.channel && { channel: a.channel }),
     before: a.before,
     after: a.after,
   };
