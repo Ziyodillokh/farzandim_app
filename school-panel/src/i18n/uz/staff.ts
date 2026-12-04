@@ -159,7 +159,11 @@ export const staff = {
   perm: {
     dashboard: { view: 'Bosh sahifani ko\'rish' },
     settings: { manage: 'Maktab sozlamalarini boshqarish' },
-    staff: { view: 'Xodimlar va rollarni ko\'rish', manage: 'Xodimlarni boshqarish' },
+    staff: {
+      view: 'Xodimlar va rollarni ko\'rish',
+      manage: 'Xodimlarni boshqarish',
+      appAccess: 'Xodimni «Parvoz Ustoz» ilovasiga ulash va ilovadan chiqarish',
+    },
     staffTime: { view: 'Xodimlar davomati va tabelni ko\'rish', manage: 'Xodim kartalari va davomatini tuzatish' },
     audit: { view: 'Audit jurnalini ko\'rish' },
     demo: { reset: 'Demo ma\'lumotlarni tiklash' },

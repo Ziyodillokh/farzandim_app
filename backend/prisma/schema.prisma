@@ -2411,12 +2411,36 @@ model SchoolStaffSession {
   /// Qaysi mijoz: panel (WEB) yoki «Parvoz Ustoz» ilovasi (MOBILE). MOBILE sessiya faqat `@MobileAllowed()` yo'llarga
   /// kiradi (TZ P06).
   channel           SchoolSessionChannel @default(WEB)
+  /// MOBILE: qurilmaning eksport qilinmaydigan P-256 ochiq kaliti (SPKI DER, base64) — har refresh shu kalit imzosi
+  /// bilan (TZ U03). WEB sessiyada null.
+  devicePublicKey   String?   @map("device_public_key")
+  /// MOBILE: «Qurilmalarim» uchun — ilova yuborgan qurilma nomi, platforma (ANDROID / IOS) va ilova versiyasi.
+  deviceName        String?   @map("device_name")
+  devicePlatform    String?   @map("device_platform")
+  appVersion        String?   @map("app_version")
+  /// MOBILE: sirpanuvchi muddat shundan oshmaydi — o'quv yili oxiri, 31-avgust (TZ U05).
+  absoluteExpiresAt DateTime? @map("absolute_expires_at")
 
   school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  refreshNonces SchoolMobileRefreshNonce[]
 
   @@index([staffId])
   @@map("school_staff_sessions")
+}
+
+/// MOBILE refresh so'rovining bir martalik nonce'i (TZ U03): bir xil imzolangan so'rov ikkinchi marta o'tmaydi.
+/// Soat farqi oynasidan eski yozuvlar har soatda o'chiriladi.
+model SchoolMobileRefreshNonce {
+  sessionId String   @map("session_id")
+  nonce     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  session SchoolStaffSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, nonce])
+  @@index([createdAt])
+  @@map("school_mobile_refresh_nonces")
 }
 
 enum SchoolSessionChannel {

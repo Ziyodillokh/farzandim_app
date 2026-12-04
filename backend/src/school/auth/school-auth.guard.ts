@@ -13,14 +13,13 @@ import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../common/database/prisma.service';
 import { forbidden } from '../common/school-errors';
 import {
-  roleHas,
   SCHOOL_MOBILE_ALLOWED_KEY,
   SCHOOL_PERMISSIONS_KEY,
   SCHOOL_ROLES,
   SCHOOL_TEMP_PASSWORD_OK_KEY,
   SchoolPermission,
 } from './permissions';
-import { SchoolActor } from './school-actor';
+import { actorCan, mobileDenial, SchoolActor } from './school-actor';
 import { SchoolTokensService } from './school-tokens.service';
 import { scopeOf, staffScopeSelect } from './staff-scope';
 
@@ -79,13 +78,15 @@ export class SchoolAuthGuard implements CanActivate {
       throw unauthorized();
     }
 
+    const mobile = session.channel === 'MOBILE';
     const actor: SchoolActor = {
       staffId: staff.id,
       schoolId: staff.schoolId,
       sessionId: payload.sid,
       name: staff.fullName,
       role: staff.role,
-      scope: SCHOOL_ROLES[staff.role].scope,
+      // Telefonda hech kim butun maktab doirasida emas — huquq vakolatdan (TZ U07, `actorCan`).
+      scope: mobile ? 'OWN_CLASS' : SCHOOL_ROLES[staff.role].scope,
       ...scopeOf(staff),
       ip: request.ip,
       channel: session.channel,
@@ -93,12 +94,16 @@ export class SchoolAuthGuard implements CanActivate {
     request.schoolActor = actor;
 
     // Mobil ilova — faqat oq ro'yxatdagi yo'llar (TZ P06): panel yo'llari telefonga tasodifan ochilib qolmaydi.
-    if (session.channel === 'MOBILE') {
+    if (mobile) {
       const mobileOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_MOBILE_ALLOWED_KEY, [
         context.getHandler(),
         context.getClass(),
       ]);
       if (!mobileOk) throw new ForbiddenException({ code: 'MOBILE_NOT_ALLOWED', message: 'Not available in the mobile app' });
+      // Rol keyin psixologga o'zgargan bo'lsa ham — uning ishi faqat panelda (vakolat yo'qligi esa `/me` ga to'sqinlik qilmaydi).
+      if (mobileDenial(staff.role, actor) === 'MOBILE_PANEL_ONLY') {
+        throw new ForbiddenException({ code: 'MOBILE_PANEL_ONLY', message: 'Use the school panel' });
+      }
     }
 
     // Vaqtinchalik parol: almashtirilguncha faqat `/me` va parol almashtirish.
@@ -114,7 +119,7 @@ export class SchoolAuthGuard implements CanActivate {
       SCHOOL_PERMISSIONS_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (required && required.length > 0 && !required.some((p) => roleHas(actor.role, p))) {
+    if (required && required.length > 0 && !required.some((p) => actorCan(actor, p))) {
       throw forbidden(required.join('|'));
     }
     return true;

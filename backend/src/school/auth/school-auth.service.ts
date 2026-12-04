@@ -5,13 +5,8 @@
 // vaqtincha bloklash, parol almashtirish, 2FA.
 // ─────────────────────────────────────────────────────────────────────
 
-import {
-  HttpException,
-  HttpStatus,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { SchoolStaff, SchoolStaffSession } from '@prisma/client';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { SchoolSessionChannel, SchoolStaff, SchoolStaffSession } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as speakeasy from 'speakeasy';
 import { z } from 'zod';
@@ -20,7 +15,8 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, invalid } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
 import { SCHOOL_ROLES } from './permissions';
-import { SchoolActor } from './school-actor';
+import { actorCan, SchoolActor } from './school-actor';
+import { loginSchema, SchoolCredentialsService, STAFF_BCRYPT_ROUNDS } from './school-credentials.service';
 import { scopeOf, staffClassesOf, staffClassesSelect, StaffClassView, staffScopeSelect } from './staff-scope';
 import { SchoolTotpService } from './school-totp.service';
 import {
@@ -29,9 +25,6 @@ import {
   SchoolTokensService,
 } from './school-tokens.service';
 
-/** Ketma-ket xato kirishlar va blok muddati. */
-export const MAX_FAILED_LOGINS = 5;
-export const LOCK_MINUTES = 15;
 export const MIN_PASSWORD_LENGTH = 10;
 /**
  * Aylantirilgan (oldingi) refresh sir shu muddat ichida qabul qilinadi:
@@ -39,17 +32,6 @@ export const MIN_PASSWORD_LENGTH = 10;
  * o'g'irlik deb hisoblanmaydi — u faqat access token oladi (cookie'siz).
  */
 export const REFRESH_GRACE_MS = 30_000;
-const BCRYPT_ROUNDS = 12;
-/** Mavjud bo'lmagan login uchun ham bir xil vaqt sarflansin (bir marta hisoblanadi). */
-let dummyHash: Promise<string> | undefined;
-const getDummyHash = () => (dummyHash ??= bcrypt.hash('parvoz-dummy-password', BCRYPT_ROUNDS));
-
-export const loginSchema = z.object({
-  school: z.string().trim().toLowerCase().min(2, msg.required).max(40),
-  username: z.string().trim().toLowerCase().min(1, msg.required).max(40),
-  password: z.string().min(1, msg.required).max(200),
-  totp: z.string().trim().regex(/^\d{6}$/).optional(),
-});
 
 const passwordChangeSchema = z
   .object({
@@ -100,54 +82,16 @@ export class SchoolAuthService {
     private readonly tokens: SchoolTokensService,
     private readonly audit: SchoolAuditService,
     private readonly totp: SchoolTotpService,
+    private readonly credentials: SchoolCredentialsService,
   ) {}
 
   async login(input: unknown, meta: SessionMeta): Promise<IssuedSession> {
     const data = parseOrThrow(loginSchema, input);
-    const school = await this.prisma.school.findUnique({ where: { code: data.school } });
-    const staff = school
-      ? await this.prisma.schoolStaff.findUnique({
-          where: { schoolId_username: { schoolId: school.id, username: data.username } },
-        })
-      : null;
-
-    if (staff?.lockedUntil && staff.lockedUntil > new Date()) {
-      throw new HttpException(
-        {
-          code: 'LOCKED',
-          message: 'Too many failed attempts',
-          retryAfterSeconds: Math.ceil((staff.lockedUntil.getTime() - Date.now()) / 1000),
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    const passwordOk = await bcrypt.compare(
-      data.password,
-      staff?.passwordHash ?? (await getDummyHash()),
-    );
-    if (!school || !staff || !staff.passwordHash || !passwordOk || !staff.active || school.status !== 'ACTIVE') {
-      if (staff) await this.recordFailure(staff);
-      throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
-    }
-    if (staff.totpEnabled) {
-      if (!data.totp) {
-        throw new UnauthorizedException({ code: 'TOTP_REQUIRED', message: 'Two-factor code required' });
-      }
-      const check = await this.totp.consume(staff, data.totp);
-      if (check !== 'OK') {
-        // Ishlatilgan to'g'ri kod (ikki marta bosish, yoqishdagi kod) bloklashga sanalmaydi — kod topilmagan.
-        if (check === 'INVALID') await this.recordFailure(staff);
-        throw new UnauthorizedException({ code: 'TOTP_INVALID', message: 'Invalid two-factor code' });
-      }
-    }
-
-    await this.prisma.schoolStaff.update({
-      where: { id: staff.id },
-      data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
-    });
+    const staff = await this.credentials.verifyPassword(data);
+    if (staff.totpEnabled) await this.credentials.verifyTotp(staff, data.totp);
+    await this.credentials.recordSuccess(staff.id);
     const issued = await this.issue(staff.id, meta);
-    await this.audit.write(await this.actorOf(issued.me, meta), {
+    await this.audit.write(await this.auditActor(staff.id, meta, ''), {
       module: 'AUTH',
       action: 'auth.login',
       summary: 'Panelga kirdi',
@@ -163,7 +107,8 @@ export class SchoolAuthService {
     const [sessionId, secret] = (cookie ?? '').split('.');
     if (!sessionId || !secret) throw sessionExpired();
     const session = await this.liveSession(sessionId);
-    if (!session) throw sessionExpired();
+    // Mobil sessiya faqat qurilma imzosi bilan yangilanadi (TZ U03) — cookie yo'li uni chetlab o'tolmaydi.
+    if (!session || session.channel !== 'WEB') throw sessionExpired();
     if (!this.tokens.matches(secret, session.tokenHash)) return this.refreshInGrace(session, secret);
     await this.assertStaffActive(session.staffId);
 
@@ -182,7 +127,7 @@ export class SchoolAuthService {
         userAgent: meta.userAgent?.slice(0, 300) ?? session.userAgent,
       },
     });
-    if (rotated.count === 1) return this.build(session.staffId, sessionId, next.secret);
+    if (rotated.count === 1) return this.tokensFor(session.staffId, sessionId, next.secret);
 
     // Parallel so'rov bizdan oldin aylantirdi — endi bizning sir "oldingi".
     const latest = await this.liveSession(sessionId);
@@ -200,7 +145,7 @@ export class SchoolAuthService {
   }
 
   async me(actor: SchoolActor): Promise<SchoolMe> {
-    return this.meOf(actor.staffId);
+    return this.meOf(actor.staffId, actor.channel);
   }
 
   /** Parol almashtirish — boshqa barcha sessiyalar yopiladi. */
@@ -214,7 +159,7 @@ export class SchoolAuthService {
       this.prisma.schoolStaff.update({
         where: { id: actor.staffId },
         data: {
-          passwordHash: await bcrypt.hash(data.next, BCRYPT_ROUNDS),
+          passwordHash: await bcrypt.hash(data.next, STAFF_BCRYPT_ROUNDS),
           mustChangePassword: false,
         },
       }),
@@ -266,10 +211,17 @@ export class SchoolAuthService {
     ) {
       throw invalid('password: errors.auth.wrongPassword');
     }
-    await this.prisma.schoolStaff.update({
-      where: { id: staff.id },
-      data: { totpEnabled: false, totpSecret: null, totpLastStep: null },
-    });
+    // Ilova sessiyasi faqat 2FA bilan ochiladi (TZ U02) — 2FA o'chsa, telefon ham chiqariladi.
+    await this.prisma.$transaction([
+      this.prisma.schoolStaff.update({
+        where: { id: staff.id },
+        data: { totpEnabled: false, totpSecret: null, totpLastStep: null },
+      }),
+      this.prisma.schoolStaffSession.updateMany({
+        where: { staffId: staff.id, channel: 'MOBILE', revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
     await this.audit.write(actor, { module: 'AUTH', action: 'auth.totpDisable', summary: '2FA o\'chirildi' });
   }
 
@@ -295,7 +247,7 @@ export class SchoolAuthService {
       throw sessionExpired();
     }
     await this.assertStaffActive(session.staffId);
-    return this.build(session.staffId, session.id);
+    return this.tokensFor(session.staffId, session.id);
   }
 
   private async assertStaffActive(staffId: string): Promise<void> {
@@ -304,20 +256,6 @@ export class SchoolAuthService {
       include: { school: { select: { status: true } } },
     });
     if (!staff || !staff.active || staff.school.status !== 'ACTIVE') throw sessionExpired();
-  }
-
-  /** Atomik hisob: parallel noto'g'ri urinishlar ham bloklashga yetadi (eski qiymatdan yozilmaydi). */
-  private async recordFailure(staff: SchoolStaff): Promise<void> {
-    const { failedLogins } = await this.prisma.schoolStaff.update({
-      where: { id: staff.id },
-      data: { failedLogins: { increment: 1 } },
-      select: { failedLogins: true },
-    });
-    if (failedLogins < MAX_FAILED_LOGINS) return;
-    await this.prisma.schoolStaff.updateMany({
-      where: { id: staff.id, failedLogins: { gte: MAX_FAILED_LOGINS } },
-      data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) },
-    });
   }
 
   private async issue(staffId: string, meta: SessionMeta): Promise<IssuedSession> {
@@ -333,11 +271,12 @@ export class SchoolAuthService {
         expiresAt: new Date(Date.now() + SCHOOL_REFRESH_TTL_MS),
       },
     });
-    return this.build(staffId, session.id, refresh.secret);
+    return this.tokensFor(staffId, session.id, refresh.secret);
   }
 
-  private async build(staffId: string, sessionId: string, secret?: string): Promise<IssuedSession> {
-    const me = await this.meOf(staffId);
+  /** Sessiya uchun access token va `/me` (`secret` — yangi refresh sir; yo'q bo'lsa refresh token qaytmaydi). */
+  async tokensFor(staffId: string, sessionId: string, secret?: string, channel: SchoolSessionChannel = 'WEB'): Promise<IssuedSession> {
+    const me = await this.meOf(staffId, channel);
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       select: { tokenVersion: true, schoolId: true },
@@ -355,7 +294,11 @@ export class SchoolAuthService {
     };
   }
 
-  private async meOf(staffId: string): Promise<SchoolMe> {
+  /**
+   * Xodim, maktab, ruxsatlar va sinf doirasi. MOBILE sessiyada (TZ U07) ruxsatlar va doira faqat vakolatdan — direktor
+   * telefonda ham faqat dars beradigan / rahbar sinflarini ko'radi (`actorCan` bilan bir xil qoida).
+   */
+  private async meOf(staffId: string, channel: SchoolSessionChannel = 'WEB'): Promise<SchoolMe> {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       include: {
@@ -364,8 +307,10 @@ export class SchoolAuthService {
       },
     });
     const role = SCHOOL_ROLES[staff.role];
-    const { teachingClassIds, homeroomClassIds } = scopeOf(staff);
-    const ownClass = role.scope === 'OWN_CLASS';
+    const scope = scopeOf(staff);
+    const { teachingClassIds, homeroomClassIds } = scope;
+    const ownClass = channel === 'MOBILE' || role.scope === 'OWN_CLASS';
+    const probe: SchoolActor = { staffId, schoolId: staff.schoolId, sessionId: '', name: staff.fullName, role: staff.role, scope: role.scope, ...scope, channel };
     return {
       staff: {
         id: staff.id,
@@ -379,34 +324,39 @@ export class SchoolAuthService {
         portrait: staff.portrait,
       },
       school: staff.school,
-      scope: role.scope,
+      scope: ownClass ? 'OWN_CLASS' : 'SCHOOL',
       // Panel mosligi: sinf doirasidagi rol uchun dars yuklamasi va rahbarlik sinflari birlashmasi.
       classIds: ownClass ? [...new Set([...teachingClassIds, ...homeroomClassIds])] : [],
       classes: ownClass ? staffClassesOf(staff) : [],
-      permissions: [...role.permissions],
+      permissions: role.permissions.filter((p) => actorCan(probe, p)),
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,
     };
   }
 
-  private async actorOf(me: SchoolMe, meta: SessionMeta): Promise<SchoolActor> {
-    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: me.staff.id }, select: staffScopeSelect() });
+  /** Kirish / sessiya amallari auditi uchun aktor (so'rov guard'idan o'tmagan yo'llarda). */
+  async auditActor(staffId: string, meta: SessionMeta, sessionId: string, channel: SchoolSessionChannel = 'WEB'): Promise<SchoolActor> {
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
+      where: { id: staffId },
+      select: { schoolId: true, fullName: true, role: true, ...staffScopeSelect() },
+    });
     return {
-      staffId: me.staff.id,
-      schoolId: me.school.id,
-      sessionId: '',
-      name: me.staff.fullName,
-      role: me.staff.role,
-      scope: me.scope,
+      staffId,
+      schoolId: staff.schoolId,
+      sessionId,
+      name: staff.fullName,
+      role: staff.role,
+      scope: channel === 'MOBILE' ? 'OWN_CLASS' : SCHOOL_ROLES[staff.role].scope,
       ...scopeOf(staff),
       ip: meta.ip,
+      channel,
     };
   }
 }
 
 /** Parolni xeshlash (xodim hisobini yaratish / tiklashda). */
 export function hashStaffPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
+  return bcrypt.hash(password, STAFF_BCRYPT_ROUNDS);
 }
 
 function sessionExpired(): UnauthorizedException {

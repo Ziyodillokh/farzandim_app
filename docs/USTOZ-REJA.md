@@ -94,7 +94,9 @@ Holat:
 | #51 | P01–P05, P07, P10 | birlashtirildi, ishlab turibdi (2026-12-03) |
 | #52 | P06 | birlashtirildi, ishlab turibdi (2026-12-04) |
 | #53, #54 | P14, P15, «Dars yuklamasi» | birlashtirildi, ishlab turibdi (2026-12-04) |
-| keyingi | P08 — AT-S4 matritsasi, `ustoz` demo hisobi | tekshiruvda |
+| #55 | P08 — AT-S4 matritsasi, `ustoz` demo hisobi | birlashtirildi, ishlab turibdi (2026-12-04) |
+
+1-bosqich yopildi (2026-12-04).
 
 P09 (`hasAccount` QR orqali faollashganlarni ham sanaydi) 2-bosqichga ko'chdi: u P12 (QR faollashtirish) bilan birga ma'noga ega.
 
@@ -116,6 +118,16 @@ PR'lar:
 Qabul: barcha e2e yashil; mobil javoblarda maxfiy maydon yo'qligini test tasdiqlaydi; panelning mavjud funksiyalari o'zgarmagan (regressiya yo'q).
 
 ### 2-bosqich — Ilova poydevori va kirish
+
+Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin):
+
+| PR | Ishlar | Holat |
+|----|--------|-------|
+| keyingi | P11 — mobil sessiyalar: zaxira kirish, qurilma kaliti bilan imzolangan refresh, rotatsiya tuzatmasi, bitta telefon, «Qurilmalarim», «Ilovadan chiqarish», telefonda huquq faqat vakolatdan. Shartnoma: `docs/USTOZ-AUTH-API.md` | tekshiruvda |
+| — | P12 + P09 — faollashtirish kodlari, panelda «Ilovaga ulash» | navbatda |
+| — | P17 — xodim pushi, `STAFF_SESSION_WIPE` | navbatda |
+| — | P13 — panelda 2FA va «Qurilmalarim» | navbatda |
+| — | P22 — `/mobile/config`, hisobni o'chirish so'rovi, auditda kanal | navbatda |
 
 - Server: P11 mobil sessiyalar (qurilma kaliti, imzolangan refresh, rotatsiya tuzatmasi, qurilmalar ro'yxati), P12 faollashtirish kodlari va
   panelda «Ilovaga ulash» varag'i, P13 panelda 2FA, P17 xodim pushi, P22 `/mobile/config` va hisobni o'chirish so'rovi.
