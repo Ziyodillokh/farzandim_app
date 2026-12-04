@@ -73,3 +73,20 @@ export function useRemoveStaffAccount() {
   const { t } = useI18n();
   return useStaffMutation((id: string) => api.staff.removeAccount(id), () => t('staff.account.removed'));
 }
+
+/** «Ilovaga ulash» kodi: muvaffaqiyat xabari yo'q — kodni oynaning o'zi ko'rsatadi; xato — aniq sabab bilan (toast). */
+export function useIssueAppCode() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: (id: string) => api.staff.issueAppCode(id),
+    // Tiklash kodi eski telefonni chiqaradi — ro'yxatdagi «Ilovada» belgisi yangilansin.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['staff'] }),
+    onError: (error) => toast.error(t(staffErrorKey(error))),
+  });
+}
+
+export function useRevokeApp() {
+  const { t } = useI18n();
+  return useStaffMutation((id: string) => api.staff.revokeApp(id), () => t('staff.app.revokedToast'));
+}

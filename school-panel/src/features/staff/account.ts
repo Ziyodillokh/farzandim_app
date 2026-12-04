@@ -27,10 +27,15 @@ export function accountMenu(row: Pick<StaffRow, 'id' | 'role' | 'username'>, sel
   };
 }
 
-/** Xodim amallari xatosi → tarjima kaliti: band login (409 'username') — aniq xabar, boshqa 409 — umumiy. */
+/**
+ * Xodim amallari xatosi → tarjima kaliti: band login (409 'username') va tarjimasi bor aniq sabab (`errors.detail.*`:
+ * psixolog ilovaga ulanmaydi, vakolat yo'q …) — aniq xabar, boshqa 409 — umumiy.
+ */
 export function staffErrorKey(error: unknown): TKey {
   if (!(error instanceof ServiceError) || error.code !== 'CONFLICT') return errorKey(error);
-  return error.message === 'username' ? 'staff.account.usernameTaken' : 'staff.errors.conflict';
+  if (error.message === 'username') return 'staff.account.usernameTaken';
+  const key = errorKey(error);
+  return key === 'errors.CONFLICT' ? 'staff.errors.conflict' : key;
 }
 
 /** Server qoidasi bilan bir xil. */

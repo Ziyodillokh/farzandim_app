@@ -59,13 +59,17 @@ export class StaffService {
     const [staff, classes] = await Promise.all([
       this.prisma.schoolStaff.findMany({
         where: { schoolId: actor.schoolId, ...(role && { role }), ...(active !== undefined && { active }) },
-        include: { classes: { select: { classId: true } } },
+        include: {
+          classes: { select: { classId: true } },
+          // «Parvoz Ustoz» ulanganmi — faqat bor / yo'q («Ustoz kafolati»: ilovadagi faollik rahbarga ko'rinmaydi).
+          sessions: { where: { channel: 'MOBILE', revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true }, take: 1 },
+        },
       }),
       this.classNames(actor.schoolId),
     ]);
-    const rows = staff.map((s) => {
+    const rows = staff.map(({ sessions, ...s }) => {
       const view = toStaffView(s);
-      return { ...view, classNames: view.classIds.map((c) => classes.get(c) ?? '').filter(Boolean) };
+      return { ...view, classNames: view.classIds.map((c) => classes.get(c) ?? '').filter(Boolean), appConnected: sessions.length > 0 };
     });
     return runListQuery(rows, query, {
       searchText: (s) => `${s.fullName} ${s.position} ${s.phone} ${s.email} ${s.classNames.join(' ')}`,

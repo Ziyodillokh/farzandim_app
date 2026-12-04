@@ -106,12 +106,14 @@ export class SchoolAuthGuard implements CanActivate {
       }
     }
 
-    // Vaqtinchalik parol: almashtirilguncha faqat `/me` va parol almashtirish.
+    // Vaqtinchalik parol: almashtirilguncha faqat `/me` va parol almashtirish. Telefon ulanish kodi bilan ulanadi va
+    // panel parolini ishlatmaydi (zaxira kirish esa vaqtinchalik parol bilan sessiya bermaydi), shuning uchun MOBILE
+    // sessiyaga bu to'siq tegmaydi; admin parolni tiklasa — barcha sessiyalar baribir yopiladi.
     const tempOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_TEMP_PASSWORD_OK_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (staff.mustChangePassword && !tempOk) {
+    if (staff.mustChangePassword && !tempOk && !mobile) {
       throw new ForbiddenException({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'Password change required' });
     }
 

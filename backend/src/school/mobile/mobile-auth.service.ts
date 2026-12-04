@@ -10,7 +10,7 @@
 
 import { HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { SchoolStaff, SchoolStaffSession } from '@prisma/client';
+import { Prisma, SchoolStaff, SchoolStaffSession } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { TASHKENT_TZ } from '../../common/time/tashkent';
@@ -27,7 +27,7 @@ import { mobileError } from './mobile-errors';
 import { normalizeDevicePublicKey, refreshSigningInput, verifyRefreshSignature } from './mobile-device-key';
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
 
-const deviceSchema = z.object({
+export const deviceSchema = z.object({
   publicKey: z.string().min(1).max(400),
   platform: z.enum(['ANDROID', 'IOS']),
   name: z.string().trim().min(1).max(80),
@@ -77,7 +77,7 @@ export class MobileAuthService {
     await this.assertEligible(staff.id);
     await this.credentials.recordSuccess(staff.id);
 
-    const issued = await this.open(staff, publicKey, data.device, meta);
+    const issued = await this.openSession(staff, publicKey, data.device, meta);
     await this.audit.write(await this.auth.auditActor(staff.id, meta, issued.sessionId, 'MOBILE'), {
       module: 'AUTH',
       action: 'auth.mobileLogin',
@@ -157,12 +157,24 @@ export class MobileAuthService {
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, 'Mobile access is not available');
   }
 
-  /** Yangi MOBILE sessiya; xodimning boshqa MOBILE sessiyalari yopiladi (bitta telefon — TZ U05). */
-  private async open(staff: SchoolStaff, publicKey: string, device: MobileDevice, meta: SessionMeta): Promise<MobileIssued> {
+  /**
+   * Yangi MOBILE sessiya (zaxira kirish va ulanish kodi uchun umumiy); xodimning boshqa MOBILE sessiyalari yopiladi
+   * (bitta telefon — TZ U05). Chaqiruvchi xodim holatini (faol, maktab, vakolat) oldindan tekshiradi. `within` — shu
+   * tranzaksiyaning boshida bajariladigan qadam (masalan, ulanish kodini egallash): u xato bersa, sessiya ham yaratilmaydi,
+   * sessiya yaratilmasa — u ham bekor bo'ladi.
+   */
+  async openSession(
+    staff: Pick<SchoolStaff, 'id' | 'schoolId'>,
+    publicKey: string,
+    device: MobileDevice,
+    meta: SessionMeta,
+    within?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<MobileIssued> {
     const refresh = this.tokens.newRefreshSecret();
     const now = new Date();
     const absoluteExpiresAt = schoolYearEnd(now);
     const session = await this.prisma.$transaction(async (tx) => {
+      if (within) await within(tx);
       await tx.schoolStaffSession.updateMany({
         where: { staffId: staff.id, channel: 'MOBILE', revokedAt: null },
         data: { revokedAt: now },
