@@ -2316,10 +2316,40 @@ model SchoolStaff {
   idempotencyKeys SchoolIdempotencyKey[]
   days          SchoolStaffDay[]
   cardReservation SchoolStaffCardReservation?
+  activationCodes SchoolStaffActivationCode[]
 
   @@unique([schoolId, username])
   @@index([schoolId, role])
   @@map("school_staff")
+}
+
+/// «Parvoz Ustoz» ulanish kodi turi (TZ U01): birinchi ulanish — 72 soat; yangi telefon yoki tiklash — 24 soat.
+enum SchoolActivationKind {
+  FIRST
+  RESET
+}
+
+/// «Ilovaga ulash» kodi (TZ U01, P12): panel beradi, ilova bir marta ishlatadi. Kod 10 belgi: ochiq `lookup` (4) +
+/// sir (6); bazada faqat HMAC xeshi. 5 ta xato urinishdan keyin kod yopiladi. Eski yozuvlar 30 kundan keyin o'chiriladi.
+model SchoolStaffActivationCode {
+  id          String               @id @default(uuid())
+  schoolId    String               @map("school_id")
+  staffId     String               @map("staff_id")
+  lookup      String               @unique
+  secretHash  String               @map("secret_hash")
+  kind        SchoolActivationKind
+  expiresAt   DateTime             @map("expires_at")
+  attempts    Int                  @default(0)
+  usedAt      DateTime?            @map("used_at")
+  revokedAt   DateTime?            @map("revoked_at")
+  createdById String?              @map("created_by_id")
+  createdAt   DateTime             @default(now()) @map("created_at")
+
+  staff SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([createdAt])
+  @@map("school_staff_activation_codes")
 }
 
 /// Sinf doirasi (sinf rahbari / o'qituvchi).

@@ -124,8 +124,8 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 | PR | Ishlar | Holat |
 |----|--------|-------|
 | #56 | P11 — mobil sessiyalar: zaxira kirish, qurilma kaliti bilan imzolangan refresh, rotatsiya tuzatmasi, bitta telefon, «Qurilmalarim», «Ilovadan chiqarish», telefonda huquq faqat vakolatdan. Shartnoma: `docs/USTOZ-AUTH-API.md` | birlashtirildi (2026-12-04) |
-| keyingi | P13 — panelda 2FA (QR + kod bilan yoqish, parol bilan o'chirish) va «Qurilmalarim» | tekshiruvda |
-| — | P12 + P09 — faollashtirish kodlari, panelda «Ilovaga ulash» | navbatda |
+| #57 | P13 — panelda 2FA (QR + kod bilan yoqish, parol bilan o'chirish) va «Qurilmalarim» | birlashtirildi (2026-12-04) |
+| keyingi | P12 + P09 — bir martalik ulanish kodlari (72 / 24 soat, 5 urinish, HMAC), `POST /auth/mobile/activate`, panelda «Ilovaga ulash» (QR + chop etiladigan varaq), «Ilovada» belgisi; QR bilan ulangan parolsiz xodim ota-onalar kontaktlarida | tekshiruvda |
 | — | P17 — xodim pushi, `STAFF_SESSION_WIPE` | navbatda |
 | — | P22 — `/mobile/config`, hisobni o'chirish so'rovi, auditda kanal | navbatda |
 

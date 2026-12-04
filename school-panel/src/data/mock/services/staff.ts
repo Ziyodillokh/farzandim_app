@@ -21,7 +21,18 @@ import { runListQuery } from '../query';
 import type { Tables } from '../tables';
 import { syncTeacherClassIds, syncTeachingAssignments } from '../teaching';
 
-export type StaffRow = Staff & { classNames: string[] };
+/** `appConnected` — «Parvoz Ustoz» ilovasiga ulangan (faqat haqiqiy rejim; faollik vaqti ataylab yo'q — «Ustoz kafolati»). */
+export type StaffRow = Staff & { classNames: string[]; appConnected?: boolean };
+
+/** «Ilovaga ulash» kodi (TZ U01): faqat berilgan paytda ko'rinadi; QR — ilova ochadigan havola. */
+export type AppCodeView = {
+  code: string;
+  qrPayload: string;
+  kind: 'FIRST' | 'RESET';
+  expiresAt: string;
+  staff: { id: string; fullName: string; position: string };
+  school: { name: string; code: string };
+};
 
 export type StaffSummary = { total: number; active: number; inactive: number; demo: number; byRole: Record<RoleKey, number> };
 
@@ -275,6 +286,17 @@ export const staffService = {
   },
 
   async removeAccount(id: string): Promise<Staff> {
+    void id;
+    throw new ServiceError('UNKNOWN', 'demo-only');
+  },
+
+  /** «Parvoz Ustoz»ga ulash va undan chiqarish — faqat haqiqiy rejimda (kod haqiqiy ilova uchun; demo'da ilova yo'q). */
+  async issueAppCode(id: string): Promise<AppCodeView> {
+    void id;
+    throw new ServiceError('UNKNOWN', 'demo-only');
+  },
+
+  async revokeApp(id: string): Promise<{ revoked: number }> {
     void id;
     throw new ServiceError('UNKNOWN', 'demo-only');
   },

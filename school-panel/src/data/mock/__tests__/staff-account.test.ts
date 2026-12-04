@@ -34,6 +34,13 @@ describe('xodim: xato xabarlari', () => {
     expect(staffErrorKey(new ServiceError('CONFLICT', 'demo'))).toBe('staff.errors.conflict');
   });
 
+  it('«Ilovaga ulash»: tarjimasi bor aniq sabab (psixolog, vakolat yo\'q, nofaol) — o\'sha xabar', () => {
+    for (const code of ['MOBILE_PANEL_ONLY', 'MOBILE_NO_ASSIGNMENT', 'STAFF_INACTIVE']) {
+      expect(staffErrorKey(toServiceError(409, { code, message: 'Mobile access is not available' }))).toBe(`errors.detail.${code}`);
+    }
+    expect(staffErrorKey(toServiceError(409, { code: 'SOMETHING_NEW', message: 'x' }))).toBe('staff.errors.conflict');
+  });
+
   it('409 bo\'lmagan xatolar — umumiy xarita (errorKey)', () => {
     expect(staffErrorKey(new ServiceError('FORBIDDEN', 'staff.manage'))).toBe('errors.FORBIDDEN');
     expect(staffErrorKey(new ServiceError('VALIDATION', 'username: errors.form.invalidDate'))).toBe('errors.form.invalidDate');

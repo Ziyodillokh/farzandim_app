@@ -9,6 +9,7 @@ import { SCHOOL_LOGIN_LIMIT, SCHOOL_REFRESH_IP_LIMIT, SCHOOL_REFRESH_LIMIT } fro
 import { Actor, MobileAllowed, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { SessionMeta } from '../auth/school-auth.service';
+import { ActivationService } from './activation.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileRefreshThrottlerGuard } from './mobile-refresh-throttler.guard';
 import { StaffSessionsService } from './staff-sessions.service';
@@ -18,8 +19,18 @@ import { StaffSessionsService } from './staff-sessions.service';
 export class MobileAuthController {
   constructor(
     private readonly mobile: MobileAuthService,
+    private readonly activation: ActivationService,
     private readonly sessions: StaffSessionsService,
   ) {}
+
+  @Post('mobile/activate')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ schoolLogin: SCHOOL_LOGIN_LIMIT })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Ilova: panel bergan bir martalik kod (QR yoki 10 belgi) bilan ulanish va qurilma kalitini bog\'lash' })
+  activate(@Body() body: unknown, @Req() req: FastifyRequest) {
+    return this.activation.activate(body, meta(req));
+  }
 
   @Post('mobile/login')
   @UseGuards(ThrottlerGuard)

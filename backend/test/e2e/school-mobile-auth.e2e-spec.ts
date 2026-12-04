@@ -1,25 +1,14 @@
 // TZ P11 (U02, U03, U05, U06, U07): «Parvoz Ustoz» mobil sessiyasi — zaxira kirish, qurilma kaliti bilan imzolangan
 // refresh, rotatsiya tuzatmasi, bitta telefon, «Qurilmalarim», «Ilovadan chiqarish», telefonda huquq faqat vakolatdan.
 
-import { generateKeyPairSync, KeyObject, randomBytes, sign } from 'node:crypto';
 import * as speakeasy from 'speakeasy';
 import { SCHOOL_ROLES } from '../../src/school/auth/permissions';
 import { SchoolTotpService } from '../../src/school/auth/school-totp.service';
 import { MobileAuthService } from '../../src/school/mobile/mobile-auth.service';
-import { refreshSigningInput } from '../../src/school/mobile/mobile-device-key';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, PASSWORD } from './school-fixtures';
+import { Device, deviceBody, newDevice, signedRefresh as signed } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
-
-interface Device {
-  publicKey: string;
-  privateKey: KeyObject;
-}
-
-function newDevice(): Device {
-  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  return { publicKey: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), privateKey };
-}
 
 describe('«Parvoz Ustoz» mobil sessiyasi (P11)', () => {
   let t: TestApp;
@@ -67,7 +56,7 @@ describe('«Parvoz Ustoz» mobil sessiyasi (P11)', () => {
       username,
       password: PASSWORD,
       ...(secret && { totp: speakeasy.totp({ secret, encoding: 'base32' }) }),
-      device: { publicKey: device.publicKey, platform: 'ANDROID', name: 'Samsung A14', appVersion: '1.0.0' },
+      device: deviceBody(device),
       ...over,
     });
   }
@@ -80,13 +69,6 @@ describe('«Parvoz Ustoz» mobil sessiyasi (P11)', () => {
     return { token: res.json().accessToken as string };
   }
 
-  function signed(device: Device, refreshToken: string, opts: { timestamp?: number; nonce?: string } = {}) {
-    const sessionId = refreshToken.split('.')[0]!;
-    const timestamp = opts.timestamp ?? Date.now();
-    const nonce = opts.nonce ?? randomBytes(16).toString('base64url');
-    const signature = sign('sha256', refreshSigningInput(sessionId, timestamp, nonce), { key: device.privateKey, dsaEncoding: 'der' }).toString('base64');
-    return { refreshToken, timestamp, nonce, signature };
-  }
   const refresh = (body: object) => post('/auth/mobile/refresh', body);
 
   async function connected(username = 'ustoz', classIds = [classB]) {

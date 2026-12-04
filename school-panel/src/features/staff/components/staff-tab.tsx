@@ -13,7 +13,8 @@ import type { RoleKey } from '@/data/contracts';
 import type { StaffRow } from '@/data/mock/services/staff';
 import { useI18n } from '@/i18n';
 import { accountMenu, isProtectedRole } from '../account';
-import { type StaffFilter, useRemoveStaffAccount, useSetStaffActive, useStaffList } from '../hooks';
+import { type StaffFilter, useRemoveStaffAccount, useRevokeApp, useSetStaffActive, useStaffList } from '../hooks';
+import { AppCodeDialog } from './app-code-dialog';
 import { StaffAccountDialog } from './staff-account-dialog';
 import { StaffFormDialog } from './staff-form-dialog';
 import { type StaffActions, useStaffColumns } from './use-staff-columns';
@@ -31,11 +32,15 @@ export function StaffTab({ createOpen, onCreateOpenChange }: { createOpen: boole
   const [deactivating, setDeactivating] = useState<StaffRow | null>(null);
   const [accountFor, setAccountFor] = useState<StaffRow | null>(null);
   const [removingAccount, setRemovingAccount] = useState<StaffRow | null>(null);
+  const [appCodeFor, setAppCodeFor] = useState<StaffRow | null>(null);
+  const [appRevoking, setAppRevoking] = useState<StaffRow | null>(null);
   const removeAccount = useRemoveStaffAccount();
+  const revokeApp = useRevokeApp();
   const staff = useStaffList(filter);
   const setActive = useSetStaffActive();
   const activate = setActive.mutate;
   const canManage = can('staff.manage');
+  const canAppAccess = can('staff.appAccess');
 
   const update = (patch: Partial<StaffFilter>) => setFilter((f) => ({ ...f, page: 1, ...patch }));
 
@@ -43,7 +48,10 @@ export function StaffTab({ createOpen, onCreateOpenChange }: { createOpen: boole
   const actions = useMemo<StaffActions>(
     () => ({
       canManage,
+      canAppAccess,
       selfId,
+      onAppCode: setAppCodeFor,
+      onAppRevoke: setAppRevoking,
       onEdit: setEditing,
       onToggleActive: (row) => (row.active ? setDeactivating(row) : activate({ id: row.id, active: true })),
       // Menyu bandi nofaol bo'lsa ham qayta tekshiriladi: o'z qatori uchun oyna ochilmaydi (server — 409 'self').
@@ -54,7 +62,7 @@ export function StaffTab({ createOpen, onCreateOpenChange }: { createOpen: boole
         if (accountMenu(row, selfId).canRemove) setRemovingAccount(row);
       },
     }),
-    [canManage, selfId, activate],
+    [canManage, canAppAccess, selfId, activate],
   );
   const columns = useStaffColumns(actions);
 
@@ -112,6 +120,20 @@ export function StaffTab({ createOpen, onCreateOpenChange }: { createOpen: boole
 
       <StaffFormDialog open={createOpen} onOpenChange={onCreateOpenChange} />
       <StaffAccountDialog row={accountFor} onOpenChange={(open) => !open && setAccountFor(null)} />
+      <AppCodeDialog row={appCodeFor} onOpenChange={(open) => !open && setAppCodeFor(null)} />
+      <ConfirmDialog
+        open={Boolean(appRevoking)}
+        onOpenChange={(open) => !open && setAppRevoking(null)}
+        title={t('staff.app.revokeTitle')}
+        description={t('staff.app.revokeText', { name: appRevoking?.fullName ?? '' })}
+        confirmLabel={t('staff.app.revoke')}
+        destructive
+        loading={revokeApp.isPending}
+        onConfirm={() => {
+          if (!appRevoking) return;
+          revokeApp.mutate(appRevoking.id, { onSettled: () => setAppRevoking(null) });
+        }}
+      />
       <ConfirmDialog
         open={Boolean(removingAccount)}
         onOpenChange={(open) => !open && setRemovingAccount(null)}

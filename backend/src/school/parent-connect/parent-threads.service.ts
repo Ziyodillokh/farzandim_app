@@ -26,7 +26,10 @@ const pairKey = (guardianId: string, studentId: string) => `${guardianId}:${stud
 /** Ota-ona "Murojaatlarim" ro'yxati chegarasi. */
 const PARENT_THREADS_LIMIT = 100;
 
-/** Kontakt xodimi; sinflari — faol dars yuklamasi va rahbarlik (kun har so'rovda olinadi — funksiya). */
+/**
+ * Kontakt xodimi; sinflari — faol dars yuklamasi va rahbarlik (kun har so'rovda olinadi — funksiya). Xabarni o'qiy oladigan
+ * xodim: panel hisobi (login + parol) YOKI «Parvoz Ustoz» ilovasida faol sessiyasi bor (QR bilan ulangan, parolsiz — TZ P09).
+ */
 const staffSelect = () =>
   ({
     id: true,
@@ -36,6 +39,7 @@ const staffSelect = () =>
     active: true,
     username: true,
     passwordHash: true,
+    sessions: { where: { channel: 'MOBILE', revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true }, take: 1 },
     ...staffScopeSelect(),
   }) satisfies Prisma.SchoolStaffSelect;
 
@@ -49,7 +53,7 @@ const toContactStaff = (s: StaffRow): ContactStaff => {
     role: s.role,
     position: s.position,
     active: s.active,
-    hasAccount: Boolean(s.username && s.passwordHash),
+    hasAccount: Boolean(s.username && s.passwordHash) || s.sessions.length > 0,
     classIds: [...new Set([...teachingClassIds, ...homeroomClassIds])],
   };
 };

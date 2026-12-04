@@ -10,6 +10,7 @@ import { SchoolAuthController } from './auth/school-auth.controller';
 import { SchoolAuthService } from './auth/school-auth.service';
 import { SchoolCredentialsService } from './auth/school-credentials.service';
 import { SchoolTotpService } from './auth/school-totp.service';
+import { ActivationService } from './mobile/activation.service';
 import { MobileAuthController } from './mobile/mobile-auth.controller';
 import { MobileAuthService } from './mobile/mobile-auth.service';
 import { StaffAppAccessController } from './mobile/staff-app-access.controller';
@@ -54,6 +55,7 @@ import { PublicPageService } from './structure/public-page.service';
     SchoolCredentialsService,
     SchoolTotpService,
     MobileAuthService,
+    ActivationService,
     StaffSessionsService,
     SchoolInfoService,
     PublicPageService,

@@ -1,6 +1,6 @@
 import type { AuditLog, Paginated, Staff } from '@/data/contracts';
 import type { RoleDefinition } from '@/auth/permissions';
-import type { AuditFilter, StaffOption, StaffRow, StaffSummary, auditService, staffService } from '@/data/mock/services/staff';
+import type { AppCodeView, AuditFilter, StaffOption, StaffRow, StaffSummary, auditService, staffService } from '@/data/mock/services/staff';
 import type { StaffInput } from '@/data/schemas/staff';
 import type { StaffImportResult } from '@/data/schemas/staff-import';
 import { http } from '../client';
@@ -19,6 +19,8 @@ export const staffHttp: typeof staffService = {
   setActive: (staffId, active) => http<Staff>('PATCH', `/school/staff/${id(staffId)}/active`, { body: { active } }),
   setAccount: (staffId, input) => http<Staff>('PUT', `/school/staff/${id(staffId)}/account`, { body: input }),
   removeAccount: (staffId) => http<Staff>('DELETE', `/school/staff/${id(staffId)}/account`),
+  issueAppCode: (staffId) => http<AppCodeView>('POST', `/school/staff/${id(staffId)}/app-code`),
+  revokeApp: (staffId) => http<{ revoked: number }>('POST', `/school/staff/${id(staffId)}/mobile-revoke`),
   roles: () => http<RoleDefinition[]>('GET', '/school/staff/roles'),
 };
 

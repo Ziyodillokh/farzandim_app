@@ -1,9 +1,10 @@
 # «Parvoz Ustoz» — kirish va sessiya API
 
-TZ: U02, U03, U05, U06, U07 (P11). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob tanasida** oladi va yuboradi
-(cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
+TZ: U01, U02, U03, U05, U06, U07 (P11, P12). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob tanasida** oladi
+va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
 
-Faollashtirish kodi bilan ulanish (U01, `POST /auth/mobile/activate`) — P12 da qo'shiladi; bu hujjat o'shanda kengayadi.
+Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login, parol va 2FA
+(`POST /auth/mobile/login`).
 
 ## Qurilma kaliti
 
@@ -13,6 +14,43 @@ Faollashtirish kodi bilan ulanish (U01, `POST /auth/mobile/activate`) — P12 da
   - SPKI DER — Android'dagi `PublicKey.getEncoded()`;
   - 65 baytli `04‖X‖Y` — iOS'dagi `SecKeyCopyExternalRepresentation`.
 - Kalit yo'qolsa (ilova o'chirib qayta o'rnatilsa), sessiya ham yo'qoladi: xodim qayta ulanadi.
+
+## `POST /auth/mobile/activate` — kod bilan ulanish (asosiy yo'l)
+
+Direktor yoki admin panelda «Ilovaga ulash» ni bosadi va bir martalik kod oladi. Kod QR va qog'ozdagi 10 belgi ko'rinishida
+bo'ladi.
+
+- QR mazmuni — `parvozustoz://activate?code=ABCDEFGHJK` havolasi. Telefon kamerasi bilan skanerlansa, ilova ochiladi.
+- Qog'ozda kod `ABCD-EFG-HJK` ko'rinishida yoziladi.
+- Server kodni moslashuvchan qabul qiladi: kichik harf, bo'sh joy, chiziqcha, `O`→`0`, `I`/`L`→`1`. QR havolasining o'zini
+  ham qabul qiladi.
+
+```json
+{ "code": "ABCD-EFG-HJK", "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Redmi Note 12", "appVersion": "1.0.0" } }
+```
+
+`200` — `mobile/login` bilan bir xil shakl (`accessToken`, `refreshToken`, `sessionId`, `me`).
+
+- Parol va 2FA kerak emas: kodning o'zi bir martalik omil, qurilma kaliti esa ikkinchi omil.
+- Panel hisobi (login) yo'q xodim ham shu yo'l bilan ulanadi.
+- Xodimning boshqa telefondagi sessiyasi yopiladi.
+
+Kod qoidalari:
+- Birinchi ulanish kodi 72 soat, yangi telefon yoki tiklash kodi 24 soat amal qiladi.
+- Tiklash kodi berilishi bilan eski telefon chiqariladi.
+- Yangi kod oldingi ishlatilmagan kodni bekor qiladi.
+
+Xatolar:
+
+| HTTP | code | Ilova nima qiladi |
+| --- | --- | --- |
+| 400 | `VALIDATION` | `device.publicKey: errors.mobile.deviceKey` — kalit yaroqsiz |
+| 401 | `ACTIVATION_INVALID` | «Kod noto'g'ri» — qayta kiritish |
+| 401 | `ACTIVATION_USED` | «Kod ishlatilgan yoki bekor qilingan — rahbardan yangisini so'rang» |
+| 401 | `ACTIVATION_EXPIRED` | «Kod muddati o'tgan — rahbardan yangisini so'rang» |
+| 401 | `ACTIVATION_LOCKED` | 5 ta xato urinish — «Kod yopildi, rahbardan yangisini so'rang» |
+| 403 | `MOBILE_PANEL_ONLY` / `MOBILE_NO_ASSIGNMENT` / `SCHOOL_SUSPENDED` / `STAFF_INACTIVE` | to'siq ekrani (E31) |
+| 429 | `RATE_LIMITED` | `retryAfterSeconds` dan keyin |
 
 ## `POST /auth/mobile/login` — zaxira kirish
 
@@ -110,11 +148,19 @@ darhol `401` oladi. Shunda ilova refresh qiladi va `SESSION_REVOKED` ni oladi.
 - `DELETE /auth/sessions/:id` → `204` — o'z sessiyasini yopadi. Joriy sessiyani yopish — ilovadan chiqish.
   Boshqa xodimning sessiyasi uchun `404` qaytadi.
 
-## Panel: «Ilovadan chiqarish»
+## Panel: «Ilovaga ulash» va «Ilovadan chiqarish»
 
-`POST /staff/:id/mobile-revoke` → `{ revoked: n }`. Ruxsat — `staff.appAccess` (direktor, admin). Direktorni faqat
-direktor chiqaradi. Telefon keyingi aloqada `SESSION_REVOKED` oladi. Push orqali darhol tozalash (`STAFF_SESSION_WIPE`)
-P17 da qo'shiladi.
+Ikkala yo'lning ruxsati — `staff.appAccess` (direktor, admin). Direktorga kodni faqat direktor beradi va uni faqat direktor
+chiqaradi.
+
+- `POST /staff/:id/app-code` → `201`, `{ code, qrPayload, kind: FIRST | RESET, expiresAt, staff, school }`.
+  - Kodning o'zi faqat shu javobda keladi; bazada faqat HMAC xeshi saqlanadi.
+  - Psixolog, vakolati yo'q yoki nofaol xodim uchun `409`, `code` maydonida sabab bilan (`MOBILE_PANEL_ONLY`,
+    `MOBILE_NO_ASSIGNMENT`, `STAFF_INACTIVE`).
+- `POST /staff/:id/mobile-revoke` → `{ revoked: n }`. Telefon keyingi aloqada `SESSION_REVOKED` oladi. Push orqali darhol
+  tozalash (`STAFF_SESSION_WIPE`) P17 da qo'shiladi.
+- Xodimlar ro'yxatida faqat `appConnected` (bor yoki yo'q) chiqadi. Oxirgi faollik vaqti ataylab qaytmaydi: «Ustoz
+  kafolati» bo'yicha rahbar ilovadagi faollikni ko'rmaydi.
 
 ## Telefonda huquq (U07)
 

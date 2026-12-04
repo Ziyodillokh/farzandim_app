@@ -82,6 +82,21 @@ describe('School parent connect', () => {
     expect((await contacts(stranger.token)).statusCode).toBe(404);
   });
 
+  it('TZ P09: a teacher connected only through the «Parvoz Ustoz» app (no panel password) is a contact while the phone session is live', async () => {
+    const appOnly = await t.prisma.schoolStaff.create({ data: { schoolId, fullName: 'Ilovadagi Ustoz', role: 'TEACHER' } });
+    await t.prisma.schoolTeachingAssignment.create({ data: { schoolId, staffId: appOnly.id, classId: cls6b, subject: 'PHYSICS', startsOn: '2000-01-01' } });
+    const ids = async () => ((await contacts(mother.token)).json().contacts as Contact[]).map((c) => c.staffId);
+    expect(await ids()).not.toContain(appOnly.id);
+
+    const session = await t.prisma.schoolStaffSession.create({
+      data: { schoolId, staffId: appOnly.id, channel: 'MOBILE', tokenHash: `p09-${appOnly.id}`, expiresAt: new Date(Date.now() + 3_600_000) },
+    });
+    expect(await ids()).toContain(appOnly.id);
+
+    await t.prisma.schoolStaffSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    expect(await ids()).not.toContain(appOnly.id);
+  });
+
   it('delivers a parent message only to the chosen staff member, encrypted at rest', async () => {
     const res = await start(homeroomId);
     expect(res.statusCode).toBe(201);
