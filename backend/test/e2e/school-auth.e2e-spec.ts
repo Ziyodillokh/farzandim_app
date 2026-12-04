@@ -2,7 +2,8 @@
 // aniqlanishi, chiqish, parol almashtirish, 2FA, tenant izolyatsiyasi.
 
 import * as speakeasy from 'speakeasy';
-import { MAX_FAILED_LOGINS, REFRESH_GRACE_MS } from '../../src/school/auth/school-auth.service';
+import { REFRESH_GRACE_MS } from '../../src/school/auth/school-auth.service';
+import { MAX_FAILED_LOGINS } from '../../src/school/auth/school-credentials.service';
 import { SCHOOL_REFRESH_LIMIT, STAFF_WRITE_LIMIT } from '../../src/common/throttle/throttle.config';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, PASSWORD } from './school-fixtures';

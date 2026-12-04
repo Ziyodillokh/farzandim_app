@@ -9,6 +9,9 @@ export type MobileRouteAccess = 'self' | 'permission';
 
 export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAccess }> = [
   { route: 'GET /api/school/auth/me', access: 'self' },
+  // «Qurilmalarim» (TZ U06): faqat o'z sessiyalari.
+  { route: 'GET /api/school/auth/sessions', access: 'self' },
+  { route: 'DELETE /api/school/auth/sessions/:id', access: 'self' },
 ];
 
 /**

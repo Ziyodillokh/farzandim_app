@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   'settings.manage',
   'staff.view',
   'staff.manage',
+  'staff.appAccess',
   'staffTime.view',
   'staffTime.manage',
   'audit.view',
@@ -65,6 +66,7 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
       'settings.manage',
       'staff.view',
       'staff.manage',
+      'staff.appAccess',
       'staffTime.view',
       'staffTime.manage',
       'audit.view',
@@ -103,6 +105,7 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
     permissions: [
       'dashboard.view',
       'staff.view',
+      'staff.appAccess',
       'staffTime.view',
       'staffTime.manage',
       'audit.view',

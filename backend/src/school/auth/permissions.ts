@@ -16,6 +16,7 @@ export const SCHOOL_PERMISSIONS = [
   'settings.manage',
   'staff.view',
   'staff.manage',
+  'staff.appAccess',
   'staffTime.view',
   'staffTime.manage',
   'audit.view',
@@ -76,6 +77,7 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
       'settings.manage',
       'staff.view',
       'staff.manage',
+      'staff.appAccess',
       'staffTime.view',
       'staffTime.manage',
       'audit.view',
@@ -114,6 +116,7 @@ export const SCHOOL_ROLES: Record<SchoolStaffRole, SchoolRoleDefinition> = {
     permissions: [
       'dashboard.view',
       'staff.view',
+      'staff.appAccess',
       'staffTime.view',
       'staffTime.manage',
       'audit.view',
