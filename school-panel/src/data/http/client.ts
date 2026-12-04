@@ -10,6 +10,12 @@ import { API_BASE } from '@/data/source';
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 type Query = Record<string, string | number | boolean | null | undefined>;
 
+/**
+ * Sessiyasiz yo'llar: ularda 401 — noto'g'ri ma'lumot yoki tugagan sessiya, refresh bilan tuzalmaydi (refresh o'zi ham
+ * shu yerda). Qolgan `/school/auth/*` yo'llari (`me`, parol, 2FA, «Qurilmalarim») boshqalar kabi yangilanadi.
+ */
+const NO_REFRESH_PATHS: ReadonlySet<string> = new Set(['/school/auth/login', '/school/auth/refresh', '/school/auth/logout']);
+
 let accessToken: string | null = null;
 let refreshInFlight: Promise<boolean> | null = null;
 let onSessionLost: (() => void) | null = null;
@@ -89,7 +95,7 @@ export async function http<T>(method: Method, path: string, options: { body?: un
   let res: Response;
   try {
     res = await send(method, path, options.body, options.query);
-    if (res.status === 401 && !path.startsWith('/school/auth/')) {
+    if (res.status === 401 && !NO_REFRESH_PATHS.has(path)) {
       if (await refreshOnce()) {
         res = await send(method, path, options.body, options.query);
       } else {
