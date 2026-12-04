@@ -1,6 +1,6 @@
 # «Parvoz Ustoz» — kirish va sessiya API
 
-TZ: U01, U02, U03, U05, U06, U07, U09 (P11, P12, P17, P22). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob
+TZ: U01, U02, U03, U05, U06, U07, U08, U09 (P11, P12, P17, P22). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob
 tanasida** oladi va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
 
 Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login, parol va 2FA
@@ -186,7 +186,8 @@ chiqaradi.
 - Xodimlar ro'yxatida faqat `appConnected` (bor yoki yo'q) chiqadi. Oxirgi faollik vaqti ataylab qaytmaydi: «Ustoz
   kafolati» bo'yicha rahbar ilovadagi faollikni ko'rmaydi.
 - Panel hisobini yaratish yoki o'chirish telefonga tegmaydi, chunki ilova ulanishi parolga bog'liq emas.
-- Telefonni chiqaradigan amallar: parolni tiklash, faolsizlantirish, «Ilovadan chiqarish», tiklash kodi va 2FA ni o'chirish.
+- Telefonni chiqaradigan amallar: parolni tiklash, faolsizlantirish, «Ilovadan chiqarish», tiklash kodi, 2FA ni o'chirish va
+  hisobni o'chirish so'rovi.
 
 ## Push (P17)
 
@@ -203,6 +204,37 @@ chiqaradi.
     keladi.
   - Xabar bir marta yuboriladi, so'ng token o'chiriladi. Telefon onlayn bo'lmasa, tozalash keyingi aloqadagi
     `SESSION_REVOKED` bilan bo'ladi.
+
+## Hisobni o'chirish (U08)
+
+Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel profilida ham shu tugma bor.
+
+- `POST /auth/deletion-request` → `200 { requestedAt, anonymizeAfter }`. Telefon (MOBILE) va panel sessiyasi chaqira oladi.
+  - Ilova: tana `{ "confirm": true }`. Paroli bo'lmagan o'qituvchi ham so'ray olishi uchun parol so'ralmaydi. Shuning uchun
+    ilova so'rovdan oldin qurilma qulfini (PIN yoki biometriya) qayta so'raydi.
+  - Panel: tana `{ "confirm": true, "password": "…" }` — joriy parol bilan, chunki tab ochiq qolgan bo'lishi mumkin.
+    Parol noto'g'ri bo'lsa — `400`, `message: "password: errors.auth.wrongPassword"`.
+  - `confirm` yo'q bo'lsa — `400`.
+- So'rovdan keyin darhol:
+  - hisob faolsiz bo'ladi, barcha sessiyalar (panel va telefon) yopiladi, telefonga `STAFF_SESSION_WIPE` ketadi;
+  - shu javobdagi access token keyingi so'rovda `401` oladi, ilova ulanish ekraniga qaytadi;
+  - direktorga bildirishnoma (`STAFF_DELETION_REQUEST`) boradi. Unda faqat xodim ismi bor;
+  - xodimlar ro'yxatida «O'chirish so'ralgan» belgisi va o'chirish sanasi chiqadi.
+- Takroriy so'rov — o'sha sana bilan qaytadi.
+- Direktor va psixolog hisoblari — `409`: ularni Parvoz operatori o'chiradi. Ilova bu holda operatorga murojaat qilishni
+  so'raydi.
+- 30 kun ichida direktor xodimni qayta faollashtirsa, so'rov bekor bo'ladi va bildirishnoma lentadan olinadi.
+- `anonymizeAfter` dan keyingi tungi ishda (03:55, Toshkent) ma'lumotlar o'chiriladi:
+  - ism «Sobiq xodim» bo'ladi; lavozim, telefon, email, rasm, login, parol va 2FA o'chiriladi;
+  - sessiyalar (qurilma nomi, IP), ulanish kodlari, idempotentlik keshi va tabel izohlari o'chiriladi, faol karta bloklanadi;
+  - ism nusxa sifatida yozilgan joylar — dars jadvalidagi o'qituvchi ismi va xodim modulidagi jurnal yozuvlari (masalan, karta
+    biriktirish) — «Sobiq xodim» bo'ladi. Ism aniq mos kelganda almashtiriladi; maktabda shu ismli boshqa xodim bo'lsa,
+    uning yozuvlarini buzmaslik uchun tegilmaydi;
+  - jurnalda xodim yozgan amallar «Sobiq xodim» nomi bilan, IP siz qoladi. Xodim haqidagi yozuvlardan tafsilot olib
+    tashlanadi;
+  - maktab yozuvlari (davomat, tabel, dars yuklamasi, yozishmalar) joyida qoladi;
+  - bunday xodimni tahrirlab, faollashtirib yoki unga login berib bo'lmaydi (`409`). Kerak bo'lsa, yangi xodim sifatida
+    qo'shiladi.
 
 ## Telefonda huquq (U07)
 

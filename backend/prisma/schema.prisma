@@ -2308,6 +2308,10 @@ model SchoolStaff {
   totpEnabled        Boolean         @default(false) @map("totp_enabled")
   /// «Parvoz Ustoz» push matnlari tili (uz / ru / en) — ilova ro'yxatdan o'tishda yuboradi (TZ P17, U43).
   language           String          @default("uz")
+  /// TZ U08: xodim hisobini o'chirishni so'radi — darhol faolsizlanadi; 30 kundan keyin anonimlashtiriladi.
+  deletionRequestedAt DateTime?      @map("deletion_requested_at")
+  /// Anonimlashtirilgan («Sobiq xodim») — shaxsiy ma'lumot o'chirilgan, yozuvlar joyida; qayta faollashtirilmaydi.
+  anonymizedAt       DateTime?       @map("anonymized_at")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -2510,6 +2514,9 @@ model SchoolAuditLog {
 
   @@index([schoolId, at(sort: Desc)])
   @@index([schoolId, module, at(sort: Desc)])
+  /// Xodim anonimlashtirilganda (TZ U08) — uning amallari va u haqidagi yozuvlar.
+  @@index([schoolId, actorId])
+  @@index([schoolId, entityId])
   @@map("school_audit_logs")
 }
 

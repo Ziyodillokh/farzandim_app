@@ -21,8 +21,18 @@ import { runListQuery } from '../query';
 import type { Tables } from '../tables';
 import { syncTeacherClassIds, syncTeachingAssignments } from '../teaching';
 
-/** `appConnected` — «Parvoz Ustoz» ilovasiga ulangan (faqat haqiqiy rejim; faollik vaqti ataylab yo'q — «Ustoz kafolati»). */
-export type StaffRow = Staff & { classNames: string[]; appConnected?: boolean };
+/**
+ * `appConnected` — «Parvoz Ustoz» ilovasiga ulangan (faqat haqiqiy rejim; faollik vaqti ataylab yo'q — «Ustoz kafolati»).
+ * `deletionRequestedAt` — xodim hisobini o'chirishni so'ragan (TZ U08); `anonymizeAfter` dan keyin ma'lumotlari o'chadi.
+ * `anonymized` — ma'lumotlari o'chirilgan («Sobiq xodim»): tahrirlab ham, faollashtirib ham bo'lmaydi.
+ */
+export type StaffRow = Staff & {
+  classNames: string[];
+  appConnected?: boolean;
+  deletionRequestedAt?: string | null;
+  anonymizeAfter?: string | null;
+  anonymized?: boolean;
+};
 
 /** «Ilovaga ulash» kodi (TZ U01): faqat berilgan paytda ko'rinadi; QR — ilova ochadigan havola. */
 export type AppCodeView = {

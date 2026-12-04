@@ -127,8 +127,8 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 | #57 | P13 — panelda 2FA (QR + kod bilan yoqish, parol bilan o'chirish) va «Qurilmalarim» | birlashtirildi (2026-12-04) |
 | #58 | P12 + P09 — bir martalik ulanish kodlari (72 / 24 soat, 5 urinish, HMAC), `POST /auth/mobile/activate`, panelda «Ilovaga ulash» (QR + chop etiladigan varaq), «Ilovada» belgisi; QR bilan ulangan parolsiz xodim ota-onalar kontaktlarida | birlashtirildi (2026-12-04) |
 | #59 | P17 — xodim pushi: sessiyaga bog'langan FCM tokeni va xodim tili (`PUT /auth/mobile/push-token`), `StaffPushService.sendToStaff`, telefon chiqarilganda bir martalik `STAFF_SESSION_WIPE` (sessionId bilan); panel hisobini yaratish / o'chirish telefonga tegmaydi | birlashtirildi (2026-12-04) |
-| keyingi | P22a — `GET /mobile/config` (versiya manbasi `config/app-versions.json` → `teacher`), `X-App-Version` eski bo'lsa 426 `UPDATE_REQUIRED`, maktab bo'yicha o'chirish kaliti (admin panel, 403 `APP_DISABLED`), auditda kanal (PANEL / MOBILE / SYSTEM) va sessiya | tekshiruvda |
-| — | P22b — hisobni o'chirish so'rovi (U08): sessiyalar darhol yopiladi, direktorga xabar, 30 kundan keyin «Sobiq xodim» | navbatda |
+| #60 | P22a — `GET /mobile/config` (versiya manbasi `config/app-versions.json` → `teacher`), `X-App-Version` eski bo'lsa 426 `UPDATE_REQUIRED`, maktab bo'yicha o'chirish kaliti (admin panel, 403 `APP_DISABLED`), auditda kanal (PANEL / MOBILE / SYSTEM) va sessiya | birlashtirildi (2026-12-04) |
+| keyingi | P22b — hisobni o'chirish so'rovi (U08, `POST /auth/deletion-request`): darhol faolsiz, barcha sessiyalar yopiladi, direktorga xabar, ro'yxatda belgi; 30 kun ichida qayta faollashtirish bekor qiladi; keyin tungi anonimlashtirish («Sobiq xodim»); panel profilida «Hisobni o'chirish» | tekshiruvda |
 
 P13 P12 dan oldinga o'tdi: ilovaga zaxira kirish (U02) vebda yoqilgan 2FA ni talab qiladi, panelda esa uni yoqish oynasi yo'q edi.
 

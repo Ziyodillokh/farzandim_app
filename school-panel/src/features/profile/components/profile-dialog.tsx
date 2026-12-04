@@ -13,6 +13,7 @@ import { MyTimeCard } from '@/features/staff-time/components/my-time-card';
 import { useI18n } from '@/i18n';
 import { useMe, useSetStaffPhoto } from '../hooks';
 import { CollapsibleCard } from './collapsible-card';
+import { DeleteAccountSection } from './delete-account-section';
 import { SessionsSection } from './sessions-section';
 import { TwoFactorSection } from './two-factor-section';
 
@@ -87,6 +88,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 <CollapsibleCard title={t('auth.changePassword.voluntary')}>{(close) => <PasswordChangeForm onDone={close} />}</CollapsibleCard>
                 <TwoFactorSection />
                 <SessionsSection />
+                <DeleteAccountSection />
               </div>
             )}
           </div>

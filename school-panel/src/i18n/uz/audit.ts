@@ -164,6 +164,8 @@ export const audit = {
     staff_photoRemove: 'Xodim rasmi olib tashlandi: {name}',
     staff_mobileRevoke: '{name} «Parvoz Ustoz» ilovasidan chiqarildi',
     staff_appCode: '{name} uchun «Parvoz Ustoz» ulanish kodi berildi',
+    staff_deletionRequest: '{name} hisobini o\'chirishni so\'radi',
+    staff_anonymize: 'Xodim ma\'lumotlari o\'chirildi (30 kun o\'tdi) — endi «{name}»',
     school_ustozEnable: '«Parvoz Ustoz» ilovasi maktabda yoqildi',
     school_ustozDisable: '«Parvoz Ustoz» ilovasi maktabda vaqtincha o\'chirildi',
     attendance_mark: '{name} — {status}',

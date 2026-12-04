@@ -21,6 +21,7 @@ import { Actor, AllowTempPassword, MobileAllowed, SchoolAuth } from './decorator
 import { SchoolActor } from './school-actor';
 import { IssuedSession, SchoolAuthService } from './school-auth.service';
 import { SCHOOL_REFRESH_COOKIE, SCHOOL_REFRESH_TTL_MS } from './school-tokens.service';
+import { StaffDeletionService } from '../staff/staff-deletion.service';
 
 const COOKIE_PATH = '/api/school/auth';
 
@@ -32,6 +33,7 @@ type Req = FastifyRequest & { cookies?: Record<string, string | undefined> };
 export class SchoolAuthController {
   constructor(
     private readonly auth: SchoolAuthService,
+    private readonly deletion: StaffDeletionService,
     private readonly config: ConfigService<EnvConfig, true>,
   ) {}
 
@@ -86,6 +88,15 @@ export class SchoolAuthController {
   @ApiOperation({ summary: 'Parolni almashtirish (boshqa sessiyalar yopiladi)' })
   async changePassword(@Actor() actor: SchoolActor, @Body() body: unknown) {
     await this.auth.changePassword(actor, body);
+  }
+
+  @Post('deletion-request')
+  @SchoolAuth()
+  @MobileAllowed()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Hisobni o\'chirish so\'rovi (TZ U08): darhol faolsiz, 30 kundan keyin anonimlashtiriladi' })
+  requestDeletion(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.deletion.request(actor, body);
   }
 
   @Post('2fa/setup')

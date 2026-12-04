@@ -162,6 +162,8 @@ export const audit: DeepString<typeof uz> = {
     staff_photoRemove: 'Фото сотрудника удалено: {name}',
     staff_mobileRevoke: '{name}: выход из приложения «Parvoz Ustoz»',
     staff_appCode: '{name}: выдан код подключения к «Parvoz Ustoz»',
+    staff_deletionRequest: '{name} просит удалить учётную запись',
+    staff_anonymize: 'Данные сотрудника удалены (прошло 30 дней) — теперь «{name}»',
     school_ustozEnable: 'Приложение «Parvoz Ustoz» включено в школе',
     school_ustozDisable: 'Приложение «Parvoz Ustoz» временно отключено в школе',
     attendance_mark: '{name} — {status}',

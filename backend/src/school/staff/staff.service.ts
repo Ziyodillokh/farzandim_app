@@ -14,6 +14,7 @@ import { ListQuery, listQuerySchema, parseOrThrow } from '../common/school-zod';
 import { StaffPushService } from '../mobile/staff-push.service';
 import { normalizeClassName } from '../students/student-import';
 import { parseStaffImportRows, StaffImportContext, staffImportSchema } from './staff-import';
+import { STAFF_DELETION_GRACE_MS, STAFF_DELETION_KIND } from './staff-deletion.service';
 import { lockSchoolTeaching, mirrorTeachingClasses, syncTeachingAssignments } from './teaching-sync';
 
 type StaffWithClasses = SchoolStaff & { classes: { classId: string }[] };
@@ -44,6 +45,21 @@ const auditView = (s: StaffWithClasses) => ({ ...toStaffView(s), photo: undefine
 /** Himoyalangan rol (psixolog) — faqat operator beradi. */
 const protectedRole = () => forbidden('role: protected');
 
+/** Ro'yxat belgisi (TZ U08): o'chirish so'ralgan (qachon ma'lumot o'chadi) yoki allaqachon anonimlashtirilgan. */
+function deletionState(s: SchoolStaff) {
+  const pending = s.deletionRequestedAt && !s.anonymizedAt ? s.deletionRequestedAt : null;
+  return {
+    deletionRequestedAt: pending?.toISOString() ?? null,
+    anonymizeAfter: pending ? new Date(pending.getTime() + STAFF_DELETION_GRACE_MS).toISOString() : null,
+    anonymized: Boolean(s.anonymizedAt),
+  };
+}
+
+/** Anonimlashtirilgan («Sobiq xodim», TZ U08) — qayta tiklanmaydi: yangi xodim sifatida qo'shiladi. */
+function assertNotAnonymized(staff: SchoolStaff): void {
+  if (staff.anonymizedAt) throw conflict('anonymized');
+}
+
 @Injectable()
 export class StaffService {
   constructor(
@@ -71,7 +87,12 @@ export class StaffService {
     ]);
     const rows = staff.map(({ sessions, ...s }) => {
       const view = toStaffView(s);
-      return { ...view, classNames: view.classIds.map((c) => classes.get(c) ?? '').filter(Boolean), appConnected: sessions.length > 0 };
+      return {
+        ...view,
+        classNames: view.classIds.map((c) => classes.get(c) ?? '').filter(Boolean),
+        appConnected: sessions.length > 0,
+        ...deletionState(s),
+      };
     });
     return runListQuery(rows, query, {
       searchText: (s) => `${s.fullName} ${s.position} ${s.phone} ${s.email} ${s.classNames.join(' ')}`,
@@ -239,6 +260,7 @@ export class StaffService {
     const data = parseOrThrow(staffFormSchema, input);
     return this.prisma.$transaction(async (tx) => {
       const before = await this.find(tx, actor.schoolId, id);
+      assertNotAnonymized(before);
       if (id === actor.staffId && data.role !== before.role) throw conflict('self role');
       // Himoyalangan rolga ko'tarish yo'q (pasaytirish — kirishni olib tashlaydi, ruxsat).
       if (isProtectedRole(data.role) && !isProtectedRole(before.role)) throw protectedRole();
@@ -294,11 +316,20 @@ export class StaffService {
     if (id === actor.staffId) throw conflict('self');
     const view = await this.prisma.$transaction(async (tx) => {
       const before = await this.find(tx, actor.schoolId, id);
+      if (active) assertNotAnonymized(before);
+      // Hisobni o'chirish so'rovi (TZ U08) kutilayotgan bo'lsa — qayta faollashtirish uni bekor qiladi.
+      const cancelsDeletion = active && before.deletionRequestedAt !== null;
       const next = await tx.schoolStaff.update({
         where: { id },
-        data: { active, ...(!active && { tokenVersion: { increment: 1 } }) },
+        data: { active, ...(!active && { tokenVersion: { increment: 1 } }), ...(cancelsDeletion && { deletionRequestedAt: null }) },
         include: { classes: { select: { classId: true } } },
       });
+      // Bekor qilingan so'rov direktor lentasida qolmasin.
+      if (cancelsDeletion) {
+        await tx.schoolStaffNotification.deleteMany({
+          where: { schoolId: actor.schoolId, kind: STAFF_DELETION_KIND, params: { path: ['staffId'], equals: id } },
+        });
+      }
       if (!active) {
         await tx.schoolStaffSession.updateMany({
           where: { staffId: id, revokedAt: null },
@@ -315,7 +346,7 @@ export class StaffService {
           summary: `${next.fullName} ${active ? 'faollashtirildi' : 'faolsizlantirildi'}`,
           entityId: id,
           before: { active: before.active },
-          after: { active },
+          after: { active, ...(cancelsDeletion && { deletionCancelled: true }) },
           params: { name: next.fullName },
         },
         tx,
@@ -336,6 +367,7 @@ export class StaffService {
     const passwordHash = await hashStaffPassword(data.password);
     const result = await this.prisma.$transaction(async (tx) => {
       const staff = await this.find(tx, actor.schoolId, id);
+      assertNotAnonymized(staff);
       // Himoyalangan xodimning login / parolini direktor o'rnata olmaydi (hisobni egallash).
       if (isProtectedRole(staff.role)) throw protectedRole();
       const taken = await tx.schoolStaff.findUnique({
