@@ -123,11 +123,13 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 
 | PR | Ishlar | Holat |
 |----|--------|-------|
-| keyingi | P11 — mobil sessiyalar: zaxira kirish, qurilma kaliti bilan imzolangan refresh, rotatsiya tuzatmasi, bitta telefon, «Qurilmalarim», «Ilovadan chiqarish», telefonda huquq faqat vakolatdan. Shartnoma: `docs/USTOZ-AUTH-API.md` | tekshiruvda |
+| #56 | P11 — mobil sessiyalar: zaxira kirish, qurilma kaliti bilan imzolangan refresh, rotatsiya tuzatmasi, bitta telefon, «Qurilmalarim», «Ilovadan chiqarish», telefonda huquq faqat vakolatdan. Shartnoma: `docs/USTOZ-AUTH-API.md` | birlashtirildi (2026-12-04) |
+| keyingi | P13 — panelda 2FA (QR + kod bilan yoqish, parol bilan o'chirish) va «Qurilmalarim» | tekshiruvda |
 | — | P12 + P09 — faollashtirish kodlari, panelda «Ilovaga ulash» | navbatda |
 | — | P17 — xodim pushi, `STAFF_SESSION_WIPE` | navbatda |
-| — | P13 — panelda 2FA va «Qurilmalarim» | navbatda |
 | — | P22 — `/mobile/config`, hisobni o'chirish so'rovi, auditda kanal | navbatda |
+
+P13 P12 dan oldinga o'tdi: ilovaga zaxira kirish (U02) vebda yoqilgan 2FA ni talab qiladi, panelda esa uni yoqish oynasi yo'q edi.
 
 - Server: P11 mobil sessiyalar (qurilma kaliti, imzolangan refresh, rotatsiya tuzatmasi, qurilmalar ro'yxati), P12 faollashtirish kodlari va
   panelda «Ilovaga ulash» varag'i, P13 panelda 2FA, P17 xodim pushi, P22 `/mobile/config` va hisobni o'chirish so'rovi.

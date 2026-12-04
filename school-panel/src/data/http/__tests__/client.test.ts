@@ -62,6 +62,29 @@ describe('http client', () => {
     expect(lost).toHaveBeenCalled();
   });
 
+  it('kirgan xodimning auth yo\'llari (2FA, «Qurilmalarim», parol) ham 401 da yangilanadi', async () => {
+    for (const path of ['/school/auth/sessions', '/school/auth/2fa/setup', '/school/auth/password', '/school/auth/me']) {
+      mockFetch([{ status: 401 }, { status: 200, body: { ok: true } }]);
+      const refresh = vi.fn(async () => true);
+      setRefreshHandler(refresh);
+      await expect(http('POST', path)).resolves.toEqual({ ok: true });
+      expect(refresh).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('sessiyasiz yo\'llar (login, refresh, logout) 401 da yangilanmaydi va sessiyani yo\'qotmaydi', async () => {
+    for (const path of ['/school/auth/login', '/school/auth/refresh', '/school/auth/logout']) {
+      mockFetch([{ status: 401, body: { code: 'INVALID_CREDENTIALS' } }]);
+      const refresh = vi.fn(async () => true);
+      const lost = vi.fn();
+      setRefreshHandler(refresh);
+      setSessionLostHandler(lost);
+      await expect(http('POST', path)).rejects.toBeInstanceOf(ServiceError);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(lost).not.toHaveBeenCalled();
+    }
+  });
+
   it('parallel 401 lar — bitta refresh', async () => {
     mockFetch([{ status: 401 }, { status: 401 }, { status: 200, body: 'a' }, { status: 200, body: 'b' }]);
     let resolve!: (v: boolean) => void;

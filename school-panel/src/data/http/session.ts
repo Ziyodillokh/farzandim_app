@@ -143,6 +143,11 @@ async function refreshSession(): Promise<boolean> {
  */
 export async function changeHttpPassword(current: string, next: string): Promise<void> {
   await http<void>('POST', '/school/auth/password', { body: { current, next } });
+  await reloadMe();
+}
+
+/** `me` ni serverdan qayta o'qish (parol, 2FA o'zgargach) — obunachilar xabardor qilinadi. */
+export async function reloadMe(): Promise<void> {
   me = await http<HttpMe>('GET', '/school/auth/me');
   for (const l of listeners) l();
 }

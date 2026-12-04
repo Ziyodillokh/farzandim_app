@@ -1,7 +1,6 @@
 'use client';
 
-import { AtSign, Briefcase, Camera, ChevronDown, KeyRound, Phone } from 'lucide-react';
-import { useState } from 'react';
+import { AtSign, Briefcase, Camera, KeyRound, Phone } from 'lucide-react';
 
 import { PhotoPicker } from '@/components/common/photo-picker';
 import { StaffAvatar } from '@/components/common/staff-avatar';
@@ -13,6 +12,9 @@ import { PasswordChangeForm } from '@/features/auth/components/password-change-f
 import { MyTimeCard } from '@/features/staff-time/components/my-time-card';
 import { useI18n } from '@/i18n';
 import { useMe, useSetStaffPhoto } from '../hooks';
+import { CollapsibleCard } from './collapsible-card';
+import { SessionsSection } from './sessions-section';
+import { TwoFactorSection } from './two-factor-section';
 
 const INPUT_ID = 'profile-photo-input';
 
@@ -31,11 +33,10 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const me = useMe();
   const setPhoto = useSetStaffPhoto();
   const p = me.data;
-  const [passwordOpen, setPasswordOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('profile.title')}</DialogTitle>
           <DialogDescription>{t('profile.subtitle')}</DialogDescription>
@@ -80,22 +81,12 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               {p.username && <Row icon={<KeyRound />} label={t('profile.fields.username')} value={p.username} />}
             </div>
             <MyTimeCard enabled={open} />
+            {/* Hisob xavfsizligi — faqat haqiqiy rejimda (demo hisoblar umumiy). */}
             {isHttpMode && (
-              <div className="rounded-2xl border p-3">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between text-sm font-medium"
-                  aria-expanded={passwordOpen}
-                  onClick={() => setPasswordOpen((v) => !v)}
-                >
-                  {t('auth.changePassword.voluntary')}
-                  <ChevronDown className={`h-4 w-4 transition-transform ${passwordOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {passwordOpen && (
-                  <div className="mt-4">
-                    <PasswordChangeForm onDone={() => setPasswordOpen(false)} />
-                  </div>
-                )}
+              <div className="space-y-2">
+                <CollapsibleCard title={t('auth.changePassword.voluntary')}>{(close) => <PasswordChangeForm onDone={close} />}</CollapsibleCard>
+                <TwoFactorSection />
+                <SessionsSection />
               </div>
             )}
           </div>
