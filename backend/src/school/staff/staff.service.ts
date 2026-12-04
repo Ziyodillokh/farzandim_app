@@ -11,6 +11,7 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { staffAccountSchema, staffFormSchema } from '../common/school-schemas';
 import { ListQuery, listQuerySchema, parseOrThrow } from '../common/school-zod';
+import { StaffPushService } from '../mobile/staff-push.service';
 import { normalizeClassName } from '../students/student-import';
 import { parseStaffImportRows, StaffImportContext, staffImportSchema } from './staff-import';
 import { lockSchoolTeaching, mirrorTeachingClasses, syncTeachingAssignments } from './teaching-sync';
@@ -48,6 +49,7 @@ export class StaffService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: SchoolAuditService,
+    private readonly push: StaffPushService,
   ) {}
 
   async list(actor: SchoolActor, rawQuery: Record<string, unknown>) {
@@ -290,7 +292,7 @@ export class StaffService {
     assertCan(actor, 'staff.manage');
     if (typeof active !== 'boolean') throw invalid('active');
     if (id === actor.staffId) throw conflict('self');
-    return this.prisma.$transaction(async (tx) => {
+    const view = await this.prisma.$transaction(async (tx) => {
       const before = await this.find(tx, actor.schoolId, id);
       const next = await tx.schoolStaff.update({
         where: { id },
@@ -320,6 +322,9 @@ export class StaffService {
       );
       return toStaffView(next);
     });
+    // Faolsizlantirilgan xodimning telefoni darhol tozalanadi (TZ U06).
+    if (!active) await this.push.wipeRevoked(id);
+    return view;
   }
 
   /** Panel hisobi: login + vaqtinchalik parol (birinchi kirishda almashtiriladi). */
@@ -329,7 +334,7 @@ export class StaffService {
     if (id === actor.staffId) throw conflict('self');
     const data = parseOrThrow(staffAccountSchema, input);
     const passwordHash = await hashStaffPassword(data.password);
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const staff = await this.find(tx, actor.schoolId, id);
       // Himoyalangan xodimning login / parolini direktor o'rnata olmaydi (hisobni egallash).
       if (isProtectedRole(staff.role)) throw protectedRole();
@@ -349,23 +354,28 @@ export class StaffService {
         },
         include: { classes: { select: { classId: true } } },
       });
+      // Parolni tiklash — barcha sessiyalar (zaxira kirish bilan ulangan telefon ham) yopiladi. Yangi panel hisobi —
+      // faqat panel sessiyalari: QR bilan ulangan telefon parolga bog'liq emas va o'z holicha qoladi.
+      const reset = Boolean(staff.username);
       await tx.schoolStaffSession.updateMany({
-        where: { staffId: id, revokedAt: null },
+        where: { staffId: id, revokedAt: null, ...(!reset && { channel: 'WEB' }) },
         data: { revokedAt: new Date() },
       });
       await this.audit.write(
         actor,
         {
           module: 'STAFF',
-          action: staff.username ? 'staff.accountReset' : 'staff.accountCreate',
+          action: reset ? 'staff.accountReset' : 'staff.accountCreate',
           summary: `Panel hisobi: ${next.fullName} (${data.username})`,
           entityId: id,
           params: { name: next.fullName, username: data.username },
         },
         tx,
       );
-      return toStaffView(next);
+      return { view: toStaffView(next), reset };
     });
+    if (result.reset) await this.push.wipeRevoked(id);
+    return result.view;
   }
 
   async removeAccount(actor: SchoolActor, id: string) {
@@ -385,8 +395,9 @@ export class StaffService {
         },
         include: { classes: { select: { classId: true } } },
       });
+      // Faqat panel kirishi olinadi; «Parvoz Ustoz» ulanishi alohida boshqariladi («Ilovadan chiqarish»).
       await tx.schoolStaffSession.updateMany({
-        where: { staffId: id, revokedAt: null },
+        where: { staffId: id, revokedAt: null, channel: 'WEB' },
         data: { revokedAt: new Date() },
       });
       await this.audit.write(

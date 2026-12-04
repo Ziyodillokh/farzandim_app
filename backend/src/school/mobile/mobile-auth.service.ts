@@ -26,6 +26,7 @@ import { parseOrThrow } from '../common/school-zod';
 import { mobileError } from './mobile-errors';
 import { normalizeDevicePublicKey, refreshSigningInput, verifyRefreshSignature } from './mobile-device-key';
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
+import { StaffPushService } from './staff-push.service';
 
 export const deviceSchema = z.object({
   publicKey: z.string().min(1).max(400),
@@ -62,6 +63,7 @@ export class MobileAuthService {
     private readonly credentials: SchoolCredentialsService,
     private readonly tokens: SchoolTokensService,
     private readonly audit: SchoolAuditService,
+    private readonly push: StaffPushService,
   ) {}
 
   /** Zaxira kirish (TZ U02): TOTP vebda yoqilmagan yoki vaqtinchalik parol — sessiya yo'q. */
@@ -196,6 +198,8 @@ export class MobileAuthService {
         },
       });
     });
+    // Eski telefon (bitta telefon qoidasi) darhol tozalanadi.
+    await this.push.wipeRevoked(staff.id);
     const issued = await this.auth.tokensFor(staff.id, session.id, refresh.secret, 'MOBILE');
     return { ...issued, sessionId: session.id };
   }

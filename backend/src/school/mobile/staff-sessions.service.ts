@@ -8,6 +8,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { assertCan, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { forbidden, notFound } from '../common/school-errors';
+import { StaffPushService } from './staff-push.service';
 
 /** Sessiya ko'rinishi: sir, xesh, kalit va IP yo'q. */
 export interface StaffSessionView {
@@ -39,6 +40,7 @@ export class StaffSessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: SchoolAuditService,
+    private readonly push: StaffPushService,
   ) {}
 
   /** O'zining faol sessiyalari — oxirgi ishlatilgani birinchi. */
@@ -60,6 +62,7 @@ export class StaffSessionsService {
     if (!session) throw notFound('session');
     if (session.revokedAt) return;
     await this.prisma.schoolStaffSession.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } });
+    if (session.channel === 'MOBILE') await this.push.wipeRevoked(actor.staffId);
     const device = session.deviceName ?? (session.channel === 'MOBILE' ? 'ilova' : 'brauzer');
     await this.audit.write(actor, {
       module: 'AUTH',
@@ -87,6 +90,7 @@ export class StaffSessionsService {
       where: { staffId: target.id, channel: 'MOBILE', revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    await this.push.wipeRevoked(target.id);
     await this.audit.write(actor, {
       module: 'STAFF',
       action: 'staff.mobileRevoke',

@@ -1,6 +1,7 @@
 // Parvoz School — maktab paneli backend'i (`/api/school/*`).
 
 import { Module } from '@nestjs/common';
+import { FcmModule } from '../common/fcm/fcm.module';
 import { AssessmentsModule } from './assessments/assessments.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { CareModule } from './care/care.module';
@@ -14,6 +15,7 @@ import { ActivationService } from './mobile/activation.service';
 import { MobileAuthController } from './mobile/mobile-auth.controller';
 import { MobileAuthService } from './mobile/mobile-auth.service';
 import { StaffAppAccessController } from './mobile/staff-app-access.controller';
+import { StaffPushService } from './mobile/staff-push.service';
 import { StaffSessionsService } from './mobile/staff-sessions.service';
 import { ClassesController } from './classes/classes.controller';
 import { ClassesService } from './classes/classes.service';
@@ -38,7 +40,7 @@ import { PublicPageController } from './structure/public-page.controller';
 import { PublicPageService } from './structure/public-page.service';
 
 @Module({
-  imports: [SchoolCoreModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule],
+  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule],
   controllers: [
     SchoolAuthController,
     MobileAuthController,
@@ -56,6 +58,7 @@ import { PublicPageService } from './structure/public-page.service';
     SchoolTotpService,
     MobileAuthService,
     ActivationService,
+    StaffPushService,
     StaffSessionsService,
     SchoolInfoService,
     PublicPageService,

@@ -12,6 +12,8 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // «Qurilmalarim» (TZ U06): faqat o'z sessiyalari.
   { route: 'GET /api/school/auth/sessions', access: 'self' },
   { route: 'DELETE /api/school/auth/sessions/:id', access: 'self' },
+  // Push tokeni joriy sessiyaga (TZ P17).
+  { route: 'PUT /api/school/auth/mobile/push-token', access: 'self' },
 ];
 
 /**

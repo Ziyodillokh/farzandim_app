@@ -1,7 +1,7 @@
 // «Parvoz Ustoz» kirish yo'llari (TZ U02, U03, U05, U06). Tokenlar so'rov / javob TANASIDA (cookie yo'q) — ilova ularni
 // xavfsiz omborda saqlaydi. Shartnoma: `docs/USTOZ-AUTH-API.md`.
 
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { FastifyRequest } from 'fastify';
@@ -12,6 +12,7 @@ import { SessionMeta } from '../auth/school-auth.service';
 import { ActivationService } from './activation.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileRefreshThrottlerGuard } from './mobile-refresh-throttler.guard';
+import { StaffPushService } from './staff-push.service';
 import { StaffSessionsService } from './staff-sessions.service';
 
 @ApiTags('School - Mobile auth')
@@ -21,6 +22,7 @@ export class MobileAuthController {
     private readonly mobile: MobileAuthService,
     private readonly activation: ActivationService,
     private readonly sessions: StaffSessionsService,
+    private readonly push: StaffPushService,
   ) {}
 
   @Post('mobile/activate')
@@ -48,6 +50,15 @@ export class MobileAuthController {
   @ApiOperation({ summary: 'Ilova: qurilma kaliti bilan imzolangan refresh (rotatsiya)' })
   refresh(@Body() body: unknown, @Req() req: FastifyRequest) {
     return this.mobile.refresh(body, meta(req));
+  }
+
+  @Put('mobile/push-token')
+  @SchoolAuth()
+  @MobileAllowed()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Ilova: FCM tokenini joriy sessiyaga bog\'lash (va push tili)' })
+  async registerPushToken(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    await this.push.register(actor, body);
   }
 
   @Get('sessions')

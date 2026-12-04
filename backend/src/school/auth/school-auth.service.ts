@@ -19,6 +19,7 @@ import { actorCan, SchoolActor } from './school-actor';
 import { loginSchema, SchoolCredentialsService, STAFF_BCRYPT_ROUNDS } from './school-credentials.service';
 import { scopeOf, staffClassesOf, staffClassesSelect, StaffClassView, staffScopeSelect } from './staff-scope';
 import { SchoolTotpService } from './school-totp.service';
+import { StaffPushService } from '../mobile/staff-push.service';
 import {
   SCHOOL_ACCESS_TTL_SECONDS,
   SCHOOL_REFRESH_TTL_MS,
@@ -83,6 +84,7 @@ export class SchoolAuthService {
     private readonly audit: SchoolAuditService,
     private readonly totp: SchoolTotpService,
     private readonly credentials: SchoolCredentialsService,
+    private readonly push: StaffPushService,
   ) {}
 
   async login(input: unknown, meta: SessionMeta): Promise<IssuedSession> {
@@ -168,6 +170,7 @@ export class SchoolAuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+    await this.push.wipeRevoked(actor.staffId);
     await this.audit.write(actor, {
       module: 'AUTH',
       action: 'auth.passwordChange',
@@ -222,6 +225,7 @@ export class SchoolAuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+    await this.push.wipeRevoked(staff.id);
     await this.audit.write(actor, { module: 'AUTH', action: 'auth.totpDisable', summary: '2FA o\'chirildi' });
   }
 
