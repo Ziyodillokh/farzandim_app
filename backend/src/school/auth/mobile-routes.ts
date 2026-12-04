@@ -14,6 +14,8 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'DELETE /api/school/auth/sessions/:id', access: 'self' },
   // Push tokeni joriy sessiyaga (TZ P17).
   { route: 'PUT /api/school/auth/mobile/push-token', access: 'self' },
+  // Hisobni o'chirish so'rovi (TZ U08; do'kon talabi — ilova ichidan).
+  { route: 'POST /api/school/auth/deletion-request', access: 'self' },
 ];
 
 /**

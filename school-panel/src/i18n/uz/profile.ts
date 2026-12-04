@@ -61,5 +61,16 @@ export const profile = {
       loadError: 'Qurilmalar ro\'yxatini yuklab bo\'lmadi',
       retry: 'Qayta urinish',
     },
+    deletion: {
+      title: 'Hisobni o\'chirish',
+      what: 'So\'rov yuborilgach hisobingiz darhol yopiladi: maktab panelidan ham, «Parvoz Ustoz» ilovasidan ham chiqasiz. Direktorga xabar boradi.',
+      grace: '30 kun ichida direktor hisobingizni qayta faollashtirsa, so\'rov bekor bo\'ladi. 30 kundan keyin ismingiz, telefon, email, rasm va kirish ma\'lumotlaringiz o\'chiriladi; maktab yozuvlari (davomat, jurnal) «Sobiq xodim» nomi bilan qoladi.',
+      password: 'Joriy parol',
+      wrongPassword: 'Parol noto\'g\'ri',
+      confirm: 'Tushundim, hisobim o\'chirilsin',
+      submit: 'Hisobni o\'chirish',
+      sent: 'So\'rov yuborildi. Hisobingiz yopildi.',
+      operatorOnly: 'Direktor va psixolog hisoblari Parvoz operatori orqali o\'chiriladi. Operatorga murojaat qiling.',
+    },
   },
 };

@@ -18,6 +18,7 @@ import { MobileAuthService } from './mobile/mobile-auth.service';
 import { StaffAppAccessController } from './mobile/staff-app-access.controller';
 import { StaffPushService } from './mobile/staff-push.service';
 import { StaffSessionsService } from './mobile/staff-sessions.service';
+import { StaffDeletionService } from './staff/staff-deletion.service';
 import { ClassesController } from './classes/classes.controller';
 import { ClassesService } from './classes/classes.service';
 import { CommsModule } from './comms/comms.module';
@@ -66,6 +67,7 @@ import { PublicPageService } from './structure/public-page.service';
     PublicPageService,
     ClassesService,
     StaffService,
+    StaffDeletionService,
     AuditService,
     ProfileService,
   ],

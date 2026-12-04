@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ServiceError } from '@/data/contracts';
 import { setAccessToken, setRefreshHandler } from '../client';
-import { disableTotp, enableTotp, listSessions, revokeSession, setupTotp } from '../security';
+import { disableTotp, enableTotp, listSessions, requestAccountDeletion, revokeSession, setupTotp } from '../security';
 import { currentMe } from '../session';
 
 type Call = { url: string; method: string; body: unknown };
@@ -83,5 +83,16 @@ describe('hisob xavfsizligi (2FA, «Qurilmalarim»)', () => {
     await expect(listSessions()).resolves.toEqual([item]);
     await expect(revokeSession('a1b2/../x')).resolves.toBeUndefined();
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET /api/school/auth/sessions', 'DELETE /api/school/auth/sessions/a1b2%2F..%2Fx']);
+  });
+
+  it('hisobni o\'chirish so\'rovi — tasdiq va joriy parol bilan POST; direktor / psixolog — 409 CONFLICT', async () => {
+    const view = { requestedAt: '2026-12-04T09:00:00.000Z', anonymizeAfter: '2027-01-03T09:00:00.000Z' };
+    const calls = mockFetch([
+      { status: 200, body: view },
+      { status: 409, body: { statusCode: 409, code: 'CONFLICT', message: 'deletion: operator' } },
+    ]);
+    await expect(requestAccountDeletion('Parol-2026!')).resolves.toEqual(view);
+    expect(calls[0]).toMatchObject({ url: '/api/school/auth/deletion-request', method: 'POST', body: { confirm: true, password: 'Parol-2026!' } });
+    await expect(requestAccountDeletion('Parol-2026!')).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 });

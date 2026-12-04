@@ -11,6 +11,7 @@ import {
   QrCode,
   ShieldCheck,
   Smartphone,
+  UserMinus,
   UserX,
 } from "lucide-react";
 import { useMemo } from "react";
@@ -188,6 +189,37 @@ function ManageItems({
   );
 }
 
+/** Holat: faol / faol emas; xodim hisobini o'chirishni so'ragan (TZ U08) yoki ma'lumotlari o'chirilgan. */
+function StatusBadge({ row }: { row: StaffRow }) {
+  const { t, formatDate } = useI18n();
+  if (row.anonymized) {
+    return (
+      <Badge variant="secondary" title={t("staff.anonymizedLocked")}>
+        {t("staff.status.anonymized")}
+      </Badge>
+    );
+  }
+  if (row.deletionRequestedAt && row.anonymizeAfter) {
+    return (
+      <Badge
+        variant="warning"
+        title={t("staff.status.deletionHint", {
+          date: formatDate(row.anonymizeAfter, "d MMMM yyyy"),
+        })}
+      >
+        <UserMinus className="h-3 w-3" aria-hidden />
+        {t("staff.status.deletionRequested")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant={row.active ? "success" : "secondary"}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      {row.active ? t("staff.status.active") : t("staff.status.inactive")}
+    </Badge>
+  );
+}
+
 export function useStaffColumns(actions: StaffActions): Column<StaffRow>[] {
   const { t } = useI18n();
   return useMemo<Column<StaffRow>[]>(() => {
@@ -284,12 +316,7 @@ export function useStaffColumns(actions: StaffActions): Column<StaffRow>[] {
       {
         key: "status",
         header: t("staff.columns.status"),
-        cell: (r) => (
-          <Badge variant={r.active ? "success" : "secondary"}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-            {r.active ? t("staff.status.active") : t("staff.status.inactive")}
-          </Badge>
-        ),
+        cell: (r) => <StatusBadge row={r} />,
       },
     ];
     if (actions.canManage || appMenuEnabled(actions)) {
@@ -297,7 +324,8 @@ export function useStaffColumns(actions: StaffActions): Column<StaffRow>[] {
         key: "actions",
         header: "",
         className: "w-12 text-right",
-        cell: (r) => <RowMenu row={r} actions={actions} />,
+        // Ma'lumotlari o'chirilgan xodim bilan amal yo'q (holat belgisida izoh).
+        cell: (r) => (r.anonymized ? null : <RowMenu row={r} actions={actions} />),
       });
     }
     return cols;

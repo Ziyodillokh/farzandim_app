@@ -8,6 +8,7 @@ import type { RoleKey } from './people';
  * Kirish (5-bosqich): CHILD_RECOVERY_REQUEST — bola parol tiklashni so'radi (`students.manage` egalari); LINK_REVIEW — bola maktab
  * kodini kiritdi, ulanishni tekshirish kerak; LINK_CORRECTION — bola maktab/sinf noto'g'ri deb bildirdi (`guardians.link` egalari:
  * direktor, admin, o'quvchi sinfining sinf rahbari). Hammasida params: studentName, className.
+ * STAFF_DELETION_REQUEST — xodim o'z hisobini o'chirishni so'radi (TZ U08; xodimlarni boshqaruvchiga). params: name.
  */
 export type StaffNotificationKind =
   | 'SAFETY_SIGNAL'
@@ -16,7 +17,8 @@ export type StaffNotificationKind =
   | 'CHILD_RECOVERY_REQUEST'
   | 'LINK_REVIEW'
   | 'LINK_CORRECTION'
-  | 'GUARDIAN_REVIEW';
+  | 'GUARDIAN_REVIEW'
+  | 'STAFF_DELETION_REQUEST';
 export type StaffNotification = {
   id: Id;
   kind: StaffNotificationKind;

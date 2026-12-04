@@ -43,6 +43,17 @@ export async function listSessions(): Promise<StaffSessionView[]> {
   return res.items;
 }
 
+/** `POST /auth/deletion-request` javobi (TZ U08): `anonymizeAfter` dan keyin ma'lumotlar o'chadi. */
+export type AccountDeletionView = { requestedAt: string; anonymizeAfter: string };
+
+/**
+ * Hisobni o'chirish so'rovi — joriy parol bilan: hisob darhol faolsiz, barcha sessiyalar (panel va ilova) yopiladi.
+ * Noto'g'ri parol — `VALIDATION` (`password: …`); direktor / psixolog — 409.
+ */
+export function requestAccountDeletion(password: string): Promise<AccountDeletionView> {
+  return http<AccountDeletionView>('POST', '/school/auth/deletion-request', { body: { confirm: true, password } });
+}
+
 export function revokeSession(id: string): Promise<void> {
   return http<void>('DELETE', `/school/auth/sessions/${encodeURIComponent(id)}`);
 }

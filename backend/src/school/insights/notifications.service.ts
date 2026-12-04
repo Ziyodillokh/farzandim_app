@@ -16,6 +16,7 @@ import { audienceTouchesScope, loadRoster, toAudience } from '../comms/comms-ros
 import { RETURNED_KIND, STEPPED_OUT_KIND } from '../attendance/attendance-movement.service';
 import { GUARDIAN_REVIEW_KIND, LINK_CORRECTION_KIND, LINK_REQUESTS_HREF, LINK_REVIEW_KIND } from '../students/link-notification-ids';
 import { emergencyLive } from '../school-mode/school-mode-store';
+import { STAFF_DELETION_KIND } from '../staff/staff-deletion.service';
 
 export const FEED_LIMIT = 30;
 /**
@@ -46,7 +47,8 @@ export type NotificationKind =
   | 'CHILD_RECOVERY_REQUEST'
   | 'PARENT_MESSAGE'
   | 'STUDENT_STEPPED_OUT'
-  | 'STUDENT_RETURNED';
+  | 'STUDENT_RETURNED'
+  | 'STAFF_DELETION_REQUEST';
 type Localized = { uz: string; ru: string };
 
 export interface NotificationItem {
@@ -76,6 +78,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationItem['tone
   PARENT_MESSAGE: 'info',
   STUDENT_STEPPED_OUT: 'warning',
   STUDENT_RETURNED: 'success',
+  STAFF_DELETION_REQUEST: 'warning',
 };
 
 /** Erkin matn (sabab, xabar) — ikkala tilda bir xil, qisqartirilgan. */
@@ -185,6 +188,11 @@ export class NotificationsService {
         const stored = (n.params ?? {}) as Record<string, unknown>;
         const params = { studentName: String(stored.studentName ?? ''), className: String(stored.className ?? ''), time: String(stored.time ?? '') };
         return item(n.kind, n.id, n.at, { params, href: ATTENDANCE_HREF });
+      }
+      // Xodim hisobini o'chirish so'rovi (TZ U08) — faqat ism; bosilganda xodimlar ro'yxati.
+      if (n.kind === STAFF_DELETION_KIND) {
+        const stored = (n.params ?? {}) as Record<string, unknown>;
+        return item('STAFF_DELETION_REQUEST', n.id, n.at, { params: { name: String(stored.name ?? '') }, href: n.href });
       }
       const kind = n.kind === 'SAFETY_SIGNAL' ? 'SAFETY_SIGNAL' : 'TEST_COMPLETED';
       // Xavfsizlik signalida ism / matn HECH QACHON yo'q.

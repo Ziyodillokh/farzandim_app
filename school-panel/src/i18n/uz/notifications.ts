@@ -29,6 +29,7 @@ export const notifications = {
     PARENT_MESSAGE: '{name} ({className}) ota-onasidan yangi xabar',
     STUDENT_STEPPED_OUT: '{studentName} ({className}) dars vaqtida maktabdan chiqdi — {time}',
     STUDENT_RETURNED: '{studentName} ({className}) maktabga qaytdi — {time}',
+    STAFF_DELETION_REQUEST: '{name} hisobini oʻchirishni soʻradi — 30 kundan keyin maʼlumotlari oʻchiriladi',
   },
   category: {
     SAFETY_SIGNAL: 'Xavfsizlik',
@@ -47,5 +48,6 @@ export const notifications = {
     PARENT_MESSAGE: 'Ota-ona',
     STUDENT_STEPPED_OUT: 'Chiqdi',
     STUDENT_RETURNED: 'Qaytdi',
+    STAFF_DELETION_REQUEST: 'Xodim',
   },
 };
