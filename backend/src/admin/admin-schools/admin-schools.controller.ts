@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FastifyRequest } from 'fastify';
 import { CurrentStaff, Permissions } from '../../common/decorators';
@@ -27,6 +27,12 @@ export class AdminSchoolsController {
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.get(id);
+  }
+
+  @Patch(':id/ustoz')
+  @ApiOperation({ summary: '«Parvoz Ustoz» ilovasini maktab bo\'yicha yoqish / o\'chirish (kill switch)' })
+  setUstoz(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @CurrentStaff() staff: AdminJwtPayload, @Req() req: FastifyRequest) {
+    return this.service.setUstoz(id, body, { id: staff.sub, email: staff.email }, req);
   }
 
   @Post()

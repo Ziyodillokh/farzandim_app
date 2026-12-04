@@ -29,6 +29,10 @@ export type AuditLog = {
   summary: string;
   /** Tarjima uchun parametrlar (`audit.actions.<action>`), bo'lmasa `summary` ko'rsatiladi. */
   params?: Record<string, string | number>;
+  /** Qayerdan: panel, «Parvoz Ustoz» ilovasi yoki tizim (haqiqiy rejim; eski yozuvlarda yo'q). */
+  channel?: AuditChannel;
   before: unknown;
   after: unknown;
 };
+
+export type AuditChannel = 'PANEL' | 'MOBILE' | 'SYSTEM';

@@ -24,6 +24,7 @@ import {
   listSchoolsSchema,
   parseAdminInput,
   resetPasswordSchema,
+  setUstozSchema,
 } from './admin-schools.input';
 import {
   ACCOUNT_SELECT,
@@ -94,6 +95,38 @@ export class AdminSchoolsService {
   async get(id: string): Promise<AdminSchoolView> {
     const row = await this.prisma.school.findUnique({ where: { id }, select: SCHOOL_SELECT });
     if (!row) throw schoolNotFound();
+    return toSchoolView(row);
+  }
+
+  /**
+   * «Parvoz Ustoz» maktab bo'yicha o'chirish kaliti (TZ U09): o'chirilsa shu maktab telefonlari 403 APP_DISABLED oladi
+   * (sessiyalar saqlanadi — yoqilgach ilova davom etadi); panel ishlayveradi. Maktab jurnalida ham ko'rinadi.
+   */
+  async setUstoz(id: string, input: unknown, admin: AdminActor, req: Req): Promise<AdminSchoolView> {
+    const { enabled } = parseAdminInput(setUstozSchema, input);
+    const school = await this.findSchool(id);
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.school.update({ where: { id: school.id }, data: { ustozEnabled: enabled }, select: SCHOOL_SELECT });
+      await this.schoolAudit.writeExternal(
+        school.id,
+        ADMIN_ACTOR,
+        {
+          module: 'SETTINGS',
+          action: enabled ? 'school.ustozEnable' : 'school.ustozDisable',
+          summary: enabled ? '«Parvoz Ustoz» ilovasi yoqildi' : '«Parvoz Ustoz» ilovasi vaqtincha o\'chirildi',
+        },
+        tx,
+      );
+      return updated;
+    });
+    void this.audit.log(req, {
+      action: enabled ? 'school.ustoz.enable' : 'school.ustoz.disable',
+      moderatorId: admin.id,
+      email: admin.email,
+      resourceType: 'school',
+      resourceId: school.id,
+      details: { school: school.code },
+    });
     return toSchoolView(row);
   }
 

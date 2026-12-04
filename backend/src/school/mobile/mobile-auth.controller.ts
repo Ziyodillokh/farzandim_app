@@ -12,6 +12,7 @@ import { SessionMeta } from '../auth/school-auth.service';
 import { ActivationService } from './activation.service';
 import { MobileAuthService } from './mobile-auth.service';
 import { MobileRefreshThrottlerGuard } from './mobile-refresh-throttler.guard';
+import { APP_VERSION_HEADER } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
 import { StaffSessionsService } from './staff-sessions.service';
 
@@ -81,5 +82,6 @@ export class MobileAuthController {
 
 function meta(req: FastifyRequest): SessionMeta {
   const ua = req.headers['user-agent'];
-  return { ip: req.ip, userAgent: typeof ua === 'string' ? ua : undefined };
+  const version = req.headers[APP_VERSION_HEADER];
+  return { ip: req.ip, userAgent: typeof ua === 'string' ? ua : undefined, appVersion: typeof version === 'string' ? version : undefined };
 }

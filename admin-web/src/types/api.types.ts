@@ -580,6 +580,8 @@ export interface AdminSchool {
   shortName: string;
   city: string;
   status: 'ACTIVE' | 'SUSPENDED';
+  /** «Parvoz Ustoz» ilovasi shu maktabda yoqilgan (o'chirilsa — telefonlar to'xtaydi, panel ishlayveradi). */
+  ustozEnabled: boolean;
   academicYear: string;
   createdAt: string;
   counts: { classes: number; students: number; staff: number; linkedGuardians: number };

@@ -44,6 +44,8 @@ const passwordChangeSchema = z
 export interface SessionMeta {
   ip?: string;
   userAgent?: string;
+  /** «Parvoz Ustoz»: `X-App-Version` sarlavhasi (eski ilova — 426 UPDATE_REQUIRED). */
+  appVersion?: string;
 }
 
 export interface SchoolMe {

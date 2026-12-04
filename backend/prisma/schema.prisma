@@ -2168,6 +2168,9 @@ model School {
   /// Ochiq sahifa matnlari («Maktab haqida»): src/school/structure/public-page.ts sxemasi.
   publicPage       Json?        @map("public_page")
   status           SchoolStatus @default(ACTIVE)
+  /// «Parvoz Ustoz» maktabda yoqilgan (TZ U09 kill switch): o'chirilsa shu maktab telefonlari 403 APP_DISABLED oladi,
+  /// panel ishlayveradi. Parvoz operatori boshqaradi (admin panel).
+  ustozEnabled     Boolean      @default(true) @map("ustoz_enabled")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
@@ -2499,12 +2502,21 @@ model SchoolAuditLog {
   before    Json?
   after     Json?
   ip        String?
+  /// Qayerdan (TZ P22): panel, «Parvoz Ustoz» ilovasi yoki tizim (ota-ona ilovasi, cron). Eski yozuvlarda null.
+  channel   SchoolAuditChannel?
+  sessionId String?  @map("session_id")
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, at(sort: Desc)])
   @@index([schoolId, module, at(sort: Desc)])
   @@map("school_audit_logs")
+}
+
+enum SchoolAuditChannel {
+  PANEL
+  MOBILE
+  SYSTEM
 }
 
 model SchoolStudent {

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, FilterX } from 'lucide-react';
+import { ChevronRight, FilterX, Smartphone } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -65,6 +65,12 @@ export default function AuditPage() {
           <div className="flex items-center gap-2.5">
             <StaffAvatar staffId={r.actorId} name={r.actorName} size="sm" />
             <span className="max-w-[180px] truncate font-medium">{r.actorName}</span>
+            {r.channel === 'MOBILE' && (
+              <Badge variant="info" size="sm" title={t('audit.channel.MOBILE')}>
+                <Smartphone className="h-3 w-3" aria-hidden />
+                {t('audit.channel.mobileBadge')}
+              </Badge>
+            )}
           </div>
         ),
       },

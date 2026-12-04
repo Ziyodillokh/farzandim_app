@@ -541,5 +541,7 @@ export const schoolsApi = {
     api.post<AdminSchoolCredentials>(`/admin/schools/${schoolId}/staff`, data),
   resetPassword: (schoolId: string, staffId: string, data: ResetSchoolPasswordPayload = {}) =>
     api.post<AdminSchoolCredentials>(`/admin/schools/${schoolId}/staff/${staffId}/reset-password`, data),
+  /** «Parvoz Ustoz» maktab bo'yicha kaliti. */
+  setUstoz: (schoolId: string, enabled: boolean) => api.patch<AdminSchool>(`/admin/schools/${schoolId}/ustoz`, { enabled }),
 };
 
