@@ -2303,6 +2303,8 @@ model SchoolStaff {
   /// Oxirgi qabul qilingan TOTP kodining 30 soniyalik qadami — kod ikkinchi marta o'tmaydi (TZ P02).
   totpLastStep       Int?            @map("totp_last_step")
   totpEnabled        Boolean         @default(false) @map("totp_enabled")
+  /// «Parvoz Ustoz» push matnlari tili (uz / ru / en) — ilova ro'yxatdan o'tishda yuboradi (TZ P17, U43).
+  language           String          @default("uz")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 
@@ -2450,12 +2452,16 @@ model SchoolStaffSession {
   appVersion        String?   @map("app_version")
   /// MOBILE: sirpanuvchi muddat shundan oshmaydi — o'quv yili oxiri, 31-avgust (TZ U05).
   absoluteExpiresAt DateTime? @map("absolute_expires_at")
+  /// MOBILE: FCM tokeni — sessiyaga bog'langan (TZ P17): sessiya yopilsa unga oddiy push ketmaydi, faqat bir martalik
+  /// tozalash (`STAFF_SESSION_WIPE`), keyin token o'chiriladi.
+  pushToken         String?   @map("push_token")
 
   school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
   refreshNonces SchoolMobileRefreshNonce[]
 
   @@index([staffId])
+  @@index([pushToken])
   @@map("school_staff_sessions")
 }
 

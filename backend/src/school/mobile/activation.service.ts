@@ -31,6 +31,7 @@ import {
 import { deviceSchema, MobileAuthService, MobileIssued } from './mobile-auth.service';
 import { normalizeDevicePublicKey } from './mobile-device-key';
 import { mobileError } from './mobile-errors';
+import { StaffPushService } from './staff-push.service';
 
 const HOUR_MS = 60 * 60 * 1000;
 const TTL_MS: Record<SchoolActivationKind, number> = { FIRST: 72 * HOUR_MS, RESET: 24 * HOUR_MS };
@@ -60,6 +61,7 @@ export class ActivationService {
     private readonly mobile: MobileAuthService,
     private readonly auth: SchoolAuthService,
     private readonly audit: SchoolAuditService,
+    private readonly push: StaffPushService,
   ) {}
 
   /** Panel: xodimga ulanish kodi. Direktorga kodni faqat direktor beradi. */
@@ -76,6 +78,8 @@ export class ActivationService {
     if (denial) throw conflictCode(denial, 'Mobile access is not available for this staff member');
 
     const { code, expiresAt, kind } = await this.createCode(actor, target.id);
+    // Tiklash kodi eski telefonni chiqardi — u darhol tozalanadi.
+    if (kind === 'RESET') await this.push.wipeRevoked(target.id);
     await this.audit.write(actor, {
       module: 'STAFF',
       action: 'staff.appCode',

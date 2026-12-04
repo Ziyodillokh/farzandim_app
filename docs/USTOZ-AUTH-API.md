@@ -157,10 +157,28 @@ chiqaradi.
   - Kodning o'zi faqat shu javobda keladi; bazada faqat HMAC xeshi saqlanadi.
   - Psixolog, vakolati yo'q yoki nofaol xodim uchun `409`, `code` maydonida sabab bilan (`MOBILE_PANEL_ONLY`,
     `MOBILE_NO_ASSIGNMENT`, `STAFF_INACTIVE`).
-- `POST /staff/:id/mobile-revoke` → `{ revoked: n }`. Telefon keyingi aloqada `SESSION_REVOKED` oladi. Push orqali darhol
-  tozalash (`STAFF_SESSION_WIPE`) P17 da qo'shiladi.
+- `POST /staff/:id/mobile-revoke` → `{ revoked: n }`. Telefon darhol tozalash pushini oladi (quyida). Push yetmasa, keyingi
+  aloqada `SESSION_REVOKED` oladi.
 - Xodimlar ro'yxatida faqat `appConnected` (bor yoki yo'q) chiqadi. Oxirgi faollik vaqti ataylab qaytmaydi: «Ustoz
   kafolati» bo'yicha rahbar ilovadagi faollikni ko'rmaydi.
+- Panel hisobini yaratish yoki o'chirish telefonga tegmaydi, chunki ilova ulanishi parolga bog'liq emas.
+- Telefonni chiqaradigan amallar: parolni tiklash, faolsizlantirish, «Ilovadan chiqarish», tiklash kodi va 2FA ni o'chirish.
+
+## Push (P17)
+
+- `PUT /auth/mobile/push-token` → `204`. Tana: `{ token, language? }`, `language` — `uz`, `ru` yoki `en`.
+  - FCM tokeni joriy telefon sessiyasiga yoziladi.
+  - Shu token boshqa sessiyada bo'lsa, u yerdan olinadi.
+  - Panel (WEB) sessiyasi chaqirsa — `403 MOBILE_ONLY`.
+  - Ilova uni har ishga tushishda va `onTokenRefresh` da chaqiradi.
+- Push matnlari xodim tilida keladi. Yopilgan sessiyaga oddiy push hech qachon ketmaydi.
+- **`STAFF_SESSION_WIPE`** — faqat ma'lumotli push, ekranda ko'rinmaydi: `data = { type: 'STAFF_SESSION_WIPE', sessionId }`.
+  - Ilova uni faqat `sessionId` uning **joriy** sessiyasiga teng bo'lsa bajaradi: tokenlar, kesh va rasmlar o'chiriladi va
+    ulanish ekrani ochiladi.
+  - Boshqa `sessionId` li xabar e'tiborsiz qoldiriladi. Masalan, o'sha telefonda qayta ulanganda eski sessiyaning xabari
+    keladi.
+  - Xabar bir marta yuboriladi, so'ng token o'chiriladi. Telefon onlayn bo'lmasa, tozalash keyingi aloqadagi
+    `SESSION_REVOKED` bilan bo'ladi.
 
 ## Telefonda huquq (U07)
 
