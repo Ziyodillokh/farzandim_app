@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase sozlamasi (repo qoidasi: sir sifatida saqlanadi) — `--dart-define-from-file=firebase/firebase.<flavor>.json`
+/firebase/*.json
