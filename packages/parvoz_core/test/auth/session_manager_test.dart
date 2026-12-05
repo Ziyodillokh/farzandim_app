@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
@@ -398,6 +399,29 @@ void main() {
       expect(store.value, isNull);
       expect(key.deletes, 1);
       expect((await ended as SessionEnded).reason, SessionEndReason.signedOut);
+    });
+
+    test('ilova qulfi chiqarsa — server sessiyasi yopiladi, sabab lockFailed', () async {
+      final (core, store) = await signedIn();
+      http
+        ..on('POST', _refresh, (_) => FakeResponse(200, grantJson(access: 'access-2')))
+        ..on('DELETE', '/school/auth/sessions/sid-1', (_) => const FakeResponse(204));
+      final ended = core.session.events.firstWhere((event) => event is SessionEnded);
+
+      await core.session.signOut(reason: SessionEndReason.lockFailed);
+
+      expect(http.to('DELETE', '/school/auth/sessions/sid-1'), hasLength(1));
+      expect(store.value, isNull);
+      expect(key.deletes, 1);
+      expect((await ended as SessionEnded).reason, SessionEndReason.lockFailed);
+    });
+
+    test("ombor o'qilmasa ham chiqish xato tashlamaydi", () async {
+      final store = MemorySessionStore(signedInStore().value)..readError = PlatformException(code: 'KEYCHAIN_LOCKED');
+      final core = buildCore(http: http, store: store, key: key);
+
+      await expectLater(core.session.signOut(), completes);
+      expect(http.to('DELETE', '/school/auth/sessions/sid-1'), isEmpty);
     });
 
     test("sessiya refresh'da tugagan bo'lsa — chiqish takroriy tozalash va hodisa chiqarmaydi", () async {

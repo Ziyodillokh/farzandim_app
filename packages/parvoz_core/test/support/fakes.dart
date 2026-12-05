@@ -17,11 +17,17 @@ class MemorySessionStore implements SessionStore {
 
   StoredSession? value;
 
+  /// O'qishda tashlanadigan xato (Keychain hali ochilmagan va h.k.).
+  Exception? readError;
+
   /// Amallar ketma-ketligi: `write:<rt>`, `clear`.
   final log = <String>[];
 
   @override
-  Future<StoredSession?> read() async => value;
+  Future<StoredSession?> read() async {
+    if (readError case final error?) throw error;
+    return value;
+  }
 
   @override
   Future<void> write(StoredSession session) async {

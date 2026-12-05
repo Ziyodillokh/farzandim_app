@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fake_core.dart';
+import '../support/fake_lock.dart';
 
 const _sessionsPath = '/school/auth/sessions';
 const _deletionPath = '/school/auth/deletion-request';
@@ -32,6 +33,7 @@ void main() {
     late FakeServer server;
     late MemoryStore store;
     late List<Map<String, Object?>> sessions;
+    late MemoryLockStore lockStore;
 
     setUp(() {
       sessions = [
@@ -43,6 +45,7 @@ void main() {
         ..on('GET', '/school/auth/me', () => (status: 200, body: FakeServer.me()))
         ..on('GET', _sessionsPath, () => (status: 200, body: {'items': sessions}));
       store = MemoryStore(const StoredSession(sessionId: 'sid-1', refreshToken: 'sid-1.s'));
+      lockStore = MemoryLockStore(testLockRecord());
     });
 
     Future<void> openProfile(WidgetTester tester, {ParvozCore? core}) async {
@@ -51,6 +54,7 @@ void main() {
           overrides: [
             parvozCoreProvider.overrideWithValue(core ?? fakeCore(server, store: store)),
             initialSignedInProvider.overrideWithValue(true),
+            ...openLockOverrides(store: lockStore),
           ],
           child: const UstozApp(),
         ),
@@ -105,11 +109,46 @@ void main() {
       await tapVisible(tester, const Key('profile.delete'));
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
       await tester.pumpAndSettle();
+      await enterPin(tester, testPin);
 
       expect(server.lastBody('POST', _deletionPath), {'confirm': true});
       expect(find.byType(ConnectPage), findsOneWidget);
       expect(find.text("Hisobingizni o'chirish so'rovi yuborildi."), findsOneWidget);
       expect(store.value, isNull);
+    });
+
+    testWidgets("o'chirishda PIN noto'g'ri — so'rov ketmaydi, urinish hisoblanadi", (tester) async {
+      server.on('POST', _deletionPath, () => (status: 201, body: {'deletionRequestedAt': '2026-12-05T10:00:00.000Z'}));
+      await openProfile(tester);
+
+      await tapVisible(tester, const Key('profile.delete'));
+      await tester.tap(find.byKey(const Key('profile.delete.confirm')));
+      await tester.pumpAndSettle();
+      await enterPin(tester, '246802');
+
+      expect(find.textContaining('Yana 9 ta urinish qoldi'), findsOneWidget);
+      expect(lockStore.record?.failures, 1);
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(server.count('POST', _deletionPath), 0);
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(store.value, isNotNull);
+    });
+
+    testWidgets('PIN almashtirish — hozirgisi, keyin yangisi ikki marta', (tester) async {
+      await openProfile(tester);
+      final oldHash = lockStore.record!.hash;
+
+      await tapVisible(tester, const Key('profile.changePin'));
+      await enterPin(tester, testPin);
+      expect(find.text("Ilova uchun PIN kod o'rnating"), findsOneWidget);
+      await enterPin(tester, '802461');
+      await enterPin(tester, '802461');
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(lockStore.record!.hash, isNot(oldHash));
+      expect(lockStore.record!.failures, 0);
     });
 
     testWidgets('direktor / psixolog (409) — operator orqali, sessiya saqlanadi', (tester) async {
@@ -119,6 +158,7 @@ void main() {
       await tapVisible(tester, const Key('profile.delete'));
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
       await tester.pumpAndSettle();
+      await enterPin(tester, testPin);
 
       expect(find.textContaining('Parvoz operatori orqali'), findsOneWidget);
       expect(find.byType(ProfilePage), findsOneWidget);
@@ -144,6 +184,7 @@ void main() {
       await tapVisible(tester, const Key('profile.delete'));
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
       await tester.pumpAndSettle();
+      await enterPin(tester, testPin);
       expect(tester.widget<TextButton>(find.byKey(const Key('profile.delete'))).onPressed, isNull);
       expect(tester.widget<OutlinedButton>(find.byKey(const Key('profile.signOut'))).onPressed, isNull);
 
@@ -168,6 +209,7 @@ void main() {
       await tapVisible(tester, const Key('profile.delete'));
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
       await tester.pumpAndSettle();
+      await enterPin(tester, testPin);
 
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.byType(ProfilePage), findsOneWidget);

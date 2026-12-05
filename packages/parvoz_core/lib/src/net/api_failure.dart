@@ -55,6 +55,12 @@ enum SessionEndReason {
   /// Xodim hisobini o'chirishni so'radi (TZ U08).
   accountDeleted,
 
+  /// Ilova qulfida PIN kod ko'p marta noto'g'ri kiritildi (TZ U04) — sessiya serverda ham yopiladi.
+  lockFailed,
+
+  /// Sessiya bor, lekin ilova qulfi yozuvi yo'q yoki buzilgan — xavfsiz tomonga: telefon tozalanadi.
+  lockUnavailable,
+
   /// Saqlangan sessiya yo'q.
   notSignedIn,
 }

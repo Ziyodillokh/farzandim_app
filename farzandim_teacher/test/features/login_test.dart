@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fake_core.dart';
+import '../support/fake_lock.dart';
 
 const _loginPath = '/school/auth/mobile/login';
 
@@ -19,6 +20,7 @@ void main() {
         overrides: [
           parvozCoreProvider.overrideWithValue(fakeCore(server, store: store)),
           initialSignedInProvider.overrideWithValue(false),
+          ...openLockOverrides(),
         ],
         child: const UstozApp(),
       ),

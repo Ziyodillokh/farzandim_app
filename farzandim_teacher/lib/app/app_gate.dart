@@ -10,9 +10,13 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 @immutable
 final class AppGate {
-  const AppGate({required this.signedIn, this.endReason, this.blockCode, this.update});
+  const AppGate({required this.signedIn, this.freshSignIn = false, this.endReason, this.blockCode, this.update});
 
   final bool signedIn;
+
+  /// Sessiya shu jarayonda kod / login bilan ochildi (`SessionStarted`). `false` — ombordan tiklangan: ilova qulfi
+  /// faqat yangi ulanishda PIN o'rnatishni taklif qiladi (TZ U04).
+  final bool freshSignIn;
 
   /// Sessiya nega tugadi (ulanish ekranidagi izoh uchun).
   final SessionEndReason? endReason;
@@ -23,12 +27,13 @@ final class AppGate {
   /// Majburiy yangilash — boshqa hamma narsadan ustun.
   final UpdateRequired? update;
 
-  AppGate withBlock(String code) => AppGate(signedIn: signedIn, endReason: endReason, blockCode: code, update: update);
+  AppGate withBlock(String code) =>
+      AppGate(signedIn: signedIn, freshSignIn: freshSignIn, endReason: endReason, blockCode: code, update: update);
 
-  AppGate withoutBlock() => AppGate(signedIn: signedIn, endReason: endReason, update: update);
+  AppGate withoutBlock() => AppGate(signedIn: signedIn, freshSignIn: freshSignIn, endReason: endReason, update: update);
 
   AppGate withUpdate(UpdateRequired value) =>
-      AppGate(signedIn: signedIn, endReason: endReason, blockCode: blockCode, update: value);
+      AppGate(signedIn: signedIn, freshSignIn: freshSignIn, endReason: endReason, blockCode: blockCode, update: value);
 }
 
 final appGateProvider = NotifierProvider<AppGateController, AppGate>(AppGateController.new);
@@ -45,7 +50,7 @@ class AppGateController extends Notifier<AppGate> {
 
   void _onEvent(SessionEvent event) {
     state = switch (event) {
-      SessionStarted() => AppGate(signedIn: true, update: state.update),
+      SessionStarted() => AppGate(signedIn: true, freshSignIn: true, update: state.update),
       SessionEnded(:final reason) => AppGate(signedIn: false, endReason: reason, update: state.update),
       SessionBlocked(:final code) => state.withBlock(code),
       final UpdateRequired update => state.withUpdate(update),

@@ -161,20 +161,24 @@ class SessionManager {
     return _refreshing ??= _queue.run(() => _refresh(current)).whenComplete(() => _refreshing = null);
   }
 
-  /// Xodim o'zi chiqadi: serverdagi sessiya yopiladi (imkon bo'lsa, [timeout] ichida), keyin qurilma tozalanadi.
-  Future<void> signOut({Duration timeout = const Duration(seconds: 8)}) async {
-    final sessionId = _sessionId ?? await storedSessionId();
-    if (sessionId != null) {
-      try {
-        await () async {
-          final token = await accessToken();
-          await _api.revokeSession(sessionId, token);
-        }().timeout(timeout);
-      } on Object {
-        // Tarmoq yo'q yoki sessiya allaqachon yopiq — qurilma baribir tozalanadi; serverdagi sessiya muddati bilan tugaydi.
-      }
+  /// Serverdagi joriy sessiya yopiladi (imkon bo'lsa, [timeout] ichida), keyin qurilma tozalanadi. [reason] — xodim o'zi
+  /// chiqdi yoki ilova qulfi (PIN ko'p marta xato) chiqardi.
+  Future<void> signOut({
+    Duration timeout = const Duration(seconds: 8),
+    SessionEndReason reason = SessionEndReason.signedOut,
+  }) async {
+    try {
+      await () async {
+        final sessionId = _sessionId ?? await storedSessionId();
+        if (sessionId == null) return;
+        final token = await accessToken();
+        await _api.revokeSession(sessionId, token);
+      }().timeout(timeout);
+    } on Object {
+      // Tarmoq yo'q, ombor o'qilmadi yoki sessiya allaqachon yopiq — qurilma baribir tozalanadi; serverdagi sessiya
+      // muddati bilan tugaydi (qurilma kalitisiz uni ishlatib bo'lmaydi).
     }
-    await endSession(SessionEndReason.signedOut);
+    await endSession(reason);
   }
 
   /// Sessiyani tugatadi va qurilmani tozalaydi. [onlyIfSessionId] — faqat ombordagi sessiya shu bo'lsa (push tozalashi:
