@@ -5,10 +5,14 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:farzandim_teacher/app/app.dart';
+import 'package:farzandim_teacher/app/app_wipe.dart';
 import 'package:farzandim_teacher/app/first_launch.dart';
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/app/startup_failure.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
+import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/core/lock/lock_store.dart';
+import 'package:farzandim_teacher/core/lock/pin_hash.dart';
 import 'package:farzandim_teacher/core/platform/app_identity.dart';
 import 'package:farzandim_teacher/core/push/background.dart';
 import 'package:farzandim_teacher/core/push/firebase_config.dart';
@@ -47,9 +51,13 @@ Future<Widget> _buildApp(AppEnv env) async {
     app: await loadAppInfo(),
     onWipeError: (step, error, stackTrace) => _log('wipe $step: ${error.runtimeType}', stackTrace),
   );
+  // Ilova qadamlari birinchi ishga tushishdagi tozalashdan OLDIN: Keychain'da eski o'rnatishning PIN yozuvi ham qolmasin.
+  final lockStore = SecureLockStore();
+  registerAppWipeSteps(core, lockStore: lockStore);
   final firstLaunch = await _firstLaunch(core);
   final resumeAllowed = firstLaunch != FirstLaunch.purgeIncomplete;
   final signedIn = resumeAllowed && await _restore(core);
+  final lockBoot = signedIn ? await _readLock(lockStore) : LockBoot.missing;
   await _startPush(env, core, signedIn: signedIn);
   return ProviderScope(
     overrides: [
@@ -57,6 +65,8 @@ Future<Widget> _buildApp(AppEnv env) async {
       appEnvProvider.overrideWithValue(env),
       initialSignedInProvider.overrideWithValue(signedIn),
       sessionResumeAllowedProvider.overrideWithValue(resumeAllowed),
+      lockStoreProvider.overrideWithValue(lockStore),
+      initialLockProvider.overrideWithValue(lockBoot),
     ],
     child: const UstozApp(),
   );
@@ -94,6 +104,25 @@ Future<bool> _restore(ParvozCore core) async {
   } on Object catch (error, stackTrace) {
     _log('restore failed: ${error.runtimeType}', stackTrace);
     return false;
+  }
+}
+
+/// Qulf yozuvi o'qilmasa — qulf ekrani (xavfsiz tomon), ochishda ombor qayta o'qiladi. Yozuv yo'q yoki buzilgan —
+/// telefon tozalanadi (`LockController`).
+Future<LockBoot> _readLock(LockStore store) async {
+  try {
+    return switch (await store.read()) {
+      null => LockBoot.missing,
+      PendingPin() => LockBoot.pending,
+      LockRecord(:final failures) when failures >= PinPolicy.maxFailures => LockBoot.exhausted,
+      LockRecord() => LockBoot.pinSet,
+    };
+  } on FormatException catch (error, stackTrace) {
+    _log('lock record corrupt: ${error.runtimeType}', stackTrace);
+    return LockBoot.missing;
+  } on Object catch (error, stackTrace) {
+    _log('lock read failed: ${error.runtimeType}', stackTrace);
+    return LockBoot.unreadable;
   }
 }
 

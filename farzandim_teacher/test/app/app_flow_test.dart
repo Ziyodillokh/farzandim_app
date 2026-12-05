@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fake_core.dart';
+import '../support/fake_lock.dart';
 
 void main() {
   Future<void> pumpApp(WidgetTester tester, ParvozCore core, {required bool signedIn}) async {
@@ -18,6 +19,7 @@ void main() {
         overrides: [
           parvozCoreProvider.overrideWithValue(core),
           initialSignedInProvider.overrideWithValue(signedIn),
+          ...openLockOverrides(),
         ],
         child: const UstozApp(),
       ),

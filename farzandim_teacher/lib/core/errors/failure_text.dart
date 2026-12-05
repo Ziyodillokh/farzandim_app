@@ -1,5 +1,6 @@
 // Xatolar va holatlar matni (o'zbek, lotin — asosiy til). Rus tili lokalizatsiya bilan qo'shiladi.
 
+import 'package:farzandim_teacher/core/lock/pin_hash.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 const _askNewCode = "rahbaringizdan yangi kod so'rang";
@@ -57,5 +58,9 @@ String? endReasonText(SessionEndReason reason) => switch (reason) {
   SessionEndReason.deviceMismatch => 'Bu telefon kaliti sessiyaga mos emas. Qayta ulaning.',
   SessionEndReason.remoteWipe => 'Ilovadan chiqarildingiz. Qayta ulaning.',
   SessionEndReason.accountDeleted => "Hisobingizni o'chirish so'rovi yuborildi.",
+  SessionEndReason.lockFailed =>
+    "PIN kod ${PinPolicy.maxFailures} marta noto'g'ri kiritildi — xavfsizlik uchun ilovadan chiqarildingiz. Qayta ulaning.",
+  SessionEndReason.lockUnavailable =>
+    "Ilova qulfi ma'lumoti topilmadi — xavfsizlik uchun ilovadan chiqarildingiz. Qayta ulaning va yangi PIN o'rnating.",
   SessionEndReason.signedOut || SessionEndReason.notSignedIn => null,
 };

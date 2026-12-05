@@ -1,6 +1,6 @@
 // Uchidan-uchiga: haqiqiy `bootstrap` (xavfsiz ombor, qurilmaning haqiqiy kaliti), lokal backend va UI. Direktor kod
-// beradi → ilova ulanadi → bosh sahifada ism → «Profil»: «Qurilmalarim» da shu telefon → «Ilovadan chiqish» serverdagi
-// sessiyani ham yopadi.
+// beradi → ilova ulanadi → PIN o'rnatiladi (haqiqiy xesh, isolate'da) → bosh sahifada ism → «Profil»: «Qurilmalarim» da
+// shu telefon → «Ilovadan chiqish» serverdagi sessiyani ham yopadi.
 //
 //   flutter test integration_test -d <qurilma> --flavor dev \
 //     --dart-define=API_BASE_URL=http://localhost:3910/api
@@ -17,6 +17,7 @@ import 'package:integration_test/integration_test.dart';
 
 const _api = String.fromEnvironment('API_BASE_URL');
 const _teacher = 'Karimova Dilnoza';
+const _pin = '802461';
 
 /// Direktor sifatida kirib, o'qituvchiga ulanish kodi oladi.
 Future<String> _issueCode() async {
@@ -33,6 +34,14 @@ Future<String> _issueCode() async {
   return code.data!['code']! as String;
 }
 
+/// Qulf klaviaturasi: oltinchi raqamdan keyin xesh hisoblanadi (haqiqiy vaqt).
+Future<void> _enterPin(WidgetTester tester, String pin) async {
+  for (final digit in pin.split('')) {
+    await tester.tap(find.byKey(Key('pin.$digit')));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> _pumpUntil(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 20)}) async {
   final deadline = DateTime.now().add(timeout);
   while (finder.evaluate().isEmpty) {
@@ -45,7 +54,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'ishga tushish → kod bilan ulanish → bosh sahifa → profil → chiqish',
+    "ishga tushish → kod bilan ulanish → PIN o'rnatish → bosh sahifa → profil → chiqish",
     (tester) async {
       final code = await _issueCode();
       // bootstrap() ilovaning xato ishlovchilarini o'rnatadi — test freymvorkinikini qaytaramiz, aks holda yiqilgan
@@ -60,6 +69,11 @@ void main() {
       // Klaviaturadagi «Tayyor» — foydalanuvchining haqiqiy yo'li; klaviatura chiqayotganda tugma koordinatasi siljiydi.
       await tester.enterText(find.byKey(const Key('connect.code')), code);
       await tester.testTextInput.receiveAction(TextInputAction.done);
+
+      await _pumpUntil(tester, find.byKey(const Key('pin.1')));
+      await _enterPin(tester, _pin);
+      await _pumpUntil(tester, find.text('PIN kodni takrorlang'));
+      await _enterPin(tester, _pin);
       await _pumpUntil(tester, find.text(_teacher));
 
       // Klaviatura yopilib, sahifa joylashuvi tinchigach bosiladi.

@@ -6,6 +6,8 @@
 
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
+import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
 import 'package:farzandim_teacher/features/profile/data/profile_repository.dart';
 import 'package:farzandim_teacher/features/profile/domain/device_session.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +38,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Future<void> _requestDeletion() async {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => const _DeletionDialog());
     if (confirmed != true || !mounted) return;
+    // Server MOBILE so'rovida parol so'ramaydi — qulfdan o'tgan odam ekanini PIN tasdiqlaydi (TZ U04, U08).
+    if (!await confirmWithPin(context, reason: "Hisobni o'chirishni PIN kod bilan tasdiqlang") || !mounted) return;
     final repository = ref.read(profileRepositoryProvider);
     final session = ref.read(parvozCoreProvider).session;
     final messenger = ScaffoldMessenger.of(context);
@@ -49,6 +53,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       // Server barcha sessiyalarni yopdi — telefon ham tozalanadi, router ulanish ekraniga o'tkazadi.
       await session.endSession(SessionEndReason.accountDeleted);
     });
+  }
+
+  Future<void> _changePin() async {
+    if (!await confirmWithPin(context, reason: 'Avval hozirgi PIN kodni kiriting') || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (context) => PinSetupPage(onCreated: () => Navigator.of(context).pop())),
+    );
   }
 
   static String _deletionFailureText(ApiFailure failure) => switch (failure) {
@@ -86,6 +97,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               _ => [const Center(child: CircularProgressIndicator())],
             },
             const Divider(height: 32),
+            OutlinedButton(
+              key: const Key('profile.changePin'),
+              onPressed: _busy ? null : _changePin,
+              child: const Text('PIN kodni almashtirish'),
+            ),
+            const SizedBox(height: 12),
             OutlinedButton(
               key: const Key('profile.signOut'),
               onPressed: _busy ? null : () => _run(session.signOut),
