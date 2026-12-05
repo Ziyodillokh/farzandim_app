@@ -1,21 +1,25 @@
 name: Ustoz packages (analyze + test)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# «Parvoz Ustoz» umumiy paketlari (TZ P27): formatlash, `flutter analyze
-# --fatal-infos` (very_good_analysis) va testlar. Faqat `packages/` o'zgarganda.
-# Kontrakt testi (haqiqiy backend bilan) bu yerda o'tkazib yuboriladi —
-# PARVOZ_CONTRACT_API berilmaydi; uni lokal backend bilan ishga tushiring.
+# «Parvoz Ustoz» umumiy paketlari va ilovasi (TZ P27): formatlash, `flutter
+# analyze --fatal-infos` (very_good_analysis), testlar; ilova uchun — iOS
+# ishga tushish shabloni tekshiruvi va dev APK yig'ish. Faqat `packages/` yoki
+# `farzandim_teacher/` o'zgarganda.
+# Kontrakt va uchidan-uchiga testlar (haqiqiy backend bilan) bu yerda
+# o'tkazib yuboriladi — ularni lokal backend bilan ishga tushiring.
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
   pull_request:
     paths:
       - 'packages/**'
+      - 'farzandim_teacher/**'
       - '.github/workflows/ustoz-packages.yml'
   push:
     branches: [main]
     paths:
       - 'packages/**'
+      - 'farzandim_teacher/**'
       - '.github/workflows/ustoz-packages.yml'
 
 env:
@@ -48,3 +52,46 @@ jobs:
 
       - name: Test
         run: flutter test --coverage
+
+  teacher-app:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: farzandim_teacher
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      # TZ P25: UIScene + AppDelegate'dagi dvigatel shabloni o'zgarmagan (iOS 27 da ishga tushish va push).
+      - name: iOS launch template
+        run: bash tool/check_ios_launch.sh
+
+      - name: Build dev APK
+        run: flutter build apk --debug --flavor dev -t lib/main_dev.dart
+
+      # Prod flavor va release sozlamalari yig'iladimi (imzo — debug kalit; do'kon AAB'i alohida ishda, P27).
+      - name: Build prod release APK (smoke)
+        run: flutter build apk --release --flavor prod -t lib/main_prod.dart

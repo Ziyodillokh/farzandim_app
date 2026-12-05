@@ -1,0 +1,109 @@
+// Ilova testlari uchun haqiqiy `ParvozCore`: soxta server (HTTP adapter), xotiradagi ombor va soxta qurilma kaliti.
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:parvoz_core/parvoz_core.dart';
+
+typedef Reply = ({int status, Object? body});
+
+class FakeServer implements HttpClientAdapter {
+  FakeServer() {
+    on('GET', '/school/mobile/config', () => (status: 200, body: config()));
+  }
+
+  /// `METHOD /path` — `/api` siz.
+  final calls = <String>[];
+  final _routes = <String, Reply Function()>{};
+
+  void on(String method, String path, Reply Function() reply) => _routes['$method $path'] = reply;
+
+  int count(String method, String path) => calls.where((call) => call == '$method $path').length;
+
+  static Map<String, Object?> config({bool updateRequired = false}) => {
+    'platform': 'ANDROID',
+    'latest': '1.0.0',
+    'minSupported': updateRequired ? '2.0.0' : '1.0.0',
+    'updateRequired': updateRequired,
+    'updateAvailable': updateRequired,
+    'isForceUpdate': updateRequired,
+    'releaseNotes': '',
+    'storeUrl': null,
+    'serverTime': DateTime.now().millisecondsSinceEpoch,
+  };
+
+  static Map<String, Object?> grant({String access = 'access-1', String sessionId = 'sid-1'}) => {
+    'accessToken': access,
+    'expiresIn': 900,
+    'refreshToken': '$sessionId.secret',
+    'sessionId': sessionId,
+    'me': <String, Object?>{},
+  };
+
+  static Map<String, Object?> me({String name = 'Rahimova Nigora'}) => {
+    'staff': {'fullName': name},
+    'school': {'name': '24-maktab'},
+    'scope': 'OWN_CLASS',
+  };
+
+  static Reply error(int status, String code) => (status: status, body: {'statusCode': status, 'code': code});
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    await requestStream?.drain<void>();
+    final call = '${options.method} ${options.uri.path.replaceFirst(RegExp('^/api'), '')}';
+    calls.add(call);
+    final reply = _routes[call]?.call() ?? (status: 404, body: {'statusCode': 404});
+    return ResponseBody.fromString(
+      reply.body == null ? '' : jsonEncode(reply.body),
+      reply.status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class MemoryStore implements SessionStore {
+  MemoryStore([this.value]);
+
+  StoredSession? value;
+
+  @override
+  Future<StoredSession?> read() async => value;
+
+  @override
+  Future<void> write(StoredSession session) async => value = session;
+
+  @override
+  Future<void> clear() async => value = null;
+}
+
+class FakeKey implements DeviceKey {
+  int deletes = 0;
+
+  @override
+  Future<String> publicKey() async => 'BFAKEKEY';
+
+  @override
+  Future<Uint8List> sign(Uint8List message) async => Uint8List.fromList([0x30, 0x00]);
+
+  @override
+  Future<void> delete() async => deletes++;
+}
+
+ParvozCore fakeCore(FakeServer server, {SessionStore? store, DeviceKey? key}) => ParvozCore.create(
+  config: const ApiConfig(baseUrl: 'https://api.test/api'),
+  app: const AppInfo(platform: DevicePlatform.android, version: '1.0.0+1', deviceName: 'Test'),
+  store: store ?? MemoryStore(),
+  deviceKey: key ?? FakeKey(),
+  httpAdapter: server,
+);
