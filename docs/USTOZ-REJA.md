@@ -130,7 +130,8 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 | #60 | P22a — `GET /mobile/config` (versiya manbasi `config/app-versions.json` → `teacher`), `X-App-Version` eski bo'lsa 426 `UPDATE_REQUIRED`, maktab bo'yicha o'chirish kaliti (admin panel, 403 `APP_DISABLED`), auditda kanal (PANEL / MOBILE / SYSTEM) va sessiya | birlashtirildi (2026-12-04) |
 | #61 | P22b — hisobni o'chirish so'rovi (U08, `POST /auth/deletion-request`): darhol faolsiz, barcha sessiyalar yopiladi, direktorga xabar, ro'yxatda belgi; 30 kun ichida qayta faollashtirish bekor qiladi; keyin tungi anonimlashtirish («Sobiq xodim»); panel profilida «Hisobni o'chirish» | birlashtirildi (2026-12-04) |
 | #62 | P24a — `packages/parvoz_core` (Flutter plagin): `ApiClient` (token, 401 da bitta refresh, `Idempotency-Key`, `X-App-Version`, yagona `ApiFailure`), `SessionManager` (kod / zaxira kirish, imzolangan refresh — single-flight, `REPLAY` / `CLOCK_SKEW`, kech kelgan javob saqlanmaydi, tozalash), qurilma kaliti (Android Keystore / StrongBox, iOS Secure Enclave), `/mobile/config`, push marshrutlash (`STAFF_SESSION_WIPE` faqat joriy sessiyaga); lokal backend bilan kontrakt testi | birlashtirildi (2026-12-05) |
-| keyingi | P25a — `farzandim_teacher` ilova qobig'i (dizaynga bog'liq bo'lmagan qismi): `com.farzandim.teacher`, Android flavor'lari (dev / prod), iOS 16+ va `feat/growth-v5` dagi UIScene + AppDelegate dvigateli shabloni so'zma-so'z (`tool/check_ios_launch.sh`, CI); `bootstrap()` — `parvoz_core`, birinchi ishga tushishda Keychain tozalash, `restore()`; darvoza (ulangan / to'siq / yangilash) va router; oldingi planga qaytishda tekshiruv; zaxira nusxa o'chirilgan; vaqtinchalik ekranlar (ulanish kodi, to'siq, yangilash, bosh sahifa) — G1 dan keyin almashtiriladi | tekshiruvda |
+| #63 | P25a — `farzandim_teacher` ilova qobig'i (dizaynga bog'liq bo'lmagan qismi): `com.farzandim.teacher`, Android flavor'lari (dev / prod), iOS 16+ va `feat/growth-v5` dagi UIScene + AppDelegate dvigateli shabloni so'zma-so'z (`tool/check_ios_launch.sh`, CI); `bootstrap()` — `parvoz_core`, birinchi ishga tushishda Keychain tozalash, `restore()`; darvoza (ulangan / to'siq / yangilash) va router; oldingi planga qaytishda tekshiruv; zaxira nusxa o'chirilgan; vaqtinchalik ekranlar (ulanish kodi, to'siq, yangilash, bosh sahifa) — G1 dan keyin almashtiriladi | birlashtirildi (2026-12-05) |
+| keyingi | P25b (push) — Firebase `farzandim-mvp` da `com.farzandim.teacher` va `.dev` Android ilovalari; `PushController`: FCM tokeni ulanishda, ishga tushishda va token almashganda joriy sessiyaga yoziladi; oldingi plandagi va fondagi (`onBackgroundPush`) `STAFF_SESSION_WIPE` faqat joriy sessiyaga tegishli bo'lsa tozalaydi; iOS push — Apple App ID va APNs kalitidan keyin | tekshiruvda |
 
 P13 P12 dan oldinga o'tdi: ilovaga zaxira kirish (U02) vebda yoqilgan 2FA ni talab qiladi, panelda esa uni yoqish oynasi yo'q edi.
 
@@ -143,8 +144,9 @@ Ilova qobig'i (P25) uchun `parvoz_core` qo'yadigan majburiy qoidalar (P25a da ba
   ro'yxatga olinadi (kesh, rasmlar) — push qo'shilganda (P25b).
 - ✓ So'rov sarlavhalarini yozib oladigan interceptor yoki xatolar jurnali integratsiyasi yo'q (sarlavhada token bor).
 
-P25b (keyin): push — Firebase loyihasida `com.farzandim.teacher` (va `.dev`) ilovalarini ro'yxatdan o'tkazish egasining
-qadami; ilova qulfi (PIN / biometriya) va shifrlangan kesh — qulf ekrani dizayni bilan (G1).
+Keyin: iOS push (Apple Developer'da `com.farzandim.teacher` App ID, Push capability va Firebase'ga APNs kaliti — egasining
+qadami); ilova qulfi (PIN / biometriya) va shifrlangan kesh — qulf ekrani dizayni bilan (G1). Ilova keshi paydo
+bo'lganda uning tozalash qadamlari `bootstrap()` dagi kabi fon ishlovchisida (`onBackgroundPush`) ham ro'yxatga olinadi.
 
 - Server: P11 mobil sessiyalar (qurilma kaliti, imzolangan refresh, rotatsiya tuzatmasi, qurilmalar ro'yxati), P12 faollashtirish kodlari va
   panelda «Ilovaga ulash» varag'i, P13 panelda 2FA, P17 xodim pushi, P22 `/mobile/config` va hisobni o'chirish so'rovi.

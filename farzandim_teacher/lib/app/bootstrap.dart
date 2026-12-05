@@ -3,7 +3,6 @@
 
 import 'dart:async';
 import 'dart:developer' as developer;
-import 'dart:ui';
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/first_launch.dart';
@@ -11,6 +10,13 @@ import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/app/startup_failure.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
 import 'package:farzandim_teacher/core/platform/app_identity.dart';
+import 'package:farzandim_teacher/core/push/background.dart';
+import 'package:farzandim_teacher/core/push/firebase_options.dart';
+import 'package:farzandim_teacher/core/push/push_controller.dart';
+import 'package:farzandim_teacher/core/push/push_transport.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -44,6 +50,7 @@ Future<Widget> _buildApp(AppEnv env) async {
   final firstLaunch = await _firstLaunch(core);
   final resumeAllowed = firstLaunch != FirstLaunch.purgeIncomplete;
   final signedIn = resumeAllowed && await _restore(core);
+  await _startPush(env, core, signedIn: signedIn);
   return ProviderScope(
     overrides: [
       parvozCoreProvider.overrideWithValue(core),
@@ -62,6 +69,20 @@ Future<FirstLaunch> _firstLaunch(ParvozCore core) async {
   } on Object catch (error, stackTrace) {
     _log('first launch check failed: ${error.runtimeType}', stackTrace);
     return FirstLaunch.purgeIncomplete;
+  }
+}
+
+/// Push (TZ P17): faqat Firebase sozlamasi bor platformada (hozircha Android). Xato — push o'chiq, ilova ishlayveradi.
+Future<void> _startPush(AppEnv env, ParvozCore core, {required bool signedIn}) async {
+  final options = UstozFirebaseOptions.of(env.flavor, defaultTargetPlatform);
+  if (options == null) return;
+  try {
+    // «Qayta urinish» (StartupFailureApp) bootstrap'ni qayta chaqiradi — Firebase ikkinchi marta ishga tushirilmaydi.
+    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: options);
+    FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
+    PushController(core: core, transport: FcmTransport()).start(signedIn: signedIn);
+  } on Object catch (error, stackTrace) {
+    _log('push disabled: ${error.runtimeType}', stackTrace);
   }
 }
 
