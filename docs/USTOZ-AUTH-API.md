@@ -30,6 +30,10 @@ Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/a
   - SPKI DER — Android'dagi `PublicKey.getEncoded()`;
   - 65 baytli `04‖X‖Y` — iOS'dagi `SecKeyCopyExternalRepresentation`.
 - Kalit yo'qolsa (ilova o'chirib qayta o'rnatilsa), sessiya ham yo'qoladi: xodim qayta ulanadi.
+  - Android'da ilova o'chirilganda Keystore kaliti va ombor ham o'chadi.
+  - iOS'da Keychain (kalit ham, refresh token ham) ilova o'chirilgandan keyin saqlanib qoladi. Shuning uchun ilova
+    o'rnatilgandan keyingi birinchi ishga tushishda sessiya va kalitni o'zi tozalaydi.
+- Mijoz amalga oshirilishi — `packages/parvoz_core` (`SessionManager`, `ApiClient`, `PlatformDeviceKey`).
 
 ## `POST /auth/mobile/activate` — kod bilan ulanish (asosiy yo'l)
 

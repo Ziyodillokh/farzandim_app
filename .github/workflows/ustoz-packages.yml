@@ -1,0 +1,50 @@
+name: Ustoz packages (analyze + test)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# «Parvoz Ustoz» umumiy paketlari (TZ P27): formatlash, `flutter analyze
+# --fatal-infos` (very_good_analysis) va testlar. Faqat `packages/` o'zgarganda.
+# Kontrakt testi (haqiqiy backend bilan) bu yerda o'tkazib yuboriladi —
+# PARVOZ_CONTRACT_API berilmaydi; uni lokal backend bilan ishga tushiring.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  pull_request:
+    paths:
+      - 'packages/**'
+      - '.github/workflows/ustoz-packages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - '.github/workflows/ustoz-packages.yml'
+
+env:
+  FLUTTER_VERSION: '3.44.0'
+
+jobs:
+  parvoz-core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/parvoz_core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test --coverage

@@ -1,0 +1,30 @@
+name: parvoz_core
+description: "Parvoz mobil ilovalari yadrosi: maktab API mijozi, sessiya (imzolangan refresh), qurilma kaliti, push marshrutlash va tozalash."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.41.0"
+
+dependencies:
+  dio: ^5.11.1
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pointycastle: ^4.0.0
+  very_good_analysis: ^10.2.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: uz.parvoz.core
+        pluginClass: ParvozCorePlugin
+      ios:
+        pluginClass: ParvozCorePlugin

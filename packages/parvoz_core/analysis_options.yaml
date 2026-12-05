@@ -1,0 +1,11 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+# Ustoz paketlari va ilovasi — 120 belgilik qator (izohlar o'zbekcha va batafsil; 80 da har ikkinchi qator bo'linadi).
+formatter:
+  page_width: 120
+
+linter:
+  rules:
+    lines_longer_than_80_chars: false
+    # Ichki paket (pub.dev'ga chiqmaydi): har bir public a'zoga /// talab qilinmaydi — muhim qarorlar «nega» izohlari bilan.
+    public_member_api_docs: false
