@@ -4,6 +4,7 @@ import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/status/status_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -23,6 +24,21 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  /// Ochiq ilovaga havola keladi (Android `onNewIntent` / iOS `openURL` → `flutter/navigation`).
+  Future<void> openLink(WidgetTester tester, String link) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.navigation.name,
+      SystemChannels.navigation.codec.encodeMethodCall(
+        MethodCall('pushRouteInformation', {'location': link, 'state': null}),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
+  String codeField(WidgetTester tester) =>
+      tester.widget<TextField>(find.byKey(const Key('connect.code'))).controller!.text;
 
   testWidgets('ulanmagan → kod → bosh sahifa (ism) → «Chiqish» → yana ulanish ekrani', (tester) async {
     final server = FakeServer()
@@ -85,5 +101,54 @@ void main() {
     expect(find.byType(ConnectPage), findsOneWidget);
     expect(find.textContaining('Ilovadan chiqarildingiz'), findsOneWidget);
     expect(store.value, isNull);
+  });
+
+  testWidgets("QR havolasi — kod maydonga tushadi, ulanishni xodim o'zi bosadi", (tester) async {
+    final server = FakeServer()
+      ..on('POST', '/school/auth/mobile/activate', () => (status: 200, body: FakeServer.grant()))
+      ..on('GET', '/school/auth/me', () => (status: 200, body: FakeServer.me()));
+    await pumpApp(tester, fakeCore(server), signedIn: false);
+    await tester.enterText(find.byKey(const Key('connect.code')), 'QOLDA');
+
+    await openLink(tester, 'parvozustoz://activate?code=ABCD-EFG-HJK');
+
+    expect(find.byType(ConnectPage), findsOneWidget);
+    expect(codeField(tester), 'ABCD-EFG-HJK');
+    expect(find.textContaining('havoladan olindi'), findsOneWidget);
+    expect(server.count('POST', '/school/auth/mobile/activate'), 0);
+
+    await openLink(tester, 'parvozustoz://activate?code=WXYZ-EFG-HJK');
+    expect(codeField(tester), 'WXYZ-EFG-HJK');
+
+    await tester.tap(find.byKey(const Key('connect.submit')));
+    await tester.pumpAndSettle();
+    expect(server.lastBody('POST', '/school/auth/mobile/activate')?['code'], 'WXYZ-EFG-HJK');
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('QR havolasi ilovani yopiq holatdan ochadi — kod maydonda', (tester) async {
+    // Android: `getInitialRoute` = `intent.data.toString()`; iOS: dvigatel birinchi kadrdan keyin `pushRouteInformation`.
+    tester.platformDispatcher.defaultRouteNameTestValue = 'parvozustoz://activate?code=ABCDEFGHJK';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final server = FakeServer();
+    await pumpApp(tester, fakeCore(server), signedIn: false);
+
+    expect(find.byType(ConnectPage), findsOneWidget);
+    expect(codeField(tester), 'ABCDEFGHJK');
+    expect(server.count('POST', '/school/auth/mobile/activate'), 0);
+  });
+
+  testWidgets("ulangan telefonga QR havolasi — hech narsa o'zgarmaydi", (tester) async {
+    final server = FakeServer()
+      ..on('POST', '/school/auth/mobile/refresh', () => (status: 200, body: FakeServer.grant()))
+      ..on('GET', '/school/auth/me', () => (status: 200, body: FakeServer.me()));
+    final store = MemoryStore(const StoredSession(sessionId: 'sid-1', refreshToken: 'sid-1.s'));
+    await pumpApp(tester, fakeCore(server, store: store), signedIn: true);
+
+    await openLink(tester, 'parvozustoz://activate?code=ABCD-EFG-HJK');
+
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(server.count('POST', '/school/auth/mobile/activate'), 0);
+    expect(store.value?.sessionId, 'sid-1');
   });
 }

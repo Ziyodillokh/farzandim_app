@@ -1,5 +1,6 @@
 // Ilova testlari uchun haqiqiy `ParvozCore`: soxta server (HTTP adapter), xotiradagi ombor va soxta qurilma kaliti.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -15,11 +16,22 @@ class FakeServer implements HttpClientAdapter {
 
   /// `METHOD /path` — `/api` siz.
   final calls = <String>[];
-  final _routes = <String, Reply Function()>{};
 
-  void on(String method, String path, Reply Function() reply) => _routes['$method $path'] = reply;
+  /// So'rov tanalari (`calls` bilan bir xil tartibda).
+  final bodies = <Object?>[];
+  final _routes = <String, FutureOr<Reply> Function()>{};
+
+  /// Javob kechiktirilishi mumkin (`Completer`) — so'rov ketayotgan paytdagi holatni tekshirish uchun.
+  void on(String method, String path, FutureOr<Reply> Function() reply) => _routes['$method $path'] = reply;
 
   int count(String method, String path) => calls.where((call) => call == '$method $path').length;
+
+  /// Shu manzilga yuborilgan oxirgi so'rov tanasi.
+  Map<String, Object?>? lastBody(String method, String path) {
+    final index = calls.lastIndexOf('$method $path');
+    final body = index < 0 ? null : bodies[index];
+    return body is Map ? body.cast<String, Object?>() : null;
+  }
 
   static Map<String, Object?> config({bool updateRequired = false}) => {
     'platform': 'ANDROID',
@@ -58,7 +70,8 @@ class FakeServer implements HttpClientAdapter {
     await requestStream?.drain<void>();
     final call = '${options.method} ${options.uri.path.replaceFirst(RegExp('^/api'), '')}';
     calls.add(call);
-    final reply = _routes[call]?.call() ?? (status: 404, body: {'statusCode': 404});
+    bodies.add(options.data);
+    final reply = await _routes[call]?.call() ?? (status: 404, body: {'statusCode': 404});
     return ResponseBody.fromString(
       reply.body == null ? '' : jsonEncode(reply.body),
       reply.status,

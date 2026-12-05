@@ -24,6 +24,11 @@ String _requestText(String? code) => switch (code) {
   ApiErrorCode.activationUsed => 'Kod ishlatilgan yoki bekor qilingan — $_askNewCode.',
   ApiErrorCode.activationExpired => "Kod muddati o'tgan — $_askNewCode.",
   ApiErrorCode.activationLocked => "Kod 5 marta noto'g'ri kiritilgani uchun yopildi — $_askNewCode.",
+  ApiErrorCode.invalidCredentials => "Maktab kodi, login yoki parol noto'g'ri.",
+  ApiErrorCode.totpRequired => 'Telefoningizdagi autentifikator ilovasidan 6 xonali kodni kiriting.',
+  ApiErrorCode.totpInvalid => "Kod noto'g'ri yoki eskirgan. Ilovadagi yangi kodni kiriting.",
+  ApiErrorCode.totpSetupRequired => 'Avval Maktab panelida ikki bosqichli himoyani (2FA) yoqing.',
+  ApiErrorCode.passwordChangeRequired => 'Vaqtinchalik parolni avval Maktab panelida almashtiring.',
   _ => _generic,
 };
 

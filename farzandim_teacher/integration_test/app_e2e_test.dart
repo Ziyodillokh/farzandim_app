@@ -1,5 +1,6 @@
 // Uchidan-uchiga: haqiqiy `bootstrap` (xavfsiz ombor, qurilmaning haqiqiy kaliti), lokal backend va UI. Direktor kod
-// beradi → ilova ulanadi → bosh sahifada ism → «Chiqish» serverdagi sessiyani ham yopadi.
+// beradi → ilova ulanadi → bosh sahifada ism → «Profil»: «Qurilmalarim» da shu telefon → «Ilovadan chiqish» serverdagi
+// sessiyani ham yopadi.
 //
 //   flutter test integration_test -d <qurilma> --flavor dev \
 //     --dart-define=API_BASE_URL=http://localhost:3910/api
@@ -44,7 +45,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'ishga tushish → kod bilan ulanish → bosh sahifa → chiqish',
+    'ishga tushish → kod bilan ulanish → bosh sahifa → profil → chiqish',
     (tester) async {
       final code = await _issueCode();
       // bootstrap() ilovaning xato ishlovchilarini o'rnatadi — test freymvorkinikini qaytaramiz, aks holda yiqilgan
@@ -63,7 +64,10 @@ void main() {
 
       // Klaviatura yopilib, sahifa joylashuvi tinchigach bosiladi.
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.byKey(const Key('home.signOut')));
+      await tester.tap(find.byKey(const Key('home.profile')));
+      await _pumpUntil(tester, find.text('Shu telefon'));
+
+      await tester.tap(find.byKey(const Key('profile.signOut')));
       await _pumpUntil(tester, find.byKey(const Key('connect.code')));
     },
     skip: _api.isEmpty,

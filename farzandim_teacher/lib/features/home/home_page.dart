@@ -1,9 +1,11 @@
 // Bosh sahifa — vaqtinchalik: kim ulangani va «Chiqish». «Bugun» (E06) va boshqa bo'limlar 3-bosqichda (P26).
 
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 /// Bosh sahifadagi qisqa ma'lumot.
@@ -25,7 +27,17 @@ class HomePage extends ConsumerWidget {
     final me = ref.watch(meProvider);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Parvoz Ustoz')),
+      appBar: AppBar(
+        title: const Text('Parvoz Ustoz'),
+        actions: [
+          IconButton(
+            key: const Key('home.profile'),
+            tooltip: 'Profil',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.push(AppRoutes.profile),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: Padding(
