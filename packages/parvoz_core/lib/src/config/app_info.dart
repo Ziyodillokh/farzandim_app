@@ -1,18 +1,18 @@
 // Ilova va qurilma haqida server biladigan narsa: platforma, versiya (`X-App-Version`) va «Qurilmalarim» dagi nom.
 
-/// Server `platform` qiymati.
-enum DevicePlatform {
-  android('ANDROID', 'android'),
-  ios('IOS', 'ios')
-  ;
+/// Qurilma platformasi.
+enum DevicePlatform { android, ios }
 
-  const DevicePlatform(this.wire, this.query);
-
+/// Server qiymatlari (enhanced enum o'rniga — formatlovchi versiyalari bir xil natija bersin).
+extension DevicePlatformWire on DevicePlatform {
   /// Tana maydoni (`device.platform`).
-  final String wire;
+  String get wire => switch (this) {
+    DevicePlatform.android => 'ANDROID',
+    DevicePlatform.ios => 'IOS',
+  };
 
   /// `/mobile/config?platform=` qiymati.
-  final String query;
+  String get query => name;
 }
 
 final class AppInfo {
