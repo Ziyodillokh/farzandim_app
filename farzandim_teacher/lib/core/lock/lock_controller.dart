@@ -1,8 +1,10 @@
-// Ilova qulfi (TZ U04): yangi ulangan xodim PIN o'rnatadi; ilova noldan ochilganda va fonda 5 daqiqa turgach qulflanadi.
-// 10-xato PIN'dan keyin sessiya serverda yopiladi va telefon tozalanadi. Xavfsiz tomonga og'adi:
+// Ilova qulfi (TZ U04): yangi ulangan xodim PIN o'rnatadi (va xohlasa kuchli biometriyani yoqadi); ilova noldan
+// ochilganda va fonda 5 daqiqa turgach qulflanadi. 10-xato PIN'dan keyin sessiya serverda yopiladi va telefon
+// tozalanadi. Xavfsiz tomonga og'adi:
 // - ombor o'qilmasa — qulf ekrani (keyin qayta o'qiladi);
 // - sessiya bor-u, qulf yozuvi yo'q yoki buzilgan — telefon tozalanadi (yozuvni yo'qotib, yangi PIN qo'yib bo'lmaydi);
-// - PIN o'rnatish faqat yangi ulanishda (`PendingPin`) yoki shu daqiqada PIN tasdiqlangandan keyin.
+// - PIN o'rnatish faqat yangi ulanishda (`PendingPin`) yoki shu daqiqada PIN tasdiqlangandan keyin;
+// - urinishlar tugagan bo'lsa biometriya ham ochmaydi; barmoq izlari o'zgarsa biometriya o'chadi — PIN.
 
 import 'dart:async';
 
@@ -21,6 +23,9 @@ enum LockStatus {
   /// Yangi ulanish: PIN o'rnatish.
   setup,
 
+  /// PIN o'rnatildi: kuchli biometriyani yoqish taklifi.
+  biometricOffer,
+
   /// Qulf ekrani.
   locked,
 
@@ -30,12 +35,15 @@ enum LockStatus {
 
 @immutable
 final class AppLockState {
-  const AppLockState(this.status, {this.failures = 0});
+  const AppLockState(this.status, {this.failures = 0, this.biometrics = false});
 
   final LockStatus status;
 
   /// Ketma-ket xato PIN'lar (ekranda qolgan urinishlar uchun).
   final int failures;
+
+  /// Qulfni barmoq izi / yuz bilan ochish yoqilgan.
+  final bool biometrics;
 
   int get remainingAttempts => PinPolicy.maxFailures - failures;
 }
@@ -75,15 +83,25 @@ final lockStoreProvider = Provider<LockStore>((ref) => throw UnimplementedError(
 final initialLockProvider = Provider<LockBoot>((ref) => LockBoot.missing);
 final pinHasherProvider = Provider<PinHasher>((ref) => const PinHasher());
 final lockClockProvider = Provider<LockClock>((ref) => LockClock());
+final biometricGateProvider = Provider<BiometricGate>((ref) => PlatformBiometricGate());
 
 final lockControllerProvider = NotifierProvider<LockController, AppLockState>(LockController.new);
 
 class LockController extends Notifier<AppLockState> {
   static const backgroundTimeout = Duration(minutes: 5);
+  static const biometricText = BiometricPromptText(
+    title: 'Parvoz Ustoz',
+    subtitle: 'Ilovani ochish',
+    cancel: 'PIN kod',
+  );
 
-  /// PIN almashtirish: hozirgi PIN shuncha vaqt ichida tasdiqlangan bo'lishi kerak.
+  /// Xavfsizlik sozlamasini o'zgartirish (PIN almashtirish, biometriyani yoqish): hozirgi PIN shuncha vaqt ichida
+  /// tasdiqlangan bo'lishi kerak; tasdiq bir marta ishlatiladi.
   static const _changeWindow = Duration(minutes: 2);
   static const _wipeRevokeTimeout = Duration(seconds: 5);
+
+  /// Biometriya oynasi javobi shuncha kutiladi — native tomon javob bermay qolsa ham PIN klaviaturasi bloklanmaydi.
+  static const _promptTimeout = Duration(minutes: 2);
 
   DateTime? _hiddenAt;
   Duration? _hiddenUptime;
@@ -92,6 +110,7 @@ class LockController extends Notifier<AppLockState> {
 
   LockStore get _store => ref.read(lockStoreProvider);
   LockClock get _clock => ref.read(lockClockProvider);
+  BiometricGate get _biometrics => ref.read(biometricGateProvider);
 
   @override
   AppLockState build() {
@@ -112,10 +131,17 @@ class LockController extends Notifier<AppLockState> {
     if (!ref.read(appGateProvider).signedIn) return const AppLockState(LockStatus.off);
     return switch (ref.read(initialLockProvider)) {
       LockBoot.pending => const AppLockState(LockStatus.setup),
-      LockBoot.pinSet || LockBoot.unreadable => const AppLockState(LockStatus.locked),
+      LockBoot.pinSet => _lockedThenResolve(),
+      LockBoot.unreadable => const AppLockState(LockStatus.locked),
       LockBoot.exhausted => _wipeOnStart(SessionEndReason.lockFailed),
       LockBoot.missing => _wipeOnStart(SessionEndReason.lockUnavailable),
     };
+  }
+
+  /// Qulf darhol; biometriya yoqilganmi — ombordan (qulf ekrani uni bilgach tugmani ko'rsatadi).
+  AppLockState _lockedThenResolve() {
+    scheduleMicrotask(() => unawaited(_resolveStored()));
+    return const AppLockState(LockStatus.locked);
   }
 
   AppLockState _wipeOnStart(SessionEndReason reason) {
@@ -151,24 +177,31 @@ class LockController extends Notifier<AppLockState> {
         state = const AppLockState(LockStatus.setup);
       case LockRecord(:final failures) when failures >= PinPolicy.maxFailures:
         await _wipe(SessionEndReason.lockFailed);
-      case LockRecord(:final failures):
-        state = AppLockState(LockStatus.locked, failures: failures);
+      case LockRecord(:final failures, :final biometrics):
+        state = AppLockState(LockStatus.locked, failures: failures, biometrics: biometrics);
     }
   }
 
   /// Yangi PIN: yangi ulanishda yoki «PIN almashtirish» da (hozirgi PIN yaqinda tasdiqlangan). Oson PIN —
-  /// [ArgumentError]; ruxsatsiz holat — [StateError]; ombor xatosi o'tadi.
+  /// [ArgumentError]; ruxsatsiz holat — [StateError]; ombor xatosi o'tadi. Yangi ulanishda, telefonda kuchli
+  /// biometriya bo'lsa — yoqish taklifi.
   Future<void> createPin(String pin) async {
     if (PinPolicy.isWeak(pin)) throw ArgumentError.value('***', 'pin', 'weak');
-    if (state.status != LockStatus.setup && !_recentlyVerified) throw StateError('PIN change needs verification');
+    final fresh = state.status == LockStatus.setup;
+    if (!fresh && !_recentlyVerified) throw StateError('PIN change needs verification');
+    final keepBiometrics = !fresh && state.biometrics;
     final hasher = ref.read(pinHasherProvider);
     final salt = hasher.newSalt();
     final hash = await hasher.hash(pin, salt);
     // Hisob paytida sessiya tugagan bo'lishi mumkin — tozalangan telefonga yozuv qaytmasin.
     if (state.status == LockStatus.off) return;
-    await _store.write(LockRecord(salt: salt, hash: hash, iterations: hasher.iterations));
+    await _store.write(
+      LockRecord(salt: salt, hash: hash, iterations: hasher.iterations, biometrics: keepBiometrics),
+    );
     _verifiedAt = null;
-    state = const AppLockState(LockStatus.unlocked);
+    final offer = fresh && await _biometrics.availability() == BiometricAvailability.available;
+    if (state.status == LockStatus.off) return;
+    state = AppLockState(offer ? LockStatus.biometricOffer : LockStatus.unlocked, biometrics: keepBiometrics);
   }
 
   bool get _recentlyVerified {
@@ -178,13 +211,40 @@ class LockController extends Notifier<AppLockState> {
 
   /// Qulfni ochish va muhim amaldan oldingi tasdiq (bitta hisoblagich). Bir vaqtda bitta tekshiruv — ikkinchisi
   /// `unavailable` (boshqa PIN uchun birinchisining natijasi qaytmasin).
-  Future<PinCheck> check(String pin) async {
-    if (_checking) return PinCheck.unavailable;
+  Future<PinCheck> check(String pin) => _exclusive(PinCheck.unavailable, () => _check(pin));
+
+  Future<T> _exclusive<T>(T busy, Future<T> Function() work) async {
+    if (_checking) return busy;
     _checking = true;
     try {
-      return await _check(pin);
+      return await work();
     } finally {
       _checking = false;
+    }
+  }
+
+  /// Ombordagi PIN yozuvi. Yozuv yo'q / buzilgan / urinishlar tugagan — tozalanadi, `null`; o'qib bo'lmasa — istisno.
+  Future<LockRecord?> _usableRecord() async {
+    final LockEntry? entry;
+    try {
+      entry = await _store.read();
+    } on FormatException {
+      await _wipe(SessionEndReason.lockUnavailable);
+      return null;
+    }
+    switch (entry) {
+      case null:
+        await _wipe(SessionEndReason.lockUnavailable);
+        return null;
+      case PendingPin():
+        state = const AppLockState(LockStatus.setup);
+        return null;
+      case LockRecord(:final failures) when failures >= PinPolicy.maxFailures:
+        // Urinishlar tugagan (tozalash chala qolgan) — endi hech narsa bilan ochilmaydi.
+        await _wipe(SessionEndReason.lockFailed);
+        return null;
+      case final LockRecord record:
+        return record;
     }
   }
 
@@ -192,27 +252,12 @@ class LockController extends Notifier<AppLockState> {
     final LockRecord record;
     final int attempt;
     try {
-      final entry = await _store.read();
-      switch (entry) {
-        case null:
-          await _wipe(SessionEndReason.lockUnavailable);
-          return PinCheck.wiped;
-        case PendingPin():
-          state = const AppLockState(LockStatus.setup);
-          return PinCheck.unavailable;
-        case LockRecord(:final failures) when failures >= PinPolicy.maxFailures:
-          // Urinishlar tugagan (tozalash chala qolgan) — PIN endi tekshirilmaydi.
-          await _wipe(SessionEndReason.lockFailed);
-          return PinCheck.wiped;
-        case final LockRecord stored:
-          record = stored;
-      }
+      final usable = await _usableRecord();
+      if (usable == null) return state.status == LockStatus.setup ? PinCheck.unavailable : PinCheck.wiped;
+      record = usable;
       // Urinish tekshiruvdan OLDIN yoziladi — tekshiruv paytida ilovani yopib, hisoblagichni chetlab bo'lmaydi.
       attempt = record.failures + 1;
       await _store.write(record.withFailures(attempt));
-    } on FormatException {
-      await _wipe(SessionEndReason.lockUnavailable);
-      return PinCheck.wiped;
     } on Object catch (error) {
       debugPrint('ustoz: lock store unavailable — ${error.runtimeType}');
       return PinCheck.unavailable;
@@ -220,26 +265,127 @@ class LockController extends Notifier<AppLockState> {
     final hash = await ref.read(pinHasherProvider).hash(pin, record.salt, iterations: record.iterations);
     if (state.status == LockStatus.off) return PinCheck.unavailable;
     if (constantTimeEquals(hash, record.hash)) {
-      await _resetFailures(record);
-      _verifiedAt = _clock.uptime();
-      state = const AppLockState(LockStatus.unlocked);
+      await _accept(record);
       return PinCheck.accepted;
     }
     if (attempt >= PinPolicy.maxFailures) {
       await _wipe(SessionEndReason.lockFailed);
       return PinCheck.wiped;
     }
-    state = AppLockState(state.status, failures: attempt);
+    state = AppLockState(state.status, failures: attempt, biometrics: record.biometrics);
     return PinCheck.rejected;
   }
 
-  Future<void> _resetFailures(LockRecord record) async {
+  Future<void> _accept(LockRecord record) async {
     try {
-      await _store.write(record.withFailures(0));
+      // Tekshiruv (biometriya oynasi) davomida yozuv o'zgargan yoki tozalangan bo'lishi mumkin — eskisi qaytarilmaydi.
+      final current = await _store.read();
+      if (current is LockRecord && constantTimeEquals(current.hash, record.hash)) {
+        await _store.write(current.withFailures(0));
+      }
     } on Object catch (error) {
-      // To'g'ri PIN qabul qilinadi; hisoblagich keyingi muvaffaqiyatli kirishda tozalanadi.
+      // Qabul qilinadi; hisoblagich keyingi muvaffaqiyatli kirishda tozalanadi.
       debugPrint('ustoz: lock failures not reset — ${error.runtimeType}');
     }
+    _verifiedAt = _clock.uptime();
+    state = AppLockState(LockStatus.unlocked, biometrics: record.biometrics);
+  }
+
+  /// Qulfni (yoki muhim amalni) barmoq izi / yuz bilan ochish. Ro'yxat o'zgargan — biometriya o'chadi, PIN qoladi.
+  Future<BiometricResult> unlockWithBiometrics() => _exclusive(BiometricResult.unavailable, () async {
+    final LockRecord? record;
+    try {
+      record = await _usableRecord();
+    } on Object catch (error) {
+      debugPrint('ustoz: lock store unavailable — ${error.runtimeType}');
+      return BiometricResult.unavailable;
+    }
+    if (record == null) return BiometricResult.unavailable;
+    if (!record.biometrics) return BiometricResult.invalidated;
+    final result = await _biometrics
+        .authenticate(biometricText)
+        .timeout(_promptTimeout, onTimeout: () => BiometricResult.cancelled);
+    if (state.status == LockStatus.off) return BiometricResult.unavailable;
+    switch (result) {
+      case BiometricResult.success:
+        await _accept(record);
+      case BiometricResult.invalidated:
+        await _setBiometricsFlag(record, enabled: false);
+      case BiometricResult.cancelled || BiometricResult.lockout || BiometricResult.unavailable:
+        break;
+    }
+    return result;
+  });
+
+  /// Biometriyani yoqish: PIN o'rnatilgandan keyingi taklifda yoki PIN tasdiqlangandan keyin (Profil).
+  Future<BiometricResult> enableBiometrics() {
+    final started = state.status;
+    final offer = started == LockStatus.biometricOffer;
+    if (!offer && !_recentlyVerified) throw StateError('Enabling biometrics needs verification');
+    _verifiedAt = null;
+    return _exclusive(BiometricResult.unavailable, () async {
+      final result = await _biometrics
+          .enable(biometricText)
+          .timeout(_promptTimeout, onTimeout: () => BiometricResult.cancelled);
+      final enabled = result == BiometricResult.success && await _saveBiometricsEnabled();
+      if (state.status == LockStatus.off) return BiometricResult.unavailable;
+      final biometrics = enabled || (!offer && state.biometrics);
+      // Oyna ochiq turganda holat o'zgargan bo'lsa (masalan, fonda 5 daqiqadan keyin qulf) — ochib yuborilmaydi.
+      state = state.status == started
+          ? AppLockState(LockStatus.unlocked, biometrics: biometrics)
+          : AppLockState(state.status, failures: state.failures, biometrics: biometrics);
+      if (result == BiometricResult.success && !enabled) return BiometricResult.unavailable;
+      return result;
+    });
+  }
+
+  /// Kalit yaratildi — yozuvda belgilanadi. Yozib bo'lmasa kalit ham o'chiriladi (yarim yoqilgan holat qolmasin).
+  Future<bool> _saveBiometricsEnabled() async {
+    try {
+      final entry = await _store.read();
+      if (entry is LockRecord) {
+        await _store.write(entry.withBiometrics(enabled: true));
+        return true;
+      }
+    } on Object catch (error) {
+      debugPrint('ustoz: biometric flag not saved — ${error.runtimeType}');
+    }
+    try {
+      await _biometrics.disable();
+    } on Object catch (error) {
+      debugPrint('ustoz: biometric key not deleted — ${error.runtimeType}');
+    }
+    return false;
+  }
+
+  /// Taklifdan voz kechish («Keyinroq»).
+  void skipBiometricOffer() {
+    if (state.status == LockStatus.biometricOffer) state = const AppLockState(LockStatus.unlocked);
+  }
+
+  /// Biometriyani o'chirish (Profil). Kalit o'chiriladi; PIN o'zgarmaydi.
+  Future<void> disableBiometrics() async {
+    try {
+      await _biometrics.disable();
+    } on Object catch (error) {
+      debugPrint('ustoz: biometric key not deleted — ${error.runtimeType}');
+    }
+    try {
+      final entry = await _store.read();
+      if (entry is LockRecord) await _setBiometricsFlag(entry, enabled: false);
+    } on Object catch (error) {
+      debugPrint('ustoz: lock store unavailable — ${error.runtimeType}');
+      state = AppLockState(state.status, failures: state.failures);
+    }
+  }
+
+  Future<void> _setBiometricsFlag(LockRecord record, {required bool enabled}) async {
+    try {
+      await _store.write(record.withBiometrics(enabled: enabled));
+    } on Object catch (error) {
+      debugPrint('ustoz: biometric flag not saved — ${error.runtimeType}');
+    }
+    state = AppLockState(state.status, failures: state.failures, biometrics: enabled);
   }
 
   /// «PIN kodni unutdim»: telefon tozalanadi, xodim qayta ulanadi (kod yoki login bilan).
@@ -285,7 +431,7 @@ class LockController extends Notifier<AppLockState> {
     final monotonic = _clock.uptime() - hiddenUptime;
     if (wall.isNegative || wall >= backgroundTimeout || monotonic >= backgroundTimeout) {
       _verifiedAt = null;
-      state = const AppLockState(LockStatus.locked);
+      state = AppLockState(LockStatus.locked, biometrics: state.biometrics);
     }
   }
 

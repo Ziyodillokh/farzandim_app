@@ -5,6 +5,7 @@ library;
 export 'src/auth/auth_api.dart' show AuthGrant, LoginCredentials;
 export 'src/auth/session_manager.dart';
 export 'src/auth/session_store.dart';
+export 'src/biometric/biometric_gate.dart';
 export 'src/config/app_info.dart';
 export 'src/config/mobile_config.dart';
 export 'src/config/server_clock.dart';

@@ -4,6 +4,7 @@
 // ma'lumoti ko'rinmasin (qulf esa 5 daqiqadan keyin).
 
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/features/lock/presentation/biometric_offer_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
 import 'package:flutter/material.dart';
@@ -38,7 +39,8 @@ class _LockGateState extends ConsumerState<LockGate> {
     super.dispose();
   }
 
-  static bool _covers(LockStatus status) => status == LockStatus.setup || status == LockStatus.locked;
+  static bool _covers(LockStatus status) =>
+      status == LockStatus.setup || status == LockStatus.biometricOffer || status == LockStatus.locked;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +64,11 @@ class _LockGateState extends ConsumerState<LockGate> {
             child: Navigator(
               key: ValueKey(status),
               onGenerateRoute: (_) => MaterialPageRoute<void>(
-                builder: (context) => status == LockStatus.setup ? const PinSetupPage() : const LockScreen(),
+                builder: (context) => switch (status) {
+                  LockStatus.setup => const PinSetupPage(),
+                  LockStatus.biometricOffer => const BiometricOfferPage(),
+                  _ => const LockScreen(),
+                },
               ),
             ),
           )

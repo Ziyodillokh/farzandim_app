@@ -6,6 +6,7 @@ import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_pad.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parvoz_core/parvoz_core.dart';
 
 /// `true` — PIN to'g'ri. Yopilsa yoki urinishlar tugasa (telefon tozalanadi) — `false`.
 Future<bool> confirmWithPin(BuildContext context, {required String reason}) async {
@@ -26,6 +27,16 @@ class PinConfirmPage extends ConsumerStatefulWidget {
 
 class _PinConfirmPageState extends ConsumerState<PinConfirmPage> {
   String? _message;
+
+  Future<void> _biometric() async {
+    final result = await ref.read(lockControllerProvider.notifier).unlockWithBiometrics();
+    if (!mounted) return;
+    if (result == BiometricResult.success) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() => _message = biometricResultText(result));
+  }
 
   Future<void> _check(String pin) async {
     final result = await ref.read(lockControllerProvider.notifier).check(pin);
@@ -64,6 +75,13 @@ class _PinConfirmPageState extends ConsumerState<PinConfirmPage> {
                         ),
                 ),
                 PinPad(onCompleted: _check),
+                if (ref.watch(lockControllerProvider.select((state) => state.biometrics)))
+                  TextButton.icon(
+                    key: const Key('pinConfirm.biometric'),
+                    onPressed: _biometric,
+                    icon: const Icon(Icons.fingerprint),
+                    label: const Text('Barmoq izi yoki yuz bilan tasdiqlash'),
+                  ),
               ],
             ),
           ),

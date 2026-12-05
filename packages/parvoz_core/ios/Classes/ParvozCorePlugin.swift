@@ -9,9 +9,15 @@ public final class ParvozCorePlugin: NSObject, FlutterPlugin {
   /// Barcha plagin nusxalari (asosiy va fon engine) uchun bitta navbat.
   private static let queue = DispatchQueue(label: "uz.parvoz.core.device-key")
 
+  /// Biometriya — alohida kanal va navbat (oyna ochiq turganda qurilma kaliti amallari to'xtamaydi).
+  private static let biometricChannelName = "uz.parvoz.core/biometric"
+  private static let biometric = BiometricGate()
+
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: channelName, binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(ParvozCorePlugin(), channel: channel)
+    let biometricChannel = FlutterMethodChannel(name: biometricChannelName, binaryMessenger: registrar.messenger())
+    biometricChannel.setMethodCallHandler { call, result in biometric.handle(call, result: result) }
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

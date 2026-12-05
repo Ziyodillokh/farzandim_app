@@ -50,3 +50,8 @@ android {
         minSdk = 24
     }
 }
+
+dependencies {
+    // Kuchli biometriya (BiometricPrompt + BIOMETRIC_STRONG). FragmentActivity — shu orqali.
+    implementation("androidx.biometric:biometric:1.1.0")
+}

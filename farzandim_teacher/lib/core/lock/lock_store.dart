@@ -32,14 +32,21 @@ final class PendingPin extends LockEntry {
 
 @immutable
 final class LockRecord extends LockEntry {
-  const LockRecord({required this.salt, required this.hash, required this.iterations, this.failures = 0});
+  const LockRecord({
+    required this.salt,
+    required this.hash,
+    required this.iterations,
+    this.failures = 0,
+    this.biometrics = false,
+  });
 
   factory LockRecord.fromJson(Map<String, Object?> json) {
     final salt = json['salt'];
     final hash = json['hash'];
     final iterations = json['iterations'];
     final failures = json['failures'];
-    if (salt is! String || hash is! String || iterations is! int || failures is! int) {
+    final biometrics = json['biometrics'] ?? false;
+    if (salt is! String || hash is! String || iterations is! int || failures is! int || biometrics is! bool) {
       throw const FormatException('lock record');
     }
     final record = LockRecord(
@@ -47,6 +54,7 @@ final class LockRecord extends LockEntry {
       hash: base64Decode(hash),
       iterations: iterations,
       failures: failures,
+      biometrics: biometrics,
     );
     // O'zgartirilgan yozuv: 0 / juda katta iteratsiya (xato yoki osilish), manfiy hisoblagich, boshqa uzunlik.
     if (record.salt.length != PinHasher.saltLength ||
@@ -66,7 +74,14 @@ final class LockRecord extends LockEntry {
   /// Ketma-ket xato PIN'lar — ilova yopib ochilsa ham saqlanadi (urinishni qayta boshlab bo'lmaydi).
   final int failures;
 
-  LockRecord withFailures(int value) => LockRecord(salt: salt, hash: hash, iterations: iterations, failures: value);
+  /// Kuchli biometriya yoqilgan (kalit `parvoz_core` da — `BiometricGate`).
+  final bool biometrics;
+
+  LockRecord withFailures(int value) =>
+      LockRecord(salt: salt, hash: hash, iterations: iterations, failures: value, biometrics: biometrics);
+
+  LockRecord withBiometrics({required bool enabled}) =>
+      LockRecord(salt: salt, hash: hash, iterations: iterations, failures: failures, biometrics: enabled);
 
   @override
   Map<String, Object?> toJson() => {
@@ -75,6 +90,7 @@ final class LockRecord extends LockEntry {
     'hash': base64Encode(hash),
     'iterations': iterations,
     'failures': failures,
+    'biometrics': biometrics,
   };
 }
 
