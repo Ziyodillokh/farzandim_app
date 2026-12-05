@@ -25,6 +25,6 @@ Future<void> onBackgroundPush(RemoteMessage message) async {
       deviceName: '',
     ),
   );
-  registerAppWipeSteps(core, lockStore: SecureLockStore());
+  registerAppWipeSteps(core, lockStore: SecureLockStore(), biometrics: PlatformBiometricGate());
   await core.push.handle(Map<String, Object?>.of(message.data));
 }

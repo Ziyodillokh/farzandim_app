@@ -6,6 +6,7 @@
 
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/features/lock/presentation/biometric_switch.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
 import 'package:farzandim_teacher/features/profile/data/profile_repository.dart';
@@ -97,6 +98,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               _ => [const Center(child: CircularProgressIndicator())],
             },
             const Divider(height: 32),
+            const BiometricSwitch(),
+            const SizedBox(height: 8),
             OutlinedButton(
               key: const Key('profile.changePin'),
               onPressed: _busy ? null : _changePin,

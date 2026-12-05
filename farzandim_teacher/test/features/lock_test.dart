@@ -47,6 +47,9 @@ void main() {
           initialLockProvider.overrideWithValue(boot),
           pinHasherProvider.overrideWithValue(fastHasher),
           lockClockProvider.overrideWithValue(LockClock(now: () => wall, uptime: () => uptime)),
+          biometricGateProvider.overrideWithValue(
+            FakeBiometricGate(availabilityValue: BiometricAvailability.unsupported),
+          ),
         ],
         child: const UstozApp(),
       ),
@@ -278,12 +281,11 @@ void main() {
       expect(find.byType(ConnectPage), findsOneWidget);
     });
 
-    testWidgets("urinishlar tugagan yozuv — to'g'ri PIN ham qabul qilinmaydi", (tester) async {
+    testWidgets('urinishlar tugagan yozuv — PIN ham kiritilmaydi, ochilishda darhol tozalanadi', (tester) async {
       locks.value = testLockRecord(failures: 10);
       await pumpApp(tester);
 
-      await enterPin(tester, testPin);
-
+      expect(find.byKey(const Key('pin.1')), findsNothing);
       expect(find.byType(HomePage), findsNothing);
       expect(sessions.value, isNull);
       expect(find.textContaining("PIN kod 10 marta noto'g'ri kiritildi"), findsOneWidget);

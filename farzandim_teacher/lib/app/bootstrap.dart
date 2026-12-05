@@ -53,7 +53,8 @@ Future<Widget> _buildApp(AppEnv env) async {
   );
   // Ilova qadamlari birinchi ishga tushishdagi tozalashdan OLDIN: Keychain'da eski o'rnatishning PIN yozuvi ham qolmasin.
   final lockStore = SecureLockStore();
-  registerAppWipeSteps(core, lockStore: lockStore);
+  final biometrics = PlatformBiometricGate();
+  registerAppWipeSteps(core, lockStore: lockStore, biometrics: biometrics);
   final firstLaunch = await _firstLaunch(core);
   final resumeAllowed = firstLaunch != FirstLaunch.purgeIncomplete;
   final signedIn = resumeAllowed && await _restore(core);
@@ -66,6 +67,7 @@ Future<Widget> _buildApp(AppEnv env) async {
       initialSignedInProvider.overrideWithValue(signedIn),
       sessionResumeAllowedProvider.overrideWithValue(resumeAllowed),
       lockStoreProvider.overrideWithValue(lockStore),
+      biometricGateProvider.overrideWithValue(biometrics),
       initialLockProvider.overrideWithValue(lockBoot),
     ],
     child: const UstozApp(),

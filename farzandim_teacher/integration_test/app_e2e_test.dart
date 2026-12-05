@@ -74,7 +74,16 @@ void main() {
       await _enterPin(tester, _pin);
       await _pumpUntil(tester, find.text('PIN kodni takrorlang'));
       await _enterPin(tester, _pin);
-      await _pumpUntil(tester, find.text(_teacher));
+      // Simulyatorda Face ID yozilgan bo'lsa — biometriya taklifi; e2e PIN bilan davom etadi («Keyinroq»).
+      const skipOffer = Key('biometricOffer.skip');
+      await _pumpUntil(
+        tester,
+        find.byWidgetPredicate((widget) => widget.key == skipOffer || (widget is Text && widget.data == _teacher)),
+      );
+      if (find.byKey(skipOffer).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(skipOffer));
+        await _pumpUntil(tester, find.text(_teacher));
+      }
 
       // Klaviatura yopilib, sahifa joylashuvi tinchigach bosiladi.
       await tester.pump(const Duration(seconds: 1));
