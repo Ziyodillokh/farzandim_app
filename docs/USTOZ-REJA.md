@@ -144,6 +144,10 @@ Ilova qobig'i (P25) uchun `parvoz_core` qo'yadigan majburiy qoidalar (P25a da ba
   ro'yxatga olinadi (kesh, rasmlar) — push qo'shilganda (P25b).
 - ✓ So'rov sarlavhalarini yozib oladigan interceptor yoki xatolar jurnali integratsiyasi yo'q (sarlavhada token bor).
 
+Push sozlamasi (Firebase) repoga kirmaydi (`.gitignore`: Firebase sozlamasi — sir): yig'ishda
+`--dart-define-from-file=firebase/firebase.<dev|prod>.json` (lokal fayl; do'kon yig'ishida — CI secret'idan, P27).
+Berilmasa push o'chiq; flavor mos kelmasa ishlatilmaydi.
+
 Keyin: iOS push (Apple Developer'da `com.farzandim.teacher` App ID, Push capability va Firebase'ga APNs kaliti — egasining
 qadami); ilova qulfi (PIN / biometriya) va shifrlangan kesh — qulf ekrani dizayni bilan (G1). Ilova keshi paydo
 bo'lganda uning tozalash qadamlari `bootstrap()` dagi kabi fon ishlovchisida (`onBackgroundPush`) ham ro'yxatga olinadi.

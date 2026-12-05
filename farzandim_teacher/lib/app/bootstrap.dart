@@ -11,7 +11,7 @@ import 'package:farzandim_teacher/app/startup_failure.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
 import 'package:farzandim_teacher/core/platform/app_identity.dart';
 import 'package:farzandim_teacher/core/push/background.dart';
-import 'package:farzandim_teacher/core/push/firebase_options.dart';
+import 'package:farzandim_teacher/core/push/firebase_config.dart';
 import 'package:farzandim_teacher/core/push/push_controller.dart';
 import 'package:farzandim_teacher/core/push/push_transport.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -72,9 +72,9 @@ Future<FirstLaunch> _firstLaunch(ParvozCore core) async {
   }
 }
 
-/// Push (TZ P17): faqat Firebase sozlamasi bor platformada (hozircha Android). Xato — push o'chiq, ilova ishlayveradi.
+/// Push (TZ P17): faqat Firebase sozlamasi berilgan build'da (hozircha Android). Xato — push o'chiq, ilova ishlayveradi.
 Future<void> _startPush(AppEnv env, ParvozCore core, {required bool signedIn}) async {
-  final options = UstozFirebaseOptions.of(env.flavor, defaultTargetPlatform);
+  final options = UstozFirebaseConfig.current(env.flavor, defaultTargetPlatform);
   if (options == null) return;
   try {
     // «Qayta urinish» (StartupFailureApp) bootstrap'ni qayta chaqiradi — Firebase ikkinchi marta ishga tushirilmaydi.

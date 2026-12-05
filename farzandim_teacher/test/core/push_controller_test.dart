@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:farzandim_teacher/core/env/app_env.dart';
-import 'package:farzandim_teacher/core/push/firebase_options.dart';
+import 'package:farzandim_teacher/core/push/firebase_config.dart';
 import 'package:farzandim_teacher/core/push/push_controller.dart';
 import 'package:farzandim_teacher/core/push/push_transport.dart';
 import 'package:flutter/foundation.dart';
@@ -89,12 +89,25 @@ void main() {
     expect(store.value, isNull);
   });
 
-  test("Firebase sozlamasi: dev va prod alohida ilova; iOS — hali yo'q", () {
-    final dev = UstozFirebaseOptions.of(AppFlavor.dev, TargetPlatform.android)!;
-    final prod = UstozFirebaseOptions.of(AppFlavor.prod, TargetPlatform.android)!;
+  test("Firebase sozlamasi: faqat Android, faqat o'z flavor'iniki va to'liq bo'lsa", () {
+    const dev = (flavor: 'dev', apiKey: 'key', appId: '1:1:android:dev', senderId: '1', projectId: 'farzandim-mvp');
 
-    expect(dev.appId, isNot(prod.appId));
-    expect({dev.projectId, prod.projectId}, {'farzandim-mvp'});
-    expect(UstozFirebaseOptions.of(AppFlavor.prod, TargetPlatform.iOS), isNull);
+    final options = UstozFirebaseConfig.resolve(AppFlavor.dev, TargetPlatform.android, values: dev);
+    expect(options?.appId, '1:1:android:dev');
+    expect(options?.projectId, 'farzandim-mvp');
+    expect(UstozFirebaseConfig.resolve(AppFlavor.prod, TargetPlatform.android, values: dev), isNull);
+    expect(UstozFirebaseConfig.resolve(AppFlavor.dev, TargetPlatform.iOS, values: dev), isNull);
+    expect(
+      UstozFirebaseConfig.resolve(
+        AppFlavor.dev,
+        TargetPlatform.android,
+        values: (flavor: 'dev', apiKey: '', appId: 'x', senderId: '1', projectId: 'p'),
+      ),
+      isNull,
+    );
+  });
+
+  test("build'da sozlama berilmagan (testlar, CI) — push o'chiq", () {
+    expect(UstozFirebaseConfig.current(AppFlavor.prod, TargetPlatform.android), isNull);
   });
 }
