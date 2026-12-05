@@ -3,20 +3,25 @@
 
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class ConnectPage extends ConsumerStatefulWidget {
-  const ConnectPage({super.key});
+  const ConnectPage({super.key, this.initialCode});
+
+  /// QR havolasidan kelgan kod (`parvozustoz://activate?code=…`) — maydonga qo'yiladi, «Ulanish» ni xodim bosadi.
+  final String? initialCode;
 
   @override
   ConsumerState<ConnectPage> createState() => _ConnectPageState();
 }
 
 class _ConnectPageState extends ConsumerState<ConnectPage> {
-  final _code = TextEditingController();
+  late final _code = TextEditingController(text: widget.initialCode ?? '');
   bool _busy = false;
   String? _error;
 
@@ -67,7 +72,9 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
                     const SizedBox(height: 16),
                   ],
                   Text(
-                    'Rahbaringiz bergan ulanish kodini kiriting (varaqdagi 10 belgi).',
+                    widget.initialCode == null
+                        ? 'Rahbaringiz bergan ulanish kodini kiriting (varaqdagi 10 belgi).'
+                        : 'Kod havoladan olindi. Rahbaringiz bergan varaqdagi kod bilan solishtiring va «Ulanish» ni bosing.',
                     style: theme.textTheme.bodyLarge,
                     textAlign: TextAlign.center,
                   ),
@@ -93,6 +100,12 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
                     key: const Key('connect.submit'),
                     onPressed: _busy ? null : _connect,
                     child: Text(_busy ? 'Ulanmoqda…' : 'Ulanish'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const Key('connect.toLogin'),
+                    onPressed: _busy ? null : () => context.push(AppRoutes.login),
+                    child: const Text("Kod yo'qmi? Login va parol bilan kirish"),
                   ),
                 ],
               ),
