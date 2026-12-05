@@ -91,3 +91,7 @@ jobs:
 
       - name: Build dev APK
         run: flutter build apk --debug --flavor dev -t lib/main_dev.dart
+
+      # Prod flavor va release sozlamalari yig'iladimi (imzo — debug kalit; do'kon AAB'i alohida ishda, P27).
+      - name: Build prod release APK (smoke)
+        run: flutter build apk --release --flavor prod -t lib/main_prod.dart

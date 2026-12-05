@@ -5,6 +5,8 @@
 //     --dart-define=API_BASE_URL=http://localhost:3910/api
 // Server: backend test sozlamalari + `seed-2fa.ts` («tekshiruv» maktabi). API_BASE_URL berilmasa — o'tkaziladi.
 
+import 'dart:ui';
+
 import 'package:dio/dio.dart';
 import 'package:farzandim_teacher/app/bootstrap.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
@@ -45,13 +47,22 @@ void main() {
     'ishga tushish → kod bilan ulanish → bosh sahifa → chiqish',
     (tester) async {
       final code = await _issueCode();
+      // bootstrap() ilovaning xato ishlovchilarini o'rnatadi — test freymvorkinikini qaytaramiz, aks holda yiqilgan
+      // test xatoni ko'rsatmay osilib qoladi.
+      final testOnError = FlutterError.onError;
+      final testPlatformOnError = PlatformDispatcher.instance.onError;
       await bootstrap(AppEnv.dev());
+      FlutterError.onError = testOnError;
+      PlatformDispatcher.instance.onError = testPlatformOnError;
       await _pumpUntil(tester, find.byKey(const Key('connect.code')));
 
+      // Klaviaturadagi «Tayyor» — foydalanuvchining haqiqiy yo'li; klaviatura chiqayotganda tugma koordinatasi siljiydi.
       await tester.enterText(find.byKey(const Key('connect.code')), code);
-      await tester.tap(find.byKey(const Key('connect.submit')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await _pumpUntil(tester, find.text(_teacher));
 
+      // Klaviatura yopilib, sahifa joylashuvi tinchigach bosiladi.
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(const Key('home.signOut')));
       await _pumpUntil(tester, find.byKey(const Key('connect.code')));
     },

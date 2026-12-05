@@ -11,11 +11,12 @@ void main() {
   late ParvozCore core;
   late ProviderContainer container;
 
-  ProviderContainer containerFor({required bool signedIn}) {
+  ProviderContainer containerFor({required bool signedIn, bool resumeAllowed = true}) {
     final created = ProviderContainer(
       overrides: [
         parvozCoreProvider.overrideWithValue(core),
         initialSignedInProvider.overrideWithValue(signedIn),
+        sessionResumeAllowedProvider.overrideWithValue(resumeAllowed),
       ],
     );
     addTearDown(created.dispose);
@@ -97,5 +98,30 @@ void main() {
     blocked = false;
     await gate.retryBlocked();
     expect(container.read(appGateProvider).blockCode, isNull);
+  });
+
+  test("ishga tushishda ombor o'qilmagan bo'lsa — refresh topilgan sessiyani tiklaydi", () async {
+    container = containerFor(signedIn: false);
+
+    await container.read(appGateProvider.notifier).refresh();
+
+    expect(container.read(appGateProvider).signedIn, isTrue);
+  });
+
+  test("birinchi ishga tushishdagi tozalash chala qolgan bo'lsa — eski sessiya tiklanmaydi", () async {
+    container = containerFor(signedIn: false, resumeAllowed: false);
+
+    await container.read(appGateProvider.notifier).refresh();
+
+    expect(container.read(appGateProvider).signedIn, isFalse);
+  });
+
+  test("bir vaqtdagi refresh — bitta config so'rovi", () async {
+    container = containerFor(signedIn: true);
+    final gate = container.read(appGateProvider.notifier);
+
+    await Future.wait([gate.refresh(), gate.refresh(), gate.refresh()]);
+
+    expect(server.count('GET', '/school/mobile/config'), 1);
   });
 }

@@ -34,6 +34,8 @@ final class AppGate {
 final appGateProvider = NotifierProvider<AppGateController, AppGate>(AppGateController.new);
 
 class AppGateController extends Notifier<AppGate> {
+  Future<void>? _refreshing;
+
   @override
   AppGate build() {
     final subscription = ref.watch(parvozCoreProvider).session.events.listen(_onEvent);
@@ -50,18 +52,26 @@ class AppGateController extends Notifier<AppGate> {
     };
   }
 
-  /// Ishga tushganda va oldingi planga qaytganda: fonda tozalangan sessiya (hodisa holatni yangilaydi) va majburiy
-  /// yangilash. Config o'qilmasa ilova ishlayveradi — eski versiyaga server baribir 426 qaytaradi.
-  Future<void> refresh() async {
+  /// Ishga tushganda va oldingi planga qaytganda (bir vaqtda bittasi):
+  /// - fonda tozalangan sessiya — `restore()` hodisasi holatni yangilaydi;
+  /// - ishga tushishda ombor o'qilmagan bo'lsa (Keychain hali ochilmagan) — endi topilgan sessiya tiklanadi;
+  /// - majburiy yangilash. Config o'qilmasa ilova ishlayveradi — eski versiyaga server baribir 426 qaytaradi.
+  Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+
+  Future<void> _refresh() async {
     final core = ref.read(parvozCoreProvider);
     try {
-      await core.session.restore();
+      final hasSession = await core.session.restore();
+      if (hasSession && !state.signedIn && ref.read(sessionResumeAllowedProvider)) {
+        state = AppGate(signedIn: true, update: state.update);
+      }
       final config = await core.config.fetch();
       if (config.updateRequired) {
         state = state.withUpdate(UpdateRequired(minVersion: config.minSupported, storeUrl: config.storeUrl));
       }
-    } on ApiFailure catch (failure) {
-      debugPrint('ustoz: refresh skipped — $failure');
+    } on Object catch (error) {
+      // Faqat xato turi — xabar matnida server qaytargan ma'lumot bo'lishi mumkin.
+      debugPrint('ustoz: refresh skipped — ${error.runtimeType}');
     }
   }
 
@@ -71,7 +81,7 @@ class AppGateController extends Notifier<AppGate> {
       await ref.read(parvozCoreProvider).api.get('/school/auth/me');
       state = state.withoutBlock();
     } on ApiFailure catch (failure) {
-      debugPrint('ustoz: still blocked — $failure');
+      debugPrint('ustoz: still blocked — ${failure.runtimeType}');
     }
   }
 }

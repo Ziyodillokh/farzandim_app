@@ -10,3 +10,7 @@ final appEnvProvider = Provider<AppEnv>((ref) => throw UnimplementedError('boots
 
 /// Ishga tushishda omborda sessiya bor edimi (tarmoqsiz `restore()` natijasi).
 final initialSignedInProvider = Provider<bool>((ref) => false);
+
+/// Saqlangan sessiyani keyinroq ham tiklash mumkinmi: birinchi ishga tushishdagi tozalash chala qolgan bo'lsa — yo'q
+/// (Keychain'dagi sessiya eski o'rnatishniki bo'lishi mumkin; keyingi ishga tushishda tozalash qayta uriniladi).
+final sessionResumeAllowedProvider = Provider<bool>((ref) => true);

@@ -14,6 +14,9 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
 
+// Do'kon uchun yig'ish (CI) shu belgini qo'yadi: keystore bo'lmasa — xato, debug kalit bilan jimgina imzolanmaydi.
+val requireReleaseKey = System.getenv("PARVOZ_REQUIRE_RELEASE_KEY") == "true"
+
 android {
     namespace = "com.farzandim.teacher"
     compileSdk = flutter.compileSdkVersion
@@ -66,6 +69,8 @@ android {
         release {
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
+            } else if (requireReleaseKey) {
+                throw GradleException("RELEASE keystore (android/key.properties) yo'q — do'kon uchun yig'ib bo'lmaydi.")
             } else {
                 // Keystore yo'q — faqat lokal `flutter run --release` uchun debug kalit. Bunday build do'konga YAROQSIZ.
                 logger.warn("!! RELEASE keystore (key.properties) topilmadi — DEBUG kalit ishlatilmoqda.")

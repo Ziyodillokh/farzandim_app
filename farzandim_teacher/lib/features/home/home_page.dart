@@ -41,9 +41,18 @@ class HomePage extends ConsumerWidget {
                       Text(value.school, style: theme.textTheme.bodyMedium),
                     ],
                   ),
-                  AsyncError(:final error) => Text(
-                    error is ApiFailure ? failureText(error) : "Xatolik yuz berdi. Qayta urinib ko'ring.",
-                    textAlign: TextAlign.center,
+                  AsyncError(:final error) => Column(
+                    children: [
+                      Text(
+                        error is ApiFailure ? failureText(error) : "Xatolik yuz berdi. Qayta urinib ko'ring.",
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        key: const Key('home.retry'),
+                        onPressed: () => ref.invalidate(meProvider),
+                        child: const Text('Qayta urinish'),
+                      ),
+                    ],
                   ),
                   _ => const CircularProgressIndicator(),
                 },

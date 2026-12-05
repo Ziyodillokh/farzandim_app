@@ -10,8 +10,8 @@ void main() {
     final wipe = WipeCoordinator()..register('keychain', () async => wipes++);
     final guard = FirstLaunchGuard(await SharedPreferences.getInstance());
 
-    expect(await guard.purgeIfFirstLaunch(wipe), isTrue);
-    expect(await guard.purgeIfFirstLaunch(wipe), isFalse);
+    expect(await guard.purgeIfFirstLaunch(wipe), FirstLaunch.purged);
+    expect(await guard.purgeIfFirstLaunch(wipe), FirstLaunch.notFirst);
     expect(wipes, 1);
   });
 
@@ -25,9 +25,9 @@ void main() {
       });
     final prefs = await SharedPreferences.getInstance();
 
-    await FirstLaunchGuard(prefs).purgeIfFirstLaunch(wipe);
+    expect(await FirstLaunchGuard(prefs).purgeIfFirstLaunch(wipe), FirstLaunch.purgeIncomplete);
     expect(prefs.getBool(FirstLaunchGuard.markerKey), isNull);
-    await FirstLaunchGuard(prefs).purgeIfFirstLaunch(wipe);
+    expect(await FirstLaunchGuard(prefs).purgeIfFirstLaunch(wipe), FirstLaunch.purged);
     expect(prefs.getBool(FirstLaunchGuard.markerKey), isTrue);
     expect(attempts, 2);
   });

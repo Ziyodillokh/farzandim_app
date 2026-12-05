@@ -5,6 +5,18 @@
 import 'package:parvoz_core/parvoz_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Birinchi ishga tushish natijasi.
+enum FirstLaunch {
+  /// Avval ishga tushgan — hech narsa qilinmadi.
+  notFirst,
+
+  /// Qoldiqlar tozalandi.
+  purged,
+
+  /// Tozalash chala qoldi — bu ishga tushishda saqlangan sessiya tiklanmaydi (eski o'rnatishniki bo'lishi mumkin).
+  purgeIncomplete,
+}
+
 class FirstLaunchGuard {
   FirstLaunchGuard(this._prefs);
 
@@ -13,10 +25,11 @@ class FirstLaunchGuard {
   final SharedPreferences _prefs;
 
   /// Birinchi ishga tushish bo'lsa — tozalaydi. Tozalash to'liq bo'lmasa belgi qo'yilmaydi (keyingi safar qayta).
-  Future<bool> purgeIfFirstLaunch(WipeCoordinator wipe) async {
-    if (_prefs.getBool(markerKey) ?? false) return false;
+  Future<FirstLaunch> purgeIfFirstLaunch(WipeCoordinator wipe) async {
+    if (_prefs.getBool(markerKey) ?? false) return FirstLaunch.notFirst;
     final report = await wipe.run();
-    if (report.isClean) await _prefs.setBool(markerKey, true);
-    return true;
+    if (!report.isClean) return FirstLaunch.purgeIncomplete;
+    await _prefs.setBool(markerKey, true);
+    return FirstLaunch.purged;
   }
 }
