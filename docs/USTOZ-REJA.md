@@ -129,18 +129,22 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 | #59 | P17 — xodim pushi: sessiyaga bog'langan FCM tokeni va xodim tili (`PUT /auth/mobile/push-token`), `StaffPushService.sendToStaff`, telefon chiqarilganda bir martalik `STAFF_SESSION_WIPE` (sessionId bilan); panel hisobini yaratish / o'chirish telefonga tegmaydi | birlashtirildi (2026-12-04) |
 | #60 | P22a — `GET /mobile/config` (versiya manbasi `config/app-versions.json` → `teacher`), `X-App-Version` eski bo'lsa 426 `UPDATE_REQUIRED`, maktab bo'yicha o'chirish kaliti (admin panel, 403 `APP_DISABLED`), auditda kanal (PANEL / MOBILE / SYSTEM) va sessiya | birlashtirildi (2026-12-04) |
 | #61 | P22b — hisobni o'chirish so'rovi (U08, `POST /auth/deletion-request`): darhol faolsiz, barcha sessiyalar yopiladi, direktorga xabar, ro'yxatda belgi; 30 kun ichida qayta faollashtirish bekor qiladi; keyin tungi anonimlashtirish («Sobiq xodim»); panel profilida «Hisobni o'chirish» | birlashtirildi (2026-12-04) |
-| keyingi | P24a — `packages/parvoz_core` (Flutter plagin): `ApiClient` (token, 401 da bitta refresh, `Idempotency-Key`, `X-App-Version`, yagona `ApiFailure`), `SessionManager` (kod / zaxira kirish, imzolangan refresh — single-flight, `REPLAY` / `CLOCK_SKEW`, kech kelgan javob saqlanmaydi, tozalash), qurilma kaliti (Android Keystore / StrongBox, iOS Secure Enclave), `/mobile/config`, push marshrutlash (`STAFF_SESSION_WIPE` faqat joriy sessiyaga); lokal backend bilan kontrakt testi | tekshiruvda |
+| #62 | P24a — `packages/parvoz_core` (Flutter plagin): `ApiClient` (token, 401 da bitta refresh, `Idempotency-Key`, `X-App-Version`, yagona `ApiFailure`), `SessionManager` (kod / zaxira kirish, imzolangan refresh — single-flight, `REPLAY` / `CLOCK_SKEW`, kech kelgan javob saqlanmaydi, tozalash), qurilma kaliti (Android Keystore / StrongBox, iOS Secure Enclave), `/mobile/config`, push marshrutlash (`STAFF_SESSION_WIPE` faqat joriy sessiyaga); lokal backend bilan kontrakt testi | birlashtirildi (2026-12-05) |
+| keyingi | P25a — `farzandim_teacher` ilova qobig'i (dizaynga bog'liq bo'lmagan qismi): `com.farzandim.teacher`, Android flavor'lari (dev / prod), iOS 16+ va `feat/growth-v5` dagi UIScene + AppDelegate dvigateli shabloni so'zma-so'z (`tool/check_ios_launch.sh`, CI); `bootstrap()` — `parvoz_core`, birinchi ishga tushishda Keychain tozalash, `restore()`; darvoza (ulangan / to'siq / yangilash) va router; oldingi planga qaytishda tekshiruv; zaxira nusxa o'chirilgan; vaqtinchalik ekranlar (ulanish kodi, to'siq, yangilash, bosh sahifa) — G1 dan keyin almashtiriladi | tekshiruvda |
 
 P13 P12 dan oldinga o'tdi: ilovaga zaxira kirish (U02) vebda yoqilgan 2FA ni talab qiladi, panelda esa uni yoqish oynasi yo'q edi.
 
-Ilova qobig'i (P25) uchun `parvoz_core` qo'yadigan majburiy qoidalar:
-- iOS: o'rnatilgandan keyingi birinchi ishga tushishda (UserDefaults belgisi) Keychain'dagi sessiya va qurilma kalitini tozalash.
-- iOS: minimal versiya 16; Podfile `post_install` da barcha pod'lar uchun `IPHONEOS_DEPLOYMENT_TARGET` ko'tariladi.
-- Android: `allowBackup=false` (yoki zaxira qoidalarida `flutter_secure_storage` istisno) — tiklangan telefonda kalitsiz
-  token qolmasin.
-- Har ishga tushish va oldingi planga qaytishda `session.restore()`. Fon isolate'ida ham xuddi shu tozalash qadamlari
-  ro'yxatga olinadi (kesh, rasmlar).
-- So'rov sarlavhalarini yozib oladigan interceptor yoki xatolar jurnali integratsiyasi yo'q (sarlavhada token bor).
+Ilova qobig'i (P25) uchun `parvoz_core` qo'yadigan majburiy qoidalar (P25a da bajarilgani — ✓):
+- ✓ iOS: o'rnatilgandan keyingi birinchi ishga tushishda (SharedPreferences belgisi) Keychain'dagi sessiya va qurilma
+  kalitini tozalash (`FirstLaunchGuard`).
+- ✓ iOS: minimal versiya 16; Podfile `post_install` da barcha pod'lar uchun `IPHONEOS_DEPLOYMENT_TARGET` ko'tariladi.
+- ✓ Android: `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules` — hech narsa zaxiralanmaydi.
+- ✓ Har ishga tushish va oldingi planga qaytishda `session.restore()`. Fon isolate'ida ham xuddi shu tozalash qadamlari
+  ro'yxatga olinadi (kesh, rasmlar) — push qo'shilganda (P25b).
+- ✓ So'rov sarlavhalarini yozib oladigan interceptor yoki xatolar jurnali integratsiyasi yo'q (sarlavhada token bor).
+
+P25b (keyin): push — Firebase loyihasida `com.farzandim.teacher` (va `.dev`) ilovalarini ro'yxatdan o'tkazish egasining
+qadami; ilova qulfi (PIN / biometriya) va shifrlangan kesh — qulf ekrani dizayni bilan (G1).
 
 - Server: P11 mobil sessiyalar (qurilma kaliti, imzolangan refresh, rotatsiya tuzatmasi, qurilmalar ro'yxati), P12 faollashtirish kodlari va
   panelda «Ilovaga ulash» varag'i, P13 panelda 2FA, P17 xodim pushi, P22 `/mobile/config` va hisobni o'chirish so'rovi.
