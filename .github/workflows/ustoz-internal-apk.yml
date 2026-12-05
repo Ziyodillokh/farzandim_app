@@ -1,0 +1,107 @@
+name: Ustoz ichki APK
+
+# ─────────────────────────────────────────────────────────────────────────────
+# «Parvoz Ustoz» ichki sinov APK'si (TZ P27): `main` ga har birlashtirishdan
+# keyin (yoki qo'lda) dev flavor (`com.farzandim.teacher.dev`, haqiqiy server)
+# yig'iladi va Actions sahifasida yuklab olish uchun qo'yiladi (30 kun).
+#
+# Imzo — ICHKI kalit (USTOZ_INTERNAL_KEYSTORE_*): har yig'ilish bir xil kalit
+# bilan, shuning uchun yangi APK eskisining ustiga o'rnatiladi. Bu do'kon
+# (upload) kaliti EMAS — do'kon yig'ilishi alohida (Play Console'dan keyin).
+# Push — USTOZ_FIREBASE_DEV_JSON (repo qoidasi: Firebase sozlamasi — sir).
+# versionCode = run raqami (har yig'ilish oldingisidan katta).
+#
+# Faqat `main` ga push va qo'lda ishga tushirish: PR'larda secret'lar ochilmaydi.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'farzandim_teacher/**'
+      - 'packages/parvoz_core/**'
+      - '.github/workflows/ustoz-internal-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ustoz-internal-apk
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.44.0'
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: farzandim_teacher
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Imzo kaliti va Firebase sozlamasi (secret'lardan)
+        env:
+          KEYSTORE_B64: ${{ secrets.USTOZ_INTERNAL_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.USTOZ_INTERNAL_KEYSTORE_PASSWORD }}
+          FIREBASE_DEV_JSON: ${{ secrets.USTOZ_FIREBASE_DEV_JSON }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD FIREBASE_DEV_JSON; do
+            if [ -z "${!name}" ]; then
+              echo "::error::USTOZ secret yo'q: $name"
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/ustoz-internal.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ustoz-internal\nkeyPassword=%s\n' \
+            "$keystore" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+          mkdir -p firebase
+          printf '%s' "$FIREBASE_DEV_JSON" > firebase/firebase.dev.json
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: APK (dev flavor, haqiqiy server, ichki imzo)
+        env:
+          # Kalit topilmasa — xato (debug kalit bilan jimgina imzolanmaydi).
+          PARVOZ_REQUIRE_RELEASE_KEY: 'true'
+        run: >-
+          flutter build apk --release --flavor dev -t lib/main_dev.dart
+          --build-number=${{ github.run_number }}
+          --dart-define-from-file=firebase/firebase.dev.json
+
+      - name: Imzo tekshiruvi (ichki kalit, debug emas)
+        run: |
+          set -euo pipefail
+          apksigner="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)/apksigner"
+          certs="$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-dev-release.apk)"
+          echo "$certs" | grep -q 'CN=Parvoz Ustoz Internal' || { echo "::error::APK ichki kalit bilan imzolanmagan"; exit 1; }
+          mv build/app/outputs/flutter-apk/app-dev-release.apk \
+            "build/app/outputs/flutter-apk/Parvoz-Ustoz-ichki-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Parvoz-Ustoz-ichki-${{ github.run_number }}
+          path: farzandim_teacher/build/app/outputs/flutter-apk/Parvoz-Ustoz-ichki-${{ github.run_number }}.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Sirlarni tozalash
+        if: always()
+        run: rm -f android/key.properties firebase/firebase.dev.json "$RUNNER_TEMP/ustoz-internal.jks"
