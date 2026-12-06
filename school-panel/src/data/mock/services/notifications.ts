@@ -48,6 +48,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationTone> = {
   STUDENT_STEPPED_OUT: 'warning',
   STUDENT_RETURNED: 'success',
   STAFF_DELETION_REQUEST: 'warning',
+  TEACHER_DATA_ISSUE: 'warning',
 };
 
 /** Erkin matn (sabab, xabar) — ikkala tilda bir xil, qisqartirilgan. */

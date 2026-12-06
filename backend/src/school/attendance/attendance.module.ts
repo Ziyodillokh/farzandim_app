@@ -67,6 +67,6 @@ import { StaffTimeController } from './staff-time.controller';
     StaffDaysService,
     StaffCardReservationsService,
   ],
-  exports: [AttendanceBoardService],
+  exports: [AttendanceBoardService, AttendanceClock],
 })
 export class AttendanceModule {}

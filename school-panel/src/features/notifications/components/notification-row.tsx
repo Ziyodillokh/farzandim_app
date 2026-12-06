@@ -1,11 +1,12 @@
 'use client';
 
-import { Bell, Brain, DoorOpen, LogIn as ReturnedIcon, FilePenLine, HeartPulse, KeyRound, Link2, LogOut, MessageCircleMore, MessageSquareHeart, Receipt, Send, ShieldAlert, Siren, Trash2, UserCheck, UserMinus, type LucideIcon } from 'lucide-react';
+import { Bell, Brain, CalendarX2, DoorOpen, LogIn as ReturnedIcon, FilePenLine, HeartPulse, KeyRound, Link2, LogOut, MessageCircleMore, MessageSquareHeart, Receipt, Send, ShieldAlert, Siren, Trash2, UserCheck, UserMinus, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import type { NotificationItem, NotificationKind, NotificationTone } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { titleParams } from '../title-params';
 
 const ICONS: Record<NotificationKind, LucideIcon> = {
   SAFETY_SIGNAL: ShieldAlert,
@@ -25,6 +26,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   STUDENT_STEPPED_OUT: DoorOpen,
   STUDENT_RETURNED: ReturnedIcon,
   STAFF_DELETION_REQUEST: UserMinus,
+  TEACHER_DATA_ISSUE: CalendarX2,
 };
 
 const TILE: Record<NotificationTone, string> = {
@@ -45,7 +47,7 @@ export function NotificationRow({ item, unread, onOpen }: NotificationRowProps) 
   const { t, locale, formatRelative } = useI18n();
   // Backend panelda hali tanilmagan bildirishnoma turini yuborsa ham ro'yxat yiqilmasin.
   const Icon = ICONS[item.kind] ?? Bell;
-  const title = t(`notifications.kind.${item.kind}`, item.params);
+  const title = t(`notifications.kind.${item.kind}`, titleParams(item, (key) => t(key)));
   const subject = item.subject?.[locale] ?? (item.kind === 'SAFETY_SIGNAL' ? t('notifications.safetyHint') : null);
 
   return (

@@ -16,6 +16,9 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'PUT /api/school/auth/mobile/push-token', access: 'self' },
   // Hisobni o'chirish so'rovi (TZ U08; do'kon talabi — ilova ichidan).
   { route: 'POST /api/school/auth/deletion-request', access: 'self' },
+  // «Bugun» va «Administratsiyaga xabar» (TZ U10, U11): faqat o'z darslari, navbati va xabari.
+  { route: 'GET /api/school/me/today', access: 'self' },
+  { route: 'POST /api/school/me/data-issue', access: 'self' },
 ];
 
 /**
