@@ -42,6 +42,17 @@ export const timetableInputSchema = z.object({
 
 export type LessonInput = z.output<typeof lessonInputSchema>;
 
+/**
+ * Darsning o'qituvchisi (TZ P16, `teaching.manage`): `AUTO` — avtomatik moslashga qaytarish; `PINNED` — qo'lda
+ * bog'lash (`staffId: null` — «o'qituvchi yo'q», avtomatik ham qo'yilmaydi).
+ */
+export const lessonTeacherInputSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('AUTO') }),
+  z.object({ mode: z.literal('PINNED'), staffId: z.string({ error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong).nullable() }),
+]);
+
+export type LessonTeacherInput = z.output<typeof lessonTeacherInputSchema>;
+
 /** Bola ilovasi: `?date=YYYY-MM-DD` (bo'sh — bugun, Toshkent). */
 export const timetableDayQuerySchema = z.object({
   date: z

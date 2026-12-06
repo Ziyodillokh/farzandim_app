@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../../common/decorators';
 import { ConsumerJwtAuthGuard, RolesGuard } from '../../common/guards';
@@ -25,6 +25,12 @@ export class TimetableController {
   @ApiOperation({ summary: "Sinfning butun haftalik jadvalini almashtirish (atomik)" })
   replace(@Actor() actor: SchoolActor, @Param('classId') classId: string, @Body() body: unknown) {
     return this.timetable.replace(actor, classId, body);
+  }
+
+  @Patch('lessons/:lessonId/teacher')
+  @ApiOperation({ summary: "Darsning o'qituvchisi: qo'lda bog'lash yoki avtomatik tanlovga qaytarish (teaching.manage)" })
+  pinTeacher(@Actor() actor: SchoolActor, @Param('lessonId') lessonId: string, @Body() body: unknown) {
+    return this.timetable.pinTeacher(actor, lessonId, body);
   }
 }
 

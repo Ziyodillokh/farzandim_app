@@ -1,30 +1,55 @@
 // Sinf dars jadvali — xodim tomoni. Ko'rish: `classes.view` (sinf doirasida);
 // o'zgartirish: `timetable.manage` — butun haftani atomik almashtiradi.
+// Darsning o'qituvchisi (TZ P16): o'qishda faol dars yuklamalaridan aniqlanadi (`lesson-teacher.ts`); `teaching.manage`
+// egasi qo'lda bog'lashi mumkin — bu bog'lanish haftalik saqlashda shu katakda (fan o'zgarmagan bo'lsa) qoladi.
 
 import { Injectable } from '@nestjs/common';
 import { Prisma, SchoolClass, SchoolShift, SchoolTimetableLesson } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
-import { notFound } from '../common/school-errors';
+import { conflict, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { toShiftView } from '../structure/school-info.service';
+import { normalizeText, resolveLessonTeacher, TeachingCandidate } from './lesson-teacher';
+import { teachingCandidatesOf } from './teaching-candidates';
 import { assertLessonsFitShift, normalizeSubject, parsePeriods } from './timetable-rules';
-import { LessonInput, timetableInputSchema } from './timetable.schemas';
+import { LessonInput, lessonTeacherInputSchema, timetableInputSchema } from './timetable.schemas';
 
 type ClassWithShift = SchoolClass & { shift: SchoolShift };
 
-const toLessonView = (l: SchoolTimetableLesson) => ({
+/** Jurnal uchun: saqlangan qator (avtomatik tanlov emas). */
+const toAuditView = (l: SchoolTimetableLesson) => ({
   id: l.id,
   weekday: l.weekday,
   periodNo: l.periodNo,
   subject: l.subject,
   room: l.room,
   teacherName: l.teacherName,
+  teacherStaffId: l.teacherStaffId,
+  teacherPinned: l.teacherPinned,
 });
+
+const toLessonView = (l: SchoolTimetableLesson, candidates: readonly TeachingCandidate[]) => {
+  const teacher = resolveLessonTeacher(l, candidates);
+  const name = teacher ? candidates.find((c) => c.staffId === teacher.staffId)?.fullName ?? null : null;
+  return {
+    id: l.id,
+    weekday: l.weekday,
+    periodNo: l.periodNo,
+    subject: l.subject,
+    room: l.room,
+    teacherName: l.teacherName,
+    /** Aniqlangan o'qituvchi (`null` — belgilanmagan yoki bir ma'noli emas). */
+    teacher: teacher && name ? { staffId: teacher.staffId, fullName: name, source: teacher.source } : null,
+    teacherPinned: l.teacherPinned,
+  };
+};
 
 const byDayAndPeriod = (a: SchoolTimetableLesson, b: SchoolTimetableLesson) =>
   a.weekday - b.weekday || a.periodNo - b.periodNo;
+
+const slotKey = (l: { weekday: number; periodNo: number }) => `${l.weekday}:${l.periodNo}`;
 
 @Injectable()
 export class TimetableService {
@@ -52,8 +77,12 @@ export class TimetableService {
       // Ikki xodim bir vaqtda saqlasa — navbat bilan (unikal cheklov to'qnashuvisiz).
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`timetable:${classId}`}, 0))`;
       const before = await this.lessonsOf(tx, classId);
+      // Qo'lda bog'langan o'qituvchi shu katakda, fan o'zgarmagan bo'lsa, saqlanadi (panel uni yubormaydi).
+      const pins = new Map(before.filter((l) => l.teacherPinned).map((l) => [slotKey(l), l]));
       await tx.schoolTimetableLesson.deleteMany({ where: { classId } });
-      await tx.schoolTimetableLesson.createMany({ data: normalized.map((l) => this.row(actor.schoolId, classId, l)) });
+      await tx.schoolTimetableLesson.createMany({
+        data: normalized.map((l) => this.row(actor.schoolId, classId, l, pins.get(slotKey(l)))),
+      });
       const after = await this.lessonsOf(tx, classId);
       await this.audit.write(
         actor,
@@ -62,8 +91,8 @@ export class TimetableService {
           action: 'timetable.replace',
           summary: `${cls.name}: dars jadvali yangilandi (${after.length} dars)`,
           entityId: classId,
-          before: before.map(toLessonView),
-          after: after.map(toLessonView),
+          before: before.map(toAuditView),
+          after: after.map(toAuditView),
           params: { name: cls.name, count: after.length },
         },
         tx,
@@ -73,8 +102,76 @@ export class TimetableService {
     return this.view(cls, saved);
   }
 
-  private row(schoolId: string, classId: string, l: LessonInput): Prisma.SchoolTimetableLessonCreateManyInput {
-    return { schoolId, classId, weekday: l.weekday, periodNo: l.periodNo, subject: l.subject, room: l.room, teacherName: l.teacherName };
+  /** Darsning o'qituvchisini qo'lda bog'lash yoki avtomatikka qaytarish (TZ P16). */
+  async pinTeacher(actor: SchoolActor, lessonId: string, body: unknown) {
+    assertCan(actor, 'teaching.manage');
+    const input = parseOrThrow(lessonTeacherInputSchema, body ?? {});
+    const found = await this.prisma.schoolTimetableLesson.findFirst({
+      where: { id: lessonId, schoolId: actor.schoolId },
+      select: { classId: true },
+    });
+    if (!found) throw notFound(lessonId);
+    assertClassInScope(actor, 'teaching.manage', found.classId);
+    const staffId = input.mode === 'PINNED' ? input.staffId : null;
+    const { row: updated, candidates } = await this.prisma.$transaction(async (tx) => {
+      // Haftalik saqlash bilan bir navbatda: dars o'chirilib qayta yaratilayotgan bo'lsa — kutamiz, keyin qayta o'qiymiz.
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`timetable:${found.classId}`}, 0))`;
+      const lesson = await tx.schoolTimetableLesson.findFirst({
+        where: { id: lessonId, schoolId: actor.schoolId },
+        include: { class: true },
+      });
+      if (!lesson) throw notFound(lessonId);
+      const candidates = (await teachingCandidatesOf(tx, actor.schoolId, [lesson.classId])).get(lesson.classId) ?? [];
+      // Jadval huquq bermaydi: faqat shu sinfda faol dars yuklamasi bor o'qituvchiga bog'lanadi.
+      if (staffId !== null && !candidates.some((c) => c.staffId === staffId)) {
+        throw conflict('timetable.teacher: staff has no active teaching assignment in this class');
+      }
+      const row = await tx.schoolTimetableLesson.update({
+        where: { id: lesson.id },
+        data: { teacherPinned: input.mode === 'PINNED', teacherStaffId: staffId },
+      });
+      const teacherName = staffId ? candidates.find((c) => c.staffId === staffId)?.fullName : undefined;
+      await this.audit.write(
+        actor,
+        {
+          module: 'CLASSES',
+          action: 'timetable.teacher',
+          summary:
+            input.mode === 'AUTO'
+              ? `${lesson.class.name}: dars o'qituvchisi avtomatik tanlovga qaytarildi`
+              : `${lesson.class.name}: dars o'qituvchisi — ${teacherName ?? "yo'q"}`,
+          entityId: lesson.id,
+          before: toAuditView(lesson),
+          after: toAuditView(row),
+          params: { name: lesson.class.name, weekday: lesson.weekday, periodNo: lesson.periodNo },
+        },
+        tx,
+      );
+      return { row, candidates };
+    });
+    return toLessonView(updated, candidates);
+  }
+
+  private row(
+    schoolId: string,
+    classId: string,
+    l: LessonInput,
+    pin: SchoolTimetableLesson | undefined,
+  ): Prisma.SchoolTimetableLessonCreateManyInput {
+    // Ikkala fan ham `normalizeSubject` dan o'tgan; `normalizeText` qo'shimcha tutuq belgilarini tenglashtiradi
+    // («Oʻzbek tili» = «O'zbek tili») — bog'lanish qoladi, yangi yozilishi saqlanadi.
+    const keepPin = pin !== undefined && normalizeText(pin.subject) === normalizeText(l.subject);
+    return {
+      schoolId,
+      classId,
+      weekday: l.weekday,
+      periodNo: l.periodNo,
+      subject: l.subject,
+      room: l.room,
+      teacherName: l.teacherName,
+      teacherPinned: keepPin,
+      teacherStaffId: keepPin ? pin.teacherStaffId : null,
+    };
   }
 
   private async findClass(actor: SchoolActor, classId: string): Promise<ClassWithShift> {
@@ -91,7 +188,8 @@ export class TimetableService {
     return [...rows].sort(byDayAndPeriod);
   }
 
-  private view(cls: ClassWithShift, lessons: readonly SchoolTimetableLesson[]) {
-    return { classId: cls.id, shift: toShiftView(cls.shift), lessons: lessons.map(toLessonView) };
+  private async view(cls: ClassWithShift, lessons: readonly SchoolTimetableLesson[]) {
+    const candidates = (await teachingCandidatesOf(this.prisma, cls.schoolId, [cls.id])).get(cls.id) ?? [];
+    return { classId: cls.id, shift: toShiftView(cls.shift), lessons: lessons.map((l) => toLessonView(l, candidates)) };
   }
 }

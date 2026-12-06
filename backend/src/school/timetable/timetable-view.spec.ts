@@ -8,7 +8,7 @@ const periods = [
 ];
 const row = (over: Partial<SchoolTimetableLesson>): SchoolTimetableLesson => ({
   id: 'l', schoolId: 's', classId: 'c', weekday: 2, periodNo: 1, subject: 'math', room: null, teacherName: null,
-  createdAt: new Date(0), updatedAt: new Date(0), ...over,
+  teacherStaffId: null, teacherPinned: false, createdAt: new Date(0), updatedAt: new Date(0), ...over,
 });
 
 describe('dayOffOf', () => {
