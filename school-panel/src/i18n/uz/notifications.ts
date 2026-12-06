@@ -30,6 +30,13 @@ export const notifications = {
     STUDENT_STEPPED_OUT: '{studentName} ({className}) dars vaqtida maktabdan chiqdi — {time}',
     STUDENT_RETURNED: '{studentName} ({className}) maktabga qaytdi — {time}',
     STAFF_DELETION_REQUEST: '{name} hisobini oʻchirishni soʻradi — 30 kundan keyin maʼlumotlari oʻchiriladi',
+    TEACHER_DATA_ISSUE: '{name}{where}: {issue}',
+  },
+  /** O'qituvchi bildirgan ma'lumot xatosi (TEACHER_DATA_ISSUE sarlavhasidagi `{issue}`). */
+  dataIssue: {
+    LESSON_MISSING: 'darsi jadvalda yoʻq',
+    ASSIGNMENT_WITHOUT_LESSONS: 'dars yuklamasi bor, jadvalda darsi yoʻq',
+    OTHER: 'maʼlumotlarda xato',
   },
   category: {
     SAFETY_SIGNAL: 'Xavfsizlik',
@@ -49,5 +56,6 @@ export const notifications = {
     STUDENT_STEPPED_OUT: 'Chiqdi',
     STUDENT_RETURNED: 'Qaytdi',
     STAFF_DELETION_REQUEST: 'Xodim',
+    TEACHER_DATA_ISSUE: 'Jadval',
   },
 };

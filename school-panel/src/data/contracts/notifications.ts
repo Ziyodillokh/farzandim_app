@@ -9,6 +9,8 @@ import type { RoleKey } from './people';
  * kodini kiritdi, ulanishni tekshirish kerak; LINK_CORRECTION — bola maktab/sinf noto'g'ri deb bildirdi (`guardians.link` egalari:
  * direktor, admin, o'quvchi sinfining sinf rahbari). Hammasida params: studentName, className.
  * STAFF_DELETION_REQUEST — xodim o'z hisobini o'chirishni so'radi (TZ U08; xodimlarni boshqaruvchiga). params: name.
+ * TEACHER_DATA_ISSUE — o'qituvchi jadval / dars yuklamasidagi xatoni bildirdi (TZ U11; `teaching.manage` egalariga, kuniga
+ * bitta yozuv). params: name, className (maktab bo'yicha — bo'sh), issue (`TeacherDataIssue`), note; izoh — `subject`.
  */
 export type StaffNotificationKind =
   | 'SAFETY_SIGNAL'
@@ -18,7 +20,11 @@ export type StaffNotificationKind =
   | 'LINK_REVIEW'
   | 'LINK_CORRECTION'
   | 'GUARDIAN_REVIEW'
-  | 'STAFF_DELETION_REQUEST';
+  | 'STAFF_DELETION_REQUEST'
+  | 'TEACHER_DATA_ISSUE';
+/** O'qituvchi bildirgan ma'lumot xatosi turi (backend `DATA_ISSUE_KINDS`). */
+export const TEACHER_DATA_ISSUES = ['LESSON_MISSING', 'ASSIGNMENT_WITHOUT_LESSONS', 'OTHER'] as const;
+export type TeacherDataIssue = (typeof TEACHER_DATA_ISSUES)[number];
 export type StaffNotification = {
   id: Id;
   kind: StaffNotificationKind;

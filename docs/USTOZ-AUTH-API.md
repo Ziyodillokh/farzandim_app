@@ -248,3 +248,22 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
 - Telefonda hech kim butun maktab doirasida emas. Masalan, 8-B da dars beradigan direktor telefonda faqat 8-B ni ko'radi.
 - Veb paneldagidan ko'p huquq telefonda hech qachon bo'lmaydi.
 - Psixologga va hech qanday vakolati yo'q xodimga MOBILE sessiya berilmaydi.
+
+## «Bugun» va «Administratsiyaga xabar» (U10, U11)
+
+Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi haqida.
+
+- `GET /me/today` → `{ date, weekday, dayOff, bell, lessons, queue, dataIssues }`:
+  - `dayOff` — `{ reason: HOLIDAY, name }`, `{ reason: WEEKEND }` yoki `null`; dam olish kunida `lessons` bo'sh.
+  - `bell` — qo'ng'iroq bosqichi: `LESSON` / `BREAK` (`periodNo`, `startsAt`, `endsAt`), `BEFORE` (`startsAt`), `AFTER`,
+    `DAY_OFF`; hozirgi darsining (bo'lmasa — keyingi, bo'lmasa — oxirgi tugagan; darssiz kunda — bugun ishlaydigan birinchi
+    sinfining, rahbarlik sinfi oldin) smenasi bo'yicha; sinfi yo'q xodimda `null`.
+  - `lessons[]` — `{ lessonId, classId, className, subject, room, periodNo, start, end, state }`, vaqt bo'yicha; `state` —
+    `DONE`, `NOW`, `NEXT` (bittasi), `LATER`. Dars jadvalida shu xodimga tushgan darslar (qo'lda bog'langan yoki dars
+    yuklamasidan bir ma'noli topilgan).
+  - `queue` — `{ unreadThreads, toReview, earlyExitsToDecide }`; ruxsati yo'q son — `null` (ilova bo'limni ko'rsatmaydi).
+  - `dataIssues[]` — `{ kind: ASSIGNMENT_WITHOUT_LESSONS, classId, className, subject }`: dars yuklamasi bor, jadvalda darsi yo'q.
+- `POST /me/data-issue` → `200 { sent: true }`. Tana: `{ kind, classId?, note? }`, `kind` — `LESSON_MISSING`,
+  `ASSIGNMENT_WITHOUT_LESSONS` (ikkalasida `classId` majburiy) yoki `OTHER` (izoh majburiy, sinf ixtiyoriy); `note` ≤ 280
+  belgi; `classId` — o'z sinflaridan biri (aks holda `403`). Direktor va admin lentasiga `TEACHER_DATA_ISSUE`; bir kunda shu
+  tur va sinf uchun qayta yuborish yangi yozuv qo'shmaydi — vaqtni va izohni yangilaydi (izohsiz yuborilsa, oldingisi qoladi).
