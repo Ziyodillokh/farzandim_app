@@ -58,8 +58,8 @@ export interface DataIssue {
 
 /**
  * Dars yuklamasi bor, lekin haftalik jadvalda xodimga tushgan o'sha fan darsi yo'q (TZ U11 «jadvalda darsi yo'q dars
- * yuklamasi»). Fani belgilanmagan yuklama yoki fani tanilmagan dars (masalan, «Chet tili (guruh)») — sinfda xodimga tushgan
- * istalgan dars yetarli: noto'g'ri «xato» ko'rsatgandan ko'ra ko'rsatmagan yaxshi.
+ * yuklamasi»). Fani belgilanmagan yoki boshlang'ich (PRIMARY) yuklama, fani tanilmagan dars (masalan, «Chet tili (guruh)») —
+ * sinfda xodimga tushgan istalgan dars yetarli: noto'g'ri «xato» ko'rsatgandan ko'ra ko'rsatmagan yaxshi.
  */
 export function assignmentIssues(assignments: readonly MyAssignment[], myLessons: ReadonlyArray<{ classId: string; subject: string }>): DataIssue[] {
   const seen = new Set<string>();
@@ -70,7 +70,7 @@ export function assignmentIssues(assignments: readonly MyAssignment[], myLessons
     const covered = myLessons.some((l) => {
       if (l.classId !== a.classId) return false;
       const keys = subjectKeysOf(l.subject);
-      return a.subject === null || keys.length === 0 || keys.includes(a.subject);
+      return a.subject === null || a.subject === SchoolSubjectKey.PRIMARY || keys.length === 0 || keys.includes(a.subject);
     });
     return covered ? [] : [{ kind: 'ASSIGNMENT_WITHOUT_LESSONS', classId: a.classId, className: a.className, subject: a.subject }];
   });

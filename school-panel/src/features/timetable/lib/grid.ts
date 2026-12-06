@@ -136,7 +136,7 @@ export function filledCount(grid: Grid): number {
   return Object.values(grid).filter((c) => !isCellEmpty(c)).length;
 }
 
-function sameCell(a: CellValue | undefined, b: CellValue | undefined): boolean {
+export function sameCell(a: CellValue | undefined, b: CellValue | undefined): boolean {
   if (!a || !b) return !a && !b;
   return a.subject === b.subject && a.room === b.room && a.teacherName === b.teacherName;
 }

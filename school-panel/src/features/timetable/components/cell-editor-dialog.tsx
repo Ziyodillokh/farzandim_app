@@ -7,28 +7,42 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { BellPeriod, TimetableWeekday } from '@/data/contracts';
+import type { BellPeriod, LessonTeacherInput, TimetableTeacherOption, TimetableWeekday } from '@/data/contracts';
 import { TIMETABLE_ROOM_MAX, TIMETABLE_SUBJECT_KEYS, TIMETABLE_SUBJECT_MAX, TIMETABLE_TEACHER_MAX } from '@/data/schemas/timetable';
 import { useI18n } from '@/i18n';
 import { type CellValue, isCellEmpty, subjectChoice, validateCell } from '../lib/grid';
+import type { TeacherCell } from '../lib/lesson-teachers';
+import { LessonTeacherSection } from './lesson-teacher-section';
 
 /** «Boshqa…» tanlovi: fan nomi erkin matn sifatida kiritiladi. */
 const OTHER = '__other__';
 
 export type CellTarget = { weekday: TimetableWeekday; period: BellPeriod };
 
+/** «Ilovadagi o'qituvchi» bo'limi uchun (darhol saqlanadi, qoralamaga tegmaydi). */
+export type CellTeacherProps = {
+  cell: TeacherCell | undefined;
+  teachers: readonly TimetableTeacherOption[];
+  canPin: boolean;
+  isPinning: boolean;
+  onPin: (lessonId: string, input: LessonTeacherInput) => void;
+};
+
 /**
  * Bitta katakni tahrirlash: fan (ma'lum fanlar yoki «Boshqa…» + erkin matn), xona, o'qituvchi.
  * Hammasi bo'sh qoldirilsa — katak tozalanadi. Faqat `onApply` jadval qoralamasini o'zgartiradi.
+ * Pastda — «Ilovadagi o'qituvchi» (`appTeacher`): u alohida, darhol saqlanadi.
  */
 export function CellEditorDialog({
   target,
   value,
+  appTeacher,
   onApply,
   onClose,
 }: {
   target: CellTarget;
   value: CellValue | undefined;
+  appTeacher: CellTeacherProps;
   onApply: (next: CellValue | null) => void;
   onClose: () => void;
 }) {
@@ -105,6 +119,7 @@ export function CellEditorDialog({
               />
             </FormField>
           </div>
+          <LessonTeacherSection {...appTeacher} />
           <DialogFooter className="mt-2 gap-2 sm:justify-between">
             <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={!value} onClick={() => onApply(null)}>
               {t('timetable.editor.clear')}

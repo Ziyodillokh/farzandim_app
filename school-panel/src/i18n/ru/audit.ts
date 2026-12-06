@@ -229,6 +229,7 @@ export const audit: DeepString<typeof uz> = {
     learning_review_accepted: '{student}: работа «{title}» принята',
     learning_review_returned: '{student}: работа «{title}» возвращена',
     timetable_save: 'Расписание {class} обновлено (уроков: {count})',
+    timetable_teacher: '{name}: изменён учитель {periodNo}-го урока',
     teaching_assign: 'Назначена учебная нагрузка: {staff} — {className}, {subject}',
     teaching_update: 'Изменена учебная нагрузка: {staff} — {className}, {subject}',
     teaching_end: 'Завершена учебная нагрузка: {staff} — {className}, {subject} (последний день {endsOn})',

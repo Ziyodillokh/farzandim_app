@@ -79,6 +79,26 @@ describe('resolveLessonTeacher', () => {
     expect(resolveLessonTeacher(lesson(), [malika, malikaGeometry])).toEqual({ staffId: 'malika', source: 'AUTO' });
   });
 
+  it('auto: the only PRIMARY (class) teacher takes lessons no subject teacher matched; two of them — nobody', () => {
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY };
+    const english: TeachingCandidate = { staffId: 'english', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH };
+    expect(resolveLessonTeacher(lesson(), [primary, english])).toEqual({ staffId: 'primary', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: 'english' }), [primary, english])).toEqual({ staffId: 'english', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: 'Robototexnika' }), [primary])).toEqual({ staffId: 'primary', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson(), [primary, { ...primary, staffId: 'primary-2' }])).toBeNull();
+  });
+
+  it('PRIMARY only when nobody was found: an ambiguous subject stays unresolved, not the class teacher', () => {
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY };
+    const groupA: TeachingCandidate = { staffId: 'group-a', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH };
+    const groupB: TeachingCandidate = { staffId: 'group-b', fullName: 'Rahimov Aziz', subject: SchoolSubjectKey.ENGLISH };
+    expect(resolveLessonTeacher(lesson({ subject: 'english' }), [primary, groupA, groupB])).toBeNull();
+    expect(resolveLessonTeacher(lesson({ subject: 'english', teacherName: 'Ismoilova L.' }), [primary, groupA, groupB])).toEqual({
+      staffId: 'group-a',
+      source: 'AUTO',
+    });
+  });
+
   it('auto: no subject match — by name only (also assignments without a subject)', () => {
     expect(resolveLessonTeacher(lesson({ subject: 'Robototexnika', teacherName: 'Nazarova S.' }), [malika, unset])).toEqual({
       staffId: 'unset',

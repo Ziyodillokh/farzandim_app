@@ -61,6 +61,12 @@ describe('assignmentIssues', () => {
     expect(assignmentIssues([physics], [{ classId: 'c8b', subject: 'english' }])).toHaveLength(1);
   });
 
+  it('a PRIMARY (class teacher) assignment is covered by any lesson of mine in that class', () => {
+    const primary = { classId: 'c1a', className: '1-A', subject: 'PRIMARY' as const };
+    expect(assignmentIssues([primary], [{ classId: 'c1a', subject: 'math' }])).toEqual([]);
+    expect(assignmentIssues([primary], [{ classId: 'c8b', subject: 'math' }])).toHaveLength(1);
+  });
+
   it('duplicate assignment rows give one issue', () => {
     expect(assignmentIssues([physics, physics], [])).toHaveLength(1);
   });
