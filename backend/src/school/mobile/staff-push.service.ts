@@ -47,6 +47,15 @@ export class StaffPushService {
    * Bu yetkazish dispetcherining (P18: sokin soatlar, keyingi tanaffus) asosi — to'g'ridan-to'g'ri chaqirmang.
    */
   async sendToStaff(staffId: string, payloadFor: (lang: NotifLang) => PushPayload): Promise<number> {
+    return (await this.deliverToStaff(staffId, payloadFor)).sent;
+  }
+
+  /**
+   * `sendToStaff` ning batafsil natijasi (dispetcher uchun): `tokens` — faol telefonlar soni (0 — telefon ulanmagan, qayta
+   * urinish befoyda), `sent` — FCM qabul qilgani (0 bo'lsa va telefon bor — vaqtinchalik xato, qayta urinish kerak).
+   * FCM xatosi tashqariga chiqadi (chaqiruvchi qayta urinadi).
+   */
+  async deliverToStaff(staffId: string, payloadFor: (lang: NotifLang) => PushPayload): Promise<{ tokens: number; sent: number }> {
     const staff = await this.prisma.schoolStaff.findUnique({
       where: { id: staffId },
       select: {
@@ -56,12 +65,12 @@ export class StaffPushService {
       },
     });
     const tokens = (staff?.active ? staff.sessions : []).map((s) => s.pushToken).filter((t): t is string => Boolean(t));
-    if (!staff || tokens.length === 0) return 0;
+    if (!staff || tokens.length === 0) return { tokens: 0, sent: 0 };
     const result = await this.fcm.sendPush(tokens, payloadFor(toNotifLang(staff.language)));
     if (result.invalidTokens.length > 0) {
       await this.prisma.schoolStaffSession.updateMany({ where: { pushToken: { in: result.invalidTokens } }, data: { pushToken: null } });
     }
-    return result.sent;
+    return { tokens: tokens.length, sent: result.sent };
   }
 
   /**

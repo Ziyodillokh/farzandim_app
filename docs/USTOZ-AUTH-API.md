@@ -267,3 +267,22 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   `ASSIGNMENT_WITHOUT_LESSONS` (ikkalasida `classId` majburiy) yoki `OTHER` (izoh majburiy, sinf ixtiyoriy); `note` ≤ 280
   belgi; `classId` — o'z sinflaridan biri (aks holda `403`). Direktor va admin lentasiga `TEACHER_DATA_ISSUE`; bir kunda shu
   tur va sinf uchun qayta yuborish yangi yozuv qo'shmaydi — vaqtni va izohni yangilaydi (izohsiz yuborilsa, oldingisi qoladi).
+
+## Bildirishnomalar: sokin soatlar va push (U41–U43)
+
+- `GET /me/notify-prefs` → `{ school: { quietFrom, quietTo, quietSunday, quietHolidays }, prefs: { quietFrom?, quietTo?,
+  urgentDuringQuiet? } }`. Telefon va panel sessiyasi.
+- `PUT /me/notify-prefs` — butun shaxsiy sozlamani almashtiradi (`{}` — yo'q). `quietFrom` va `quietTo` (`HH:MM`) birga yoki
+  umuman berilmaydi; ular maktab oynasiga QO'SHILADI (maktabnikini qisqartirmaydi). `urgentDuringQuiet: true` — sokin vaqtda ham
+  faqat shoshilinch pushlar keladi. Noto'g'ri yoki ortiqcha maydon — `400`.
+- Maktab siyosati panelda: `GET/PUT /settings/notifications` (`settings.manage`). Standart: dushanba–shanba 19:00–07:30,
+  butun yakshanba va bayramlar.
+- Push yetkazish: shoshilinch (`NOW`) — ish vaqtida darhol; qolgani — joriy dars tugaganda (dars bo'lmasa darhol); sokin
+  vaqtda kelganlari — sokin vaqt tugagach bitta ertalabki yig'mada; kuniga ko'pi bilan 8 ta shoshilinch bo'lmagan push.
+- Push tarkibi (ilova shu bo'yicha ekran ochadi):
+  - oddiy: `data.type = STAFF_PUSH`, `data.kind` (`PARENT_MESSAGE`, `EARLY_EXIT`, `ATTENDANCE_CONFLICT`,
+    `HOMEWORK_SUBMITTED`), `data.count`, `data.classId?` va toifaga xos id'lar; sarlavha — toifa, matn — sinf (va soni);
+  - yig'ma: `data.type = STAFF_DIGEST`; matn — toifalar soni.
+  - Ism va xabar matni hech qachon yo'q. Android kanali: `ustoz_<kind kichik harfda>`, yig'ma — `ustoz_digest` (ilova
+    kanallarni o'zi yaratadi).
+
