@@ -64,6 +64,19 @@ describe('FcmService — restrictions_sync', () => {
     expect(apns.payload).toEqual({ aps: { 'content-available': 1 } });
   });
 
+  it("Android kanali berilsa — notification.channelId (rasm bilan birga); berilmasa — android'da notification yo'q", async () => {
+    sendEachForMulticast.mockResolvedValue({ responses: [{ success: true }] });
+
+    await service.sendPush(['t1'], { title: 'T', body: 'B', androidChannelId: 'ustoz_parent_message', image: 'https://x/y.png' });
+    await service.sendPush(['t1'], { title: 'T', body: 'B' });
+
+    expect(sendEachForMulticast.mock.calls[0][0].android).toEqual({
+      priority: 'high',
+      notification: { imageUrl: 'https://x/y.png', channelId: 'ustoz_parent_message' },
+    });
+    expect(sendEachForMulticast.mock.calls[1][0].android).toEqual({ priority: 'high' });
+  });
+
   it('push xatosini yutadi (chaqiruvchi yiqilmaydi)', async () => {
     sendEachForMulticast.mockRejectedValue(new Error('FCM down'));
 

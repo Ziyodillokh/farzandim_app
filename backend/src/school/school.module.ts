@@ -16,7 +16,6 @@ import { MobileAuthController } from './mobile/mobile-auth.controller';
 import { MobileConfigController } from './mobile/mobile-config.controller';
 import { MobileAuthService } from './mobile/mobile-auth.service';
 import { StaffAppAccessController } from './mobile/staff-app-access.controller';
-import { StaffPushService } from './mobile/staff-push.service';
 import { StaffSessionsService } from './mobile/staff-sessions.service';
 import { StaffDeletionService } from './staff/staff-deletion.service';
 import { ClassesController } from './classes/classes.controller';
@@ -41,9 +40,10 @@ import { SchoolInfoController } from './structure/school-info.controller';
 import { SchoolInfoService } from './structure/school-info.service';
 import { PublicPageController } from './structure/public-page.controller';
 import { PublicPageService } from './structure/public-page.service';
+import { StaffNotifyModule } from './staff-notify/staff-notify.module';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule],
+  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule],
   controllers: [
     SchoolAuthController,
     MobileAuthController,
@@ -62,7 +62,6 @@ import { PublicPageService } from './structure/public-page.service';
     SchoolTotpService,
     MobileAuthService,
     ActivationService,
-    StaffPushService,
     StaffSessionsService,
     SchoolInfoService,
     PublicPageService,

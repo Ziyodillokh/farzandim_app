@@ -19,6 +19,9 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // «Bugun» va «Administratsiyaga xabar» (TZ U10, U11): faqat o'z darslari, navbati va xabari.
   { route: 'GET /api/school/me/today', access: 'self' },
   { route: 'POST /api/school/me/data-issue', access: 'self' },
+  // Sokin soatlar (TZ U41): maktab siyosati (faqat ko'rish) va o'z sozlamasi.
+  { route: 'GET /api/school/me/notify-prefs', access: 'self' },
+  { route: 'PUT /api/school/me/notify-prefs', access: 'self' },
 ];
 
 /**

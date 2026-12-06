@@ -17,6 +17,8 @@ export interface PushPayload {
    * handlerini ishga tushiradi (masalan "ring" buyrug'i uchun zarur).
    */
   dataOnly?: boolean;
+  /** Android bildirishnoma kanali (ilova yaratgan) — foydalanuvchi toifani telefon sozlamasida alohida boshqaradi. */
+  androidChannelId?: string;
 }
 
 export interface PushResult {
@@ -109,8 +111,13 @@ export class FcmService {
           data: payload.data,
           android: {
             priority: "high",
-            ...(payload.image
-              ? { notification: { imageUrl: payload.image } }
+            ...(payload.image || payload.androidChannelId
+              ? {
+                  notification: {
+                    ...(payload.image ? { imageUrl: payload.image } : {}),
+                    ...(payload.androidChannelId ? { channelId: payload.androidChannelId } : {}),
+                  },
+                }
               : {}),
           },
           apns: {

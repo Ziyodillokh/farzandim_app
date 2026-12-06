@@ -2219,6 +2219,8 @@ model School {
   staffCardReservations SchoolStaffCardReservation[]
   teachingAssignments SchoolTeachingAssignment[]
   cardReservations    SchoolCardReservation[]
+  notifyPolicy        SchoolNotifyPolicy?
+  staffPushQueue      SchoolStaffPushQueue[]
 
   @@map("schools")
 }
@@ -2308,6 +2310,8 @@ model SchoolStaff {
   totpEnabled        Boolean         @default(false) @map("totp_enabled")
   /// «Parvoz Ustoz» push matnlari tili (uz / ru / en) — ilova ro'yxatdan o'tishda yuboradi (TZ P17, U43).
   language           String          @default("uz")
+  /// Shaxsiy bildirishnoma sozlamasi (TZ U41): `{ quietFrom?, quietTo?, urgentDuringQuiet? }` — faqat sokin vaqt qo'shadi.
+  notifyPrefs        Json?           @map("notify_prefs")
   /// TZ U08: xodim hisobini o'chirishni so'radi — darhol faolsizlanadi; 30 kundan keyin anonimlashtiriladi.
   deletionRequestedAt DateTime?      @map("deletion_requested_at")
   /// Anonimlashtirilgan («Sobiq xodim») — shaxsiy ma'lumot o'chirilgan, yozuvlar joyida; qayta faollashtirilmaydi.
@@ -2327,6 +2331,7 @@ model SchoolStaff {
   days          SchoolStaffDay[]
   cardReservation SchoolStaffCardReservation?
   activationCodes SchoolStaffActivationCode[]
+  pushQueue       SchoolStaffPushQueue[]
 
   @@unique([schoolId, username])
   @@index([schoolId, role])
@@ -3687,4 +3692,68 @@ model SchoolParentMessage {
   @@unique([threadId, clientMessageId])
   @@index([threadId, createdAt])
   @@map("school_parent_messages")
+}
+
+/// Sokin soatlar — maktab siyosati (TZ U41). Qator yo'q — standart: dushanba–shanba 19:00–07:30, yakshanba, bayramlar.
+model SchoolNotifyPolicy {
+  schoolId         String   @id @map("school_id")
+  quietFrom        String   @default("19:00") @map("quiet_from")
+  quietTo          String   @default("07:30") @map("quiet_to")
+  quietSunday      Boolean  @default(true) @map("quiet_sunday")
+  quietHolidays    Boolean  @default(true) @map("quiet_holidays")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  updatedByStaffId String?  @map("updated_by_staff_id")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@map("school_notify_policies")
+}
+
+/// Xodim pushi shoshilinchligi (TZ U42): NOW — ish vaqtida darhol; NEXT_BREAK — joriy dars tugaganda.
+enum SchoolStaffPushUrgency {
+  NOW
+  NEXT_BREAK
+}
+
+/// PENDING — kutmoqda (dars tugashini); HELD — ertalabki yig'maga; SENT; DIGESTED — yig'ma bilan ketdi; DROPPED — telefon yo'q.
+enum SchoolStaffPushStatus {
+  PENDING
+  HELD
+  SENT
+  DIGESTED
+  DROPPED
+}
+
+/// Nega yig'maga qoldi: QUIET — sokin vaqt; CAP — kunlik chegara (ertangi yig'maga).
+enum SchoolStaffPushHold {
+  QUIET
+  CAP
+}
+
+/// Xodim pushlari navbati (TZ P18, U41–U43). Matnda ism yo'q: faqat toifa (`kind`) va sinf. Bir xil `dedupeKey` li ochiq
+/// (PENDING / HELD) element birlashtiriladi (`count`) — qisman unikal indeks migratsiyada.
+model SchoolStaffPushQueue {
+  id         String                 @id @default(uuid())
+  schoolId   String                 @map("school_id")
+  staffId    String                 @map("staff_id")
+  kind       String
+  urgency    SchoolStaffPushUrgency
+  classId    String?                @map("class_id")
+  dedupeKey  String                 @map("dedupe_key")
+  count      Int                    @default(1)
+  /// Ilova ochadigan joy (id'lar) — ism va matn YO'Q.
+  data       Json                   @default("{}")
+  status     SchoolStaffPushStatus  @default(PENDING)
+  holdReason SchoolStaffPushHold?   @map("hold_reason")
+  heldAt     DateTime?              @map("held_at")
+  sentAt     DateTime?              @map("sent_at")
+  createdAt  DateTime               @default(now()) @map("created_at")
+  updatedAt  DateTime               @updatedAt @map("updated_at")
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([status, schoolId])
+  @@index([staffId, status, sentAt])
+  @@map("school_staff_push_queue")
 }
