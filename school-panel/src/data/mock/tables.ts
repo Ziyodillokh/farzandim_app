@@ -1,6 +1,7 @@
 import type {
   Announcement,
   CardKind,
+  NotifyPolicy,
   CardStatus,
   StaffDayStatus,
   StaffExcuse,
@@ -157,6 +158,8 @@ export type Tables = {
   careRequests: CareRequest[];
   /** Bola ovozi sozlamalari; `null` — saqlanmagan (standart qiymatlar). */
   careSettings: CareSettings | null;
+  /** Sokin soatlar (TZ U41); yo'q — standart (`DEFAULT_NOTIFY_POLICY`). Eski saqlangan bazada maydon bo'lmasligi mumkin. */
+  notifyPolicy?: NotifyPolicy | null;
   materials: LearningMaterial[];
   assignments: LearningAssignment[];
   /** Yozma vazifalar bo'yicha o'quvchilar topshirgan ishlar. */

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 import { api } from '@/data/api';
 import type { PublicPageInput } from '@/data/schemas/public-page';
-import type { SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
+import type { NotifyPolicyInput, SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
 import { useI18n } from '@/i18n';
 import { errorKey } from '@/lib/errors';
 
@@ -72,4 +72,16 @@ export function useDemoReset(): () => boolean {
       return false;
     }
   };
+}
+
+export const notifyPolicyKeys = { all: ['school', 'notify-policy'] as const };
+
+/** Sokin soatlar (TZ U41) — faqat `settings.manage` egalari uchun chaqiriladi. */
+export function useNotifyPolicy() {
+  return useQuery({ queryKey: notifyPolicyKeys.all, queryFn: () => api.school.getNotifyPolicy(), staleTime: 60_000 });
+}
+
+export function useUpdateNotifyPolicy() {
+  const { t } = useI18n();
+  return useSettingsMutation((input: NotifyPolicyInput) => api.school.updateNotifyPolicy(input), () => t('settings.quietHours.saved'));
 }

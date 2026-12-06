@@ -1,10 +1,12 @@
-import type { Holiday, School, SchoolPublicPageView, Shift } from '@/data/contracts';
+import type { Holiday, NotifyPolicy, School, SchoolPublicPageView, Shift } from '@/data/contracts';
 import type { PublicPageInput } from '@/data/schemas/public-page';
 import type { schoolService } from '@/data/mock/services/school';
-import type { HolidayInput, SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
+import type { HolidayInput, NotifyPolicyInput, SchoolProfileInput, SchoolZoneInput } from '@/data/schemas/school';
 import { http } from '../client';
 
 export const schoolHttp: typeof schoolService = {
+  getNotifyPolicy: () => http<NotifyPolicy>('GET', '/school/settings/notifications'),
+  updateNotifyPolicy: (input: NotifyPolicyInput) => http<NotifyPolicy>('PUT', '/school/settings/notifications', { body: input }),
   getPublicPage: () => http<SchoolPublicPageView>('GET', '/school/public-page'),
   updatePublicPage: (input: PublicPageInput) => http<SchoolPublicPageView>('PUT', '/school/public-page', { body: input }),
   get: () => http<{ school: School; shifts: Shift[]; holidays: Holiday[] }>('GET', '/school/info'),

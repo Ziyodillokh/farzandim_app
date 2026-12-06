@@ -1,10 +1,12 @@
-import type { Holiday, School, SchoolPublicPageView, Shift } from '@/data/contracts';
-import { ServiceError } from '@/data/contracts';
+import type { Holiday, NotifyPolicy, School, SchoolPublicPageView, Shift } from '@/data/contracts';
+import { DEFAULT_NOTIFY_POLICY, ServiceError } from '@/data/contracts';
 import {
   holidayInputSchema,
+  notifyPolicySchema,
   schoolProfileSchema,
   schoolZoneSchema,
   type HolidayInput,
+  type NotifyPolicyInput,
   type SchoolProfileInput,
   type SchoolZoneInput,
 } from '@/data/schemas/school';
@@ -26,6 +28,29 @@ function publicView(school: School): SchoolPublicPageView {
 }
 
 export const schoolService = {
+  /** Sokin soatlar (TZ U41) — `settings.manage`; sozlanmagan maktabda standart. */
+  async getNotifyPolicy(): Promise<NotifyPolicy> {
+    await latency(30, 80);
+    assertCan(currentActor(), 'settings.manage');
+    return { ...(getTables().notifyPolicy ?? DEFAULT_NOTIFY_POLICY) };
+  },
+
+  async updateNotifyPolicy(input: NotifyPolicyInput): Promise<NotifyPolicy> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'settings.manage');
+    const policy = parseOrThrow(notifyPolicySchema, input);
+    return transact((t) => {
+      const before = t.notifyPolicy ?? DEFAULT_NOTIFY_POLICY;
+      t.notifyPolicy = { ...policy };
+      writeAudit(t, actor, 'SETTINGS', 'notifyPolicy.update', `Sokin soatlar: ${policy.quietFrom}–${policy.quietTo}`, t.school.id, before, policy, {
+        from: policy.quietFrom,
+        to: policy.quietTo,
+      });
+      return { ...policy };
+    });
+  },
+
   /** Karta QR'i va «Maktab haqida» sahifasi (Sozlamalar). */
   async getPublicPage(): Promise<SchoolPublicPageView> {
     await latency(30, 80);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isoDateSchema, msg, requiredText } from './common';
+import { hhmmSchema, isoDateSchema, msg, requiredText } from './common';
 
 export const schoolProfileSchema = z.object({
   name: requiredText(100),
@@ -34,3 +34,10 @@ export const schoolZoneSchema = z.object({
 export type SchoolProfileInput = z.input<typeof schoolProfileSchema>;
 export type HolidayInput = z.input<typeof holidayInputSchema>;
 export type SchoolZoneInput = z.input<typeof schoolZoneSchema>;
+
+/** Sokin soatlar (backend `notifyPolicyInputSchema`): HH:MM, boshlanish ≠ tugash (tun yarmidan o'tishi mumkin). */
+export const notifyPolicySchema = z
+  .object({ quietFrom: hhmmSchema, quietTo: hhmmSchema, quietSunday: z.boolean(), quietHolidays: z.boolean() })
+  .refine((v) => v.quietFrom !== v.quietTo, { message: msg.time, path: ['quietTo'] });
+
+export type NotifyPolicyInput = z.input<typeof notifyPolicySchema>;
