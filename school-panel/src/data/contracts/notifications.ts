@@ -63,5 +63,9 @@ export type NotificationItem = {
   params: Record<string, string | number>;
   subject: Localized | null;
   href: string | null;
+  /** O'qilganmi — serverda, panel va «Parvoz Ustoz» ilovasi uchun umumiy (TZ U44). Yo'q — o'qilmagan. */
+  read?: boolean;
 };
+/** O'qildi deb belgilash uchun: lentadagi `id` va `at` (joyida yangilangan bildirishnoma yangi `at` bilan yana o'qilmagan). */
+export type NotificationReadRef = Pick<NotificationItem, 'id' | 'at'>;
 export type OpenRequests = { earlyExits: number; verifications: number | null; total: number; href: string };

@@ -4,17 +4,15 @@ import { Bell, BellOff, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { useSession } from '@/auth/use-session';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { NotificationItem } from '@/data/contracts';
-import { toLocalIso } from '@/data/mock/calendar';
-import { clockNow, clockToday } from '@/data/mock/clock';
+import { clockToday } from '@/data/mock/clock';
 import { useI18n } from '@/i18n';
 import { notificationHref } from '../href';
-import { useNotificationFeed, useReadState } from '../hooks';
-import { groupByDay, isUnread, markAllRead, markRead, unreadCount } from '../read-state';
+import { useMarkAllNotificationsRead, useMarkNotificationsRead, useNotificationFeed } from '../hooks';
+import { groupByDay, unreadCount } from '../read-state';
 import { NotificationRow } from './notification-row';
 
 const BADGE_MAX = 9;
@@ -65,19 +63,19 @@ function EmptyFeed({ title, hint }: { title: string; hint: string }) {
 export function NotificationBell() {
   const { t } = useI18n();
   const router = useRouter();
-  const session = useSession();
   const feed = useNotificationFeed();
-  const [readState, updateReadState] = useReadState(session?.staffId);
+  const markRead = useMarkNotificationsRead();
+  const markAllRead = useMarkAllNotificationsRead();
   const [open, setOpen] = useState(false);
 
   const items = feed.data ?? [];
-  const count = unreadCount(items, readState);
+  const count = unreadCount(items);
   const groups = groupByDay(items, clockToday());
-  const isRowUnread = (item: NotificationItem) => isUnread(item, readState);
+  const isRowUnread = (item: NotificationItem) => !item.read;
   const label = count > 0 ? `${t('notifications.title')}: ${t('notifications.unreadCount', { count })}` : t('notifications.title');
 
   const openItem = (item: NotificationItem) => {
-    updateReadState((s) => markRead(s, item));
+    if (!item.read) markRead.mutate([{ id: item.id, at: item.at }]);
     const href = notificationHref(item);
     if (!href) return;
     setOpen(false);
@@ -110,7 +108,7 @@ export function NotificationBell() {
             size="sm"
             className="h-8 shrink-0 px-2.5 text-primary hover:text-primary"
             disabled={count === 0}
-            onClick={() => updateReadState((s) => markAllRead(s, items, toLocalIso(clockNow())))}
+            onClick={() => markAllRead.mutate()}
           >
             <CheckCheck />
             {t('notifications.markAllRead')}

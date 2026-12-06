@@ -175,6 +175,8 @@ export type Tables = {
   psychHistory: PsychHistoryConfig;
   /** Xodim bildirishnomalari (xavfsizlik signali, test yakunlandi) — max 200. */
   notifications: StaffNotification[];
+  /** O'qilganlik (TZ U44, backend `school_notification_reads`): kalit `id@at` yoki `*` (hammasi). Eski bazada yo'q. */
+  notificationReads?: { staffId: string; key: string; readAt: string }[];
   studentNotes: StudentNote[];
   /** Sinflarning haftalik dars jadvali (sinfga bitta yozuv). */
   timetables: TimetableRecord[];

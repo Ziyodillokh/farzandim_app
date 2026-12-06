@@ -1,6 +1,6 @@
 import { roleHas } from '@/auth/permissions';
-import type { Localized, NotificationItem, NotificationKind, NotificationTone, OpenRequests, ParentTopic, StaffNotification } from '@/data/contracts';
-import { PARENT_TOPICS } from '@/data/contracts';
+import type { Localized, NotificationItem, NotificationKind, NotificationReadRef, NotificationTone, OpenRequests, ParentTopic, StaffNotification } from '@/data/contracts';
+import { PARENT_TOPICS, ServiceError } from '@/data/contracts';
 import { enums as ruEnums } from '@/i18n/ru/enums';
 import { enums as uzEnums } from '@/i18n/uz/enums';
 import { inbox as ruInbox } from '@/i18n/ru/inbox';
@@ -8,7 +8,7 @@ import { inbox as uzInbox } from '@/i18n/uz/inbox';
 import { toIsoDate, toLocalIso } from '../calendar';
 import { clockNow } from '../clock';
 import { type Actor, allowedClassIds, assertCan, currentActor, inScope, latency } from '../context';
-import { getTables } from '../db';
+import { getTables, transact } from '../db';
 import { studentName } from '../lookups';
 import { notificationsFor } from '../notify';
 import type { Tables } from '../tables';
@@ -229,11 +229,54 @@ export function openRequests(t: Tables, actor: Actor): OpenRequests | null {
   return { earlyExits, verifications, total: earlyExits + (verifications ?? 0), href };
 }
 
+/** O'qilganlik (backend `notification-reads.ts` bilan bir xil): kalit `id@at`, `*` — shu paytgacha hammasi. */
+export const READ_ALL_KEY = '*';
+export const MAX_READ_ITEMS = 100;
+export const readKeyOf = (item: NotificationReadRef) => `${item.id}@${new Date(item.at).toISOString()}`;
+
+function withReads(t: Tables, staffId: string, items: NotificationItem[]): NotificationItem[] {
+  const reads = (t.notificationReads ?? []).filter((r) => r.staffId === staffId);
+  const all = reads.find((r) => r.key === READ_ALL_KEY);
+  const keys = new Set(reads.filter((r) => r.key !== READ_ALL_KEY).map((r) => r.key));
+  const allAt = all ? Date.parse(all.readAt) : Number.NaN;
+  return items.map((item) => ({ ...item, read: keys.has(readKeyOf(item)) || Date.parse(item.at) <= allAt }));
+}
+
 export const notificationsService = {
   async feed(): Promise<NotificationItem[]> {
     await latency(60, 160);
     const actor = currentActor();
     assertCan(actor, 'dashboard.view');
-    return buildFeed(getTables(), actor, clockNow());
+    const t = getTables();
+    return withReads(t, actor.staffId, buildFeed(t, actor, clockNow()));
+  },
+
+  async markRead(input: { items: NotificationReadRef[] }): Promise<{ read: number }> {
+    await latency(30, 80);
+    const actor = currentActor();
+    assertCan(actor, 'dashboard.view');
+    const items = input.items ?? [];
+    if (items.length === 0 || items.length > MAX_READ_ITEMS || items.some((i) => !i.id || Number.isNaN(Date.parse(i.at)))) {
+      throw new ServiceError('VALIDATION', 'items: invalid');
+    }
+    const keys = [...new Set(items.map(readKeyOf))];
+    const readAt = toLocalIso(clockNow());
+    return transact((t) => {
+      const mine = new Set((t.notificationReads ?? []).filter((r) => r.staffId === actor.staffId).map((r) => r.key));
+      t.notificationReads = [...(t.notificationReads ?? []), ...keys.filter((k) => !mine.has(k)).map((key) => ({ staffId: actor.staffId, key, readAt }))];
+      return { read: keys.length };
+    });
+  },
+
+  /** «Hammasini o'qildi»: shu paytgacha bo'lganlar; alohida belgilar keraksiz — o'chiriladi. */
+  async markAllRead(): Promise<{ readAt: string }> {
+    await latency(30, 80);
+    const actor = currentActor();
+    assertCan(actor, 'dashboard.view');
+    const readAt = toLocalIso(clockNow());
+    return transact((t) => {
+      t.notificationReads = [...(t.notificationReads ?? []).filter((r) => r.staffId !== actor.staffId), { staffId: actor.staffId, key: READ_ALL_KEY, readAt }];
+      return { readAt };
+    });
   },
 };
