@@ -135,7 +135,7 @@ Holat (server qismi dizayn tasdig'ini kutmaydi; ilova ekranlari — G1 dan keyin
 | #65 | P25c — QR havolasi `parvozustoz://activate?code=…` (Android intent-filter, iOS URL scheme; kod faqat maydonga qo'yiladi, «Ulanish» ni xodim bosadi, ulangan telefonda havola e'tiborsiz); zaxira kirish (U02: maktab kodi, login, parol, server so'rasa 2FA); «Profil»: «Qurilmalarim» (boshqa qurilmani chiqarish), «Ilovadan chiqish», «Hisobni o'chirish» (U08; direktor / psixolog — 409, operator orqali). Vaqtinchalik ekranlar | birlashtirildi (2026-12-05) |
 | #66 | P25d-1 — ilova qulfi (U04, E05): ulangandan keyin 6 xonali PIN (oson PIN rad), noldan ochilganda va fonda 5 daqiqadan keyin qulf (devor + monoton soat; soat orqaga surilsa ham qulf); PIN xeshi PBKDF2-HMAC-SHA256 (100 000 iteratsiya, isolate) Keychain / Keystore'da; urinish tekshiruvdan oldin yoziladi; 10-xato — sessiya serverda yopiladi (`SessionEndReason.lockFailed`) va telefon tozalanadi; «PIN kodni unutdim»; hisobni o'chirish va PIN almashtirishdan oldin PIN qayta so'raladi; qulf yozuvi tozalash qadamida (fon isolate'da ham). Qulf — ilova ustidagi qatlam: ochilgandan keyin xodim o'sha joyiga qaytadi. Xavfsiz tomon: sessiya bor-u, qulf yozuvi yo'q yoki buzilgan — telefon tozalanadi (PIN o'rnatish faqat yangi ulanishda — «PIN kutilmoqda» belgisi); ilova faol bo'lmaganda yopqich, Android 13+ da ilovalar ro'yxati rasmi o'chiq. Cheklov: 10-xato oflayn bo'lsa, serverdagi sessiya muddati bilan tugaydi (qurilma kaliti o'chgan — uni ishlatib bo'lmaydi) | birlashtirildi (2026-12-05) |
 | #67 | P25d-2 — kuchli biometriya (U04): `parvoz_core` da o'z native qismi — Android `BiometricPrompt` faqat `BIOMETRIC_STRONG` + Keystore AES kaliti (`CryptoObject`, yangi barmoq izi qo'shilsa bekor; Android 9 dan eskisida — faqat PIN), iOS Keychain `.biometryCurrentSet` (Face ID / Touch ID, qurilma parolisiz). PIN o'rnatilgandan keyin taklif, Profilda yoqish (avval PIN tasdig'i) / o'chirish, qulf ekranida o'zi chiqadi, hisobni o'chirishni biometriya bilan tasdiqlash; ro'yxat o'zgarsa — biometriya o'chadi, PIN; urinishlar tugagan bo'lsa biometriya ham ochmaydi; kalit tozalash qadamida. Ilova `FlutterFragmentActivity` | birlashtirildi (2026-12-05) |
-| keyingi | P27a — ichki APK CI'da (`ustoz-internal-apk.yml`): `main` ga har birlashtirishdan keyin (yoki qo'lda) dev flavor, haqiqiy server, push bilan; ICHKI kalit bilan imzolanadi (har yig'ilish eskisining ustiga o'rnatiladi; do'kon kaliti emas), imzo CI'da tekshiriladi; Actions sahifasida 30 kun. Secret'lar: `USTOZ_INTERNAL_KEYSTORE_B64`, `USTOZ_INTERNAL_KEYSTORE_PASSWORD`, `USTOZ_FIREBASE_DEV_JSON`. Kalit nusxasi — egasining Mac'ida `~/.parvoz-keys/` (repo'dan tashqarida) | tekshiruvda |
+| #68 | P27a — ichki APK CI'da (`ustoz-internal-apk.yml`): `main` ga har birlashtirishdan keyin (yoki qo'lda) dev flavor, haqiqiy server, push bilan; ICHKI kalit bilan imzolanadi (har yig'ilish eskisining ustiga o'rnatiladi; do'kon kaliti emas), imzo CI'da tekshiriladi; Actions sahifasida 30 kun. Secret'lar: `USTOZ_INTERNAL_KEYSTORE_B64`, `USTOZ_INTERNAL_KEYSTORE_PASSWORD`, `USTOZ_FIREBASE_DEV_JSON`. Kalit nusxasi — egasining Mac'ida `~/.parvoz-keys/` (repo'dan tashqarida) | birlashtirildi (2026-12-05) |
 
 P13 P12 dan oldinga o'tdi: ilovaga zaxira kirish (U02) vebda yoqilgan 2FA ni talab qiladi, panelda esa uni yoqish oynasi yo'q edi.
 
@@ -177,6 +177,13 @@ Qabul: haqiqiy Android telefonda QR bilan ulanish → push keladi → qurilmani 
 - Ekranlar: «Bugun» (E06), «Xabarlar» va suhbat (E09–E10), «Uy ishi» (E12–E16), «Sinflarim» va sinf rahbari varaqlari (E17–E22).
 
 Qabul: TZ qabul testlari (AT-U07, AT-U17 va boshqalar); oflayn rejimda ochiladi; 1-to'lqin pilotiga tayyor.
+
+Holat: 2026-12-06 da egasi 3-bosqichning SERVER qismini 2-bosqich yopilishini kutmasdan boshlashga ruxsat berdi (ilova
+ekranlari baribir G1 ni kutadi). Tartib: P16 → P18 → P19 / P20 / P21; P23 alohida.
+
+| PR | Ishlar | Holat |
+|----|--------|-------|
+| keyingi | P16a — dars jadvalida darsning o'qituvchisi: faqat qo'lda bog'lash saqlanadi (`teacher_staff_id`, `teacher_pinned`); avtomatik — o'qishda sinfning faol dars yuklamalaridan (jadvaldagi ism → fanning aniq kaliti → keng to'plam, faqat bir ma'noli bo'lsa; «Sh.», «Oʻ.» bosh harflar); qo'lda bog'lash `PATCH /timetable/lessons/:id/teacher` (`teaching.manage`, faqat shu sinfda faol yuklamasi bor o'qituvchiga, haftalik saqlash bilan bir navbatda, jurnalda), haftalik saqlashda shu katakda (fan o'zgarmasa) qoladi; yuklama tugasa bog'lanish e'tiborsiz | tekshiruvda |
 
 ### 4-bosqich — Yo'qlama va «Sababli» (MVP-2)
 

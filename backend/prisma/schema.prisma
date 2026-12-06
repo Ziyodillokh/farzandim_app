@@ -2319,6 +2319,7 @@ model SchoolStaff {
   classes       SchoolStaffClass[]
   homeroomOf    SchoolClass[]        @relation("ClassHomeroom")
   teachingAssignments SchoolTeachingAssignment[]
+  timetableLessons    SchoolTimetableLesson[] @relation("TimetableLessonTeacher")
   parentThreads SchoolParentThread[]
   sessions      SchoolStaffSession[]
   cards         SchoolStaffCard[]
@@ -3595,14 +3596,22 @@ model SchoolTimetableLesson {
   subject     String
   room        String?
   teacherName String?  @map("teacher_name")
+  /// Darsning o'qituvchisi — faqat `teaching.manage` egasi qo'lda bog'laganda (TZ P16). Avtomatik moslash
+  /// saqlanmaydi: o'qishda faol dars yuklamalaridan hisoblanadi (`lesson-teacher.ts`). Huquq bermaydi.
+  teacherStaffId String? @map("teacher_staff_id")
+  /// `true` — qo'lda bog'langan (`teacherStaffId = null` — «o'qituvchi yo'q»); haftalik saqlashda shu katakda,
+  /// fan o'zgarmagan bo'lsa, saqlanib qoladi.
+  teacherPinned  Boolean @default(false) @map("teacher_pinned")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  class  SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school  School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class   SchoolClass  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacher SchoolStaff? @relation("TimetableLessonTeacher", fields: [teacherStaffId], references: [id], onDelete: SetNull)
 
   @@unique([classId, weekday, periodNo])
   @@index([schoolId])
+  @@index([schoolId, teacherStaffId])
   @@map("school_timetable_lessons")
 }
 
