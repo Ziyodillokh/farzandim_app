@@ -21,12 +21,14 @@ test('sinf rahbari: dars jadvalini tahrirlaydi, nusxalaydi, saqlaydi; chiqishda 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('[data-cell="2:2"]')).toBeFocused();
 
-  // Dushanbani boshqa kunlarga nusxalash: Chorshanba 1-dars Dushanbanikidek bo'ladi.
+  // Dushanbani boshqa kunlarga nusxalash: Chorshanba 1-dars fani Dushanbanikidek bo'ladi. (O'qituvchi qatori farq qilishi
+  // mumkin: saqlangan katakda — aniqlangan o'qituvchi, nusxada — jadvaldagi ism, saqlangandan keyin aniqlanadi.)
   const mondayFirst = (await page.locator('[data-cell="1:1"]').getAttribute('aria-label')) ?? '';
   const mondayContent = mondayFirst.slice(mondayFirst.indexOf('): ') + 3);
+  const mondaySubject = mondayContent.split(',')[0] ?? '';
   await page.getByRole('button', { name: 'Kunni nusxalash' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Nusxalash' }).click();
-  await expect(page.locator('[data-cell="3:1"]')).toHaveAttribute('aria-label', new RegExp(`${mondayContent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  await expect(page.locator('[data-cell="3:1"]')).toHaveAttribute('aria-label', new RegExp(`\\): ${mondaySubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,|$)`));
 
   // «Boshqa…» fan + xona.
   await page.locator(EMPTY_CELL).click();
@@ -53,7 +55,7 @@ test('sinf rahbari: dars jadvalini tahrirlaydi, nusxalaydi, saqlaydi; chiqishda 
   await expect(page.getByText('Hammasi saqlangan')).toBeVisible();
   await page.reload();
   await expect(page.locator(EMPTY_CELL)).toContainText('Shaxmat');
-  await expect(page.locator('[data-cell="3:1"]')).toContainText(mondayContent.split(',')[0] ?? '');
+  await expect(page.locator('[data-cell="3:1"]')).toContainText(mondaySubject);
   expect(errors).toEqual([]);
 });
 
