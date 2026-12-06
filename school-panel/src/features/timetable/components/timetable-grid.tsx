@@ -1,12 +1,13 @@
 'use client';
 
-import { DoorOpen, Plus, UserRound } from 'lucide-react';
+import { DoorOpen, Pin, Plus, UserRound, UserRoundX } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 
 import type { BellPeriod, TimetableWeekday } from '@/data/contracts';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { type CellErrorKind, type CellValue, cellKey, type Direction, type Grid, neighborCell, WEEKDAYS } from '../lib/grid';
+import type { TeacherCell } from '../lib/lesson-teachers';
 import { subjectLabel, subjectTint } from '../lib/subject';
 
 const ARROWS: Record<string, Direction> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
@@ -15,6 +16,8 @@ type Props = {
   /** Smenaning faqat DARS davrlari. */
   periods: readonly BellPeriod[];
   grid: Grid;
+  /** Katak kaliti → saqlangan darsning o'qituvchisi (qoralamada o'zgarmagan kataklar). */
+  teachers: Readonly<Record<string, TeacherCell>>;
   /** Katak kaliti → xato turi (saqlashdan keyin). */
   errors: Readonly<Record<string, CellErrorKind>>;
   readOnly: boolean;
@@ -26,7 +29,7 @@ type Props = {
  * Hafta × dars davrlari to'ri. Tahrirlash rejimida ARIA `grid`: bitta Tab to'xtash joyi (roving tabindex),
  * strelkalar bilan yurish, Enter/Space — katakni ochish. Faqat ko'rish rejimida oddiy jadval.
  */
-export function TimetableGrid({ periods, grid, errors, readOnly, className, onEdit }: Props) {
+export function TimetableGrid({ periods, grid, teachers, errors, readOnly, className, onEdit }: Props) {
   const { t } = useI18n();
   const tableRef = useRef<HTMLTableElement>(null);
   const periodNos = periods.map((p) => p.no);
@@ -85,6 +88,7 @@ export function TimetableGrid({ periods, grid, errors, readOnly, className, onEd
                       weekday={day}
                       period={period}
                       value={grid[key]}
+                      teacher={teachers[key]}
                       error={errors[key]}
                       readOnly={readOnly}
                       tabbable={key === tabbableKey}
@@ -107,6 +111,7 @@ function Cell({
   weekday,
   period,
   value,
+  teacher,
   error,
   readOnly,
   tabbable,
@@ -117,6 +122,7 @@ function Cell({
   weekday: TimetableWeekday;
   period: BellPeriod;
   value: CellValue | undefined;
+  teacher: TeacherCell | undefined;
   error: CellErrorKind | undefined;
   readOnly: boolean;
   tabbable: boolean;
@@ -128,7 +134,8 @@ function Cell({
   const filled = subject !== '';
   const errorText = error ? t(`timetable.errors.${error}`) : null;
   const where = `${t(`enums.weekday.${weekday}`)}, ${t('timetable.lessonNo', { no: period.no })} (${period.start}–${period.end})`;
-  const what = filled ? [subjectLabel(t, subject), value?.room, value?.teacherName].filter(Boolean).join(', ') : t('timetable.empty');
+  const teacherLine = teacherLineOf(teacher, value?.teacherName ?? '', t);
+  const what = filled ? [subjectLabel(t, subject), value?.room, teacherLine?.text].filter(Boolean).join(', ') : t('timetable.empty');
   const label = `${where}: ${what}${errorText ? `. ${errorText}` : ''}`;
 
   const body = filled ? (
@@ -140,10 +147,10 @@ function Cell({
           <span className="truncate">{value.room}</span>
         </span>
       )}
-      {value?.teacherName && (
-        <span className="flex max-w-full items-center gap-1 text-2xs text-muted-foreground">
-          <UserRound className="h-3 w-3 shrink-0" aria-hidden />
-          <span className="truncate">{value.teacherName}</span>
+      {teacherLine && (
+        <span className={cn('flex max-w-full items-center gap-1 text-2xs', teacherLine.warn ? 'text-warning' : 'text-muted-foreground')}>
+          <teacherLine.Icon className="h-3 w-3 shrink-0" aria-hidden />
+          <span className="truncate">{teacherLine.text}</span>
         </span>
       )}
     </>
@@ -185,4 +192,15 @@ function Cell({
       {errorText && <span className="text-2xs font-medium text-destructive">{errorText}</span>}
     </button>
   );
+}
+
+/**
+ * Katakdagi o'qituvchi qatori: aniqlangan o'qituvchi (qo'lda — «pin» belgisi), qo'lda «o'qituvchisiz», aks holda jadvaldagi ism
+ * (saqlangan katakda aniqlanmagan bo'lsa — ogohlantirish rangida, ilovada hech kimga ko'rinmaydi).
+ */
+function teacherLineOf(teacher: TeacherCell | undefined, teacherName: string, t: ReturnType<typeof useI18n>['t']) {
+  if (teacher?.teacher) return { Icon: teacher.teacher.source === 'PINNED' ? Pin : UserRound, text: teacher.teacher.fullName, warn: false };
+  if (teacher?.pinned) return { Icon: UserRoundX, text: t('timetable.teacher.none'), warn: false };
+  if (!teacherName) return null;
+  return { Icon: UserRound, text: teacherName, warn: teacher !== undefined };
 }

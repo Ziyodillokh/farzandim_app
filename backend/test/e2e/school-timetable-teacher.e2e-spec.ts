@@ -88,6 +88,22 @@ describe('School timetable — lesson teacher', () => {
     expect((await lessonsOf()).map((l) => l.teacher?.staffId)).toEqual([karimova, karimova, karimova]);
   });
 
+  it('the class teachers for the picker: one row per teacher with all subjects, by name; ended and inactive left out', async () => {
+    await nameTeacher('Tosheva Malika', 'MATH');
+    await t.prisma.schoolTeachingAssignment.create({
+      data: { schoolId: w.schoolId, staffId: w.teacher.staffId, classId: w.classB, subject: 'ALGEBRA', startsOn: '2000-01-01' },
+    });
+    const karimova = await addTeacher('Karimova Dilnoza', 'ENGLISH');
+    await addTeacher('Aliyev Bobur', 'PHYSICS', w.classB, '2001-01-01');
+    await addTeacher('Usmonov Jasur', 'HISTORY', w.classA);
+
+    const body = (await get()).json() as { teachers: { staffId: string; fullName: string; subjects: string[] }[] };
+    expect(body.teachers).toEqual([
+      { staffId: karimova, fullName: 'Karimova Dilnoza', subjects: ['ENGLISH'] },
+      { staffId: w.teacher.staffId, fullName: 'Tosheva Malika', subjects: ['ALGEBRA', 'MATH'] },
+    ]);
+  });
+
   it('inactive or anonymized staff are never matched', async () => {
     await nameTeacher('Tosheva Malika', 'MATH');
     await put([lesson(1, 1, 'math')]);
@@ -162,6 +178,7 @@ describe('School timetable — lesson teacher', () => {
 
     await t.prisma.schoolTeachingAssignment.updateMany({ where: { staffId: karimova }, data: { endsOn: '2001-01-01' } });
 
-    expect((await lessonsOf())[0]).toMatchObject({ teacherPinned: true, teacher: { staffId: w.teacher.staffId, source: 'AUTO' } });
+    // Bog'lanish amalda emas (yuklama tugagan): ko'rinishda `teacherPinned: false`, o'qituvchi avtomatik.
+    expect((await lessonsOf())[0]).toMatchObject({ teacherPinned: false, teacher: { staffId: w.teacher.staffId, source: 'AUTO' } });
   });
 });

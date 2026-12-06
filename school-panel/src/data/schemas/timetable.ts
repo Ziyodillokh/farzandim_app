@@ -55,3 +55,9 @@ export const timetableInputSchema = z
   });
 
 export type TimetableParsed = z.output<typeof timetableInputSchema>;
+
+/** `PATCH .../lessons/:id/teacher` tanasi (backend `lessonTeacherInputSchema`): avtomatik yoki qo'lda (`null` — o'qituvchisiz). */
+export const lessonTeacherInputSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('AUTO') }),
+  z.object({ mode: z.literal('PINNED'), staffId: z.string().trim().min(1, msg.required).max(64, msg.tooLong).nullable() }),
+]);

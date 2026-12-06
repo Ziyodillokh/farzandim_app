@@ -32,6 +32,9 @@ const toAuditView = (l: SchoolTimetableLesson) => ({
 
 const toLessonView = (l: SchoolTimetableLesson, candidates: readonly TeachingCandidate[]) => {
   const teacher = resolveLessonTeacher(l, candidates);
+  // Bog'lanish AMALDA: «o'qituvchisiz» yoki yuklamasi faol xodimga. Yuklamasi tugagan xodimga bog'lanish e'tiborsiz
+  // (o'qituvchi avtomatik) — ko'rinishda `false`, aks holda panel uni ataylab «o'qituvchisiz» deb ko'rsatardi.
+  const pinInEffect = l.teacherPinned && (l.teacherStaffId === null || candidates.some((c) => c.staffId === l.teacherStaffId));
   const name = teacher ? candidates.find((c) => c.staffId === teacher.staffId)?.fullName ?? null : null;
   return {
     id: l.id,
@@ -42,7 +45,7 @@ const toLessonView = (l: SchoolTimetableLesson, candidates: readonly TeachingCan
     teacherName: l.teacherName,
     /** Aniqlangan o'qituvchi (`null` — belgilanmagan yoki bir ma'noli emas). */
     teacher: teacher && name ? { staffId: teacher.staffId, fullName: name, source: teacher.source } : null,
-    teacherPinned: l.teacherPinned,
+    teacherPinned: pinInEffect,
   };
 };
 
@@ -50,6 +53,18 @@ const byDayAndPeriod = (a: SchoolTimetableLesson, b: SchoolTimetableLesson) =>
   a.weekday - b.weekday || a.periodNo - b.periodNo;
 
 const slotKey = (l: { weekday: number; periodNo: number }) => `${l.weekday}:${l.periodNo}`;
+
+/** Sinf o'qituvchilari (qo'lda bog'lash tanlovi uchun): har xodim bir marta, barcha fanlari bilan, ism bo'yicha. */
+const teacherOptions = (candidates: readonly TeachingCandidate[]) => {
+  const staffIds = [...new Set(candidates.map((c) => c.staffId))];
+  return staffIds
+    .map((staffId) => {
+      const rows = candidates.filter((c) => c.staffId === staffId);
+      const subjects = [...new Set(rows.flatMap((c) => (c.subject ? [c.subject] : [])))].sort();
+      return { staffId, fullName: rows[0].fullName, subjects };
+    })
+    .sort((a, b) => a.fullName.localeCompare(b.fullName) || a.staffId.localeCompare(b.staffId));
+};
 
 @Injectable()
 export class TimetableService {
@@ -190,6 +205,11 @@ export class TimetableService {
 
   private async view(cls: ClassWithShift, lessons: readonly SchoolTimetableLesson[]) {
     const candidates = (await teachingCandidatesOf(this.prisma, cls.schoolId, [cls.id])).get(cls.id) ?? [];
-    return { classId: cls.id, shift: toShiftView(cls.shift), lessons: lessons.map((l) => toLessonView(l, candidates)) };
+    return {
+      classId: cls.id,
+      shift: toShiftView(cls.shift),
+      lessons: lessons.map((l) => toLessonView(l, candidates)),
+      teachers: teacherOptions(candidates),
+    };
   }
 }

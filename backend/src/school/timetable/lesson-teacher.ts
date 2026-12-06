@@ -5,6 +5,9 @@
 //    a) jadvaldagi ism (to'liq yoki «Familiya I.», «Sh.», «Oʻ.» kabi bosh harflar) — eng aniq belgi;
 //    b) fanning aniq kaliti (`algebra` -> ALGEBRA, `math` -> MATH);
 //    c) fanning keng to'plami (`math` -> MATH / ALGEBRA / GEOMETRY);
+//    d) a)–c) HECH KIMNI topmasa (ikki ma'noli emas) — sinfning yagona boshlang'ich (PRIMARY) o'qituvchisi: 1–4-sinflarda
+//       sinf o'qituvchisi deyarli hamma fanni o'tadi; ingliz tili kabi alohida fan o'qituvchisi c) gacha topiladi. Jadvaldagi
+//       ism hech kimga mos kelmasa ham (tizimda yo'q o'qituvchi, xato yozilgan) — fan bosqichlari kabi to'siq emas;
 // 3. bir ma'noli topilmasa — `null` (jadvalda «belgilanmagan», o'qituvchiga ma'lumot xatosi sifatida ko'rinadi).
 // Avtomatik bog'lanish saqlanmaydi: yuklama o'zgarsa (o'qituvchi almashsa) jadval o'zi to'g'ri ko'rsatadi.
 
@@ -117,6 +120,8 @@ export function resolveLessonTeacher(lesson: LessonTeacherSource, candidates: re
   const byName = name ? candidates.filter((c) => nameMatches(name, c.fullName)) : [];
   const exact = keys.length > 0 ? candidates.filter((c) => c.subject === keys[0]) : [];
   const broad = candidates.filter((c) => c.subject !== null && keys.includes(c.subject));
-  const auto = single(byName) ?? single(exact) ?? single(broad);
+  const nobodyFound = byName.length === 0 && exact.length === 0 && broad.length === 0;
+  const primary = nobodyFound ? candidates.filter((c) => c.subject === K.PRIMARY) : [];
+  const auto = single(byName) ?? single(exact) ?? single(broad) ?? single(primary);
   return auto ? { staffId: auto, source: 'AUTO' } : null;
 }
