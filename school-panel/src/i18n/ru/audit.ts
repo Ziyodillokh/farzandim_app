@@ -192,6 +192,7 @@ export const audit: DeepString<typeof uz> = {
     school_logo: 'Логотип школы обновлён',
     school_logoRemove: 'Логотип школы удалён',
     school_zone: 'Отмечена территория школы (радиус {radius} м)',
+    notifyPolicy_update: 'Изменены тихие часы: {from}–{to}',
     school_zoneRemove: 'Территория школы удалена',
     school_publicPage: 'Страница QR карты обновлена',
     card_assign: 'Карта {number} привязана: {name}',

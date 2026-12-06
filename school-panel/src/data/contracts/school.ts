@@ -52,3 +52,12 @@ export type SchoolClass = {
 };
 
 export type Holiday = { id: Id; date: IsoDate; name: string };
+
+/**
+ * Sokin soatlar — maktab siyosati (TZ U41, `GET/PUT /school/settings/notifications`): bu vaqtda o'qituvchilar ilovasiga
+ * shoshilinch bo'lmagan push bormaydi (ertalabki yig'mada keladi). Ota-onalar bu vaqtda ham yoza oladi.
+ */
+export type NotifyPolicy = { quietFrom: HhMm; quietTo: HhMm; quietSunday: boolean; quietHolidays: boolean };
+
+/** Maktab sozlamani o'zgartirmagan bo'lsa (backend `DEFAULT_NOTIFY_POLICY`). */
+export const DEFAULT_NOTIFY_POLICY: Readonly<NotifyPolicy> = Object.freeze({ quietFrom: '19:00', quietTo: '07:30', quietSunday: true, quietHolidays: true });
