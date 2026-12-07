@@ -5,6 +5,8 @@ const moment = (over: Partial<Parameters<typeof decide>[1]> = {}) => ({
   inLesson: false,
   urgentDuringQuiet: false,
   sentToday: 0,
+  releasePassed: false,
+  afterLessonsSentToday: false,
   ...over,
 });
 
@@ -28,6 +30,22 @@ describe('decide', () => {
     expect(decide({ urgency: 'NEXT_BREAK' }, moment({ quiet: true, urgentDuringQuiet: true }))).toBe('HOLD_QUIET');
     expect(decide({ urgency: 'NEXT_BREAK' }, moment({ sentToday: DAILY_PUSH_CAP - 1 }))).toBe('SEND');
     expect(decide({ urgency: 'NEXT_BREAK' }, moment({ sentToday: DAILY_PUSH_CAP }))).toBe('HOLD_CAP');
+  });
+});
+
+describe('decide: AFTER_LESSONS (TZ U24 — once a day, at the release moment after my last lesson)', () => {
+  const homework = (createdBeforeRelease: boolean) => ({ urgency: 'AFTER_LESSONS' as const, createdBeforeRelease });
+
+  it('waits until the release moment; then goes once, not counted in the daily cap', () => {
+    expect(decide(homework(true), moment())).toBe('WAIT');
+    expect(decide(homework(true), moment({ releasePassed: true, sentToday: DAILY_PUSH_CAP }))).toBe('SEND');
+    expect(decide(homework(true), moment({ releasePassed: true, inLesson: true }))).toBe('WAIT');
+  });
+
+  it("works that came after today's release, quiet hours and a second one the same day — all wait (never the morning digest)", () => {
+    expect(decide(homework(false), moment({ releasePassed: true }))).toBe('WAIT');
+    expect(decide(homework(true), moment({ releasePassed: true, quiet: true, urgentDuringQuiet: true }))).toBe('WAIT');
+    expect(decide(homework(true), moment({ releasePassed: true, afterLessonsSentToday: true }))).toBe('WAIT');
   });
 });
 

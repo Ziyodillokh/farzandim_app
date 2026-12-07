@@ -10,7 +10,7 @@ import { Prisma, SchoolStaffPushQueue } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { TASHKENT_TZ, tashkentDay, tashkentDayRange } from '../../common/time/tashkent';
 import { StaffPushService } from '../mobile/staff-push.service';
-import { tashkentMinute } from '../school-mode/school-mode-time';
+import { tashkentInstant, tashkentMinute } from '../school-mode/school-mode-time';
 import { isQuiet, NotifyPolicy, NotifyPrefs, parsePrefs } from './notify-policy';
 import { loadNotifyPolicy } from './notify-policy.service';
 import { inAnyWindow, lessonWindowsOf } from './staff-lessons';
@@ -23,6 +23,8 @@ const SCHOOL_BATCH = 200;
 const MAX_RETRY_AGE_MS = 6 * 60 * 60 * 1000;
 /** Barcha elementlar shuncha kundan keyin o'chiriladi. */
 const RETENTION_DAYS = 30;
+/** Darsi bo'lmagan kuni uy ishlari yig'masi shu paytda (TZ U24: «1-smenada odatda 15:00»). */
+const DEFAULT_RELEASE_MINUTE = 15 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface StaffDispatchSummary {
@@ -38,6 +40,8 @@ interface StaffState {
   prefs: NotifyPrefs;
   quiet: boolean;
   inLesson: boolean;
+  /** Uy ishlari yig'masining bugungi chiqarish payti (oxirgi dars tugashi, darsi bo'lmasa 15:00), daqiqa. */
+  releaseMinute: number;
 }
 
 const emptySummary = (): StaffDispatchSummary => ({ sent: 0, held: 0, digests: 0 });
@@ -105,8 +109,9 @@ export class StaffPushDispatcher {
     const staffIds = [...new Set([...pending.map((p) => p.staffId), ...heldStaff.map((h) => h.staffId)])];
     const states = await this.staffStates(schoolId, staffIds, policy, day, minute, holiday);
     const awake = staffIds.filter((id) => !states.get(id)?.quiet);
-    const [sentCounts, held, classNames] = await Promise.all([
+    const [sentCounts, afterLessonsSent, held, classNames] = await Promise.all([
       this.sentToday(awake, day),
+      this.afterLessonsSentToday(awake, day),
       this.digestCandidates(schoolId, awake.filter((id) => !states.get(id)?.inLesson)),
       this.classNames(schoolId, pending),
     ]);
@@ -116,17 +121,25 @@ export class StaffPushDispatcher {
       const state = states.get(staffId);
       if (!state) continue;
       let sent = sentCounts.get(staffId) ?? 0;
+      let afterLessonsDone = afterLessonsSent.has(staffId);
       for (const item of pending.filter((p) => p.staffId === staffId)) {
-        const decision = decide(item, {
-          quiet: state.quiet,
-          inLesson: state.inLesson,
-          urgentDuringQuiet: state.prefs.urgentDuringQuiet ?? false,
-          sentToday: sent,
-        });
+        const release = tashkentInstant(day, state.releaseMinute);
+        const decision = decide(
+          { urgency: item.urgency, createdBeforeRelease: item.createdAt < release },
+          {
+            quiet: state.quiet,
+            inLesson: state.inLesson,
+            urgentDuringQuiet: state.prefs.urgentDuringQuiet ?? false,
+            sentToday: sent,
+            releasePassed: minute >= state.releaseMinute,
+            afterLessonsSentToday: afterLessonsDone,
+          },
+        );
         if (decision === 'SEND') {
           const delivered = (await this.send(item, classNames.get(item.classId ?? '') ?? null, now)) === 'SENT';
           if (delivered) summary.sent += 1;
           if (delivered && item.urgency === 'NEXT_BREAK') sent += 1;
+          if (delivered && item.urgency === 'AFTER_LESSONS') afterLessonsDone = true;
         } else if (decision !== 'WAIT') {
           summary.held += await this.hold(item, decision === 'HOLD_QUIET' ? 'QUIET' : 'CAP', now);
         }
@@ -155,7 +168,17 @@ export class StaffPushDispatcher {
     });
     const holidays = new Map(holiday ? [[holiday.date, holiday.name]] : []);
     const windows = await lessonWindowsOf(this.prisma, schoolId, base.filter((b) => !b.quiet).map((b) => b.id), day, holidays);
-    return new Map(base.map((b) => [b.id, { prefs: b.prefs, quiet: b.quiet, inLesson: !b.quiet && inAnyWindow(windows.get(b.id), minute) }]));
+    return new Map(
+      base.map((b) => [
+        b.id,
+        {
+          prefs: b.prefs,
+          quiet: b.quiet,
+          inLesson: !b.quiet && inAnyWindow(windows.get(b.id), minute),
+          releaseMinute: Math.max(0, ...(windows.get(b.id) ?? []).map((w) => w.end)) || DEFAULT_RELEASE_MINUTE,
+        },
+      ]),
+    );
   }
 
   /** Bugun yuborilgan shoshilinch bo'lmagan pushlar (kunlik chegara uchun). */
@@ -167,6 +190,16 @@ export class StaffPushDispatcher {
       _count: { _all: true },
     });
     return new Map(rows.map((r) => [r.staffId, r._count._all]));
+  }
+
+  /** Bugun uy ishlari yig'masi (AFTER_LESSONS) allaqachon ketgan xodimlar — kuniga bir marta (U24). */
+  private async afterLessonsSentToday(staffIds: readonly string[], day: string): Promise<Set<string>> {
+    if (staffIds.length === 0) return new Set();
+    const rows = await this.prisma.schoolStaffPushQueue.groupBy({
+      by: ['staffId'],
+      where: { staffId: { in: [...staffIds] }, urgency: 'AFTER_LESSONS', status: 'SENT', sentAt: tashkentDayRange(day) },
+    });
+    return new Set(rows.map((r) => r.staffId));
   }
 
   /** Yig'ma bo'lishi mumkin bo'lgan xodimlarning ushlab turilganlari — maktab bo'yicha bitta so'rov. */

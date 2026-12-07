@@ -9,9 +9,10 @@ import { HomeworkStaffService } from './homework-staff.service';
 import { HomeworkStorageService } from './homework-storage.service';
 import { HomeworkSubmitService } from './homework-submit.service';
 import { HomeworkChildController, HomeworkPhotoController, HomeworkStaffController } from './homework.controller';
+import { StaffNotifyModule } from '../staff-notify/staff-notify.module';
 
 @Module({
-  imports: [SchoolCoreModule],
+  imports: [SchoolCoreModule, StaffNotifyModule],
   controllers: [HomeworkStaffController, HomeworkChildController, HomeworkPhotoController],
   providers: [HomeworkStorageService, HomeworkPhotoUrlService, HomeworkPhotoService, HomeworkStaffService, HomeworkSubmitService],
   exports: [HomeworkStorageService],

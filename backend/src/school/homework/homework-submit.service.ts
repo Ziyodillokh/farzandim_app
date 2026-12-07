@@ -4,7 +4,7 @@
 // Idempotentlik: klient `requestId` — shu so'rov bilan allaqachon saqlangan yozuv
 // qaytadi (rasmlar takrorlanmaydi). Tenant: faqat bolaning o'z sinfiga berilgan topshiriq.
 
-import { ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, SchoolHomeworkPhoto } from '@prisma/client';
 import type { FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
@@ -19,6 +19,7 @@ import { HomeworkPhotoUrlService } from './homework-photo-url.service';
 import { HomeworkStorageService } from './homework-storage.service';
 import { HomeworkUpload, readHomeworkUpload } from './homework-upload';
 import { SubmissionWithPhotos, toChildSubmissionView } from './homework-view';
+import { StaffPushQueueService } from '../staff-notify/staff-push-queue.service';
 
 type StoredPhoto = Pick<SchoolHomeworkPhoto, 'key' | 'contentType' | 'size' | 'position'>;
 
@@ -39,10 +40,13 @@ export class HomeworkSubmitService {
   /** Xotirani himoya qiladi: bir vaqtda cheklangan son yuklash (jarayon ichida). */
   private readonly gate = new InFlightGate(MAX_CONCURRENT_UPLOADS);
 
+  private readonly logger = new Logger(HomeworkSubmitService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: HomeworkStorageService,
     private readonly urls: HomeworkPhotoUrlService,
+    private readonly pushQueue: StaffPushQueueService,
   ) {}
 
   async submit(childUserId: string, assignmentId: string, req: FastifyRequest) {
@@ -80,7 +84,31 @@ export class HomeworkSubmitService {
       throw err;
     }
     await this.storage.deleteKeys(result.replayed ? stored.map((p) => p.key) : result.replacedKeys);
+    // Yangi ish (birinchi topshirish yoki qaytarilgandan keyin) — tekshirilmagan ishni yangilash «yangi ish» emas.
+    if (!result.replayed && (!earlier || earlier.status === 'RETURNED')) await this.notifyAuthor(student, assignmentId);
     return this.view(result.submission);
+  }
+
+  /**
+   * Muallifga «yangi ishlar» (TZ U24): kunlik bitta yig'ma push — o'qituvchining bugungi oxirgi darsidan keyin; sokin vaqtda
+   * ertalabki yig'mada. Best-effort: navbat xatosi bolaning topshirig'ini buzmaydi.
+   */
+  private async notifyAuthor(student: EnrolledStudent, assignmentId: string): Promise<void> {
+    try {
+      const assignment = await this.prisma.schoolLearningAssignment.findUnique({ where: { id: assignmentId }, select: { byStaffId: true } });
+      if (!assignment) return;
+      await this.pushQueue.enqueue({
+        schoolId: student.schoolId,
+        staffId: assignment.byStaffId,
+        kind: 'HOMEWORK_SUBMITTED',
+        urgency: 'AFTER_LESSONS',
+        classId: student.classId,
+        // Bitta ochiq yozuv: keyingi chiqarish paytigacha yig'ilganlar birlashadi (dispetcher kuniga bir marta yuboradi).
+        dedupeKey: 'HOMEWORK_SUBMITTED',
+      });
+    } catch (error) {
+      this.logger.warn(`uy ishi: muallif pushi navbatga qo'yilmadi (${assignmentId}): ${String(error)}`);
+    }
   }
 
   private async uploadAll(schoolId: string, ids: { assignmentId: string; studentId: string }, upload: HomeworkUpload): Promise<StoredPhoto[]> {

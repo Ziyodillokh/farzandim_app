@@ -3729,6 +3729,8 @@ model SchoolNotifyPolicy {
 enum SchoolStaffPushUrgency {
   NOW
   NEXT_BREAK
+  /// Uy ishlari yig'masi (TZ U24): kuniga bir marta, o'qituvchining oxirgi darsidan keyin.
+  AFTER_LESSONS
 }
 
 /// PENDING — kutmoqda (dars tugashini); HELD — ertalabki yig'maga; SENT; DIGESTED — yig'ma bilan ketdi; DROPPED — telefon yo'q.

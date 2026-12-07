@@ -287,6 +287,8 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   - oddiy: `data.type = STAFF_PUSH`, `data.kind` (`PARENT_MESSAGE`, `EARLY_EXIT`, `ATTENDANCE_CONFLICT`,
     `HOMEWORK_SUBMITTED`), `data.count`, `data.classId?` va toifaga xos id'lar; sarlavha — toifa, matn — sinf (va soni);
   - yig'ma: `data.type = STAFF_DIGEST`; matn — toifalar soni.
+  - uy ishlari: `HOMEWORK_SUBMITTED` — kuniga bitta, o'qituvchining oxirgi darsidan keyin («8-B · 12 ta»); ilova
+    «Mening topshiriqlarim» (`pendingReview=true`) ni ochadi.
   - Ism va xabar matni hech qachon yo'q. Android kanali: `ustoz_<kind kichik harfda>`, yig'ma — `ustoz_digest` (ilova
     kanallarni o'zi yaratadi).
 
