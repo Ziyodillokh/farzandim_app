@@ -93,6 +93,10 @@ Xatolar:
 - `me` — `/auth/me` bilan bir xil shakl. Telefonda `scope` doim `OWN_CLASS`. `permissions` va `classes` faqat xodimning
   vakolatidan olinadi (quyida «Telefonda huquq»).
 - Xodimning boshqa telefondagi sessiyasi yopiladi: bitta xodimga bitta telefon.
+- Istisno — do'kon tekshiruvchilari (P23): «Namuna maktabi» (`school: "namuna"`) dagi `app-review` va `play-review`.
+  Ular bir necha telefonda bir vaqtda ishlaydi va 2FA kodisiz kiradi (`totp` yuborilmaydi). Parol, kirish limitlari,
+  qurilma kaliti va imzolangan refresh — oddiy qoida bo'yicha. Jurnalda «2FA siz» deb belgilanadi. Istisno faqat demo
+  maktabda amal qiladi; parol serverdagi `DEMO_REVIEWER_PASSWORD` dan.
 
 Xatolar (`code`):
 
