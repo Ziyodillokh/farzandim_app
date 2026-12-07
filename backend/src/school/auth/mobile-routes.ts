@@ -41,6 +41,9 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/attendance/early-exits', access: 'permission' },
   { route: 'POST /api/school/attendance/early-exits', access: 'permission' },
   { route: 'POST /api/school/attendance/early-exits/:id/decision', access: 'permission' },
+  // Ziddiyatlar navbati (TZ U31): bugungi ochiqlar va 1–2 bosishda hal qilish — sinf rahbari sinfi.
+  { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
+  { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },
 ];
 
 /**

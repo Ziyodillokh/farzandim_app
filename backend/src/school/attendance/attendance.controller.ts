@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { AttendanceBoardService } from './attendance-board.service';
+import { AttendanceConflictService } from './attendance-conflict.service';
 import { AttendanceMarkingService } from './attendance-marking.service';
 
 /** Maktab paneli: davomat taxtasi, sinf kuni, jonli oqim, belgilash va tuzatishlar. */
@@ -13,6 +14,7 @@ export class AttendanceController {
   constructor(
     private readonly board: AttendanceBoardService,
     private readonly marking: AttendanceMarkingService,
+    private readonly conflicts: AttendanceConflictService,
   ) {}
 
   @Get('board')
@@ -62,5 +64,22 @@ export class AttendanceController {
   @Get('corrections')
   corrections(@Actor() actor: SchoolActor) {
     return this.marking.corrections(actor);
+  }
+
+  /** Bugungi ochiq ziddiyatlar (TZ U31): karta yozuvi xodim qaroriga zid, dars vaqtida chiqib ketish. */
+  @Get('conflicts')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.correct')
+  conflictList(@Actor() actor: SchoolActor, @Query() query: unknown) {
+    return this.conflicts.list(actor, query);
+  }
+
+  /** Hal qilish: `{}` — tasdiqlash; `{ status, reason? }` — tuzatish bilan. */
+  @Post('conflicts/:id/resolve')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.correct')
+  @HttpCode(HttpStatus.OK)
+  resolveConflict(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
+    return this.conflicts.resolve(actor, id, body);
   }
 }

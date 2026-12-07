@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 import { AttendanceSource } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
+import { AttendanceConflictService } from './attendance-conflict.service';
 import { AttendanceNotifyService } from './attendance-notify.service';
 import { minutesToHhmm, tashkentMinute } from './attendance-time';
 
@@ -38,12 +39,13 @@ export class AttendanceMovementService {
     private readonly prisma: PrismaService,
     private readonly notify: AttendanceNotifyService,
     private readonly schoolMode: SchoolModeSyncService,
+    private readonly conflicts: AttendanceConflictService,
   ) {}
 
   /** Chiqish (ichkarida bo'lsa) yoki qaytish (tashqarida bo'lsa). Holat mos kelmasa — `false`, hech narsa yozilmaydi. */
   async move(ctx: MovementContext, recordId: string, direction: MovementDirection): Promise<boolean> {
     const time = minutesToHhmm(Math.floor(tashkentMinute(ctx.now)));
-    const date = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.schoolAttendance.updateMany({
         where: direction === 'OUT' ? { id: recordId, outAt: null, inAt: { not: null } } : { id: recordId, outAt: { not: null } },
         data: { outAt: direction === 'OUT' ? time : null },
@@ -53,6 +55,12 @@ export class AttendanceMovementService {
       await tx.schoolAttendanceEvent.create({
         data: { schoolId: ctx.schoolId, at: ctx.now, date: record.date, studentId: ctx.studentId, classId: ctx.classId, kind: direction, source: ctx.source },
       });
+      // Dars vaqtida chiqdi — sinf rahbari ziddiyati (TZ U31); qaytdi — ochiq «chiqib ketdi» o'zi yopiladi.
+      const opened =
+        direction === 'OUT' && ctx.duringShift
+          ? await this.conflicts.open(tx, { schoolId: ctx.schoolId, studentId: ctx.studentId, classId: ctx.classId, date: record.date, kind: 'STEPPED_OUT', at: ctx.now, time })
+          : null;
+      const closed = direction === 'IN' ? await this.conflicts.closeReturned(tx, ctx.studentId, record.date, ctx.now) : [];
       if (ctx.duringShift) {
         await tx.schoolStaffNotification.create({
           data: {
@@ -65,12 +73,14 @@ export class AttendanceMovementService {
           },
         });
       }
-      return record.date;
+      return { date: record.date, opened, closed };
     });
-    if (date === null) return false;
+    if (result === null) return false;
+    if (result.opened) await this.conflicts.notifyOpened(result.opened);
+    if (result.closed.length > 0) await this.conflicts.cancelPushes(result.closed);
     await this.notify.notifyMovement({
       studentId: ctx.studentId,
-      date,
+      date: result.date,
       time,
       push: direction === 'IN' ? 'returned' : ctx.duringShift ? 'steppedOut' : 'left',
     });

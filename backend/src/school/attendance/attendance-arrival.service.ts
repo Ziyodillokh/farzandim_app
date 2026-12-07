@@ -4,10 +4,11 @@
 // ga o'tadi, faqat sababli (EXCUSED) holati saqlanadi; kechikish — smena boshi + lateAfterMinutes.
 
 import { Injectable } from '@nestjs/common';
-import { AttendanceSource, AttendanceStatus, Prisma } from '@prisma/client';
+import { AttendanceSource, AttendanceStatus, Prisma, SchoolAttendanceConflict, SchoolAttendanceConflictKind } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
+import { AttendanceConflictService } from './attendance-conflict.service';
 import { isUniqueViolation } from './attendance-lookups';
 import { AttendanceNotifyService } from './attendance-notify.service';
 import { isLateAt, minutesToHhmm, tashkentMinute } from './attendance-time';
@@ -28,6 +29,8 @@ export interface ArrivalContext {
 export interface ArrivalResult {
   record: RecordWithCorrections;
   alreadyIn: boolean;
+  /** Kirish xodim qaroriga zid (TZ U31) — sinf rahbari hal qiladi. */
+  conflict?: SchoolAttendanceConflict | null;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -38,6 +41,12 @@ const ARRIVAL_REASON: Record<ArrivalContext['source'], string> = {
   QR: 'Parvoz QR orqali qayd etildi',
   CARD: 'NFC karta bilan qayd etildi',
 };
+
+/** «Kelmadi»ni xodim qo'ygan (qo'lda belgilash yoki tuzatish) — tizim cron'i emas. */
+function staffMarkedAbsent(record: RecordWithCorrections): boolean {
+  if (record.status !== 'ABSENT') return false;
+  return record.source === 'MANUAL' || record.corrections.at(-1)?.to === 'ABSENT';
+}
 
 /** Parallel so'rov bir xil (o'quvchi, kun) yozuvini yaratsa — bir marta qayta urinish. */
 export async function retryOnConflict<T>(run: () => Promise<T>): Promise<T> {
@@ -55,11 +64,13 @@ export class AttendanceArrivalService {
     private readonly prisma: PrismaService,
     private readonly notify: AttendanceNotifyService,
     private readonly schoolMode: SchoolModeSyncService,
+    private readonly conflicts: AttendanceConflictService,
   ) {}
 
   /** Kirishni qayd etish (+ ota-onaga "keldi"/"kechikdi" — faqat yangi kirishda). */
   async arrive(ctx: ArrivalContext, afterWrite?: AfterWrite): Promise<ArrivalResult> {
     const result = await retryOnConflict(() => this.prisma.$transaction((tx) => this.arriveTx(tx, ctx, afterWrite)));
+    if (result.conflict) await this.conflicts.notifyOpened(result.conflict);
     if (!result.alreadyIn) {
       await this.notify.notifyAttendance({
         schoolId: ctx.schoolId,
@@ -129,8 +140,14 @@ export class AttendanceArrivalService {
 
     const late = isLateAt(minute, ctx.shiftStart, ctx.lateAfterMinutes);
     // Sababli (EXCUSED) — xodim qarori (kasallik va h.k.): kelgani yoziladi, lekin holat va manba o'zgarmaydi
-    // (TZ P04). «Sababli, lekin 08:20 da keldi» — sinf rahbari ko'radigan ziddiyat; uning pushi — P21.
+    // (TZ P04). «Sababli, lekin 08:20 da keldi» va xodim «Kelmadi» qo'ygan o'quvchi kelgani — sinf rahbari hal qiladigan
+    // ziddiyat (TZ U31). Tizim (cron) «kelmadi»si — oddiy kechikish, ziddiyat emas.
     const keepExcused = existing?.status === 'EXCUSED';
+    const conflictKind: SchoolAttendanceConflictKind | null = keepExcused
+      ? 'EXCUSED_ARRIVAL'
+      : existing && staffMarkedAbsent(existing)
+        ? 'ABSENT_ARRIVAL'
+        : null;
     const status: AttendanceStatus = keepExcused ? 'EXCUSED' : late ? 'LATE' : 'PRESENT';
     const source = keepExcused ? existing.source : ctx.source;
     const inAt = minutesToHhmm(Math.floor(minute));
@@ -167,6 +184,9 @@ export class AttendanceArrivalService {
       },
     });
     if (afterWrite) await afterWrite(tx, record);
-    return { record, alreadyIn: false };
+    const conflict = conflictKind
+      ? await this.conflicts.open(tx, { schoolId: ctx.schoolId, studentId: ctx.studentId, classId: ctx.classId, date, kind: conflictKind, at: ctx.now, time: inAt })
+      : null;
+    return { record, alreadyIn: false, conflict };
   }
 }

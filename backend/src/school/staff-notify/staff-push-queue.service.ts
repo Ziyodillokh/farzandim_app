@@ -62,4 +62,15 @@ export class StaffPushQueueService {
         "held_at" = CASE WHEN EXCLUDED."urgency" = 'NOW' THEN NULL ELSE q."held_at" END,
         "updated_at" = now()`;
   }
+
+  /**
+   * Hali yuborilmagan (PENDING / HELD) elementni olib tashlash — hodisa o'z-o'zidan hal bo'lganda (o'quvchi qaytdi, ziddiyat
+   * yoki so'rov hal qilindi). Yuborilgan yoki yig'maga tushgani qoladi. Olib tashlanganlar soni.
+   */
+  async cancel(input: { staffId: string; dedupeKey: string }, db: Db = this.prisma): Promise<number> {
+    const { count } = await db.schoolStaffPushQueue.deleteMany({
+      where: { staffId: input.staffId, dedupeKey: input.dedupeKey, status: { in: ['PENDING', 'HELD'] } },
+    });
+    return count;
+  }
 }
