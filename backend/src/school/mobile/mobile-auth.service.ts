@@ -5,6 +5,8 @@
 // - rotatsiya tuzatmasi: javobi yo'qolgan refresh'dan keyin ilova oldingi sir bilan qayta urinsa, tizimdan chiqarilmaydi —
 //   imzo egalikni isbotlaydi; parallel refresh yutqazgani esa faqat access token oladi;
 // - xodimga bitta MOBILE sessiya: yangi ulanish eski telefonni chiqaradi;
+// - do'kon tekshiruvchisi (TZ U05, P23: faqat demo maktabda `storeReviewer`) — bir necha telefon va 2FA siz (egasi
+//   qarori); parol, kirish limitlari va qurilma kaliti oddiy qoida bo'yicha, 2FA siz kirish jurnalda belgilanadi;
 // - psixolog va vakolatsiz xodimga MOBILE sessiya yo'q.
 // Faollashtirish kodi bilan ulanish (U01) — P12.
 
@@ -28,6 +30,7 @@ import { normalizeDevicePublicKey, refreshSigningInput, verifyRefreshSignature }
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
 import { MobileVersionPolicy } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
+import { isStoreReviewer, reviewerFlagsSelect } from '../demo/demo-reviewer';
 
 export const deviceSchema = z.object({
   publicKey: z.string().min(1).max(400),
@@ -76,8 +79,11 @@ export class MobileAuthService {
     if (!publicKey) throw invalid('device.publicKey: errors.mobile.deviceKey');
 
     const staff = await this.credentials.verifyPassword(data);
-    if (!staff.totpEnabled) throw mobileError(HttpStatus.FORBIDDEN, 'TOTP_SETUP_REQUIRED', 'Enable two-factor authentication in the school panel');
-    await this.credentials.verifyTotp(staff, data.totp);
+    const reviewer = await this.isReviewer(this.prisma, staff.id);
+    if (!reviewer) {
+      if (!staff.totpEnabled) throw mobileError(HttpStatus.FORBIDDEN, 'TOTP_SETUP_REQUIRED', 'Enable two-factor authentication in the school panel');
+      await this.credentials.verifyTotp(staff, data.totp);
+    }
     if (staff.mustChangePassword) throw mobileError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED', 'Change the temporary password in the school panel');
     await this.assertEligible(staff.id);
     await this.credentials.recordSuccess(staff.id);
@@ -86,8 +92,8 @@ export class MobileAuthService {
     await this.audit.write(await this.auth.auditActor(staff.id, meta, issued.sessionId, 'MOBILE'), {
       module: 'AUTH',
       action: 'auth.mobileLogin',
-      summary: `Ilovaga ulandi: ${data.device.name}`,
-      params: { device: data.device.name },
+      summary: reviewer ? `Ilovaga ulandi (do'kon tekshiruvchisi, 2FA siz): ${data.device.name}` : `Ilovaga ulandi: ${data.device.name}`,
+      params: reviewer ? { device: data.device.name, withoutTotp: 'storeReviewer' } : { device: data.device.name },
     });
     return issued;
   }
@@ -186,10 +192,13 @@ export class MobileAuthService {
     const absoluteExpiresAt = schoolYearEnd(now);
     const session = await this.prisma.$transaction(async (tx) => {
       if (within) await within(tx);
-      await tx.schoolStaffSession.updateMany({
-        where: { staffId: staff.id, channel: 'MOBILE', revokedAt: null },
-        data: { revokedAt: now },
-      });
+      // Do'kon tekshiruvchisi (TZ U05) — bir necha telefonda bir vaqtda; boshqalar — bitta telefon.
+      if (!(await this.isReviewer(tx, staff.id))) {
+        await tx.schoolStaffSession.updateMany({
+          where: { staffId: staff.id, channel: 'MOBILE', revokedAt: null },
+          data: { revokedAt: now },
+        });
+      }
       return tx.schoolStaffSession.create({
         data: {
           schoolId: staff.schoolId,
@@ -211,6 +220,11 @@ export class MobileAuthService {
     await this.push.wipeRevoked(staff.id);
     const issued = await this.auth.tokensFor(staff.id, session.id, refresh.secret, 'MOBILE');
     return { ...issued, sessionId: session.id };
+  }
+
+  /** Demo maktabdagi do'kon tekshiruvchisi (ikkala belgi ham: `storeReviewer` va `School.isDemo`). */
+  private async isReviewer(db: Prisma.TransactionClient | PrismaService, staffId: string): Promise<boolean> {
+    return isStoreReviewer(await db.schoolStaff.findUnique({ where: { id: staffId }, select: reviewerFlagsSelect }));
   }
 
   private matchSecret(session: SchoolStaffSession, secret: string): SecretMatch {

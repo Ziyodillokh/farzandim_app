@@ -27,6 +27,7 @@ export const SCHOOL_SELECT = {
   city: true,
   status: true,
   ustozEnabled: true,
+  isDemo: true,
   academicYear: true,
   createdAt: true,
   _count: {
@@ -71,6 +72,8 @@ export interface AdminSchoolView {
   status: SchoolStatus;
   /** «Parvoz Ustoz» shu maktabda yoqilgan (TZ U09 kill switch). */
   ustozEnabled: boolean;
+  /** «Namuna maktabi» (TZ P23) — sintetik demo maktab, har kecha tiklanadi; hisobotlarga kirmaydi. */
+  isDemo: boolean;
   academicYear: string;
   createdAt: string;
   counts: { classes: number; students: number; staff: number; linkedGuardians: number };
@@ -110,6 +113,7 @@ export function toSchoolView(row: SchoolRow, now = new Date()): AdminSchoolView 
     city: row.city,
     status: row.status,
     ustozEnabled: row.ustozEnabled,
+    isDemo: row.isDemo,
     academicYear: row.academicYear,
     createdAt: row.createdAt.toISOString(),
     counts: {

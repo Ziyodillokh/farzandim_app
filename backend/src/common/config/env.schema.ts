@@ -296,6 +296,18 @@ const envSchema = z.object({
     (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
     z.enum(['true', 'false']).optional(),
   ),
+
+  // «Namuna maktabi» (TZ P23): 'true' — demo maktab har kecha 03:20 (Toshkent) tiklanadi (yo'q bo'lsa yaratiladi).
+  DEMO_SCHOOL_ENABLED: z.preprocess(
+    (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
+    z.enum(['true', 'false']).optional(),
+  ),
+  // Do'kon tekshiruvchilari (app-review, play-review) paroli — faqat shu yerda (kodda va jurnalda yo'q). Yo'q bo'lsa
+  // tekshiruvchi hisoblari parolsiz qoladi (kirib bo'lmaydi). Tekshiruvchilar 2FA siz kiradi (egasi qarori, faqat demo maktabda).
+  DEMO_REVIEWER_PASSWORD: z.preprocess(
+    (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
+    z.string().min(12).optional(),
+  ),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

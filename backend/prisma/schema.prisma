@@ -2173,6 +2173,9 @@ model School {
   ustozEnabled     Boolean      @default(true) @map("ustoz_enabled")
   /// 1–4-sinflarda yozma uy ishi (TZ U20): maktab yoqmaguncha o'chiq — boshlang'ich sinflarga uy ishi berilmaydi.
   primaryHomework  Boolean      @default(false) @map("primary_homework")
+  /// «Namuna maktabi» (TZ P23): sintetik demo maktab — do'kon tekshiruvi va namoyish uchun; har kecha tiklanadi
+  /// (src/school/demo). Maktablararo hisobot va monitoring yig'malari uchun — `REAL_SCHOOL`.
+  isDemo           Boolean      @default(false) @map("is_demo")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
@@ -2318,6 +2321,9 @@ model SchoolStaff {
   deletionRequestedAt DateTime?      @map("deletion_requested_at")
   /// Anonimlashtirilgan («Sobiq xodim») — shaxsiy ma'lumot o'chirilgan, yozuvlar joyida; qayta faollashtirilmaydi.
   anonymizedAt       DateTime?       @map("anonymized_at")
+  /// App Store / Google Play tekshiruvchisi hisobi (TZ U05, P23): faqat demo maktabda (`School.isDemo`) amal qiladi —
+  /// bitta telefon qoidasidan ozod. Faqat demo seed qo'yadi (panel va admin API o'zgartirmaydi).
+  storeReviewer      Boolean         @default(false) @map("store_reviewer")
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
 

@@ -41,9 +41,10 @@ import { SchoolInfoService } from './structure/school-info.service';
 import { PublicPageController } from './structure/public-page.controller';
 import { PublicPageService } from './structure/public-page.service';
 import { StaffNotifyModule } from './staff-notify/staff-notify.module';
+import { DemoSchoolModule } from './demo/demo-school.module';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule],
+  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule, DemoSchoolModule],
   controllers: [
     SchoolAuthController,
     MobileAuthController,
