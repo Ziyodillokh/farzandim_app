@@ -40,6 +40,20 @@ export function toVerificationView(v: SchoolVerificationRequest) {
   };
 }
 
+/** Holat va qidiruv filtri, saralash: ochiqlari birinchi, keyin yangisi (panel va rahbar telefoni uchun bir xil). */
+export function queryVerifications<
+  R extends { status: VerificationStatus; createdAt: string; guardianName: string; phone: string; message: string; children: readonly { name: string }[] },
+>(rows: readonly R[], filter: { status?: VerificationStatus; search?: string }): R[] {
+  return rows
+    .filter((r) => !filter.status || r.status === filter.status)
+    .filter(
+      (r) =>
+        !filter.search ||
+        matchesSearch(`${r.guardianName} ${r.phone} ${r.message} ${r.children.map((c) => c.name).join(' ')}`, filter.search),
+    )
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.createdAt.localeCompare(a.createdAt));
+}
+
 @Injectable()
 export class VerificationsService {
   private readonly logger = new Logger(VerificationsService.name);
@@ -55,33 +69,39 @@ export class VerificationsService {
   async list(actor: SchoolActor, raw: Record<string, unknown>) {
     assertCan(actor, 'payments.manage');
     const filter = parseOrThrow(verificationFilterSchema, raw);
-    const roster = await loadRoster(this.prisma, actor.schoolId);
+    const rows = (await this.rows(actor.schoolId)).map(({ record, ...row }) => ({
+      ...toVerificationView(record),
+      ...row,
+      payment: record.payment,
+      // Onlayn to'lov cheki rasmi — imzolangan proksi havola (1 soat).
+      receiptUrl: record.receiptKey ? this.receipts.url(record.id) : null,
+    }));
+    return { ...pageOf(queryVerifications(rows, filter), filter.page, filter.limit), counts: countBy(rows, VERIFICATION_STATUSES, (r) => r.status) };
+  }
+
+  /**
+   * Maktabning barcha so'rovlari — yozuv (eslatma holati bilan), vasiy, telefon, farzandlar va javob bergan xodim ismi
+   * bilan. Ko'rinishni chaqiruvchi tanlaydi (panel yoki rahbar telefoni), ruxsatni ham chaqiruvchi tekshiradi.
+   */
+  async rows(schoolId: string) {
+    const roster = await loadRoster(this.prisma, schoolId);
     const all = await this.prisma.schoolVerificationRequest.findMany({
-      where: { schoolId: actor.schoolId },
+      where: { schoolId },
       include: { payment: { select: { id: true, nextDate: true, prepaidMonths: true, paused: true } } },
     });
-    const staff = await this.prisma.schoolStaff.findMany({ where: { schoolId: actor.schoolId }, select: { id: true, fullName: true } });
+    const staff = await this.prisma.schoolStaff.findMany({ where: { schoolId }, select: { id: true, fullName: true } });
     const names = new Map(staff.map((s) => [s.id, s.fullName]));
     const children = childrenByGuardian(roster);
-    const rows = all.map((v) => ({
-      ...toVerificationView(v),
-      guardianName: roster.guardians.get(v.guardianId)?.fullName ?? '—',
-      phone: roster.guardians.get(v.guardianId)?.phone ?? '',
-      children: children.get(v.guardianId) ?? [],
-      payment: v.payment,
-      answeredByName: v.answeredByStaffId ? (names.get(v.answeredByStaffId) ?? '—') : null,
-      // Onlayn to'lov cheki rasmi — imzolangan proksi havola (1 soat).
-      receiptUrl: v.receiptKey ? this.receipts.url(v.id) : null,
+    return all.map((record) => ({
+      record,
+      status: toVerificationStatus(record.status),
+      createdAt: record.createdAt.toISOString(),
+      message: record.message,
+      guardianName: roster.guardians.get(record.guardianId)?.fullName ?? '—',
+      phone: roster.guardians.get(record.guardianId)?.phone ?? '',
+      children: children.get(record.guardianId) ?? [],
+      answeredByName: record.answeredByStaffId ? (names.get(record.answeredByStaffId) ?? '—') : null,
     }));
-    const filtered = rows
-      .filter((r) => !filter.status || r.status === filter.status)
-      .filter(
-        (r) =>
-          !filter.search ||
-          matchesSearch(`${r.guardianName} ${r.phone} ${r.message} ${r.children.map((c) => c.name).join(' ')}`, filter.search),
-      )
-      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.createdAt.localeCompare(a.createdAt));
-    return { ...pageOf(filtered, filter.page, filter.limit), counts: countBy(rows, VERIFICATION_STATUSES, (r) => r.status) };
   }
 
   /** Javob (ota-onaga push). `newDate` — eslatma sanasini ham to'g'rilash (tarixda VERIFIED). */

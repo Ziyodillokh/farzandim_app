@@ -1,0 +1,54 @@
+// Rahbar telefoni — «Hisobotlar» (TZ U61): hafta / oy / chorak hisoboti (panel hisobotining o'sha hisob-kitobi),
+// e'tibor talab sinflar va audit (telefon va paneldagi har amal, kanali bilan). Kayfiyat — faqat umumiy, 10 dan kam
+// javobda ko'rinmaydi. Excel fayli serverda yasalmaydi: ilova ekrandagi ma'lumotdan o'zi yasaydi.
+
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { PrismaService } from '../../common/database/prisma.service';
+import { tashkentDay } from '../../common/time/tashkent';
+import { SchoolActor } from '../auth/school-actor';
+import { isoDateSchema, parseOrThrow } from '../common/school-zod';
+import { AuditService } from '../audit/audit.service';
+import { ReportsService } from '../insights/reports.service';
+import { LEADER_PERIODS, leaderPeriod } from './leader-period';
+import { attentionClasses, leaderCare, toLeaderAuditEntry } from './leader-views';
+
+const reportQuerySchema = z.object({
+  period: z.enum(LEADER_PERIODS).default('WEEK'),
+  date: isoDateSchema.optional(),
+});
+
+@Injectable()
+export class LeaderReportsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reports: ReportsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async report(actor: SchoolActor, raw: Record<string, unknown>) {
+    const query = parseOrThrow(reportQuerySchema, raw);
+    const school = await this.prisma.school.findUniqueOrThrow({ where: { id: actor.schoolId }, select: { quarters: true } });
+    const period = leaderPeriod(query.period, query.date ?? tashkentDay(), school.quarters);
+    const summary = await this.reports.summary(actor, period);
+    return {
+      ...period,
+      until: summary.until,
+      schoolDays: summary.schoolDays,
+      generatedAt: summary.generatedAt,
+      attendance: summary.attendance,
+      parents: summary.parents,
+      schoolMode: summary.schoolMode,
+      messages: summary.messages,
+      learning: summary.learning,
+      care: leaderCare(summary.care),
+      attentionClasses: attentionClasses(summary.attendance, summary.parents),
+    };
+  }
+
+  /** Audit — panel bilan bir xil filtr va ko'rinish cheklovi; telefonga oldin / keyin nusxalarisiz. */
+  async auditLog(actor: SchoolActor, raw: Record<string, unknown>) {
+    const page = await this.audit.listRows(actor, raw);
+    return { ...page, items: page.items.map(toLeaderAuditEntry) };
+  }
+}

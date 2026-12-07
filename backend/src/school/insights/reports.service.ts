@@ -1,5 +1,5 @@
-// Oylik umumiy hisobot (panel `reportsService.monthly`) — direktor /
-// administrator (`reports.view`, butun maktab). Bo'lim ruxsat bo'lmasa — null.
+// Umumiy hisobot: panel oylik hisoboti (`reportsService.monthly`) va rahbar telefoni (hafta / oy / chorak, TZ U61) —
+// direktor / administrator (`reports.view`, butun maktab). Bo'lim ruxsat bo'lmasa — null.
 // Faqat haqiqiy yozuvlardan; bugun hisobga olinmaydi (kun hali tugamagan).
 
 import { Injectable } from '@nestjs/common';
@@ -39,10 +39,19 @@ export class ReportsService {
 
   async monthly(actor: SchoolActor, query: unknown) {
     const { month } = parseOrThrow(monthSchema, query);
+    const { first, last } = monthBounds(month);
+    return { month, ...(await this.summary(actor, { first, last })) };
+  }
+
+  /**
+   * Oraliq hisoboti (oylik panel hisoboti va rahbar telefoni — hafta / oy / chorak, TZ U61) — bir xil hisob-kitob.
+   * Bo'lim ruxsat bo'lmasa — null; bugun hisobga olinmaydi.
+   */
+  async summary(actor: SchoolActor, period: { first: string; last: string }) {
     assertCan(actor, 'reports.view');
     if (actor.scope !== 'SCHOOL') throw forbidden('reports.scope');
     const now = new Date();
-    const { first, last } = monthBounds(month);
+    const { first, last } = period;
     const yesterday = addDays(tashkentDay(now), -1);
     const until = last < yesterday ? last : yesterday;
     const range = { gte: tashkentDayStart(first), lt: tashkentDayStart(addDays(last, 1)) };
@@ -59,11 +68,12 @@ export class ReportsService {
       can('students.view') ? this.parents(actor.schoolId) : null,
       can('schoolMode.view') ? this.schoolMode(actor.schoolId, range) : null,
       can('messages.view') ? this.messages(actor.schoolId, range, now) : null,
-      can('care.aggregate') ? this.care(actor, month, range) : null,
+      can('care.aggregate') ? this.care(actor, first, last, range) : null,
       can('learning.view') ? this.learning.monthSummary(actor, first, last) : null,
     ]);
     return {
-      month,
+      from: first,
+      to: last,
       until: days.length ? until : null,
       schoolDays: days.filter(anyShiftDay).length,
       generatedAt: now.toISOString(),
@@ -114,7 +124,8 @@ export class ReportsService {
       excused: total.excused,
       byClass: [...classes].sort(compareClasses).map((c) => {
         const acc = byClass.get(c.id) ?? zero();
-        return { classId: c.id, className: c.name, students: sizes.get(c.id) ?? 0, rate: percent(acc.attended, acc.decided), late: acc.late, absent: acc.absent, excused: acc.excused };
+        // `decided` — hisoblangan yozuvlar (0 — darssiz yoki yozuvsiz sinf, foiz ma'nosiz).
+        return { classId: c.id, className: c.name, students: sizes.get(c.id) ?? 0, rate: percent(acc.attended, acc.decided), decided: acc.decided, late: acc.late, absent: acc.absent, excused: acc.excused };
       }),
       byWeekday: [...byWeekday.entries()].sort(([a], [b]) => a - b).map(([weekday, acc]) => ({ weekday, rate: percent(acc.attended, acc.decided) })),
     };
@@ -177,10 +188,10 @@ export class ReportsService {
     };
   }
 
-  /** Oy so'rovnomalaridan /care bilan bir xil tanlov (eng so'nggi k ≥ 5 li, bo'lmasa eng so'nggisi). */
-  private async care(actor: SchoolActor, month: string, range: { gte: Date; lt: Date }) {
+  /** Oraliqdagi (hafta boshi bo'yicha) so'rovnomalardan /care bilan bir xil tanlov (eng so'nggi k ≥ 5 li, bo'lmasa eng so'nggisi). */
+  private async care(actor: SchoolActor, first: string, last: string, range: { gte: Date; lt: Date }) {
     const surveys = (await this.prisma.schoolCareSurvey.findMany({ where: { schoolId: actor.schoolId, status: { not: 'DRAFT' } } }))
-      .filter((s) => s.weekStart.slice(0, 7) === month)
+      .filter((s) => s.weekStart >= first && s.weekStart <= last)
       .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
     const [counts, requests] = await Promise.all([
       this.careStore.respondentCounts(surveys.map((s) => s.id)),

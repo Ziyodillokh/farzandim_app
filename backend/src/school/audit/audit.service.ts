@@ -15,6 +15,8 @@ const auditFilterSchema = listQuerySchema.extend({
   actorId: z.string().max(64).optional(),
   from: isoDateSchema.optional(),
   to: isoDateSchema.optional(),
+  /** Qayerdan qilingan (TZ U61): panel, «Parvoz Ustoz» ilovasi yoki tizim. */
+  channel: z.enum(['PANEL', 'MOBILE', 'SYSTEM']).optional(),
 });
 
 export function toAuditView(a: SchoolAuditLog) {
@@ -40,6 +42,12 @@ export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(actor: SchoolActor, raw: Record<string, unknown>) {
+    const page = await this.listRows(actor, raw);
+    return { ...page, items: page.items.map(toAuditView) };
+  }
+
+  /** Yozuvlar (ko'rinishsiz) — panel `list` va rahbar telefoni o'z ko'rinishini tanlaydi. */
+  async listRows(actor: SchoolActor, raw: Record<string, unknown>) {
     assertCan(actor, 'audit.view');
     const query = parseOrThrow(auditFilterSchema, raw);
     // Ko'rinish cheklovi (masalan, CARE yozuvlari) filtrlar bilan AND — so'rov uni bekor qila olmaydi.
@@ -62,7 +70,7 @@ export class AuditService {
         take: query.limit,
       }),
     ]);
-    return paginate(rows.map(toAuditView), total, query);
+    return paginate(rows, total, query);
   }
 
   async actors(actor: SchoolActor) {
@@ -82,6 +90,7 @@ export class AuditService {
     return {
       ...(query.module && { module: query.module }),
       ...(query.actorId && { actorId: query.actorId }),
+      ...(query.channel && { channel: query.channel }),
       ...((query.from || query.to) && {
         at: {
           ...(query.from && { gte: tashkentDayRange(query.from).gte }),
