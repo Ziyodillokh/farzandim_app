@@ -71,6 +71,55 @@ describe('School teacher assignments (P20a)', () => {
     expect((await create(phone, written([primary.id], { subjectKey: 'MATH' }))).statusCode).toBe(201);
   });
 
+  it('P20c: the panel switch (PUT /info, settings.manage) turns grades 1–4 homework from the phone on and off; audited', async () => {
+    const shift = await t.prisma.schoolClass.findUniqueOrThrow({ where: { id: w.classB }, select: { shiftId: true } });
+    const primary = await t.prisma.schoolClass.create({ data: { schoolId: w.schoolId, grade: 3, letter: 'A', name: '3-A', shiftId: shift.shiftId } });
+    await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.teacher.staffId, classId: primary.id, subject: 'MATH', startsOn: '2000-01-01' } });
+    phone = await mobile(w.teacher.staffId);
+    const info = await schoolReq(t, w.director, 'GET', '/info');
+    expect(info.json().school).toMatchObject({ primaryHomework: false });
+    const { name, shortName, city, address, phone: tel, academicYear, lateAfterMinutes } = info.json().school;
+    const profile = { name, shortName, city: city || 'Toshkent', address, phone: tel, academicYear, lateAfterMinutes };
+    const put = (s: Session, primaryHomework?: boolean) => schoolReq(t, s, 'PUT', '/info', { ...profile, ...(primaryHomework !== undefined && { primaryHomework }) });
+
+    // Faqat settings.manage; o'qituvchi — 403, bayroq o'zgarmaydi.
+    expect((await put(w.homeroom, true)).statusCode).toBe(403);
+    expect((await create(phone, written([primary.id], { subjectKey: 'MATH' }))).json()).toMatchObject({ code: 'PRIMARY_HOMEWORK_OFF' });
+
+    const on = await put(w.director, true);
+    expect(on.statusCode).toBe(200);
+    expect(on.json()).toMatchObject({ primaryHomework: true });
+    expect((await create(phone, written([primary.id], { subjectKey: 'MATH' }))).statusCode).toBe(201);
+    const audit = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { schoolId: w.schoolId, action: 'school.update' }, orderBy: { at: 'desc' } });
+    expect(audit.params).toMatchObject({ primaryHomework: 'on' });
+    expect(audit.summary).toContain('1–4');
+
+    // Bayroqsiz profil saqlansa — o'zgarmaydi (eski panel oynasi uni o'chirib qo'ymasin).
+    expect((await put(w.director)).json()).toMatchObject({ primaryHomework: true });
+    expect((await put(w.admin, false)).statusCode).toBe(403);
+    expect((await put(w.director, false)).json()).toMatchObject({ primaryHomework: false });
+    expect((await create(phone, written([primary.id], { subjectKey: 'MATH' }))).statusCode).toBe(403);
+    expect((await schoolReq(t, w.director, 'PUT', '/info', { ...profile, primaryHomework: 'ha' })).statusCode).toBe(400);
+  });
+
+  it('P20c: a flag-only PUT /info changes just the flag (the panel switch) — even when the stored profile would not validate', async () => {
+    await t.prisma.school.update({ where: { id: w.schoolId }, data: { city: '' } });
+    const before = (await schoolReq(t, w.director, 'GET', '/info')).json().school;
+    const flagOnly = (s: Session, body: object) => schoolReq(t, s, 'PUT', '/info', body);
+
+    expect((await flagOnly(w.homeroom, { primaryHomework: true })).statusCode).toBe(403);
+    const on = await flagOnly(w.director, { primaryHomework: true });
+    expect(on.statusCode).toBe(200);
+    expect(on.json()).toEqual({ ...before, primaryHomework: true });
+    const audit = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { schoolId: w.schoolId, action: 'school.update' }, orderBy: { at: 'desc' } });
+    expect(audit.params).toMatchObject({ primaryHomework: 'on' });
+
+    // Bayroqdan boshqa maydon qo'shilsa — oddiy profil tekshiruvi (bo'sh shahar — 400); noto'g'ri tur — 400.
+    expect((await flagOnly(w.director, { primaryHomework: false, name: 'Boshqa' })).statusCode).toBe(400);
+    expect((await flagOnly(w.director, { primaryHomework: 'ha' })).statusCode).toBe(400);
+    expect((await flagOnly(w.director, {})).statusCode).toBe(400);
+  });
+
   it('my assignments: only mine, newest first, paged, with work counts and the pending-review filter', async () => {
     const mine = (await create(phone, written([w.classB], { subjectKey: 'MATH' }))).json().id as string;
     await create(phone, written([w.classB], { subjectKey: 'MATH', title: 'Ikkinchi', dueDate: '2026-10-29' }));

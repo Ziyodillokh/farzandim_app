@@ -308,7 +308,9 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
 - `POST /learning/assignments` — `{ materialId: 'written', title, classIds, subjectKey?, dueDate?, note?, estimatedMinutes? }`:
   `subjectKey` — o'qituvchining shu sinfdagi dars yuklamasidagi fan (aks holda `400`); `dueDate` berilmasa — shu fanning
   keyingi darsi (bo'lmasa — keyingi o'quv kuni). 1–4-sinflarga maktab yoqmaguncha `403 PRIMARY_HOMEWORK_OFF` (tugma
-  ko'rsatilmaydi).
+  ko'rsatilmaydi). Uni maktab panelida «Sozlamalar → Boshlang'ich sinflarda uy ishi» yoqadi (`settings.manage`,
+  `PUT /school/info` ga faqat `{ primaryHomework }` yoki profil bilan birga); holati `GET /school/info` →
+  `school.primaryHomework`.
 - `GET /learning/my-assignments?page=1&pendingReview=true` → `{ page, pageSize, total, items: [{ id, title, subjectKey,
   classNames, dueDate, note, estimatedMinutes, createdAt, counts: { submitted, accepted, returned } }] }` — faqat o'zimniki,
   eng yangisi birinchi.

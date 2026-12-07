@@ -18,6 +18,14 @@ export const settings = {
     saved: 'Maktab profili saqlandi',
     reset: 'Bekor qilish',
   },
+  primaryHomework: {
+    title: 'Boshlangʻich sinflarda uy ishi',
+    description: 'Oʻqituvchi ilovasidan 1–4-sinflarga yozma uy ishi berish',
+    label: 'Boshlangʻich sinflarda (1–4) uy ishi — oʻqituvchi ilovasidan',
+    hint: 'Oʻchiq boʻlsa, ilovada 1–4-sinflar uchun «Uy ishi» tugmasi yoʻq. Panel orqali uy ishi berish bunga bogʻliq emas.',
+    enabled: '1–4-sinflarda ilovadan uy ishi yoqildi',
+    disabled: '1–4-sinflarda ilovadan uy ishi oʻchirildi',
+  },
   quietHours: {
     title: 'Sokin soatlar',
     description: 'Bu vaqtda oʻqituvchilar ilovasiga shoshilinch boʻlmagan bildirishnoma bormaydi — ertalab bitta yigʻmada keladi',

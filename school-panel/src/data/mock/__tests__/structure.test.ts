@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DEMO_ACCOUNTS } from '@/auth/demo-accounts';
 import { PERMISSIONS } from '@/auth/permissions';
-import { getTables } from '../db';
+import { getTables, transact } from '../db';
 import { classesService } from '../services/classes';
 import { demoService } from '../services/demo';
 import { schoolService } from '../services/school';
@@ -201,6 +201,37 @@ describe('sozlamalar', () => {
     expect(school).toMatchObject({ name: 'Yangi maktab', city: 'Samarqand', lateAfterMinutes: 15 });
     expect(lastAudit()).toMatchObject({ action: 'school.update', before: { name: 'Parvoz namunaviy maktabi' } });
     await expect(schoolService.updateProfile({ ...profile, lateAfterMinutes: 99 })).rejects.toMatchObject({ code: 'VALIDATION' });
+  });
+
+  it("1–4-sinflarda ilovadan uy ishi (P20c): standart o'chiq, faqat settings.manage, berilmasa o'zgarmaydi, jurnalda", async () => {
+    const profile = { name: 'Yangi maktab', shortName: 'YM', city: 'Samarqand', address: '', phone: '', academicYear: '2026–2027', lateAfterMinutes: 15 };
+    loginAs('DIRECTOR');
+    expect((await schoolService.get()).school.primaryHomework ?? false).toBe(false);
+    loginAs('ADMIN');
+    await expect(schoolService.updateProfile({ ...profile, primaryHomework: true })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    loginAs('DIRECTOR');
+    expect((await schoolService.updateProfile({ ...profile, primaryHomework: true })).primaryHomework).toBe(true);
+    expect(lastAudit()).toMatchObject({ action: 'school.update', params: { primaryHomework: 'on' } });
+    expect(lastAudit()?.summary).toContain('1–4');
+    expect((await schoolService.updateProfile(profile)).primaryHomework).toBe(true);
+    expect(lastAudit()?.params).toEqual({});
+    expect((await schoolService.updateProfile({ ...profile, primaryHomework: false })).primaryHomework).toBe(false);
+    expect(lastAudit()).toMatchObject({ params: { primaryHomework: 'off' } });
+  });
+
+  it("1–4-sinflarda ilovadan uy ishi: faqat bayroq (kartadan) — profil maydonlariga tegmaydi, bo'sh shahar ham to'siq emas", async () => {
+    loginAs('DIRECTOR');
+    transact((t) => {
+      t.school = { ...t.school, city: '' };
+    });
+    loginAs('ADMIN');
+    await expect(schoolService.setPrimaryHomework(true)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    loginAs('DIRECTOR');
+    const before = (await schoolService.get()).school;
+    const after = await schoolService.setPrimaryHomework(true);
+    expect(after).toEqual({ ...before, primaryHomework: true });
+    expect(lastAudit()).toMatchObject({ action: 'school.update', params: { primaryHomework: 'on' } });
+    expect((await schoolService.setPrimaryHomework(false)).primaryHomework).toBe(false);
   });
 
   it('logo: faqat rasm data URL qabul qilinadi', async () => {

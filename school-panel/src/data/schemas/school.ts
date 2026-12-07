@@ -11,7 +11,12 @@ export const schoolProfileSchema = z.object({
   lateAfterMinutes: z.coerce.number().int().min(0).max(60),
   /** Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak. */
   staffArrivalLeadMinutes: z.coerce.number().int().min(0).max(120).optional(),
+  /** 1–4-sinflarda ilovadan uy ishi (P20c); berilmasa — saqlangan qiymat o'zgarmaydi. */
+  primaryHomework: z.boolean().optional(),
 });
+
+/** Faqat «1–4-sinflarda ilovadan uy ishi» (P20c) — `PUT /school/info` ga shu yagona maydon bilan (profil o'zgarmaydi). */
+export const primaryHomeworkSchema = z.object({ primaryHomework: z.boolean() }).strict();
 
 export const holidayInputSchema = z.object({ date: isoDateSchema, name: requiredText(60) });
 
