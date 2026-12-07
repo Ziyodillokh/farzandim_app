@@ -52,6 +52,9 @@ export class StaffPushQueueService {
       ON CONFLICT ("staff_id", "dedupe_key") WHERE "status" IN ('PENDING', 'HELD')
       DO UPDATE SET
         "count" = q."count" + 1,
+        -- Turli sinflardan yig'ilsa — matnda sinf ko'rsatilmaydi (yig'ma). Bir kalitning barcha ishlab chiqaruvchilari bir xil
+        -- classId yuborsin (yoki NULL ga rozi bo'lsin) — aks holda sinf o'chadi.
+        "class_id" = CASE WHEN q."class_id" IS NOT DISTINCT FROM EXCLUDED."class_id" THEN q."class_id" ELSE NULL END,
         "data" = CASE WHEN EXCLUDED."data" = '{}'::jsonb THEN q."data" ELSE EXCLUDED."data" END,
         "urgency" = CASE WHEN EXCLUDED."urgency" = 'NOW' THEN 'NOW'::"SchoolStaffPushUrgency" ELSE q."urgency" END,
         "status" = CASE WHEN EXCLUDED."urgency" = 'NOW' THEN 'PENDING'::"SchoolStaffPushStatus" ELSE q."status" END,
