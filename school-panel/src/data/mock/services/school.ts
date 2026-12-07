@@ -3,6 +3,7 @@ import { DEFAULT_NOTIFY_POLICY, ServiceError } from '@/data/contracts';
 import {
   holidayInputSchema,
   notifyPolicySchema,
+  primaryHomeworkSchema,
   schoolProfileSchema,
   schoolZoneSchema,
   type HolidayInput,
@@ -12,8 +13,9 @@ import {
 } from '@/data/schemas/school';
 import { publicPageSchema, publicPageUrl, readPublicPage, type PublicPageInput } from '@/data/schemas/public-page';
 import { parseOrThrow } from '@/data/schemas/validate';
-import { assertCan, currentActor, latency, writeAudit } from '../context';
+import { type Actor, assertCan, currentActor, latency, writeAudit } from '../context';
 import { getTables, transact } from '../db';
+import type { Tables } from '../tables';
 
 /** Logo — data URL (≤ 256 px, SVG/PNG/JPEG/WebP). */
 const LOGO_PATTERN = /^data:image\/(png|jpeg|webp|svg\+xml);base64,/;
@@ -25,6 +27,15 @@ export const DEMO_PUBLIC_ID = 'DEMO';
 function publicView(school: School): SchoolPublicPageView {
   const publicId = school.publicId ?? DEMO_PUBLIC_ID;
   return { publicId, url: publicPageUrl(publicId), page: readPublicPage(school.publicPage) };
+}
+
+/** `school.update` jurnali; 1–4-sinflarda ilovadan uy ishi (P20c) almashsa — alohida matn va `params` (backend bilan bir xil). */
+function writeProfileAudit(t: Tables, actor: Actor, before: School): void {
+  const changed = Boolean(before.primaryHomework) !== Boolean(t.school.primaryHomework);
+  const summary = changed
+    ? `Maktab profili yangilandi: 1–4-sinflarda ilovadan uy ishi ${t.school.primaryHomework ? 'yoqildi' : "o'chirildi"}`
+    : 'Maktab profili yangilandi';
+  writeAudit(t, actor, 'SETTINGS', 'school.update', summary, t.school.id, before, t.school, changed ? { primaryHomework: t.school.primaryHomework ? 'on' : 'off' } : {});
 }
 
 export const schoolService = {
@@ -85,7 +96,21 @@ export const schoolService = {
     return transact((t) => {
       const before = { ...t.school };
       t.school = { ...t.school, ...data };
-      writeAudit(t, actor, 'SETTINGS', 'school.update', 'Maktab profili yangilandi', t.school.id, before, t.school, {});
+      writeProfileAudit(t, actor, before);
+      return t.school;
+    });
+  },
+
+  /** 1–4-sinflarda ilovadan uy ishi (P20c) — faqat bayroq, profilning qolgan maydonlari o'zgarmaydi. */
+  async setPrimaryHomework(enabled: boolean): Promise<School> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'settings.manage');
+    const { primaryHomework } = parseOrThrow(primaryHomeworkSchema, { primaryHomework: enabled });
+    return transact((t) => {
+      const before = { ...t.school };
+      t.school = { ...t.school, primaryHomework };
+      writeProfileAudit(t, actor, before);
       return t.school;
     });
   },

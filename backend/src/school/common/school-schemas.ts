@@ -21,7 +21,15 @@ export const schoolProfileSchema = z.object({
   /** Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak. */
   /** Berilmasa — saqlangan qiymat o'zgarmaydi (eski panel oynasi uni 15 ga qaytarmasin). */
   staffArrivalLeadMinutes: z.coerce.number().int().min(0).max(120).optional(),
+  /** 1–4-sinflarga o'qituvchi ilovasidan yozma uy ishi (TZ U20, P20c); berilmasa — saqlangan qiymat o'zgarmaydi. */
+  primaryHomework: z.boolean().optional(),
 });
+
+/**
+ * Faqat «1–4-sinflarda ilovadan uy ishi» (P20c, panel kartasi): `PUT /school/info` ga shu yagona maydon — profilning
+ * qolgan maydonlari qayta yuborilmaydi va tekshirilmaydi (boshqa oynadagi tahrir ustidan yozilmaydi).
+ */
+export const primaryHomeworkOnlySchema = z.object({ primaryHomework: z.boolean() }).strict();
 
 export const holidayInputSchema = z.object({ date: isoDateSchema, name: requiredText(60) });
 

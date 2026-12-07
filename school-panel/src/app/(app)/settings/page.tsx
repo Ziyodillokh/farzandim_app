@@ -11,6 +11,7 @@ import { BrandLinkCard } from '@/features/settings/components/brand-link-card';
 import { DemoCard } from '@/features/settings/components/demo-card';
 import { LogoCard } from '@/features/settings/components/logo-card';
 import { PreferencesCard } from '@/features/settings/components/preferences-card';
+import { PrimaryHomeworkCard } from '@/features/settings/components/primary-homework-card';
 import { ProfileCard } from '@/features/settings/components/profile-card';
 import { PublicPageCard } from '@/features/settings/components/public-page-card';
 import { QuietHoursCard } from '@/features/settings/components/quiet-hours-card';
@@ -41,6 +42,7 @@ export default function SettingsPage() {
             <ZoneCard school={data.school} />
             <Can perm="settings.manage">
               <QuietHoursCard />
+              <PrimaryHomeworkCard school={data.school} />
             </Can>
             <PublicPageCard school={data.school} />
             <BrandLinkCard school={data.school} />

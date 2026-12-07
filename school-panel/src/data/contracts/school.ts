@@ -16,6 +16,8 @@ export type School = {
   /** Xodim smena boshlanishidan shuncha daqiqa oldin kelishi kerak (aks holda «kechikdi»). */
   staffArrivalLeadMinutes: number;
   quarters: Array<{ no: 1 | 2 | 3 | 4; start: IsoDate; end: IsoDate }>;
+  /** 1–4-sinflarga o'qituvchi ilovasidan yozma uy ishi (TZ U20, P20c). Standart — o'chiq; panel orqali berish bunga bog'liq emas. */
+  primaryHomework?: boolean;
   /** Maktab hududi (School Mode «faqat hududda»): markaz va radius (m). Belgilanmagan — null. */
   latitude?: number | null;
   longitude?: number | null;

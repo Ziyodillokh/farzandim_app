@@ -12,6 +12,7 @@ import {
   holidayInputSchema,
   LOGO_PATTERN,
   MAX_LOGO_BYTES,
+  primaryHomeworkOnlySchema,
   schoolProfileSchema,
   schoolZoneSchema,
 } from '../common/school-schemas';
@@ -39,6 +40,7 @@ export type SchoolView = Pick<
   | 'longitude'
   | 'zoneRadiusM'
   | 'quarters'
+  | 'primaryHomework'
 >;
 
 export function toSchoolView(s: School): SchoolView {
@@ -58,6 +60,7 @@ export function toSchoolView(s: School): SchoolView {
     longitude: s.longitude,
     zoneRadiusM: s.zoneRadiusM,
     quarters: s.quarters,
+    primaryHomework: s.primaryHomework,
   };
 }
 
@@ -110,20 +113,26 @@ export class SchoolInfoService {
 
   async updateProfile(actor: SchoolActor, input: unknown): Promise<SchoolView> {
     assertCan(actor, 'settings.manage');
-    const data = parseOrThrow(schoolProfileSchema, input);
+    // Faqat bayroq (P20c kartasi) — profilning boshqa maydonlariga tegilmaydi; aks holda — to'liq profil.
+    const flagOnly = primaryHomeworkOnlySchema.safeParse(input);
+    const data = flagOnly.success ? flagOnly.data : parseOrThrow(schoolProfileSchema, input);
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.school.findUniqueOrThrow({ where: { id: actor.schoolId } });
       const after = await tx.school.update({ where: { id: actor.schoolId }, data });
+      // 1–4-sinflarda ilovadan uy ishi (P20c) almashsa — jurnalda alohida ko'rinsin.
+      const primaryChanged = before.primaryHomework !== after.primaryHomework;
       await this.audit.write(
         actor,
         {
           module: 'SETTINGS',
           action: 'school.update',
-          summary: 'Maktab profili yangilandi',
+          summary: primaryChanged
+            ? `Maktab profili yangilandi: 1–4-sinflarda ilovadan uy ishi ${after.primaryHomework ? 'yoqildi' : "o'chirildi"}`
+            : 'Maktab profili yangilandi',
           entityId: after.id,
           before: { ...toSchoolView(before), logo: undefined },
           after: { ...toSchoolView(after), logo: undefined },
-          params: {},
+          params: primaryChanged ? { primaryHomework: after.primaryHomework ? 'on' : 'off' } : {},
         },
         tx,
       );

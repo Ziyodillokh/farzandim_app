@@ -11,6 +11,8 @@ export const schoolHttp: typeof schoolService = {
   updatePublicPage: (input: PublicPageInput) => http<SchoolPublicPageView>('PUT', '/school/public-page', { body: input }),
   get: () => http<{ school: School; shifts: Shift[]; holidays: Holiday[] }>('GET', '/school/info'),
   updateProfile: (input: SchoolProfileInput) => http<School>('PUT', '/school/info', { body: input }),
+  /** P20c: faqat bayroq — backend profilning qolgan maydonlariga tegmaydi. */
+  setPrimaryHomework: (enabled: boolean) => http<School>('PUT', '/school/info', { body: { primaryHomework: enabled } }),
   setLogo: (logo: string | null) => http<School>('PUT', '/school/logo', { body: { logo } }),
   setZone: (input: SchoolZoneInput) => http<School>('PUT', '/school/zone', { body: input }),
   clearZone: () => http<School>('DELETE', '/school/zone'),

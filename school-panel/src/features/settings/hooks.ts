@@ -27,6 +27,15 @@ export function useUpdateProfile() {
   return useSettingsMutation((input: SchoolProfileInput) => api.school.updateProfile(input), () => t('settings.profile.saved'));
 }
 
+/** 1–4-sinflarda ilovadan uy ishi (P20c): faqat bayroq yuboriladi — profilning qolgan maydonlariga tegilmaydi. */
+export function useSetPrimaryHomework() {
+  const { t } = useI18n();
+  return useSettingsMutation(
+    (enabled: boolean) => api.school.setPrimaryHomework(enabled),
+    (enabled) => t(enabled ? 'settings.primaryHomework.enabled' : 'settings.primaryHomework.disabled'),
+  );
+}
+
 export function useSetLogo() {
   const { t } = useI18n();
   return useSettingsMutation(
