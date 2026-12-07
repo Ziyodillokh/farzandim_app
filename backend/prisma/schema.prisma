@@ -2799,12 +2799,22 @@ model SchoolEarlyExit {
   requestedByUserId String?         @map("requested_by_user_id")
   decidedByStaffId  String?         @map("decided_by_staff_id")
   decidedAt         DateTime?       @map("decided_at")
+  /// Rad etishning tayyor sababi (TZ U32) — ota-onaga ko'rsatiladi; panel qarorida bo'lmasligi mumkin.
+  rejectReason      EarlyExitRejectReason? @map("reject_reason")
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, date])
   @@index([schoolId, status])
   @@map("school_early_exits")
+}
+
+/// Erta ketishni rad etishning tayyor sabablari (TZ U32): ota-onaga uning tilida matn bo'lib boradi.
+enum EarlyExitRejectReason {
+  PICKUP_UNVERIFIED
+  CALL_SCHOOL
+  IMPORTANT_LESSON
+  TIME_UNSUITABLE
 }
 
 /// Ota-onaga yuborilgan davomat xabari (keldi / ketdi / kelmadi / erta ketdi).

@@ -33,6 +33,14 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'DELETE /api/school/learning/assignments/:id', access: 'self' },
   { route: 'GET /api/school/learning/assignments/:id/submissions', access: 'self' },
   { route: 'POST /api/school/learning/submissions/:id/review', access: 'self' },
+  // Davomat (TZ P21, U29–U32): sinf ro'yxati, belgilash (`expectedStatus`), tuzatish (bugun + 3 o'quv kuni), erta
+  // ketish (ro'yxat — faqat bugungi va rahbar sinfi; qaror — PIN / biometrika tasdig'i va rad etish sababi bilan).
+  { route: 'GET /api/school/attendance/classes/:id/today', access: 'permission' },
+  { route: 'POST /api/school/attendance/mark', access: 'permission' },
+  { route: 'POST /api/school/attendance/corrections', access: 'permission' },
+  { route: 'GET /api/school/attendance/early-exits', access: 'permission' },
+  { route: 'POST /api/school/attendance/early-exits', access: 'permission' },
+  { route: 'POST /api/school/attendance/early-exits/:id/decision', access: 'permission' },
 ];
 
 /**

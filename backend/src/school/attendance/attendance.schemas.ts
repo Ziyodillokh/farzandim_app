@@ -7,6 +7,9 @@ import { hhmmSchema, isoDateSchema, msg, requiredText } from '../common/school-z
 
 export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT', 'LEFT_EARLY', 'EXCUSED'] as const;
 
+/** Erta ketishni rad etishning tayyor sabablari (TZ U32; Prisma `EarlyExitRejectReason`). */
+export const EARLY_EXIT_REJECT_REASONS = ['PICKUP_UNVERIFIED', 'CALL_SCHOOL', 'IMPORTANT_LESSON', 'TIME_UNSUITABLE'] as const;
+
 const idSchema = z.string({ error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong);
 const statusSchema = z.enum(ATTENDANCE_STATUSES, { error: msg.required });
 
@@ -30,14 +33,26 @@ export const earlyExitInputSchema = z.object({
   pickupBy: requiredText(80),
 });
 
-/** Qo'lda belgilash (bugun): mavjud holatni o'zgartirishda sabab servisda talab qilinadi. */
+/**
+ * Qo'lda belgilash (bugun): mavjud holatni o'zgartirishda sabab servisda talab qilinadi. `expectedStatus` (ilova, TZ
+ * U29) — ro'yxat ko'rsatgan holat (`null` — «Kutilmoqda», yozuv yo'q); oraliqda o'zgargan bo'lsa (karta tegildi) — 409.
+ */
 export const markSchema = z.object({
   studentId: idSchema,
   status: statusSchema,
   reason: z.string().trim().max(200, msg.tooLong).default(''),
+  expectedStatus: statusSchema.nullable().optional(),
 });
 
-export const decisionSchema = z.object({ approve: z.boolean({ error: msg.required }) });
+/**
+ * Erta ketish qarori. Ilovada (MOBILE) `confirm: true` shart — ilova avval PIN yoki biometrikani so'raydi (TZ U32) —
+ * va rad etish tayyor sabab bilan; panelda ikkalasi ixtiyoriy.
+ */
+export const decisionSchema = z.object({
+  approve: z.boolean({ error: msg.required }),
+  confirm: z.boolean().optional(),
+  rejectReason: z.enum(EARLY_EXIT_REJECT_REASONS, { error: msg.required }).optional(),
+});
 
 export const kioskCheckInSchema = z.object({ code: requiredText(64) });
 
@@ -47,6 +62,9 @@ export const childCheckInSchema = z.object({ token: z.string({ error: msg.requir
 
 export const dayQuerySchema = z.object({ date: dayKeySchema.optional() });
 
+/** Sinf ro'yxati tartibi: ism bo'yicha yoki «Kutilmoqda»dagilar yuqorida (ilova, TZ U29). */
+export const classDayOrderSchema = z.object({ order: z.enum(['name', 'waiting']).default('name') });
+
 export const feedQuerySchema = z.object({
   classId: z.string().trim().min(1).max(64).optional(),
   kind: z.enum(['IN', 'OUT']).optional(),
@@ -55,6 +73,7 @@ export const feedQuerySchema = z.object({
 
 export const earlyExitQuerySchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
+  classId: z.string().trim().min(1).max(64).optional(),
 });
 
 export const limitQuerySchema = z.object({

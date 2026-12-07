@@ -17,12 +17,14 @@ export class SchoolError extends HttpException {
   constructor(
     readonly code: SchoolErrorCode,
     message: string,
+    /** Mijozga qo'shimcha ma'lumot (masalan 409 da joriy yozuv) — faqat xavfsiz ko'rinish (DTO). */
+    details?: Record<string, unknown>,
   ) {
-    super({ code, message }, STATUS[code]);
+    super({ ...details, code, message }, STATUS[code]);
   }
 }
 
 export const forbidden = (message: string) => new SchoolError('FORBIDDEN', message);
 export const notFound = (message: string) => new SchoolError('NOT_FOUND', message);
 export const invalid = (message: string) => new SchoolError('VALIDATION', message);
-export const conflict = (message: string) => new SchoolError('CONFLICT', message);
+export const conflict = (message: string, details?: Record<string, unknown>) => new SchoolError('CONFLICT', message, details);

@@ -10,10 +10,11 @@ import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
 import { SchoolPermission } from '../auth/permissions';
 import { assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
-import { invalid, notFound } from '../common/school-errors';
+import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { retryOnConflict } from './attendance-arrival.service';
 import { classNames, staffNames, studentNames } from './attendance-lookups';
+import { mobileCorrectionFloor, mobileWindowStart } from './attendance-mobile';
 import { AttendanceNotifyService, pushKeyForStatus } from './attendance-notify.service';
 import { AttendanceClock, isSchoolDay, tashkentHhmm } from './attendance-time';
 import {
@@ -63,24 +64,34 @@ export class AttendanceMarkingService {
           include: recordInclude,
         });
         if (existing?.status === data.status) return { record: existing, changed: false };
+        // Ilova eski ro'yxat bo'yicha belgilayapti (oraliqda karta tegildi yoki boshqa xodim belgiladi) — ustidan yozilmaydi.
+        if (data.expectedStatus !== undefined && (existing?.status ?? null) !== data.expectedStatus) {
+          throw conflict('STATUS_CHANGED', { current: existing ? toRecordView(existing) : null });
+        }
         const notifies = noticeKindFor(data.status) !== null && (await this.notify.hasParentUsers(tx, student.id));
         const arrived = data.status === 'PRESENT' || data.status === 'LATE';
         if (existing) {
           // Mavjud holatni o'zgartirish — tuzatish: alohida ruxsat (navbatchida yo'q).
           assertCan(actor, 'attendance.correct');
           if (!data.reason) throw invalid('reason: errors.form.required');
-          await tx.schoolAttendanceCorrection.create({
-            data: { attendanceId: existing.id, at: now, byStaffId: actor.staffId, from: existing.status, to: data.status, reason: data.reason },
-          });
-          const record = await tx.schoolAttendance.update({
-            where: { id: existing.id },
+          // O'qilgan holat sharti bilan: tekshiruv va yozish orasida karta tegishi yoki boshqa xodim o'zgartirgan bo'lsa —
+          // ustidan yozilmaydi (TZ U29), tranzaksiya bekor bo'ladi.
+          const { count } = await tx.schoolAttendance.updateMany({
+            where: { id: existing.id, status: existing.status },
             data: {
               status: data.status,
               ...(arrived && !existing.inAt && { inAt: time }),
               parentNotified: existing.parentNotified || notifies,
             },
-            include: recordInclude,
           });
+          if (count === 0) {
+            const current = await this.prisma.schoolAttendance.findUnique({ where: { id: existing.id }, include: recordInclude });
+            throw conflict('STATUS_CHANGED', { current: current ? toRecordView(current) : null });
+          }
+          await tx.schoolAttendanceCorrection.create({
+            data: { attendanceId: existing.id, at: now, byStaffId: actor.staffId, from: existing.status, to: data.status, reason: data.reason },
+          });
+          const record = await tx.schoolAttendance.findUniqueOrThrow({ where: { id: existing.id }, include: recordInclude });
           await this.audit.write(
             actor,
             {
@@ -152,6 +163,7 @@ export class AttendanceMarkingService {
     const result = await retryOnConflict(() =>
       this.prisma.$transaction(async (tx): Promise<WriteResult> => {
         const student = await this.findStudent(tx, actor, data.studentId, 'attendance.correct');
+        if (actor.channel === 'MOBILE') await this.assertMobileWindow(tx, student, data.date, today);
         const stored = await tx.schoolAttendance.findUnique({
           where: { studentId_date: { studentId: student.id, date: data.date } },
           include: recordInclude,
@@ -219,6 +231,16 @@ export class AttendanceMarkingService {
     if (!student) throw notFound(studentId);
     assertClassInScope(actor, permission, student.classId);
     return student;
+  }
+
+  /** Telefondan tuzatish — faqat bugun va oldingi 3 o'quv kuni (TZ U30); eskisi faqat panelda. */
+  private async assertMobileWindow(tx: Tx, student: StudentWithShift, date: string, today: string) {
+    const holidays = await tx.schoolHoliday.findMany({
+      where: { schoolId: student.schoolId, date: { gte: mobileWindowStart(today), lt: today } },
+      select: { date: true },
+    });
+    const floor = mobileCorrectionFloor(today, student.class?.shift, new Set(holidays.map((h) => h.date)));
+    if (date < floor) throw forbidden('MOBILE_DATE_LIMIT');
   }
 
   /**

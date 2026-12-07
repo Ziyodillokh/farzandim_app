@@ -8,7 +8,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { actorCan, assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
-import { conflict, notFound } from '../common/school-errors';
+import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
 import { classNames, staffNames, studentNames } from './attendance-lookups';
@@ -30,15 +30,22 @@ export class AttendanceEarlyExitService {
     private readonly schoolMode: SchoolModeSyncService,
   ) {}
 
-  /** Tarix ruxsati bo'lmasa (navbatchi) — faqat bugungilar. */
+  /**
+   * Tarix ruxsati bo'lmasa (navbatchi) — faqat bugungilar. Ilovada (TZ U32) — faqat bugungilar va faqat erta ketishni hal
+   * qiladigan sinf rahbari sinflari (fan o'qituvchisi telefonda boshqa oilaning sababini ko'rmaydi).
+   */
   async list(actor: SchoolActor, query: unknown) {
-    assertCan(actor, 'attendance.view');
-    const { status } = parseOrThrow(earlyExitQuerySchema, query ?? {});
-    const onlyToday = !actorCan(actor, 'attendance.history');
+    const mobile = actor.channel === 'MOBILE';
+    const permission = mobile ? 'attendance.earlyExit' : 'attendance.view';
+    assertCan(actor, permission);
+    const { status, classId } = parseOrThrow(earlyExitQuerySchema, query ?? {});
+    if (classId) assertClassInScope(actor, permission, classId);
+    const onlyToday = mobile || !actorCan(actor, 'attendance.history');
     const rows = await this.prisma.schoolEarlyExit.findMany({
       where: {
         schoolId: actor.schoolId,
-        ...classScopeWhere(actor, 'attendance.view'),
+        ...classScopeWhere(actor, permission),
+        ...(classId && { classId }),
         ...(status && { status }),
         ...(onlyToday && { date: tashkentDay(this.clock.now()) }),
       },
@@ -94,10 +101,18 @@ export class AttendanceEarlyExitService {
     });
   }
 
-  /** Tasdiqlash: bugungi yozuv "erta ketdi" bo'ladi; qaror ota-onaga yuboriladi. */
+  /**
+   * Tasdiqlash: bugungi yozuv "erta ketdi" bo'ladi; qaror ota-onaga yuboriladi (rad etish sababi bilan). Ilovada qaror
+   * PIN / biometrika bilan tasdiqlangan (`confirm`) va rad etish — tayyor sabab bilan (TZ U32).
+   */
   async decide(actor: SchoolActor, id: string, input: unknown) {
     assertCan(actor, 'attendance.earlyExit');
-    const { approve } = parseOrThrow(decisionSchema, input);
+    const { approve, confirm, rejectReason: reason } = parseOrThrow(decisionSchema, input);
+    if (actor.channel === 'MOBILE') {
+      if (confirm !== true) throw invalid('confirm: errors.form.required');
+      if (!approve && !reason) throw invalid('rejectReason: errors.form.required');
+    }
+    const rejectReason = approve ? null : (reason ?? null);
     const now = this.clock.now();
     const today = tashkentDay(now);
     const status: EarlyExitStatus = approve ? 'APPROVED' : 'REJECTED';
@@ -105,11 +120,13 @@ export class AttendanceEarlyExitService {
       const found = await tx.schoolEarlyExit.findFirst({ where: { id, schoolId: actor.schoolId } });
       if (!found) throw notFound(id);
       assertClassInScope(actor, 'attendance.earlyExit', found.classId);
+      // Telefon ro'yxati faqat bugungini ko'rsatadi — eski so'rov faqat panelda hal qilinadi.
+      if (actor.channel === 'MOBILE' && found.date !== today) throw forbidden('MOBILE_DATE_LIMIT');
       if (found.status !== 'PENDING') throw conflict(found.status);
       // Parallel qarorda faqat bittasi o'tadi (holat sharti bilan yangilash).
       const { count } = await tx.schoolEarlyExit.updateMany({
         where: { id, status: 'PENDING' },
-        data: { status, decidedByStaffId: actor.staffId, decidedAt: now },
+        data: { status, decidedByStaffId: actor.staffId, decidedAt: now, rejectReason },
       });
       if (count === 0) throw conflict('decided');
       const record = approve && found.date === today
@@ -149,6 +166,7 @@ export class AttendanceEarlyExitService {
       date: request.date,
       requestId: request.id,
       approved: approve,
+      rejectReason,
       time: request.time,
       logEarlyExit: approve && request.date === today,
     });

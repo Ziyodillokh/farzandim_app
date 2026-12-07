@@ -70,6 +70,7 @@ export function toEarlyExitView(e: SchoolEarlyExit) {
     requestedAt: e.requestedAt.toISOString(),
     decidedByStaffId: e.decidedByStaffId,
     decidedAt: e.decidedAt?.toISOString() ?? null,
+    rejectReason: e.rejectReason ?? null,
   };
 }
 

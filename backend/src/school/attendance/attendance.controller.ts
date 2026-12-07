@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { AttendanceBoardService } from './attendance-board.service';
 import { AttendanceMarkingService } from './attendance-marking.service';
@@ -25,10 +25,12 @@ export class AttendanceController {
     return this.board.classOptions(actor);
   }
 
-  /** Sinf kartochkasi (`classes.today`) — bugungi kun. */
+  /** Sinf kartochkasi (`classes.today`) — bugungi kun; ilovada `?order=waiting` — «Kutilmoqda» yuqorida (TZ U29). */
   @Get('classes/:id/today')
-  classToday(@Actor() actor: SchoolActor, @Param('id') id: string) {
-    return this.board.classDay(actor, id, {});
+  @MobileAllowed()
+  @SchoolPermissions('attendance.view')
+  classToday(@Actor() actor: SchoolActor, @Param('id') id: string, @Query() query: { order?: unknown } | undefined) {
+    return this.board.classDay(actor, id, { order: query?.order });
   }
 
   @Get('classes/:id')
@@ -42,12 +44,16 @@ export class AttendanceController {
   }
 
   @Post('mark')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.mark')
   @HttpCode(HttpStatus.OK)
   mark(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.marking.mark(actor, body);
   }
 
   @Post('corrections')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.correct')
   @HttpCode(HttpStatus.OK)
   correct(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.marking.correct(actor, body);

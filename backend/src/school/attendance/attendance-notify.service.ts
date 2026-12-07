@@ -5,7 +5,7 @@
 // ikkinchi push bermaydi. Push xatosi so'rovni buzmaydi (log + davom).
 
 import { Injectable, Logger } from '@nestjs/common';
-import { AttendanceStatus, ParentNoticeKind, Prisma, SchoolParentNotice } from '@prisma/client';
+import { AttendanceStatus, EarlyExitRejectReason, ParentNoticeKind, Prisma, SchoolParentNotice } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { FcmService } from '../../common/fcm/fcm.service';
 import { isUniqueViolation } from './attendance-lookups';
@@ -13,7 +13,7 @@ import { NotifLang } from '../../common/i18n/notification-i18n';
 import { addDays } from '../../common/time/tashkent';
 import { PAYMENT_NOTICE_DAYS, paymentDueLine } from '../comms/payment-due';
 import { tashkentHhmm } from './attendance-time';
-import { AttendancePushKey, attendancePushText } from './attendance.i18n';
+import { AttendancePushKey, attendancePushText, earlyExitRejectText } from './attendance.i18n';
 
 interface PaymentDue {
   id: string;
@@ -40,6 +40,8 @@ export interface DecisionNotice {
   date: string;
   requestId: string;
   approved: boolean;
+  /** Rad etishning tayyor sababi — ota-onaga matnning ikkinchi qatori (TZ U32). */
+  rejectReason?: EarlyExitRejectReason | null;
   time: string;
   /** Tasdiq bugungi kun uchun — jurnalga EARLY_EXIT xabari ham yoziladi (panel kabi). */
   logEarlyExit: boolean;
@@ -139,10 +141,12 @@ export class AttendanceNotifyService {
       const status = notice.approved ? 'APPROVED' : 'REJECTED';
       const data = { type: 'school_early_exit', status, requestId: notice.requestId, studentId: notice.studentId };
       const key: AttendancePushKey = notice.approved ? 'earlyExitApproved' : 'earlyExitRejected';
+      const reason = notice.rejectReason;
+      const reasonLine = reason ? (lang: NotifLang) => earlyExitRejectText(lang, reason) : undefined;
       let sent = 0;
       for (const target of await this.targets(notice.studentId)) {
         const row = notice.approved && notice.logEarlyExit ? await this.claim(notice, 'EARLY_EXIT', target.guardianId) : null;
-        const delivered = await this.push(target.userId, key, { name, time: notice.time }, data);
+        const delivered = await this.push(target.userId, key, { name, time: notice.time }, data, reasonLine);
         if (row && delivered) await this.markDelivered(row.id);
         sent += 1;
       }

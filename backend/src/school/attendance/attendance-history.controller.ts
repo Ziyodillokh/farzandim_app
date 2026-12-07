@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { AttendanceEarlyExitService } from './attendance-early-exit.service';
 import { AttendanceReportsService } from './attendance-reports.service';
@@ -16,17 +16,23 @@ export class AttendanceHistoryController {
   ) {}
 
   @Get('early-exits')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.view')
   listEarlyExits(@Actor() actor: SchoolActor, @Query() query: unknown) {
     return this.earlyExits.list(actor, query);
   }
 
   @Post('early-exits')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.earlyExit')
   createEarlyExit(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.earlyExits.create(actor, body);
   }
 
-  /** Qaror: `{ approve: boolean }`. */
+  /** Qaror: `{ approve, confirm?, rejectReason? }` — ilovada tasdiq va rad etish sababi shart (TZ U32). */
   @Post('early-exits/:id/decision')
+  @MobileAllowed()
+  @SchoolPermissions('attendance.earlyExit')
   @HttpCode(HttpStatus.OK)
   decideEarlyExit(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
     return this.earlyExits.decide(actor, id, body);
