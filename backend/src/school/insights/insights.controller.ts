@@ -1,6 +1,6 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { DashboardService } from './dashboard.service';
 import { NotificationsService } from './notifications.service';
@@ -26,8 +26,26 @@ export class InsightsController {
   }
 
   @Get('notifications/feed')
-  feed(@Actor() actor: SchoolActor) {
-    return this.notifications.feed(actor);
+  @MobileAllowed()
+  @ApiOperation({ summary: "Bildirishnomalar lentasi (`read` bilan, TZ U44); `?since` — faqat yangilari" })
+  feed(@Actor() actor: SchoolActor, @Query() query: Record<string, unknown>) {
+    return this.notifications.feed(actor, query);
+  }
+
+  @Post('notifications/read')
+  @HttpCode(200)
+  @MobileAllowed()
+  @ApiOperation({ summary: "Bildirishnomalar o'qildi (`items: [{ id, at }]`) — panel va ilova uchun umumiy" })
+  markRead(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.notifications.markRead(actor, body);
+  }
+
+  @Post('notifications/read-all')
+  @HttpCode(200)
+  @MobileAllowed()
+  @ApiOperation({ summary: "Hammasini o'qildi (shu paytgacha bo'lganlar)" })
+  markAllRead(@Actor() actor: SchoolActor) {
+    return this.notifications.markAllRead(actor);
   }
 
   @Get('reports/monthly')

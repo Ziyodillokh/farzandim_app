@@ -14,7 +14,9 @@ import { paginate, parseOrThrow } from '../common/school-zod';
 import { CommsPushService } from '../comms/comms-push.service';
 import { replyPush } from './parent-connect.labels';
 import { staffListQuerySchema, staffReplySchema, staffStatusSchema } from './parent-connect.schemas';
-import { lastMessages, messageView, previewOf, studentLabel, threadMessages } from './parent-thread-views';
+import { AttendanceClock } from '../attendance/attendance-time';
+import { seenVisibleFrom } from '../staff-notify/notify-policy.service';
+import { lastMessages, messageView, parentVisibleStaffRead, previewOf, studentLabel, threadMessages } from './parent-thread-views';
 
 const threadInclude = {
   guardian: { select: { id: true, fullName: true, relation: true, userId: true, linkStatus: true } },
@@ -32,6 +34,7 @@ export class StaffThreadsService {
     private readonly crypto: SchoolCryptoService,
     private readonly audit: SchoolAuditService,
     private readonly push: CommsPushService,
+    private readonly clock: AttendanceClock,
   ) {}
 
   async list(actor: SchoolActor, raw: unknown) {
@@ -91,7 +94,7 @@ export class StaffThreadsService {
       });
       if (dup) return this.detail(await this.own(actor, id));
     }
-    const now = new Date();
+    const now = this.clock.now();
     await this.prisma.$transaction([
       this.prisma.schoolParentMessage.create({
         data: {
@@ -105,7 +108,16 @@ export class StaffThreadsService {
       }),
       this.prisma.schoolParentThread.update({
         where: { id: thread.id },
-        data: { lastAuthor: 'STAFF', lastMessageAt: now, staffReadAt: now, staffUnread: 0, parentUnread: { increment: 1 } },
+        // Javob o'qilganini o'zi ko'rsatadi — «ko'rildi» kechiktirilmaydi (TZ U17 faqat jim o'qishga).
+        data: {
+          lastAuthor: 'STAFF',
+          lastMessageAt: now,
+          staffReadAt: now,
+          staffReadVisibleAt: null,
+          staffReadShownAt: null,
+          staffUnread: 0,
+          parentUnread: { increment: 1 },
+        },
       }),
     ]);
     await this.audit.write(actor, {
@@ -122,8 +134,18 @@ export class StaffThreadsService {
   async markRead(actor: SchoolActor, id: string) {
     assertCan(actor, 'inbox.parents');
     const thread = await this.own(actor, id);
-    const now = new Date();
-    await this.prisma.schoolParentThread.update({ where: { id: thread.id }, data: { staffReadAt: now, staffUnread: 0 } });
+    const now = this.clock.now();
+    // TZ U17: sokin vaqtda o'qilgan bo'lsa — ota-ona «ko'rildi»ni sokin vaqt tugagach ko'radi (shu paytgacha — oldingisi).
+    const visibleAt = await seenVisibleFrom(this.prisma, actor.schoolId, actor.staffId, now);
+    await this.prisma.schoolParentThread.update({
+      where: { id: thread.id },
+      data: {
+        staffReadAt: now,
+        staffUnread: 0,
+        staffReadVisibleAt: visibleAt,
+        staffReadShownAt: visibleAt ? parentVisibleStaffRead(thread, now) : null,
+      },
+    });
     return { id: thread.id, readAt: now.toISOString() };
   }
 
@@ -134,7 +156,7 @@ export class StaffThreadsService {
     if (thread.status !== status) {
       await this.prisma.schoolParentThread.update({
         where: { id: thread.id },
-        data: { status, resolvedAt: status === 'RESOLVED' ? new Date() : null },
+        data: { status, resolvedAt: status === 'RESOLVED' ? this.clock.now() : null },
       });
       await this.audit.write(actor, {
         module: 'MESSAGES',

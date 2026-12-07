@@ -58,3 +58,15 @@ export function messageView(crypto: SchoolCryptoService, m: SchoolParentMessage,
     seen: Boolean(otherReadAt && otherReadAt >= m.createdAt),
   };
 }
+
+/**
+ * Ota-onaga ko'rinadigan xodim o'qishi (TZ U17): xodim sokin vaqtda o'qigan bo'lsa — sokin vaqt tugaguncha oldingi
+ * ko'rinadigan qiymat; xodim o'zi har doim haqiqiy `staffReadAt` ni ko'radi.
+ */
+export function parentVisibleStaffRead(
+  thread: Pick<SchoolParentThread, 'staffReadAt' | 'staffReadVisibleAt' | 'staffReadShownAt'>,
+  now: Date,
+): Date | null {
+  return thread.staffReadVisibleAt && now < thread.staffReadVisibleAt ? thread.staffReadShownAt : thread.staffReadAt;
+}
+
