@@ -3,7 +3,8 @@
 /** Maktab tafsiloti (o'ng panel): sonlar, panel manzili va admin boshqaradigan hisoblar. */
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Info } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { schoolsApi } from '@/lib/api/admin.api';
@@ -13,7 +14,7 @@ import { SchoolAccountRow } from './school-account-row';
 import { SchoolAddAccount } from './school-add-account';
 import { SchoolUstozToggle } from './school-ustoz-toggle';
 import { SCHOOL_PANEL_URL } from './school-form';
-import { formatDate } from './school-format';
+import { DEMO_SCHOOL_NOTE, formatDate, schoolStatusBadges } from './school-format';
 import { schoolsErrorMessage } from './schools-errors';
 import { schoolsKeys } from './schools-keys';
 
@@ -55,6 +56,15 @@ function Body({ initial, onCredentials }: { initial: AdminSchool; onCredentials:
     <>
       <SheetHeader className="pr-12">
         <SheetTitle>{s.name}</SheetTitle>
+        {schoolStatusBadges(s).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {schoolStatusBadges(s).map((b) => (
+              <Badge key={b.key} variant={b.variant} size="sm">
+                {b.label}
+              </Badge>
+            ))}
+          </div>
+        )}
         <SheetDescription>
           {s.city} · kod <span className="font-mono text-foreground">{s.code}</span> · {s.academicYear} o&apos;quv yili
           · ochilgan {formatDate(s.createdAt)}
@@ -62,6 +72,12 @@ function Body({ initial, onCredentials }: { initial: AdminSchool; onCredentials:
       </SheetHeader>
 
       <div className="space-y-6 px-6 pb-6">
+        {s.isDemo && (
+          <p className="flex items-start gap-2 rounded-xl border border-info/30 bg-info/10 p-3 text-sm text-info">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {DEMO_SCHOOL_NOTE}
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-3">
           {stats.map(([label, value]) => (
             <div key={label} className="rounded-xl border border-border p-3">

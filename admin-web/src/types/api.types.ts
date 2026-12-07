@@ -582,6 +582,8 @@ export interface AdminSchool {
   status: 'ACTIVE' | 'SUSPENDED';
   /** «Parvoz Ustoz» ilovasi shu maktabda yoqilgan (o'chirilsa — telefonlar to'xtaydi, panel ishlayveradi). */
   ustozEnabled: boolean;
+  /** «Namuna maktabi» (TZ P23): sintetik demo maktab — har kecha tiklanadi, hisobotlarga kirmaydi. */
+  isDemo: boolean;
   academicYear: string;
   createdAt: string;
   counts: { classes: number; students: number; staff: number; linkedGuardians: number };
