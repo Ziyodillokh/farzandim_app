@@ -9,7 +9,7 @@ import { DataPagination } from '@/components/common/data-pagination';
 import { EmptyState } from '@/components/common/empty-state';
 import { cn } from '@/lib/utils';
 import type { AdminSchool, Paginated } from '@/types/api.types';
-import { formatDate } from './school-format';
+import { formatDate, schoolStatusBadges } from './school-format';
 import { schoolsErrorMessage } from './schools-errors';
 
 const COLUMN_COUNT = 6;
@@ -138,11 +138,11 @@ function SchoolRow({ school: s, onOpen }: { school: AdminSchool; onOpen: () => v
       <td className="px-4 py-3 text-right tabular-nums">{s.counts.staff}</td>
       <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
         {formatDate(s.createdAt)}
-        {s.status === 'SUSPENDED' && (
-          <Badge variant="destructive" size="sm" className="ml-2">
-            To&apos;xtatilgan
+        {schoolStatusBadges(s).map((b) => (
+          <Badge key={b.key} variant={b.variant} size="sm" className="ml-2" title={b.hint}>
+            {b.label}
           </Badge>
-        )}
+        ))}
       </td>
     </tr>
   );
