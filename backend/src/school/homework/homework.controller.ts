@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { CurrentUser, Public, Roles } from '../../common/decorators';
 import { ConsumerJwtAuthGuard, RolesGuard } from '../../common/guards';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { HomeworkPhotoService } from './homework-photo.service';
 import { HomeworkStaffService } from './homework-staff.service';
@@ -18,12 +18,14 @@ export class HomeworkStaffController {
   constructor(private readonly staff: HomeworkStaffService) {}
 
   @Get('assignments/:id/submissions')
+  @MobileAllowed()
   @ApiOperation({ summary: "Yozma vazifa: sinf o'quvchilari va ularning topshiriqlari (rasm havolalari bilan)" })
   submissions(@Actor() actor: SchoolActor, @Param('id') id: string) {
     return this.staff.submissions(actor, id);
   }
 
   @Post('submissions/:id/review')
+  @MobileAllowed()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Topshiriqni qabul qilish (ACCEPTED) yoki qaytarish (RETURNED)' })
   review(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {

@@ -49,6 +49,7 @@ const PROBES: Probe[] = [
   { name: "o'quv faolligi", needs: ['learning.view'], scope: 'learning.view', request: (x) => ({ method: 'GET', url: `/learning/activity?classId=${x.classId}` }) },
   {
     name: 'topshiriq berish',
+    mobileRoute: 'POST /api/school/learning/assignments',
     needs: ['learning.assign'],
     scope: 'learning.assign',
     request: (x) => ({
