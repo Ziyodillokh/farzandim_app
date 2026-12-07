@@ -2189,6 +2189,7 @@ model School {
   attendance          SchoolAttendance[]
   events              SchoolAttendanceEvent[]
   earlyExits          SchoolEarlyExit[]
+  attendanceConflicts SchoolAttendanceConflict[]
   parentNotices       SchoolParentNotice[]
   studentNotes        SchoolStudentNote[]
   staffSessions       SchoolStaffSession[]
@@ -2566,6 +2567,7 @@ model SchoolStudent {
   child               Child?                          @relation(fields: [childId], references: [id], onDelete: SetNull)
   guardians           SchoolStudentGuardian[]
   attendance          SchoolAttendance[]
+  attendanceConflicts SchoolAttendanceConflict[]
   notes               SchoolStudentNote[]
   announcementReads   SchoolAnnouncementStudentRead[]
   homeworkSubmissions SchoolHomeworkSubmission[]
@@ -2801,11 +2803,15 @@ model SchoolEarlyExit {
   decidedAt         DateTime?       @map("decided_at")
   /// Rad etishning tayyor sababi (TZ U32) — ota-onaga ko'rsatiladi; panel qarorida bo'lmasligi mumkin.
   rejectReason      EarlyExitRejectReason? @map("reject_reason")
+  /// Olib ketishga ≤ 45 daqiqa qolganda sinf rahbariga NOW push ketgan payt (TZ P21 eskalatsiya; bir marta).
+  escalatedAt       DateTime?       @map("escalated_at")
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, date])
   @@index([schoolId, status])
+  /// Eskalatsiya cron'i (har daqiqa, barcha maktablar): bugungi kutilayotganlar.
+  @@index([date, status])
   @@map("school_early_exits")
 }
 
@@ -2815,6 +2821,51 @@ enum EarlyExitRejectReason {
   CALL_SCHOOL
   IMPORTANT_LESSON
   TIME_UNSUITABLE
+}
+
+/// Davomat ziddiyati (TZ U31): sinf rahbari ilovada 1–2 bosishda hal qiladi.
+model SchoolAttendanceConflict {
+  id                String                              @id @default(uuid())
+  schoolId          String                              @map("school_id")
+  studentId         String                              @map("student_id")
+  classId           String?                             @map("class_id")
+  date              String
+  kind              SchoolAttendanceConflictKind
+  at                DateTime
+  /// Hodisa vaqti (Toshkent, "HH:MM").
+  time              String
+  status            SchoolAttendanceConflictStatus      @default(OPEN)
+  resolution        SchoolAttendanceConflictResolution?
+  /// Bo'sh — tizim yopgan (o'quvchi qaytib kirdi).
+  resolvedByStaffId String?                             @map("resolved_by_staff_id")
+  resolvedAt        DateTime?                           @map("resolved_at")
+
+  school  School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student SchoolStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, date, status])
+  @@index([studentId, date])
+  @@map("school_attendance_conflicts")
+}
+
+/// EXCUSED_ARRIVAL — «Sababli» o'quvchi kartani tegizdi; ABSENT_ARRIVAL — xodim «Kelmadi» qo'ygan o'quvchi keldi;
+/// STEPPED_OUT — dars vaqtida maktabdan chiqib ketdi.
+enum SchoolAttendanceConflictKind {
+  EXCUSED_ARRIVAL
+  ABSENT_ARRIVAL
+  STEPPED_OUT
+}
+
+enum SchoolAttendanceConflictStatus {
+  OPEN
+  RESOLVED
+}
+
+/// CONFIRMED — yozuv shundayligicha tasdiqlandi; CHANGED — holat tuzatildi; RETURNED — o'quvchi qaytdi (tizim).
+enum SchoolAttendanceConflictResolution {
+  CONFIRMED
+  CHANGED
+  RETURNED
 }
 
 /// Ota-onaga yuborilgan davomat xabari (keldi / ketdi / kelmadi / erta ketdi).

@@ -9,6 +9,16 @@ import { studentName, toEventView } from './attendance-view';
 export const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
+/** Sinf rahbari (xodim pushlari qabul qiluvchisi, TZ U31–U32); sinf yo'q yoki rahbarsiz — `null`. */
+export async function homeroomStaffOf(
+  db: Prisma.TransactionClient | PrismaService,
+  classId: string | null,
+): Promise<string | null> {
+  if (!classId) return null;
+  const cls = await db.schoolClass.findUnique({ where: { id: classId }, select: { homeroomStaffId: true } });
+  return cls?.homeroomStaffId ?? null;
+}
+
 export async function loadHolidays(prisma: PrismaService, schoolId: string): Promise<Set<string>> {
   const rows = await prisma.schoolHoliday.findMany({ where: { schoolId }, select: { date: true } });
   return new Set(rows.map((h) => h.date));

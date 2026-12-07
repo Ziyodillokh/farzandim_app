@@ -8,6 +8,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { conflict, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
+import { AttendanceEarlyExitPushService } from './attendance-early-exit-push.service';
 import { loadHolidays } from './attendance-lookups';
 import { AttendanceClock, dateRange, isSchoolDay, monthBounds } from './attendance-time';
 import { addCount, attendedRate, EMPTY_COUNTS, studentName, toEarlyExitView } from './attendance-view';
@@ -26,6 +27,7 @@ export class AttendanceParentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: AttendanceClock,
+    private readonly pushes: AttendanceEarlyExitPushService,
   ) {}
 
   /** Ota-onaning o'z guardian yozuvi orqali bog'langan (arxivlanmagan) o'quvchisi. */
@@ -46,7 +48,7 @@ export class AttendanceParentService {
     const today = tashkentDay(now);
     const { guardian, student } = await this.linked(userId, data.studentId);
     const name = studentName(student);
-    return this.prisma.$transaction(async (tx) => {
+    const view = await this.prisma.$transaction(async (tx) => {
       const pending = await tx.schoolEarlyExit.findFirst({
         where: { studentId: student.id, date: today, status: 'PENDING' },
         select: { id: true },
@@ -80,6 +82,9 @@ export class AttendanceParentService {
       });
       return { ...toEarlyExitView(request), studentName: name, className: student.class?.name ?? '', requestedByMe: true };
     });
+    // Sinf rahbari telefoniga (TZ U32): olib ketishga oz qolgan bo'lsa — darhol.
+    await this.pushes.requested({ id: view.id, schoolId: student.schoolId, classId: student.classId, date: view.date, time: view.time }, null);
+    return view;
   }
 
   /** Ota-onaning bog'langan o'quvchilari bo'yicha so'rovlar (eng yangisi birinchi). */

@@ -5,9 +5,13 @@ import { Module } from '@nestjs/common';
 import { FcmModule } from '../../common/fcm/fcm.module';
 import { SchoolCoreModule } from '../school-core.module';
 import { SchoolModeModule } from '../school-mode/school-mode.module';
+import { StaffNotifyModule } from '../staff-notify/staff-notify.module';
 import { AttendanceAbsenceCron } from './attendance-absence.cron';
 import { AttendanceArrivalService } from './attendance-arrival.service';
 import { AttendanceBoardService } from './attendance-board.service';
+import { AttendanceConflictService } from './attendance-conflict.service';
+import { AttendanceEarlyExitPushService } from './attendance-early-exit-push.service';
+import { AttendanceEscalationCron } from './attendance-escalation.cron';
 import { AttendanceChildHistoryService } from './attendance-child-history.service';
 import { AttendanceChildService } from './attendance-child.service';
 import { AttendanceChildController, AttendanceParentController } from './attendance-consumer.controller';
@@ -34,7 +38,7 @@ import { StaffDaysService } from './staff-days.service';
 import { StaffTimeController } from './staff-time.controller';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule, SchoolModeModule],
+  imports: [SchoolCoreModule, FcmModule, SchoolModeModule, StaffNotifyModule],
   controllers: [
     AttendanceController,
     AttendanceKioskController,
@@ -54,6 +58,9 @@ import { StaffTimeController } from './staff-time.controller';
     AttendanceMarkingService,
     AttendanceKioskService,
     AttendanceEarlyExitService,
+    AttendanceEarlyExitPushService,
+    AttendanceEscalationCron,
+    AttendanceConflictService,
     AttendanceReportsService,
     AttendanceChildService,
     AttendanceChildHistoryService,

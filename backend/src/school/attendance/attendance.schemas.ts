@@ -48,6 +48,15 @@ export const markSchema = z.object({
  * Erta ketish qarori. Ilovada (MOBILE) `confirm: true` shart — ilova avval PIN yoki biometrikani so'raydi (TZ U32) —
  * va rad etish tayyor sabab bilan; panelda ikkalasi ixtiyoriy.
  */
+/**
+ * Ziddiyatni hal qilish (TZ U31): holatsiz — yozuv shundayligicha tasdiqlanadi; holat bilan — tuzatish (sabab berilmasa,
+ * ziddiyatdan tuziladi).
+ */
+export const conflictResolveSchema = z.object({
+  status: statusSchema.optional(),
+  reason: z.string().trim().max(200, msg.tooLong).optional(),
+});
+
 export const decisionSchema = z.object({
   approve: z.boolean({ error: msg.required }),
   confirm: z.boolean().optional(),
@@ -70,6 +79,8 @@ export const feedQuerySchema = z.object({
   kind: z.enum(['IN', 'OUT']).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(50),
 });
+
+export const conflictQuerySchema = z.object({ classId: z.string().trim().min(1).max(64).optional() });
 
 export const earlyExitQuerySchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),

@@ -40,6 +40,15 @@ interface Probe {
   request: (x: Prepared) => Req;
 }
 
+/** Nishon o'quvchisiga bugungi ochiq davomat ziddiyati (hal qilish probasi uchun). */
+async function openConflict(t: TestApp, x: Target): Promise<string> {
+  const student = await t.prisma.schoolStudent.findUniqueOrThrow({ where: { id: x.studentId } });
+  const row = await t.prisma.schoolAttendanceConflict.create({
+    data: { schoolId: student.schoolId, studentId: x.studentId, classId: x.classId, date: DAY, kind: 'STEPPED_OUT', at: new Date(), time: '10:00' },
+  });
+  return row.id;
+}
+
 /** Nishon o'quvchisiga bugungi PENDING erta ketish so'rovi (qaror probasi uchun). */
 async function pendingEarlyExit(t: TestApp, x: Target): Promise<string> {
   const student = await t.prisma.schoolStudent.findUniqueOrThrow({ where: { id: x.studentId } });
@@ -116,6 +125,21 @@ const PROBES: Probe[] = [
     needs: ['attendance.earlyExit'],
     scope: 'attendance.earlyExit',
     request: (x) => ({ method: 'POST', url: '/attendance/early-exits', payload: { studentId: x.studentId, time: '11:30', reason: 'Shifokor qabuli', pickupBy: 'Onasi' } }),
+  },
+  {
+    name: 'davomat ziddiyatlari',
+    mobileRoute: 'GET /api/school/attendance/conflicts',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    request: (x) => ({ method: 'GET', url: `/attendance/conflicts?classId=${x.classId}` }),
+  },
+  {
+    name: 'ziddiyatni hal qilish',
+    mobileRoute: 'POST /api/school/attendance/conflicts/:id/resolve',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    prepare: openConflict,
+    request: (x) => ({ method: 'POST', url: `/attendance/conflicts/${x.prepared}/resolve`, payload: {} }),
   },
   {
     name: 'erta ketish qarori',

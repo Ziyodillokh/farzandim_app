@@ -11,6 +11,7 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
+import { AttendanceEarlyExitPushService } from './attendance-early-exit-push.service';
 import { classNames, staffNames, studentNames } from './attendance-lookups';
 import { AttendanceNotifyService } from './attendance-notify.service';
 import { AttendanceClock } from './attendance-time';
@@ -28,6 +29,7 @@ export class AttendanceEarlyExitService {
     private readonly clock: AttendanceClock,
     private readonly notify: AttendanceNotifyService,
     private readonly schoolMode: SchoolModeSyncService,
+    private readonly pushes: AttendanceEarlyExitPushService,
   ) {}
 
   /**
@@ -69,7 +71,7 @@ export class AttendanceEarlyExitService {
     assertCan(actor, 'attendance.earlyExit');
     const data = parseOrThrow(earlyExitInputSchema, input);
     const now = this.clock.now();
-    return this.prisma.$transaction(async (tx) => {
+    const request = await this.prisma.$transaction(async (tx) => {
       const student = await tx.schoolStudent.findFirst({ where: { id: data.studentId, schoolId: actor.schoolId } });
       if (!student) throw notFound(data.studentId);
       assertClassInScope(actor, 'attendance.earlyExit', student.classId);
@@ -97,8 +99,11 @@ export class AttendanceEarlyExitService {
         },
         tx,
       );
-      return toEarlyExitView(request);
+      return request;
     });
+    // Ota-ona nomidan xodim yaratdi — sinf rahbariga push (o'zi yaratgan bo'lsa — yo'q).
+    await this.pushes.requested(request, actor.staffId);
+    return toEarlyExitView(request);
   }
 
   /**
@@ -170,6 +175,7 @@ export class AttendanceEarlyExitService {
       time: request.time,
       logEarlyExit: approve && request.date === today,
     });
+    await this.pushes.decided(request);
     // Tasdiqlangan erta ketish chiqish vaqtini yozadi — School Mode shu vaqtdan keyin to'xtaydi.
     if (approve && request.date === today) await this.schoolMode.refreshStudent(request.studentId);
     return toEarlyExitView(request);
