@@ -276,9 +276,38 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
   sessiyasiga `403 MOBILE_LEADER_ONLY` — rol ruxsati bo'lsa ham.
 - Mavjud telefon yo'llari ham rahbar to'plamidagi ruxsat bo'yicha butun maktabda ishlaydi (panel huquqidan oshmaydi):
   `GET /attendance/classes/:id/today` (U54), admin uchun davomat belgilash, tuzatish va erta ketish ro'yxati / qarori.
-  Bildirishnomalar lentasi hozircha o'qituvchi rejimidagidek; rahbar lentasi — R3 (U53).
+  Bildirishnomalar lentasi rahbarda — «Rahbar: bosh sahifa va davomat» bo'limiga qarang.
 - 2FA siz ochilgan sessiya xodimi rahbar qilinsa — keyingi refresh `401 SESSION_REVOKED` (telefon tozalanadi), xodim 2FA
   bilan qayta ulanadi. Vebda 2FA o'chirilsa — barcha telefon sessiyalari yopiladi (oldingidek).
+
+## Rahbar: bosh sahifa va davomat (U53, U54)
+
+Uchala yo'l faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`), butun maktab bo'yicha. Har javobda `generatedAt` — ilova
+oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
+
+- `GET /leader/home` (`dashboard.view`) → `{ generatedAt, date, schoolDay, attendance: { counts, rate, arrived, decided } |
+  null, attention: [{ kind, count, ids, classIds }] }`.
+  - `rate` — `null`, agar bugun hech kim belgilanmagan bo'lsa (0% emas).
+  - `attention` — ko'pi bilan 3 ta, ustuvorlik tartibida: `EMERGENCY` (faol favqulodda rejim; `classIds` — sinf rejimida),
+    `EARLY_EXIT_PENDING` (bugungi javobsiz erta ketish; `ids` — so'rovlar), `ATTENDANCE_CONFLICT` (bugungi ochiq ziddiyat;
+    `ids` — ziddiyatlar), `ROLLCALL_LATE` (1-dars tugagan, smena hali tugamagan, bugun bitta ham yozuvi yo'q sinf; `ids` — sinflar).
+  - `ids` / `classIds` — ko'pi bilan 20 ta, `count` — haqiqiy son. Matn yo'q: ilova `kind` ni tarjima qiladi; bo'sh
+    ro'yxat — «Hammasi joyida». Tez amallar — `me.permissions` dan.
+- `GET /leader/attendance` (`attendance.view`) → `{ generatedAt, date, totals, classes: [{ classId, className, grade,
+  letter, shiftName, homeroomName, counts, rate, rollcallLate }] }` — bugungi o'quv kunidagi sinflar: avval
+  `rollcallLate`, keyin eng past foiz (`rate: null` — oxirida).
+- `GET /leader/attendance/classes/:id` (`attendance.view` + `students.view`) → `{ generatedAt, classId, className, date,
+  schoolDay, counts, missing: [{ studentId, name, status, inAt, outAt, reason, guardians: [{ name, relation, phone }] }] }`.
+  - `missing` — kelmagan (`ABSENT`), sababli (`EXCUSED`), erta ketgan (`LEFT_EARLY`) va belgilanmagan (`status: null`).
+  - `reason` — oxirgi tuzatish sababi (bo'lmasa `null`); `phone` — bir bosishda qo'ng'iroq uchun.
+  - O'quv kuni bo'lmasa (dam olish, bayram) — `schoolDay: false`, `missing: []`.
+  - O'quvchi kartasi — `studentId` bilan (R2). Boshqa maktab sinfi — `404`.
+- Belgilash — mavjud `POST /attendance/mark` (+ `expectedStatus`): admin istalgan sinfda, direktor — `403` (rolida yo'q).
+- Bildirishnomalar lentasi (`GET /notifications/feed`) rahbar sessiyasida butun maktab bo'yicha, lekin saqlangan
+  bildirishnomalardan faqat «chiqib ketdi / qaytdi» va xodim hisobini o'chirish so'rovi (direktor). Hisoblanadiganlar
+  (erta ketish, e'lonlar, favqulodda rejim, to'lov tekshiruvi — direktor) ruxsat bo'yicha. Psixologik, g'amxo'rlik,
+  xavfsizlik signali va panel ishlari (ulanish so'rovlari, ma'lumot o'chirish, kirishni tiklash, jadval xatosi) telefonga
+  hech qachon chiqmaydi. O'qituvchi rejimida lenta o'zgarmagan.
 
 ## «Bugun» va «Administratsiyaga xabar» (U10, U11)
 

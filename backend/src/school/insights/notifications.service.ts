@@ -7,6 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
+import { SchoolPermission } from '../auth/permissions';
 import { actorCan, allowedClassIds, assertCan, classScopeWhere, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { DATA_DELETION_NOTIFICATION_KIND } from '../../modules/data-deletion/data-deletion-purge';
 import { CHILD_RECOVERY_NOTIFICATION_KIND } from '../../modules/child-auth/child-auth.constants';
@@ -35,6 +36,16 @@ const ATTENDANCE_HREF = '/attendance';
 const MESSAGE_WINDOW_MS = 3 * 24 * 3_600_000;
 const SUBJECT_MAX = 90;
 const STORED_LIMIT = 200;
+/**
+ * Rahbar telefoni (TZ U52) — saqlangan bildirishnomalardan faqat telefonda ish ko'rsa bo'ladiganlari, rahbar to'plamidagi
+ * ruxsat bilan. Psixologik, g'amxo'rlik, xavfsizlik signali va panel ishlari (ulanish so'rovlari, ma'lumot o'chirish,
+ * kirishni tiklash, jadval xatosi) telefonga hech qachon chiqmaydi.
+ */
+const LEADER_STORED_KINDS: ReadonlyArray<readonly [string, SchoolPermission]> = [
+  [STEPPED_OUT_KIND, 'attendance.view'],
+  [RETURNED_KIND, 'attendance.view'],
+  [STAFF_DELETION_KIND, 'staff.manage'],
+];
 
 export type NotificationKind =
   | 'SAFETY_SIGNAL'
@@ -180,6 +191,16 @@ export class NotificationsService {
    *   rahbarlariga mo'ljallangan.
    */
   storedWhere(actor: SchoolActor): Prisma.SchoolStaffNotificationWhereInput {
+    // Rahbar telefoni: butun maktab (veb kabi), lekin faqat ruxsatli turlar (allowlist).
+    if (actor.channel === 'MOBILE' && actor.leader === true) {
+      const kinds = LEADER_STORED_KINDS.filter(([, permission]) => actorCan(actor, permission)).map(([kind]) => kind);
+      return {
+        schoolId: actor.schoolId,
+        roles: { has: actor.role },
+        kind: { in: kinds },
+        OR: [{ staffIds: { has: actor.staffId } }, { staffIds: { isEmpty: true } }],
+      };
+    }
     const wide = isSchoolWide(actor);
     // Telefonda maktab miqyosidagi (sinfsiz) bildirishnoma hech qachon yo'q (TZ U07): faqat o'z sinflariga bog'langanlari.
     const mobile = actor.channel === 'MOBILE';

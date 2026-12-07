@@ -11,13 +11,16 @@ import { SchoolModeModule } from '../school-mode/school-mode.module';
 import { StudentsModule } from '../students/students.module';
 import { DashboardService } from './dashboard.service';
 import { InsightsController } from './insights.controller';
+import { LeaderAttendanceService } from './leader-attendance.service';
+import { LeaderHomeController } from './leader-home.controller';
+import { LeaderHomeService } from './leader-home.service';
 import { NotificationsService } from './notifications.service';
 import { ReportsService } from './reports.service';
 import { SearchService } from './search.service';
 
 @Module({
   imports: [SchoolCoreModule, AttendanceModule, CareModule, SchoolModeModule, StudentsModule, SchoolLearningModule, DevelopmentModule],
-  controllers: [InsightsController],
-  providers: [DashboardService, NotificationsService, ReportsService, SearchService],
+  controllers: [InsightsController, LeaderHomeController],
+  providers: [DashboardService, NotificationsService, ReportsService, SearchService, LeaderHomeService, LeaderAttendanceService],
 })
 export class InsightsModule {}
