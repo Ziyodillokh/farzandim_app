@@ -77,11 +77,19 @@ export class CareInsightsService {
   /** Umumlashgan natija — bir vaqtda bitta kesim; k ≥ 5. */
   async aggregate(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'care.aggregate');
+    return this.aggregateFor(actor.schoolId, query);
+  }
+
+  /**
+   * Ruxsat tekshiruvisiz (chaqiruvchi tekshiradi): `aggregate` va rahbar telefoni hisoboti (TZ U61) — u yerda natijadan
+   * faqat umumiy kayfiyat olinadi, kesimlar telefonga chiqmaydi (`leaderCare`).
+   */
+  async aggregateFor(schoolId: string, query: unknown) {
     const { surveyId, breakdown } = parseOrThrow(careAggregateQuery, query);
     const [surveys, classes, questions] = await Promise.all([
-      this.published(actor.schoolId),
-      this.store.classes(actor.schoolId),
-      this.store.questionMeta(actor.schoolId),
+      this.published(schoolId),
+      this.store.classes(schoolId),
+      this.store.questionMeta(schoolId),
     ]);
     const survey = surveyId ? surveys.find((s) => s.id === surveyId) : await this.defaultSurvey(surveys);
     if (!survey) throw notFound(surveyId ?? 'survey');
@@ -94,7 +102,7 @@ export class CareInsightsService {
       const responses = (await this.store.responses(s.id)).filter((r) => s.ageGroups.includes(ageGroupOf(r.grade)));
       trend.push(...trendPoint(s.weekStart, responses, questions));
     }
-    const requestsThisWeek = await this.requestsThisWeek(actor.schoolId);
+    const requestsThisWeek = await this.requestsThisWeek(schoolId);
     if (!this.scoresVisible(survey)) {
       // Faol so'rovnoma (hamma rol): faqat ishtirok, ko'rsatkichlarsiz.
       const respondents = await this.store.respondentCount(survey);

@@ -8,6 +8,7 @@ import { resetDb } from './db';
 import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
+import { probeVerificationId, RECEIPT_BYTES, seedVerification, stubReceiptObject } from './school-leader-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 /** Oracle (TZ U52, U54, U60): telefonda rahbarga hech qachon berilmaydi / albatta beriladi. */
@@ -26,6 +27,10 @@ interface LeaderProbe {
   request: (w: World) => Req;
   /** Rahbarga ruxsat berilganda javobni tekshirish (butun maktab ko'rinishi). */
   verify: (w: World, body: unknown) => void;
+  /** Proba oldidan kerakli ma'lumot (masalan, ochiq chek); har yuborishdan oldin chaqiriladi. */
+  prepare?: (t: TestApp, w: World) => Promise<unknown>;
+  /** Javob JSON emas (rasm oqimi): `verify` ga matn sifatida beriladi. */
+  raw?: boolean;
 }
 
 const LEADER_PROBES: LeaderProbe[] = [
@@ -57,6 +62,64 @@ const LEADER_PROBES: LeaderProbe[] = [
     request: (w) => ({ method: 'GET', url: `/leader/attendance/classes/${w.classB}` }),
     verify: (w, body) => expect(body).toMatchObject({ classId: w.classB, className: '8-B' }),
   },
+  // To'lovlar (U60) — summa yo'q (TZ 4.5); javob / yopish — faqat direktor.
+  {
+    route: 'GET /api/school/leader/payments/summary',
+    prepare: (t, w) => seedVerification(t, w),
+    request: () => ({ method: 'GET', url: '/leader/payments/summary' }),
+    verify: (_w, body) => expect(body).toMatchObject({ families: 1, overdue: 1, openVerifications: 1 }),
+  },
+  {
+    route: 'GET /api/school/leader/payments',
+    prepare: (t, w) => seedVerification(t, w),
+    request: () => ({ method: 'GET', url: '/leader/payments' }),
+    verify: (_w, body) => expect((body as { items: Array<{ children: Array<{ className: string }> }> }).items[0]!.children[0]).toMatchObject({ className: '7-A' }),
+  },
+  {
+    route: 'GET /api/school/leader/payments/verifications',
+    prepare: (t, w) => seedVerification(t, w),
+    request: () => ({ method: 'GET', url: '/leader/payments/verifications' }),
+    verify: (w, body) => expect((body as { items: unknown[] }).items).toEqual([expect.objectContaining({ id: probeVerificationId(w), hasReceipt: true })]),
+  },
+  {
+    route: 'GET /api/school/leader/payments/verifications/:id/receipt',
+    raw: true,
+    prepare: (t, w) => {
+      stubReceiptObject(t);
+      return seedVerification(t, w);
+    },
+    request: (w) => ({ method: 'GET', url: `/leader/payments/verifications/${probeVerificationId(w)}/receipt` }),
+    verify: (_w, body) => expect(body).toBe(RECEIPT_BYTES.toString()),
+  },
+  {
+    route: 'POST /api/school/leader/payments/verifications/:id/answer',
+    allowed: ['director'],
+    prepare: (t, w) => seedVerification(t, w),
+    request: (w) => ({ method: 'POST', url: `/leader/payments/verifications/${probeVerificationId(w)}/answer`, payload: { text: 'Qabul qilindi', newDate: '2026-11-01' } }),
+    verify: (_w, body) => expect(body).toMatchObject({ status: 'ANSWERED', payment: { nextDate: '2026-11-01' } }),
+  },
+  {
+    route: 'POST /api/school/leader/payments/verifications/:id/close',
+    allowed: ['director'],
+    prepare: (t, w) => seedVerification(t, w),
+    request: (w) => ({ method: 'POST', url: `/leader/payments/verifications/${probeVerificationId(w)}/close` }),
+    verify: (_w, body) => expect(body).toMatchObject({ status: 'CLOSED' }),
+  },
+  // Hisobotlar va audit (U61).
+  {
+    route: 'GET /api/school/leader/reports',
+    request: () => ({ method: 'GET', url: '/leader/reports?period=MONTH' }),
+    verify: (w, body) => {
+      expect(body).toMatchObject({ period: 'MONTH', first: '2026-10-01', last: '2026-10-31' });
+      const classes = (body as { attendance: { byClass: Array<{ classId: string }> } }).attendance.byClass.map((c) => c.classId).sort();
+      expect(classes).toEqual([w.classA, w.classB].sort());
+    },
+  },
+  {
+    route: 'GET /api/school/leader/audit',
+    request: () => ({ method: 'GET', url: '/leader/audit' }),
+    verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
+  },
 ];
 
 describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
@@ -81,6 +144,10 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     return res.json() as { scope: string; shells: string[]; permissions: string[]; classes: Array<{ id: string }> };
   };
   const send = (s: Session, req: Req) => schoolReq(t, s, req.method, req.url, req.payload);
+  const probe = async (s: Session, p: LeaderProbe) => {
+    await p.prepare?.(t, w);
+    return send(s, p.request(w));
+  };
 
   it('2FA bilan ochilgan direktor va admin sessiyasi — LEADER qobig\'i va telefondagi tor to\'plam', async () => {
     const director = await me(await mobileSessionFor(t, w.director.staffId, { mfa: true }));
@@ -125,7 +192,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect(view.shells).toEqual(['TEACHER']);
     expect(view.permissions).not.toContain('payments.view');
     expect((await schoolReq(t, director, 'GET', `/attendance/classes/${w.classA}/today`)).statusCode).toBe(403);
-    for (const probe of LEADER_PROBES) expect((await send(director, probe.request(w))).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
+    for (const p of LEADER_PROBES) expect((await probe(director, p)).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
   });
 
   it('o\'qituvchi va sinf rahbari telefoni rahbar yo\'liga kirmaydi — rol ruxsati bo\'lsa ham', async () => {
@@ -134,9 +201,9 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect((await me(homeroom)).shells).toEqual(['TEACHER']);
     expect((await me(homeroom)).permissions).toContain('schoolMode.view');
     for (const s of [homeroom, teacher]) {
-      for (const probe of LEADER_PROBES) {
-        const res = await send(s, probe.request(w));
-        expect(`${probe.route} ${res.statusCode} ${res.json().code}`).toBe(`${probe.route} 403 MOBILE_LEADER_ONLY`);
+      for (const p of LEADER_PROBES) {
+        const res = await probe(s, p);
+        expect(`${p.route} ${res.statusCode} ${res.json().code}`).toBe(`${p.route} 403 MOBILE_LEADER_ONLY`);
       }
     }
   });
@@ -146,14 +213,14 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     const shift = await t.prisma.schoolShift.findFirstOrThrow({ where: { schoolId: foreign.school.id } });
     const foreignClass = await t.prisma.schoolClass.create({ data: { schoolId: foreign.school.id, grade: 9, letter: 'V', name: '9-V', shiftId: shift.id } });
     const phone = await mobileSessionFor(t, w[who].staffId, { mfa: true });
-    for (const probe of LEADER_PROBES) {
-      const res = await send(phone, probe.request(w));
-      if (!(probe.allowed ?? ['director', 'admin']).includes(who)) {
-        expect(`${probe.route} ${res.statusCode}`).toBe(`${probe.route} 403`);
+    for (const p of LEADER_PROBES) {
+      const res = await probe(phone, p);
+      if (!(p.allowed ?? ['director', 'admin']).includes(who)) {
+        expect(`${p.route} ${res.statusCode}`).toBe(`${p.route} 403`);
         continue;
       }
-      expect(`${probe.route} ${res.statusCode}`).toBe(`${probe.route} ${probe.request(w).method === 'POST' ? 201 : 200}`);
-      probe.verify(w, res.json());
+      expect(`${p.route} ${res.statusCode}`).toBe(`${p.route} ${p.request(w).method === 'POST' ? 201 : 200}`);
+      p.verify(w, p.raw ? res.body : res.json());
       expect(res.body).not.toContain(foreignClass.id);
     }
   });

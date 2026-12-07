@@ -57,6 +57,7 @@ import { VerificationsService } from './verifications.service';
     ChildAnnouncementsService,
     ReceiptService,
   ],
-  exports: [CommsPushService],
+  // Rahbar telefoni (TZ U60, `leader-mobile`) — to'lov, chek va javob servislari.
+  exports: [CommsPushService, PaymentsService, VerificationsService, ReceiptService],
 })
 export class CommsModule {}

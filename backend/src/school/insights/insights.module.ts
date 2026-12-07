@@ -22,5 +22,7 @@ import { SearchService } from './search.service';
   imports: [SchoolCoreModule, AttendanceModule, CareModule, SchoolModeModule, StudentsModule, SchoolLearningModule, DevelopmentModule],
   controllers: [InsightsController, LeaderHomeController],
   providers: [DashboardService, NotificationsService, ReportsService, SearchService, LeaderHomeService, LeaderAttendanceService],
+  // Rahbar telefoni hisobotlari (TZ U61, `leader-mobile`).
+  exports: [ReportsService],
 })
 export class InsightsModule {}

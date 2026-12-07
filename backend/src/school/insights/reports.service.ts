@@ -1,12 +1,12 @@
-// Oylik umumiy hisobot (panel `reportsService.monthly`) — direktor /
-// administrator (`reports.view`, butun maktab). Bo'lim ruxsat bo'lmasa — null.
+// Umumiy hisobot: panel oylik hisoboti (`reportsService.monthly`) va rahbar telefoni (hafta / oy / chorak, TZ U61) —
+// direktor / administrator (`reports.view`, butun maktab). Bo'lim ruxsat bo'lmasa — null.
 // Faqat haqiqiy yozuvlardan; bugun hisobga olinmaydi (kun hali tugamagan).
 
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { addDays, isoWeekday, tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
-import { actorCan, assertCan, SchoolActor } from '../auth/school-actor';
+import { actorCan, assertCan, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { CareInsightsService } from '../care/care-insights.service';
 import { CareStore } from '../care/care-store';
 import { SchoolLearningService } from '../learning/school-learning.service';
@@ -28,6 +28,14 @@ function monthBounds(month: string) {
   return { first: `${month}-01`, last: `${month}-${String(last).padStart(2, '0')}` };
 }
 
+export interface SummaryOptions {
+  /**
+   * Kayfiyat bo'limi `care.aggregate` siz ham — faqat umumiy ko'rsatkich uchun (rahbar telefoni, TZ U61: chaqiruvchi
+   * natijadan kesimlarni olib tashlaydi va 10 dan kam javobda ko'rsatmaydi). Ruxsat telefonga berilmaydi.
+   */
+  careOverall?: boolean;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -39,10 +47,20 @@ export class ReportsService {
 
   async monthly(actor: SchoolActor, query: unknown) {
     const { month } = parseOrThrow(monthSchema, query);
-    assertCan(actor, 'reports.view');
-    if (actor.scope !== 'SCHOOL') throw forbidden('reports.scope');
-    const now = new Date();
     const { first, last } = monthBounds(month);
+    return { month, ...(await this.summary(actor, { first, last })) };
+  }
+
+  /**
+   * Oraliq hisoboti (oylik panel hisoboti va rahbar telefoni — hafta / oy / chorak, TZ U61) — bir xil hisob-kitob.
+   * Bo'lim ruxsat bo'lmasa — null; bugun hisobga olinmaydi.
+   */
+  async summary(actor: SchoolActor, period: { first: string; last: string }, options: SummaryOptions = {}) {
+    assertCan(actor, 'reports.view');
+    // Butun maktab: panelda — rol doirasi, telefonda — rahbar sessiyasi (TZ U52).
+    if (!isSchoolWide(actor, 'reports.view')) throw forbidden('reports.scope');
+    const now = new Date();
+    const { first, last } = period;
     const yesterday = addDays(tashkentDay(now), -1);
     const until = last < yesterday ? last : yesterday;
     const range = { gte: tashkentDayStart(first), lt: tashkentDayStart(addDays(last, 1)) };
@@ -59,11 +77,12 @@ export class ReportsService {
       can('students.view') ? this.parents(actor.schoolId) : null,
       can('schoolMode.view') ? this.schoolMode(actor.schoolId, range) : null,
       can('messages.view') ? this.messages(actor.schoolId, range, now) : null,
-      can('care.aggregate') ? this.care(actor, month, range) : null,
+      can('care.aggregate') || options.careOverall ? this.care(actor, first, last, range) : null,
       can('learning.view') ? this.learning.monthSummary(actor, first, last) : null,
     ]);
     return {
-      month,
+      from: first,
+      to: last,
       until: days.length ? until : null,
       schoolDays: days.filter(anyShiftDay).length,
       generatedAt: now.toISOString(),
@@ -114,7 +133,8 @@ export class ReportsService {
       excused: total.excused,
       byClass: [...classes].sort(compareClasses).map((c) => {
         const acc = byClass.get(c.id) ?? zero();
-        return { classId: c.id, className: c.name, students: sizes.get(c.id) ?? 0, rate: percent(acc.attended, acc.decided), late: acc.late, absent: acc.absent, excused: acc.excused };
+        // `decided` — hisoblangan yozuvlar (0 — darssiz yoki yozuvsiz sinf, foiz ma'nosiz).
+        return { classId: c.id, className: c.name, students: sizes.get(c.id) ?? 0, rate: percent(acc.attended, acc.decided), decided: acc.decided, late: acc.late, absent: acc.absent, excused: acc.excused };
       }),
       byWeekday: [...byWeekday.entries()].sort(([a], [b]) => a - b).map(([weekday, acc]) => ({ weekday, rate: percent(acc.attended, acc.decided) })),
     };
@@ -177,10 +197,10 @@ export class ReportsService {
     };
   }
 
-  /** Oy so'rovnomalaridan /care bilan bir xil tanlov (eng so'nggi k ≥ 5 li, bo'lmasa eng so'nggisi). */
-  private async care(actor: SchoolActor, month: string, range: { gte: Date; lt: Date }) {
+  /** Oraliqdagi (hafta boshi bo'yicha) so'rovnomalardan /care bilan bir xil tanlov (eng so'nggi k ≥ 5 li, bo'lmasa eng so'nggisi). */
+  private async care(actor: SchoolActor, first: string, last: string, range: { gte: Date; lt: Date }) {
     const surveys = (await this.prisma.schoolCareSurvey.findMany({ where: { schoolId: actor.schoolId, status: { not: 'DRAFT' } } }))
-      .filter((s) => s.weekStart.slice(0, 7) === month)
+      .filter((s) => s.weekStart >= first && s.weekStart <= last)
       .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
     const [counts, requests] = await Promise.all([
       this.careStore.respondentCounts(surveys.map((s) => s.id)),
@@ -189,13 +209,16 @@ export class ReportsService {
     const respondents = surveys.reduce((n, s) => n + (counts.get(s.id) ?? 0), 0);
     const invited = surveys.reduce((n, s) => n + s.invited, 0);
     const chosen = surveys.find((s) => (counts.get(s.id) ?? 0) >= CARE_MIN_GROUP) ?? surveys[0];
-    const agg = chosen ? await this.careInsights.aggregate(actor, { surveyId: chosen.id, breakdown: 'AGE_GROUP' }) : null;
+    // Ruxsat `summary` da: `care.aggregate` (panel) yoki faqat umumiy ko'rsatkich (rahbar telefoni).
+    const agg = chosen ? await this.careInsights.aggregateFor(actor.schoolId, { surveyId: chosen.id, breakdown: 'AGE_GROUP' }) : null;
     return {
       surveys: surveys.length,
       invited,
       respondents,
       participation: percent(respondents, invited),
       wellbeing: agg?.overall.WELLBEING ?? null,
+      // Ko'rsatkich olingan so'rovnomaning javoblari (rahbar telefoni chegarasi shu bo'yicha, TZ U61).
+      wellbeingRespondents: chosen ? (counts.get(chosen.id) ?? 0) : 0,
       requests: maskSmallCount(requests),
       groups: (agg?.groups ?? []).map((g) => ({
         key: g.key,

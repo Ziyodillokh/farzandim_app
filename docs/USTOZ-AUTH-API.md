@@ -309,6 +309,37 @@ oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
   xavfsizlik signali va panel ishlari (ulanish so'rovlari, ma'lumot o'chirish, kirishni tiklash, jadval xatosi) telefonga
   hech qachon chiqmaydi. O'qituvchi rejimida lenta o'zgarmagan.
 
+## Rahbar: to'lovlar va hisobotlar (U60, U61)
+
+Faqat rahbar sessiyasi (boshqa telefonga `403 MOBILE_LEADER_ONLY`). Ko'rish — direktor va admin, chekka javob va uni
+yopish — faqat direktor (admin — `403`). Summa yo'q: platforma to'lov qabul qilmaydi va qarz hisoblamaydi, faqat
+eslatma sanalari (TZ 4.5). Telefonga to'lov tarixi, kim nima qilgani, chek saqlash kaliti va imzoli havola chiqmaydi.
+
+- `GET /leader/payments/summary` → `{ families, dueSoon, overdue, prepaid, paused, nearestDate, dueSoonDays,
+  openVerifications }` — oy holati.
+- `GET /leader/payments?filter=DUE_SOON|OVERDUE|PREPAID|PAUSED&classId=&search=&page=&limit=` → `{ items: [{ id,
+  guardianName, phone, linked, children: [{ name, className }], nextDate, prepaidMonths, paused, dueSoon, overdue,
+  openVerifications }], pagination }`.
+- `GET /leader/payments/verifications?status=OPEN|ANSWERED|CLOSED&search=&page=&limit=` → `{ items: [{ id, guardianName,
+  phone, children, message, createdAt, status, answer, answeredByName, answeredAt, hasReceipt, payment: { nextDate,
+  prepaidMonths, paused } }], pagination, counts }` — ochiqlari birinchi.
+- `GET /leader/payments/verifications/:id/receipt` — chek rasmi (Bearer bilan, backend orqali oqim; `hasReceipt` bo'lsa).
+  Chek yo'q yoki boshqa maktabniki — `404`.
+- `POST /leader/payments/verifications/:id/answer` `{ text, newDate? }` — javob ota-onaga push bilan boradi; `newDate`
+  — keyingi eslatma sanasi (to'lov tasdig'i). `POST /leader/payments/verifications/:id/close`. Ikkalasi `201` va chek
+  ko'rinishini qaytaradi; yopilgan chekka — `409`. Barmoq izi bilan qayta tasdiq — R2 (U62).
+- `GET /leader/reports?period=WEEK|MONTH|QUARTER&date=YYYY-MM-DD` (standart — joriy hafta) → `{ period, first, last,
+  quarterNo?, until, schoolDays, generatedAt, attendance, parents, schoolMode, messages, learning, care,
+  attentionClasses }`. Hafta — dushanba–yakshanba, chorak — maktabning o'quv choragi (bo'lmasa kalendar chorak); bo'limlar
+  panel oylik hisobotidagi hisob-kitob, ruxsat bo'lmasa `null`. `care` — faqat umumiy `{ surveys, invited, respondents,
+  participation, wellbeing }`, 10 dan kam javobda `wellbeing: null`; kesimlar telefonga chiqmaydi.
+  `attentionClasses` — davomati 90% dan past yoki maktab o'rtachasidan ≥ 5 punkt past sinflar (eng pasti birinchi,
+  ko'pi bilan 5), `reasons`: `LOW_ATTENDANCE`, `LOW_PARENT_LINK` (ota-ona ulanishi < 50%); davomati hisoblanmagan sinf
+  yo'q. Excel fayli serverda yasalmaydi — ilova ekrandagi shu ma'lumotdan o'zi yasaydi.
+- `GET /leader/audit?channel=PANEL|MOBILE|SYSTEM&module=&actorId=&from=&to=&search=&page=&limit=` → `{ items: [{ id, at,
+  actorName, module, action, summary, params?, channel? }], pagination }` — telefon va paneldagi har amal; oldin / keyin
+  nusxalari va sessiya telefonga chiqmaydi.
+
 ## «Bugun» va «Administratsiyaga xabar» (U10, U11)
 
 Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi haqida.

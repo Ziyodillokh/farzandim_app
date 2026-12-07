@@ -43,8 +43,20 @@ export class ReceiptService {
   async read(verificationId: string, exp: string | undefined, sig: string | undefined) {
     const secret = this.config.get('JWT_ACCESS_SECRET', { infer: true });
     if (!verifyReceiptSignature(verificationId, exp, sig, secret)) throw new ForbiddenException('Invalid or expired link');
-    const row = await this.prisma.schoolVerificationRequest.findUnique({
-      where: { id: verificationId },
+    return this.stream(verificationId, undefined);
+  }
+
+  /**
+   * Rahbar telefoni (TZ U60): imzoli havolasiz — so'rov Bearer bilan keladi, ruxsatni chaqiruvchi tekshiradi; chek faqat
+   * shu maktabniki (boshqa maktabniki — 404, borligi ham bildirilmaydi).
+   */
+  async readForSchool(schoolId: string, verificationId: string) {
+    return this.stream(verificationId, schoolId);
+  }
+
+  private async stream(verificationId: string, schoolId: string | undefined) {
+    const row = await this.prisma.schoolVerificationRequest.findFirst({
+      where: { id: verificationId, ...(schoolId && { schoolId }) },
       select: { receiptKey: true, receiptType: true },
     });
     if (!row?.receiptKey || !row.receiptType) throw new NotFoundException('Receipt not found');

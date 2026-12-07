@@ -55,6 +55,16 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/leader/home', access: 'leader' },
   { route: 'GET /api/school/leader/attendance', access: 'leader' },
   { route: 'GET /api/school/leader/attendance/classes/:id', access: 'leader' },
+  // «To'lovlar» (U60): oy holati, oilalar, ota-ona cheklari (rasm — Bearer bilan proksi), javob / yopish — faqat direktor.
+  { route: 'GET /api/school/leader/payments/summary', access: 'leader' },
+  { route: 'GET /api/school/leader/payments', access: 'leader' },
+  { route: 'GET /api/school/leader/payments/verifications', access: 'leader' },
+  { route: 'GET /api/school/leader/payments/verifications/:id/receipt', access: 'leader' },
+  { route: 'POST /api/school/leader/payments/verifications/:id/answer', access: 'leader' },
+  { route: 'POST /api/school/leader/payments/verifications/:id/close', access: 'leader' },
+  // «Hisobotlar» (U61): hafta / oy / chorak, e'tibor talab sinflar, kayfiyat faqat umumiy; audit (kanali bilan).
+  { route: 'GET /api/school/leader/reports', access: 'leader' },
+  { route: 'GET /api/school/leader/audit', access: 'leader' },
 ];
 
 /**
