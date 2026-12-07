@@ -1,16 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { NotificationItem, NotificationKind } from '@/data/contracts';
-import {
-  emptyReadState,
-  groupByDay,
-  markAllRead,
-  markRead,
-  normalizeReadState,
-  READ_CAP,
-  readKey,
-  unreadCount,
-} from '@/features/notifications/read-state';
+import { groupByDay, unreadCount } from '@/features/notifications/read-state';
 import { type Actor, currentActor } from '../context';
 import { getTables, transact } from '../db';
 import { notificationsFor, pushNotification } from '../notify';
@@ -246,56 +237,51 @@ describe('ochiq so\'rovlar (bosh sahifa KPI)', () => {
   });
 });
 
-describe('o\'qildi holati (read-state)', () => {
-  const items: NotificationItem[] = [
-    { id: 'a', kind: 'EARLY_EXIT_PENDING', at: '2026-10-12T09:00:00', tone: 'warning', params: {}, subject: null, href: null },
-    { id: 'b', kind: 'VERIFICATION_OPEN', at: '2026-10-11T12:00:00', tone: 'info', params: {}, subject: null, href: null },
-    { id: 'c', kind: 'MESSAGE_SENT', at: '2026-10-12T11:00:00', tone: 'success', params: {}, subject: null, href: null },
-  ];
-
-  it('bo\'sh holat — hammasi o\'qilmagan; markRead bittasini kamaytiradi', () => {
-    const state = emptyReadState(1);
-    expect(unreadCount(items, state)).toBe(3);
-    expect(unreadCount(items, markRead(state, items[1]!))).toBe(2);
+describe('o\'qildi holati (serverda, TZ U44)', () => {
+  beforeEach(() => {
+    freshDb();
+    loginAs('DIRECTOR');
+    transact((t) => {
+      t.notifications = [];
+      pushNotification(t, { id: 'ntf-a', kind: 'STAFF_DELETION_REQUEST', at: '2026-10-12T08:00:00', roles: ['DIRECTOR'], classIds: null, params: { name: 'X' }, subject: null, href: null });
+      pushNotification(t, { id: 'ntf-b', kind: 'STAFF_DELETION_REQUEST', at: '2026-10-12T09:00:00', roles: ['DIRECTOR', 'ADMIN'], classIds: null, params: { name: 'Y' }, subject: null, href: null });
+    });
   });
 
-  it('markAllRead — kelajak vaqtlilari ham o\'qiladi; keyingi yangi element o\'qilmagan', () => {
-    const all = markAllRead(emptyReadState(1), items, '2026-10-12T10:00:00');
-    expect(unreadCount(items, all)).toBe(0);
-    const fresh = { ...items[0]!, id: 'd', at: '2026-10-12T10:05:00' };
-    expect(unreadCount([...items, fresh], all)).toBe(1);
-    // Xuddi o'sha soniyada kelgan yangi hodisa ham o'qilmagan.
-    const sameSecond = { ...items[0]!, id: 'e', at: '2026-10-12T10:00:00' };
-    expect(unreadCount([...items, sameSecond], all)).toBe(1);
+  const readOf = async () => Object.fromEntries((await notificationsService.feed()).filter((i) => i.id.startsWith('ntf-')).map((i) => [i.id, i.read]));
+
+  it("lentada har biri o'qilmagan; bittasini o'qish — faqat u; joyida yangilangani yana o'qilmagan", async () => {
+    expect(await readOf()).toEqual({ 'ntf-a': false, 'ntf-b': false });
+    const a = (await notificationsService.feed()).find((i) => i.id === 'ntf-a')!;
+    expect(await notificationsService.markRead({ items: [{ id: a.id, at: a.at }] })).toEqual({ read: 1 });
+    expect(await readOf()).toEqual({ 'ntf-a': true, 'ntf-b': false });
+
+    transact((t) => {
+      t.notifications = t.notifications.map((n) => (n.id === 'ntf-a' ? { ...n, at: '2026-10-12T09:30:00' } : n));
+    });
+    expect((await readOf())['ntf-a']).toBe(false);
   });
 
-  it('epoch o\'zgarsa seenAt tashlanadi, alohida o\'qilganlar qoladi', () => {
-    const state = markRead({ epoch: 1, seenAt: '2026-10-12T18:00:00', read: [] }, items[0]!);
-    const next = normalizeReadState(state, 2);
-    expect(next).toEqual({ epoch: 2, seenAt: null, read: [readKey(items[0]!)] });
-    expect(unreadCount(items, next)).toBe(2);
-    expect(normalizeReadState(state, 1).seenAt).toBe('2026-10-12T18:00:00');
+  it("hammasini o'qildi — shu paytgacha bo'lganlar; har xodimniki alohida; noto'g'ri kirish — VALIDATION", async () => {
+    await notificationsService.markAllRead();
+    expect(await readOf()).toEqual({ 'ntf-a': true, 'ntf-b': true });
+    expect(getTables().notificationReads?.filter((r) => r.staffId === currentActor().staffId).map((r) => r.key)).toEqual(['*']);
+
+    loginAs('ADMIN');
+    expect((await readOf())['ntf-b']).toBe(false);
+    await expect(notificationsService.markRead({ items: [] })).rejects.toMatchObject({ code: 'VALIDATION' });
+    await expect(notificationsService.markRead({ items: [{ id: 'x', at: 'soon' }] })).rejects.toMatchObject({ code: 'VALIDATION' });
   });
 
-  it('read ro\'yxati 300 ta bilan cheklanadi va noto\'g\'ri qiymat tozalanadi', () => {
-    let state = emptyReadState(0);
-    for (let i = 0; i < READ_CAP + 25; i++) state = markRead(state, { id: `id-${i}`, at: '2026-10-12T09:00:00' });
-    expect(state.read).toHaveLength(READ_CAP);
-    expect(state.read.at(-1)).toBe(`id-${READ_CAP + 24}@2026-10-12T09:00:00`);
-    expect(normalizeReadState({ read: [1, 'x', null], seenAt: 5 }, 3)).toEqual({ epoch: 3, seenAt: null, read: ['x'] });
-    expect(normalizeReadState('garbage', 3)).toEqual(emptyReadState(3));
-  });
-
-  it('joyida yangilangan bildirishnoma (yangi vaqt) yana o\'qilmagan bo\'ladi', () => {
-    const test = { ...items[0]!, id: 'ntf-test-pa-1-2026-10-12', kind: 'TEST_COMPLETED' as const, at: '2026-10-12T09:10:00' };
-    const read = markRead(emptyReadState(1), test);
-    expect(unreadCount([test], read)).toBe(0);
-    expect(unreadCount([{ ...test, at: '2026-10-12T09:40:00' }], read)).toBe(1);
-  });
-
-  it('Bugun / Oldinroq guruhlari', () => {
+  it("o'qilmaganlar soni va Bugun / Oldinroq guruhlari", () => {
+    const items = [
+      { at: '2026-10-12T09:00:00', read: false },
+      { at: '2026-10-11T12:00:00', read: true },
+      { at: '2026-10-12T11:00:00' },
+    ];
+    expect(unreadCount(items)).toBe(2);
     const groups = groupByDay(items, '2026-10-12');
-    expect(groups.today.map((i) => i.id)).toEqual(['a', 'c']);
-    expect(groups.earlier.map((i) => i.id)).toEqual(['b']);
+    expect(groups.today).toHaveLength(2);
+    expect(groups.earlier).toHaveLength(1);
   });
 });

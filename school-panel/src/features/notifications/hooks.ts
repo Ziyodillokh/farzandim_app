@@ -1,13 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/auth/use-session';
 import { api } from '@/data/api';
-import { useClockState } from '@/features/engine/use-clock';
-import { readPref, writePref } from '@/lib/prefs';
-import { normalizeReadState, type ReadState, readStateKey } from './read-state';
+import type { NotificationItem, NotificationReadRef } from '@/data/contracts';
 
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 const REFETCH_MS = 30_000;
@@ -22,27 +19,32 @@ export function useNotificationFeed() {
   });
 }
 
-/** Xodimning "o'qildi" holati (sozlamalarda); demo soati epoch'iga moslangan. */
-export function useReadState(staffId: string | null | undefined): [ReadState, (update: (state: ReadState) => ReadState) => void] {
-  const { epoch } = useClockState();
-  const key = staffId ? readStateKey(staffId) : null;
-  const [raw, setRaw] = useState<unknown>(() => (key ? readPref<unknown>(key) : null));
-
-  useEffect(() => {
-    setRaw(key ? readPref<unknown>(key) : null);
-  }, [key]);
-
-  const state = useMemo(() => normalizeReadState(raw, epoch), [raw, epoch]);
-
-  const update = useCallback(
-    (fn: (state: ReadState) => ReadState) => {
-      if (!key) return;
-      const next = fn(state);
-      writePref(key, next);
-      setRaw(next);
+/**
+ * O'qilganlik serverda (TZ U44 — telefonda o'qilgan = webda o'qilgan). Belgi darhol ko'rinadi (optimistik), so'ng lenta
+ * serverdan yangilanadi; xatoda — serverdagi holat qaytadi.
+ */
+function useReadMutation<TVars>(mutate: (vars: TVars) => Promise<unknown>, apply: (items: NotificationItem[], vars: TVars) => NotificationItem[]) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: mutate,
+    onMutate: async (vars: TVars) => {
+      await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_KEY });
+      queryClient.setQueryData<NotificationItem[]>(NOTIFICATIONS_KEY, (items) => (items ? apply(items, vars) : items));
     },
-    [key, state],
-  );
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+  });
+}
 
-  return [state, update];
+export function useMarkNotificationsRead() {
+  return useReadMutation(
+    (refs: NotificationReadRef[]) => api.notifications.markRead({ items: refs }),
+    (items, refs) => items.map((i) => (refs.some((r) => r.id === i.id && r.at === i.at) ? { ...i, read: true } : i)),
+  );
+}
+
+export function useMarkAllNotificationsRead() {
+  return useReadMutation(
+    () => api.notifications.markAllRead(),
+    (items) => items.map((i) => ({ ...i, read: true })),
+  );
 }

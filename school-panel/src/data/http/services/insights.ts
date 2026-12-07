@@ -39,6 +39,8 @@ export const dashboardHttp: Dashboard = {
 
 export const notificationsHttp: typeof notificationsService = {
   feed: () => http<NotificationItem[]>('GET', '/school/notifications/feed'),
+  markRead: (input) => http<{ read: number }>('POST', '/school/notifications/read', { body: input }),
+  markAllRead: () => http<{ readAt: string }>('POST', '/school/notifications/read-all'),
 };
 
 export const reportsHttp: Reports = {
