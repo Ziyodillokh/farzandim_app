@@ -37,6 +37,26 @@ const LEADER_PROBES: LeaderProbe[] = [
       expect(ids).toEqual([w.classA, w.classB].sort());
     },
   },
+  {
+    route: 'GET /api/school/leader/home',
+    request: () => ({ method: 'GET', url: '/leader/home' }),
+    // Butun maktab: ikkala sinfning 3 o'quvchisi yig'mada.
+    verify: (_w, body) => expect((body as { attendance: { counts: { total: number } } }).attendance.counts.total).toBe(3),
+  },
+  {
+    route: 'GET /api/school/leader/attendance',
+    request: () => ({ method: 'GET', url: '/leader/attendance' }),
+    verify: (w, body) => {
+      const ids = (body as { classes: Array<{ classId: string }> }).classes.map((c) => c.classId).sort();
+      expect(ids).toEqual([w.classA, w.classB].sort());
+    },
+  },
+  {
+    route: 'GET /api/school/leader/attendance/classes/:id',
+    // Rahbarlik ham, dars yuklamasi ham bo'lmagan sinf — rahbar baribir ko'radi.
+    request: (w) => ({ method: 'GET', url: `/leader/attendance/classes/${w.classB}` }),
+    verify: (w, body) => expect(body).toMatchObject({ classId: w.classB, className: '8-B' }),
+  },
 ];
 
 describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {

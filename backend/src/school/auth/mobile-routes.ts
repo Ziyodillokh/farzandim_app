@@ -51,6 +51,10 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // «Rahbar» rejimi (TZ U52–U62) — faqat rahbar sessiyasiga.
   // «Boshqaruv» (U57): School Mode holati — butun maktab.
   { route: 'GET /api/school/school-mode/overview', access: 'leader' },
+  // «Maktab» bosh sahifasi va davomat (U53, U54): yig'ma, «Diqqat», sinflar, kim yo'q va vasiy telefoni.
+  { route: 'GET /api/school/leader/home', access: 'leader' },
+  { route: 'GET /api/school/leader/attendance', access: 'leader' },
+  { route: 'GET /api/school/leader/attendance/classes/:id', access: 'leader' },
 ];
 
 /**
