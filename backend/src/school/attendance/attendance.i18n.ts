@@ -1,6 +1,7 @@
 // Davomat push matnlari (ota-onaga) — 3 tilda. Til: `FcmService.getUserLang`.
 // `{name}` — o'quvchi ismi (tarjima qilinmaydi), `{time}` — "HH:MM".
 
+import { EarlyExitRejectReason } from '@prisma/client';
 import { NotifLang } from '../../common/i18n/notification-i18n';
 
 export type AttendancePushKey =
@@ -90,6 +91,34 @@ const TEXTS: Record<AttendancePushKey, { title: Text; body: Text }> = {
     },
   },
 };
+
+/** Erta ketishni rad etish sababi — ota-ona pushining ikkinchi qatori (TZ U32). */
+const REJECT_REASON_TEXT: Record<EarlyExitRejectReason, Record<NotifLang, string>> = {
+  PICKUP_UNVERIFIED: {
+    uz: 'Olib ketuvchini tasdiqlab bo\'lmadi. Iltimos, sinf rahbari bilan bog\'laning.',
+    ru: 'Не удалось подтвердить, кто заберёт ребёнка. Свяжитесь с классным руководителем.',
+    en: 'We could not verify who is picking up. Please contact the homeroom teacher.',
+  },
+  CALL_SCHOOL: {
+    uz: 'Iltimos, sinf rahbari bilan bog\'laning.',
+    ru: 'Пожалуйста, свяжитесь с классным руководителем.',
+    en: 'Please contact the homeroom teacher.',
+  },
+  IMPORTANT_LESSON: {
+    uz: 'Bugun muhim dars yoki nazorat ishi bor.',
+    ru: 'Сегодня важный урок или контрольная работа.',
+    en: 'There is an important lesson or test today.',
+  },
+  TIME_UNSUITABLE: {
+    uz: 'Ko\'rsatilgan vaqt to\'g\'ri kelmaydi — boshqa vaqtni so\'rang.',
+    ru: 'Указанное время не подходит — запросите другое время.',
+    en: 'The requested time does not work — please ask for another time.',
+  },
+};
+
+export function earlyExitRejectText(lang: NotifLang, reason: EarlyExitRejectReason): string {
+  return REJECT_REASON_TEXT[reason][lang];
+}
 
 function fill(template: string, params: Record<string, string>): string {
   return Object.entries(params).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), template);

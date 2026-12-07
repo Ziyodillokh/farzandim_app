@@ -23,6 +23,8 @@ const TEACHING_BOUND: ReadonlySet<SchoolPermission> = new Set([
 ]);
 
 type Target = { classId: string; studentId: string };
+/** `prepare` natijasi bilan nishon (masalan, qaror uchun yaratilgan so'rov id'si). */
+type Prepared = Target & { prepared?: string };
 type Req = { method: 'GET' | 'POST'; url: string; payload?: object };
 
 interface Probe {
@@ -33,7 +35,18 @@ interface Probe {
   needs: SchoolPermission[];
   /** Sinf doirasini belgilaydigan ruxsat. */
   scope: SchoolPermission;
-  request: (x: Target) => Req;
+  /** So'rovdan oldin nishonda kerakli yozuvni yaratadi (id qaytaradi) — har bir nishon uchun alohida. */
+  prepare?: (t: TestApp, x: Target) => Promise<string>;
+  request: (x: Prepared) => Req;
+}
+
+/** Nishon o'quvchisiga bugungi PENDING erta ketish so'rovi (qaror probasi uchun). */
+async function pendingEarlyExit(t: TestApp, x: Target): Promise<string> {
+  const student = await t.prisma.schoolStudent.findUniqueOrThrow({ where: { id: x.studentId } });
+  const row = await t.prisma.schoolEarlyExit.create({
+    data: { schoolId: student.schoolId, studentId: x.studentId, classId: x.classId, date: DAY, time: '11:30', reason: 'Shifokor', pickupBy: 'Onasi' },
+  });
+  return row.id;
 }
 
 const MONTH = DAY.slice(0, 7);
@@ -44,7 +57,13 @@ const PROBES: Probe[] = [
   { name: 'dars jadvali', needs: ['classes.view'], scope: 'classes.view', request: (x) => ({ method: 'GET', url: `/timetable/classes/${x.classId}` }) },
   { name: "o'quvchilar ro'yxati", needs: ['students.view'], scope: 'students.view', request: (x) => ({ method: 'GET', url: `/students?classId=${x.classId}` }) },
   { name: "o'quvchi kartasi", needs: ['students.view'], scope: 'students.view', request: (x) => ({ method: 'GET', url: `/students/${x.studentId}` }) },
-  { name: 'sinf davomati (bugun)', needs: ['attendance.view'], scope: 'attendance.view', request: (x) => ({ method: 'GET', url: `/attendance/classes/${x.classId}/today` }) },
+  {
+    name: 'sinf davomati (bugun)',
+    mobileRoute: 'GET /api/school/attendance/classes/:id/today',
+    needs: ['attendance.view'],
+    scope: 'attendance.view',
+    request: (x) => ({ method: 'GET', url: `/attendance/classes/${x.classId}/today` }),
+  },
   { name: 'davomat lentasi', needs: ['attendance.view'], scope: 'attendance.view', request: (x) => ({ method: 'GET', url: `/attendance/feed?classId=${x.classId}` }) },
   { name: "o'quv faolligi", needs: ['learning.view'], scope: 'learning.view', request: (x) => ({ method: 'GET', url: `/learning/activity?classId=${x.classId}` }) },
   {
@@ -58,7 +77,27 @@ const PROBES: Probe[] = [
       payload: { materialId: 'written', title: 'Masala 5', estimatedMinutes: 30, classIds: [x.classId], dueDate: '2099-01-01', note: 'Daftarga' },
     }),
   },
-  { name: 'davomat belgilash', needs: ['attendance.mark'], scope: 'attendance.mark', request: (x) => ({ method: 'POST', url: '/attendance/mark', payload: { studentId: x.studentId, status: 'PRESENT' } }) },
+  {
+    name: 'davomat belgilash',
+    mobileRoute: 'POST /api/school/attendance/mark',
+    needs: ['attendance.mark'],
+    scope: 'attendance.mark',
+    request: (x) => ({ method: 'POST', url: '/attendance/mark', payload: { studentId: x.studentId, status: 'PRESENT' } }),
+  },
+  {
+    name: 'davomat tuzatish (kecha)',
+    mobileRoute: 'POST /api/school/attendance/corrections',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    request: (x) => ({ method: 'POST', url: '/attendance/corrections', payload: { studentId: x.studentId, date: '2026-10-19', status: 'EXCUSED', reason: 'Ma\'lumotnoma' } }),
+  },
+  {
+    name: 'erta ketishlar (sinf)',
+    mobileRoute: 'GET /api/school/attendance/early-exits',
+    needs: ['attendance.view'],
+    scope: 'attendance.view',
+    request: (x) => ({ method: 'GET', url: `/attendance/early-exits?classId=${x.classId}` }),
+  },
   {
     name: 'oylik hisobot',
     needs: ['attendance.history'],
@@ -73,9 +112,18 @@ const PROBES: Probe[] = [
   },
   {
     name: 'erta ketish',
+    mobileRoute: 'POST /api/school/attendance/early-exits',
     needs: ['attendance.earlyExit'],
     scope: 'attendance.earlyExit',
     request: (x) => ({ method: 'POST', url: '/attendance/early-exits', payload: { studentId: x.studentId, time: '11:30', reason: 'Shifokor qabuli', pickupBy: 'Onasi' } }),
+  },
+  {
+    name: 'erta ketish qarori',
+    mobileRoute: 'POST /api/school/attendance/early-exits/:id/decision',
+    needs: ['attendance.earlyExit'],
+    scope: 'attendance.earlyExit',
+    prepare: pendingEarlyExit,
+    request: (x) => ({ method: 'POST', url: `/attendance/early-exits/${x.prepared}/decision`, payload: { approve: true } }),
   },
   { name: 'eslatmalar', needs: ['students.view', 'guardians.link'], scope: 'guardians.link', request: (x) => ({ method: 'GET', url: `/students/${x.studentId}/notes` }) },
   { name: 'taklif kodi', needs: ['guardians.link'], scope: 'guardians.link', request: (x) => ({ method: 'GET', url: `/students/${x.studentId}/invite-code` }) },
@@ -173,14 +221,15 @@ describe('AT-S4: rol × ruxsat × sinf matritsasi (P08)', () => {
     const mismatches: string[] = [];
     for (const probe of PROBES) {
       for (const [label, target, inA] of own) {
-        const req = probe.request(target);
+        const prepared = probe.prepare ? await probe.prepare(t, target) : undefined;
+        const req = probe.request({ ...target, prepared });
         const res = await schoolReq(t, session, req.method, req.url, req.payload);
         const allowed = expectedAllowed(actor, probe, inA);
         const ok = allowed ? res.statusCode < 400 : res.statusCode === 403;
         if (!ok) mismatches.push(`${probe.name} · ${label}: kutilgan ${allowed ? '2xx' : '403'}, keldi ${res.statusCode} ${res.body.slice(0, 120)}`);
       }
       // Boshqa maktab: hech kimga — yozish rad etiladi, o'qishda begona ma'lumot chiqmaydi.
-      const req = probe.request(foreign);
+      const req = probe.request({ ...foreign, prepared: probe.prepare ? await probe.prepare(t, foreign) : undefined });
       const res = await schoolReq(t, session, req.method, req.url, req.payload);
       const leaked = res.statusCode < 400 && (req.method !== 'GET' || res.body.includes(FOREIGN_NAME) || res.body.includes(foreign.studentId));
       if (leaked) mismatches.push(`${probe.name} · boshqa maktab: ${res.statusCode} ${res.body.slice(0, 120)}`);

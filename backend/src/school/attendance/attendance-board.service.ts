@@ -26,7 +26,7 @@ import {
   sumCounts,
   toRecordView,
 } from './attendance-view';
-import { dayQuerySchema, feedQuerySchema } from './attendance.schemas';
+import { classDayOrderSchema, dayQuerySchema, feedQuerySchema } from './attendance.schemas';
 
 @Injectable()
 export class AttendanceBoardService {
@@ -97,6 +97,7 @@ export class AttendanceBoardService {
   async classDay(actor: SchoolActor, classId: string, query: unknown) {
     assertCan(actor, 'attendance.view');
     const { day } = this.resolveDay(actor, query);
+    const { order } = parseOrThrow(classDayOrderSchema, query ?? {});
     const cls = await this.prisma.schoolClass.findFirst({
       where: { id: classId, schoolId: actor.schoolId },
       include: { shift: true },
@@ -115,9 +116,11 @@ export class AttendanceBoardService {
         })
       : [];
     const recordOf = new Map(records.map((r) => [r.studentId, r]));
+    // «Kutilmoqda» (bugun hali yozuv yo'q) — ilovada ro'yxat boshida (TZ U29); ichida ism tartibi saqlanadi.
+    const waitingFirst = (id: string) => (order === 'waiting' && !recordOf.has(id) ? 0 : 1);
     const rows = students
       .map((s) => ({ s, name: studentName(s) }))
-      .sort((a, b) => compareUz(a.name, b.name))
+      .sort((a, b) => waitingFirst(a.s.id) - waitingFirst(b.s.id) || compareUz(a.name, b.name))
       .map(({ s, name }) => {
         const record = recordOf.get(s.id);
         return {
