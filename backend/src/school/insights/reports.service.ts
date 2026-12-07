@@ -6,7 +6,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { addDays, isoWeekday, tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
-import { actorCan, assertCan, SchoolActor } from '../auth/school-actor';
+import { actorCan, assertCan, isSchoolWide, SchoolActor } from '../auth/school-actor';
 import { CareInsightsService } from '../care/care-insights.service';
 import { CareStore } from '../care/care-store';
 import { SchoolLearningService } from '../learning/school-learning.service';
@@ -28,6 +28,14 @@ function monthBounds(month: string) {
   return { first: `${month}-01`, last: `${month}-${String(last).padStart(2, '0')}` };
 }
 
+export interface SummaryOptions {
+  /**
+   * Kayfiyat bo'limi `care.aggregate` siz ham — faqat umumiy ko'rsatkich uchun (rahbar telefoni, TZ U61: chaqiruvchi
+   * natijadan kesimlarni olib tashlaydi va 10 dan kam javobda ko'rsatmaydi). Ruxsat telefonga berilmaydi.
+   */
+  careOverall?: boolean;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -47,9 +55,10 @@ export class ReportsService {
    * Oraliq hisoboti (oylik panel hisoboti va rahbar telefoni — hafta / oy / chorak, TZ U61) — bir xil hisob-kitob.
    * Bo'lim ruxsat bo'lmasa — null; bugun hisobga olinmaydi.
    */
-  async summary(actor: SchoolActor, period: { first: string; last: string }) {
+  async summary(actor: SchoolActor, period: { first: string; last: string }, options: SummaryOptions = {}) {
     assertCan(actor, 'reports.view');
-    if (actor.scope !== 'SCHOOL') throw forbidden('reports.scope');
+    // Butun maktab: panelda — rol doirasi, telefonda — rahbar sessiyasi (TZ U52).
+    if (!isSchoolWide(actor, 'reports.view')) throw forbidden('reports.scope');
     const now = new Date();
     const { first, last } = period;
     const yesterday = addDays(tashkentDay(now), -1);
@@ -68,7 +77,7 @@ export class ReportsService {
       can('students.view') ? this.parents(actor.schoolId) : null,
       can('schoolMode.view') ? this.schoolMode(actor.schoolId, range) : null,
       can('messages.view') ? this.messages(actor.schoolId, range, now) : null,
-      can('care.aggregate') ? this.care(actor, first, last, range) : null,
+      can('care.aggregate') || options.careOverall ? this.care(actor, first, last, range) : null,
       can('learning.view') ? this.learning.monthSummary(actor, first, last) : null,
     ]);
     return {
@@ -200,7 +209,8 @@ export class ReportsService {
     const respondents = surveys.reduce((n, s) => n + (counts.get(s.id) ?? 0), 0);
     const invited = surveys.reduce((n, s) => n + s.invited, 0);
     const chosen = surveys.find((s) => (counts.get(s.id) ?? 0) >= CARE_MIN_GROUP) ?? surveys[0];
-    const agg = chosen ? await this.careInsights.aggregate(actor, { surveyId: chosen.id, breakdown: 'AGE_GROUP' }) : null;
+    // Ruxsat `summary` da: `care.aggregate` (panel) yoki faqat umumiy ko'rsatkich (rahbar telefoni).
+    const agg = chosen ? await this.careInsights.aggregateFor(actor.schoolId, { surveyId: chosen.id, breakdown: 'AGE_GROUP' }) : null;
     return {
       surveys: surveys.length,
       invited,

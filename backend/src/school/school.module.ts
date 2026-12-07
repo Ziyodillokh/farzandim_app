@@ -42,9 +42,10 @@ import { PublicPageController } from './structure/public-page.controller';
 import { PublicPageService } from './structure/public-page.service';
 import { StaffNotifyModule } from './staff-notify/staff-notify.module';
 import { DemoSchoolModule } from './demo/demo-school.module';
+import { LeaderMobileModule } from './leader-mobile/leader-mobile.module';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule, DemoSchoolModule],
+  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule, DemoSchoolModule, LeaderMobileModule],
   controllers: [
     SchoolAuthController,
     MobileAuthController,

@@ -8,6 +8,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { SchoolActor } from '../auth/school-actor';
 import { isoDateSchema, parseOrThrow } from '../common/school-zod';
+import { AttendanceClock } from '../attendance/attendance-time';
 import { AuditService } from '../audit/audit.service';
 import { ReportsService } from '../insights/reports.service';
 import { LEADER_PERIODS, leaderPeriod } from './leader-period';
@@ -24,13 +25,14 @@ export class LeaderReportsService {
     private readonly prisma: PrismaService,
     private readonly reports: ReportsService,
     private readonly audit: AuditService,
+    private readonly clock: AttendanceClock,
   ) {}
 
   async report(actor: SchoolActor, raw: Record<string, unknown>) {
     const query = parseOrThrow(reportQuerySchema, raw);
     const school = await this.prisma.school.findUniqueOrThrow({ where: { id: actor.schoolId }, select: { quarters: true } });
-    const period = leaderPeriod(query.period, query.date ?? tashkentDay(), school.quarters);
-    const summary = await this.reports.summary(actor, period);
+    const period = leaderPeriod(query.period, query.date ?? tashkentDay(this.clock.now()), school.quarters);
+    const summary = await this.reports.summary(actor, period, { careOverall: true });
     return {
       ...period,
       until: summary.until,
