@@ -13,7 +13,8 @@ export async function seedVerification(t: TestApp, w: World, options: { receipt?
   await t.prisma.schoolPaymentReminder.upsert({
     where: { id: paymentId },
     create: { id: paymentId, schoolId: w.schoolId, guardianId: w.guardianId, studentIds: [w.vali], nextDate: '2026-10-01' },
-    update: {},
+    // Qayta chaqirilsa — boshlang'ich holat (oldingi proba sanani surgan bo'lishi mumkin).
+    update: { nextDate: '2026-10-01', paused: false, prepaidMonths: 0 },
   });
   const receipt = options.receipt === false ? { receiptKey: null, receiptType: null, receiptSize: null } : { receiptKey: `receipts/${w.schoolId}/${id}.jpg`, receiptType: 'image/jpeg', receiptSize: 3 };
   const data = { status: 'OPEN', answer: null, answeredByStaffId: null, answeredAt: null, ...receipt };

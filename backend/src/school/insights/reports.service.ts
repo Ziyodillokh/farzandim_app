@@ -217,6 +217,8 @@ export class ReportsService {
       respondents,
       participation: percent(respondents, invited),
       wellbeing: agg?.overall.WELLBEING ?? null,
+      // Ko'rsatkich olingan so'rovnomaning javoblari (rahbar telefoni chegarasi shu bo'yicha, TZ U61).
+      wellbeingRespondents: chosen ? (counts.get(chosen.id) ?? 0) : 0,
       requests: maskSmallCount(requests),
       groups: (agg?.groups ?? []).map((g) => ({
         key: g.key,

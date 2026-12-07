@@ -38,13 +38,20 @@ describe('attentionClasses (TZ U61)', () => {
 });
 
 describe('leaderCare — kayfiyat faqat umumiy, < 10 javob — yashiriladi', () => {
-  const care = { surveys: 2, invited: 40, respondents: 12, participation: 30, wellbeing: 3.6, requests: 3, groups: [{ key: '10-12', respondents: 6, hidden: false, wellbeing: 3.1 }] };
+  const care = {
+    surveys: 2, invited: 40, respondents: 12, participation: 30, wellbeing: 3.6, wellbeingRespondents: 12, requests: 3,
+    groups: [{ key: '10-12', respondents: 6, hidden: false, wellbeing: 3.1 }],
+  };
   it('guruhlar (kesim) va murojaatlar telefonga chiqmaydi', () => {
     expect(leaderCare(care)).toEqual({ surveys: 2, invited: 40, respondents: 12, participation: 30, wellbeing: 3.6 });
   });
   it(`${LEADER_CARE_MIN_RESPONDENTS} dan kam javob — wellbeing null`, () => {
-    expect(leaderCare({ ...care, respondents: 9 })).toMatchObject({ respondents: 9, wellbeing: null });
+    expect(leaderCare({ ...care, respondents: 9, wellbeingRespondents: 9 })).toMatchObject({ respondents: 9, wellbeing: null });
     expect(leaderCare(null)).toBeNull();
+  });
+
+  it("chegara — ko'rsatkich olingan so'rovnoma javoblari bo'yicha (davrdagi jami emas): 6 + 5 = 11, lekin ko'rsatkich 6 talikdan — null", () => {
+    expect(leaderCare({ ...care, respondents: 11, wellbeingRespondents: 6 })).toMatchObject({ respondents: 11, wellbeing: null });
   });
 });
 

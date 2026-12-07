@@ -69,15 +69,23 @@ export interface CareSummary {
   wellbeing: number | null;
 }
 
-/** Faqat umumiy ko'rsatkich: kesimlar (yosh guruhlari) va murojaatlar soni telefonga chiqmaydi. */
-export function leaderCare(care: CareSummary | null): CareSummary | null {
+/** Hisobotdagi kayfiyat bo'limi: `wellbeingRespondents` — ko'rsatkich olingan YAGONA so'rovnomaning javoblari. */
+export interface ReportCare extends CareSummary {
+  wellbeingRespondents: number;
+}
+
+/**
+ * Faqat umumiy ko'rsatkich: kesimlar (yosh guruhlari) va murojaatlar soni telefonga chiqmaydi. Chegara — ko'rsatkich
+ * olingan so'rovnoma javoblari bo'yicha (davrdagi jami bo'yicha emas: 6 + 5 javobli ikki so'rovnoma 10 ga yetmaydi).
+ */
+export function leaderCare(care: ReportCare | null): CareSummary | null {
   if (!care) return null;
   return {
     surveys: care.surveys,
     invited: care.invited,
     respondents: care.respondents,
     participation: care.participation,
-    wellbeing: care.respondents >= LEADER_CARE_MIN_RESPONDENTS ? care.wellbeing : null,
+    wellbeing: care.wellbeingRespondents >= LEADER_CARE_MIN_RESPONDENTS ? care.wellbeing : null,
   };
 }
 

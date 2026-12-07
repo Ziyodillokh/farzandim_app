@@ -94,6 +94,8 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
       expect((await get(director, '/leader/reports?period=QUARTER')).json()).toMatchObject({ period: 'QUARTER', first: '2026-09-02', last: '2026-10-31', quarterNo: 1 });
       expect((await get(director, '/leader/reports?period=MONTH&date=2026-09-15')).json()).toMatchObject({ first: '2026-09-01', last: '2026-09-30' });
       expect((await get(director, '/leader/reports?period=YEAR')).statusCode).toBe(400);
+      expect((await get(director, '/leader/reports?period=MONTH&date=2026-13-45')).statusCode).toBe(400);
+      expect((await get(director, '/leader/reports?date=2026-02-30')).statusCode).toBe(400);
     });
 
     it("kayfiyat faqat umumiy (kesim va murojaatlar soni yo'q); e'tibor talab sinflar ro'yxati bor", async () => {

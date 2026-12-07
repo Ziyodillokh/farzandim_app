@@ -16,7 +16,11 @@ import { attentionClasses, leaderCare, toLeaderAuditEntry } from './leader-views
 
 const reportQuerySchema = z.object({
   period: z.enum(LEADER_PERIODS).default('WEEK'),
-  date: isoDateSchema.optional(),
+  // Haqiqiy kalendar sanasi (2026-02-30 kabi — 400, hisob-kitobgacha yetmaydi).
+  date: isoDateSchema.refine((d) => {
+    const parsed = new Date(`${d}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+  }, 'errors.form.invalidDate').optional(),
 });
 
 @Injectable()
