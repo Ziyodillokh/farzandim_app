@@ -55,14 +55,16 @@ function Body({ initial, onCredentials }: { initial: AdminSchool; onCredentials:
   return (
     <>
       <SheetHeader className="pr-12">
-        <SheetTitle className="flex flex-wrap items-center gap-2">
-          {s.name}
-          {schoolStatusBadges(s).map((b) => (
-            <Badge key={b.key} variant={b.variant} size="sm">
-              {b.label}
-            </Badge>
-          ))}
-        </SheetTitle>
+        <SheetTitle>{s.name}</SheetTitle>
+        {schoolStatusBadges(s).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {schoolStatusBadges(s).map((b) => (
+              <Badge key={b.key} variant={b.variant} size="sm">
+                {b.label}
+              </Badge>
+            ))}
+          </div>
+        )}
         <SheetDescription>
           {s.city} · kod <span className="font-mono text-foreground">{s.code}</span> · {s.academicYear} o&apos;quv yili
           · ochilgan {formatDate(s.createdAt)}
