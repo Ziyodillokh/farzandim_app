@@ -297,3 +297,17 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   javob yozilsa — darhol. Ota-onaning yangi xabari o'qituvchiga `PARENT_MESSAGE` push (`data.threadId`) bo'lib keladi:
   joriy dars tugaganda yoki ertalabki yig'mada.
 
+## Uy ishi (U20–U22)
+
+- `POST /learning/assignments` — `{ materialId: 'written', title, classIds, subjectKey?, dueDate?, note?, estimatedMinutes? }`:
+  `subjectKey` — o'qituvchining shu sinfdagi dars yuklamasidagi fan (aks holda `400`); `dueDate` berilmasa — shu fanning
+  keyingi darsi (bo'lmasa — keyingi o'quv kuni). 1–4-sinflarga maktab yoqmaguncha `403 PRIMARY_HOMEWORK_OFF` (tugma
+  ko'rsatilmaydi).
+- `GET /learning/my-assignments?page=1&pendingReview=true` → `{ page, pageSize, total, items: [{ id, title, subjectKey,
+  classNames, dueDate, note, estimatedMinutes, createdAt, counts: { submitted, accepted, returned } }] }` — faqat o'zimniki,
+  eng yangisi birinchi.
+- `PATCH /learning/assignments/:id` — `{ title?, note?, dueDate?, estimatedMinutes? }`, faqat muallif; `DELETE` — yumshoq
+  o'chirish.
+- `GET /learning/assignments/:id/submissions` va `POST /learning/submissions/:id/review` (`{ status: ACCEPTED | RETURNED,
+  note }`, qaytarishda izoh majburiy; o'quvchi qayta yuborgan bo'lsa `409`) — telefonda faqat o'z topshirig'i.
+

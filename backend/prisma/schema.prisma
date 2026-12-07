@@ -2171,6 +2171,8 @@ model School {
   /// «Parvoz Ustoz» maktabda yoqilgan (TZ U09 kill switch): o'chirilsa shu maktab telefonlari 403 APP_DISABLED oladi,
   /// panel ishlayveradi. Parvoz operatori boshqaradi (admin panel).
   ustozEnabled     Boolean      @default(true) @map("ustoz_enabled")
+  /// 1–4-sinflarda yozma uy ishi (TZ U20): maktab yoqmaguncha o'chiq — boshlang'ich sinflarga uy ishi berilmaydi.
+  primaryHomework  Boolean      @default(false) @map("primary_homework")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
@@ -3490,7 +3492,11 @@ model SchoolLearningAssignment {
   dueDate          String   @map("due_date")
   note             String   @default("")
   byStaffId        String   @map("by_staff_id")
+  /// Fan (TZ U20): o'qituvchi ilovasidan — dars yuklamasidagi fan; paneldan berilganlarda null bo'lishi mumkin.
+  subjectKey       SchoolSubjectKey? @map("subject_key")
   createdAt        DateTime @default(now()) @map("created_at")
+  /// Oxirgi tahrir (TZ U21, `PATCH`); yaratilgandan beri o'zgarmagan — null.
+  updatedAt        DateTime? @map("updated_at")
   /// Yumshoq o'chirish (TZ P03): hamma joyda yashirinadi, rasmlar 30 kun saqlanib, so'ng kunlik tozalashda o'chadi.
   deletedAt        DateTime? @map("deleted_at")
   deletedById      String?   @map("deleted_by_id")

@@ -26,6 +26,13 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/notifications/feed', access: 'self' },
   { route: 'POST /api/school/notifications/read', access: 'self' },
   { route: 'POST /api/school/notifications/read-all', access: 'self' },
+  // Uy ishi (TZ U20–U22): berish — sinf doirasida (AT-S4); qolganlari — faqat o'z topshirig'i (muallif).
+  { route: 'POST /api/school/learning/assignments', access: 'permission' },
+  { route: 'GET /api/school/learning/my-assignments', access: 'self' },
+  { route: 'PATCH /api/school/learning/assignments/:id', access: 'self' },
+  { route: 'DELETE /api/school/learning/assignments/:id', access: 'self' },
+  { route: 'GET /api/school/learning/assignments/:id/submissions', access: 'self' },
+  { route: 'POST /api/school/learning/submissions/:id/review', access: 'self' },
 ];
 
 /**

@@ -22,6 +22,7 @@ import { LESSON_KIND, parseSchoolMaterialId, schoolMaterialId } from './school-m
 import { SchoolMaterialsService } from './school-materials.service';
 import { canManageAssignment } from './assignment-access';
 import { LIVE_ASSIGNMENT } from './assignment-visibility';
+import { TeacherAssignmentsService } from './teacher-assignments.service';
 
 /** Faollik grafigi — oxirgi shuncha hafta (panel: "oxirgi 6 hafta"). */
 const ACTIVITY_WEEKS = 6;
@@ -54,6 +55,7 @@ export class SchoolLearningService {
     private readonly prisma: PrismaService,
     private readonly audit: SchoolAuditService,
     private readonly schoolMaterials: SchoolMaterialsService,
+    private readonly teacherAssignments: TeacherAssignmentsService,
   ) {}
 
   /**
@@ -276,7 +278,7 @@ export class SchoolLearningService {
     assertCan(actor, 'learning.assign');
     const data = parseOrThrow(assignmentInputSchema, input);
     for (const classId of data.classIds) assertClassInScope(actor, 'learning.assign', classId);
-    if (data.dueDate < tashkentDay()) throw invalid('dueDate: errors.form.invalidDate');
+    const dueDate = await this.teacherAssignments.prepare(actor, { classIds: data.classIds, subjectKey: data.subjectKey, dueDate: data.dueDate, written: isWrittenInput(data) });
     const material = await this.resolveMaterial(actor, data);
     const classIds = [...new Set(data.classIds)];
     const classes = await this.prisma.schoolClass.findMany({ where: { schoolId: actor.schoolId, id: { in: classIds } }, select: { id: true, name: true, grade: true, letter: true } });
@@ -290,9 +292,10 @@ export class SchoolLearningService {
           title: material.kind === WRITTEN_KIND || material.kind === LESSON_KIND ? material.title : null,
           estimatedMinutes: data.estimatedMinutes ?? material.estimatedMinutes ?? null,
           classIds,
-          dueDate: data.dueDate,
+          dueDate,
           note: data.note,
           byStaffId: actor.staffId,
+          subjectKey: data.subjectKey ?? null,
         },
       });
       const names = [...classes].sort(compareClasses).map((c) => c.name).join(', ');
@@ -303,7 +306,7 @@ export class SchoolLearningService {
           action: 'learning.assign',
           summary: `"${material.title}" tayinlandi: ${names}`,
           entityId: created.id,
-          after: { materialId: created.materialId, classIds, dueDate: data.dueDate },
+          after: { materialId: created.materialId, classIds, dueDate },
           params: { title: material.title, classes: names },
         },
         tx,
@@ -317,6 +320,7 @@ export class SchoolLearningService {
         classIds,
         dueDate: created.dueDate,
         note: created.note,
+        subjectKey: created.subjectKey,
         createdAt: created.createdAt.toISOString(),
         byStaffId: actor.staffId,
       };

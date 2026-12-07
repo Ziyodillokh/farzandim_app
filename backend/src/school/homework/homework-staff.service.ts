@@ -31,6 +31,8 @@ export class HomeworkStaffService {
       where: { ...LIVE_ASSIGNMENT, id: assignmentId, schoolId: actor.schoolId, materialKind: WRITTEN_KIND },
     });
     if (!assignment) throw notFound(assignmentId);
+    // Telefonda — faqat o'z topshirig'i (ilovada tekshirish oqimi; boshqaning ishlari va rasmlari telefonga chiqmaydi).
+    if (actor.channel === 'MOBILE' && !canManageAssignment(actor, assignment)) throw forbidden(assignmentId);
     const allowed = allowedClassIds(actor, 'learning.view');
     const classIds = allowed ? assignment.classIds.filter((id) => allowed.includes(id)) : assignment.classIds;
     if (classIds.length === 0) throw forbidden(assignmentId);
