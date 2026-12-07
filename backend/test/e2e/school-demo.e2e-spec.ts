@@ -60,6 +60,7 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       expect(before).toMatchObject({ classes: 4, staff: 10, students: 48, assignments: 24, lessons: 144, homework: 6, notes: 0 });
       expect(before.submissions).toBeGreaterThan(0);
       expect(first).toMatchObject({ schoolId: school.id, created: true });
+      expect(await t.prisma.schoolLearningAssignment.count({ where: { schoolId: school.id, subjectKey: null } })).toBe(0);
 
       const second = await demo.reset();
       expect(second).toMatchObject({ schoolId: school.id, created: false });

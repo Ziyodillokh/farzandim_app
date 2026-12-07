@@ -78,6 +78,7 @@ async function upsertSchool(tx: Tx, plan: DemoSchoolPlan): Promise<void> {
     publicPage: Prisma.DbNull,
     status: 'ACTIVE' as const,
     ustozEnabled: true,
+    primaryHomework: false,
     isDemo: true,
   };
   await tx.school.upsert({
@@ -171,8 +172,6 @@ async function insertContent(tx: Tx, plan: DemoSchoolPlan): Promise<void> {
   await tx.schoolStudent.createMany({ data: plan.students.map((s) => ({ ...s, schoolId })) });
   await tx.schoolGuardian.createMany({ data: plan.guardians.map((g) => ({ ...g, schoolId })) });
   await tx.schoolStudentGuardian.createMany({ data: plan.studentGuardians });
-  await tx.schoolLearningAssignment.createMany({
-    data: plan.homework.map(({ subjectKey: _subjectKey, ...h }) => ({ ...h, schoolId })),
-  });
+  await tx.schoolLearningAssignment.createMany({ data: plan.homework.map((h) => ({ ...h, schoolId })) });
   await tx.schoolHomeworkSubmission.createMany({ data: plan.submissions });
 }
