@@ -1,6 +1,8 @@
 // TZ P12 (U01): «Ilovaga ulash» — panel bergan bir martalik kod (QR yoki 10 belgi) bilan ulanish. 72 / 24 soat, bir
 // martalik, 5 urinish, yangi kod eskisini bekor qiladi, tiklash eski telefonni chiqaradi; parolsiz o'qituvchi ham ulanadi.
 
+import * as speakeasy from 'speakeasy';
+import { SchoolTotpService } from '../../src/school/auth/school-totp.service';
 import { ActivationService, MAX_ACTIVATION_ATTEMPTS } from '../../src/school/mobile/activation.service';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, LoggedIn } from './school-fixtures';
@@ -19,14 +21,23 @@ describe('«Ilovaga ulash» — ulanish kodlari (P12)', () => {
   const call = (method: 'GET' | 'POST', token: string, url: string) =>
     t.app.inject({ method, url: `/api/school${url}`, headers: { authorization: `Bearer ${token}` } });
   const issue = (token: string, staffId: string) => call('POST', token, `/staff/${staffId}/app-code`);
-  const activate = (code: string, device = newDevice()) =>
-    t.app.inject({ method: 'POST', url: '/api/school/auth/mobile/activate', payload: { code, device: deviceBody(device) } });
+  /** Har testga o'z IP manzili: ulanish limiti (IP bo'yicha, 10 daqiqada 30 ta) throttler xotirasida testlar orasida yig'ilmasin. */
+  let testNo = 0;
+  let clientIp = '';
+  const activate = (code: string, device = newDevice(), totp?: string) =>
+    t.app.inject({
+      method: 'POST',
+      url: '/api/school/auth/mobile/activate',
+      remoteAddress: clientIp,
+      payload: { code, device: deviceBody(device), ...(totp && { totp }) },
+    });
 
   beforeAll(async () => {
     t = await createTestApp();
   });
 
   beforeEach(async () => {
+    clientIp = `10.20.0.${++testNo}`;
     await resetDb(t.prisma);
     const { school, director: d } = await createSchool(t.prisma);
     schoolId = school.id;
@@ -188,6 +199,51 @@ describe('«Ilovaga ulash» — ulanish kodlari (P12)', () => {
 
     await call('POST', director.token, `/staff/${teacher.id}/mobile-revoke`);
     expect((await row()).appConnected).toBe(false);
+  });
+
+  it('U52: rahbarga kod faqat 2FA yoqilganda; ulanishda TOTP shart (kodni kuydirmaydi), sessiya 2FA bilan — rahbar qobig\'i', async () => {
+    const admin = await createStaff(t.prisma, schoolId, 'ADMIN', 'admin');
+    expect((await issue(director.token, admin.id)).json()).toMatchObject({ statusCode: 409, code: 'TOTP_SETUP_REQUIRED' });
+
+    const secret = await t.app.get(SchoolTotpService).createSecret(admin.id);
+    await t.prisma.schoolStaff.update({ where: { id: admin.id }, data: { totpEnabled: true } });
+    const view = await issued(admin.id);
+    const now = () => speakeasy.totp({ secret, encoding: 'base32' });
+
+    const attempts = async () => (await t.prisma.schoolStaffActivationCode.findFirstOrThrow({ where: { staffId: admin.id } })).attempts;
+    // Kod yo'q — taxmin emas: urinish qaytariladi; noto'g'ri TOTP — urinish oladi.
+    expect((await activate(view.code)).json()).toMatchObject({ statusCode: 401, code: 'TOTP_REQUIRED' });
+    expect(await attempts()).toBe(0);
+    expect((await activate(view.code, newDevice(), now() === '000000' ? '111111' : '000000')).json().code).toBe('TOTP_INVALID');
+    expect(await attempts()).toBe(1);
+    expect(await t.prisma.schoolStaffSession.count({ where: { staffId: admin.id } })).toBe(0);
+
+    const res = await activate(view.code, newDevice(), now());
+    expect(res.statusCode).toBe(200);
+    expect(res.json().me).toMatchObject({ shells: ['LEADER'] });
+    expect(res.json().me.permissions).toContain('attendance.mark');
+    expect(res.json().me.permissions).not.toContain('payments.manage');
+    expect((await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: res.json().sessionId } })).mfaAt).not.toBeNull();
+    expect((await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: admin.id } })).failedLogins).toBe(0);
+  });
+
+  it('U52: TOTP xatolari panel kirishi bilan bir hisobda — 5 ta noto\'g\'ri TOTP kodni yopadi va hisobni bloklaydi; blokda urinish olinmaydi', async () => {
+    const admin = await createStaff(t.prisma, schoolId, 'ADMIN', 'admin');
+    const secret = await t.app.get(SchoolTotpService).createSecret(admin.id);
+    await t.prisma.schoolStaff.update({ where: { id: admin.id }, data: { totpEnabled: true } });
+    const wrong = () => (speakeasy.totp({ secret, encoding: 'base32' }) === '000000' ? '111111' : '000000');
+
+    const first = await issued(admin.id);
+    for (let i = 0; i < MAX_ACTIVATION_ATTEMPTS; i++) expect((await activate(first.code, newDevice(), wrong())).json().code).toBe('TOTP_INVALID');
+    expect((await activate(first.code, newDevice(), speakeasy.totp({ secret, encoding: 'base32' }))).json().code).toBe('ACTIVATION_LOCKED');
+    const locked = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: admin.id } });
+    expect(locked.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+
+    // Blok paytida yangi kod: urinish qaytariladi (taxmin qilinmadi), sessiya yo'q.
+    const second = await issued(admin.id);
+    expect((await activate(second.code, newDevice(), '123456')).json()).toMatchObject({ statusCode: 429, code: 'LOCKED' });
+    expect((await t.prisma.schoolStaffActivationCode.findFirstOrThrow({ where: { staffId: admin.id, revokedAt: null, usedAt: null } })).attempts).toBe(0);
+    expect(await t.prisma.schoolStaffSession.count({ where: { staffId: admin.id } })).toBe(0);
   });
 
   it('30 kundan eski kodlar tozalanadi', async () => {

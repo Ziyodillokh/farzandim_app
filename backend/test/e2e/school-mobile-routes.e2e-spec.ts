@@ -4,14 +4,14 @@ import { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MetadataScanner, ModulesContainer } from '@nestjs/core';
 import { MOBILE_FORBIDDEN_PREFIXES, MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
-import { SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY } from '../../src/school/auth/permissions';
+import { MobileRouteKind, SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY } from '../../src/school/auth/permissions';
 import { SchoolAuthGuard } from '../../src/school/auth/school-auth.guard';
 import { SchoolTokensService } from '../../src/school/auth/school-tokens.service';
 import { resetDb } from './db';
 import { createSchool } from './school-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
-type RouteInfo = { route: string; mobile: boolean; permissions: string[]; schoolAuth: boolean };
+type RouteInfo = { route: string; mobile: MobileRouteKind | undefined; permissions: string[]; schoolAuth: boolean };
 
 const join = (...parts: string[]) => `/${parts.flatMap((p) => p.split('/')).filter(Boolean).join('/')}`;
 /** `@Controller(['a', 'b'])` / `@Get(['x', 'y'])` — massiv ham bo'lishi mumkin. */
@@ -41,7 +41,7 @@ function discoverRoutes(t: TestApp): RouteInfo[] {
           for (const path of paths) {
             routes.push({
               route: `${RequestMethod[method]} ${join('api', base, path)}`,
-              mobile: meta<boolean>(SCHOOL_MOBILE_ALLOWED_KEY) === true,
+              mobile: meta<MobileRouteKind>(SCHOOL_MOBILE_ALLOWED_KEY),
               permissions: meta<string[]>(SCHOOL_PERMISSIONS_KEY) ?? [],
               schoolAuth: guards.includes(SchoolAuthGuard),
             });
@@ -93,13 +93,15 @@ describe('School mobil yo\'llar (P06)', () => {
   it('mobil yo\'llar ro\'yxati qotirilgan: aynan MOBILE_ROUTES, himoyalangan, ruxsatli, taqiqlangan bo\'limlardan tashqarida', () => {
     const routes = discoverRoutes(t);
     expect(routes.length).toBeGreaterThan(100);
-    const mobile = routes.filter((r) => r.mobile);
+    const mobile = routes.filter((r) => r.mobile !== undefined);
 
     expect(mobile.map((r) => r.route).sort()).toEqual(MOBILE_ROUTES.map((r) => r.route).sort());
     for (const entry of MOBILE_ROUTES) {
       const route = mobile.find((r) => r.route === entry.route)!;
       expect(route.schoolAuth).toBe(true);
-      if (entry.access === 'permission') expect(route.permissions.length).toBeGreaterThan(0);
+      // Rahbar yo'li (TZ U52) aynan `@MobileAllowed('leader')` bilan — aks holda o'qituvchi telefoni ham kirardi.
+      expect(`${entry.route} ${route.mobile}`).toBe(`${entry.route} ${entry.access === 'leader' ? 'leader' : 'any'}`);
+      if (entry.access !== 'self') expect(route.permissions.length).toBeGreaterThan(0);
       for (const prefix of MOBILE_FORBIDDEN_PREFIXES) expect(route.route.split(' ')[1]!.startsWith(prefix)).toBe(false);
     }
   });

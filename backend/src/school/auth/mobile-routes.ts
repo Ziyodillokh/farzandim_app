@@ -4,8 +4,12 @@
 // ochilayotgani bir joyda ko'rinadi. `permission` yo'l AT-S4 matritsasiga ham qo'shiladi (`school-scope-matrix.e2e-spec.ts`,
 // `PROBES[].mobileRoute`) — aks holda test qizaradi (TZ P08).
 
-/** `self` — xodimning o'zi haqida (ruxsatsiz); `permission` — yo'l `@SchoolPermissions(...)` bilan himoyalangan bo'lishi shart. */
-export type MobileRouteAccess = 'self' | 'permission';
+/**
+ * `self` — xodimning o'zi haqida (ruxsatsiz); `permission` — yo'l `@SchoolPermissions(...)` bilan himoyalangan bo'lishi
+ * shart; `leader` — faqat rahbar sessiyasiga (`@MobileAllowed('leader')`, TZ U52), ruxsat bilan ham himoyalangan va
+ * rahbar matritsasida (`school-leader-mobile.e2e-spec.ts`, `LEADER_PROBES`).
+ */
+export type MobileRouteAccess = 'self' | 'permission' | 'leader';
 
 export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAccess }> = [
   { route: 'GET /api/school/auth/me', access: 'self' },
@@ -44,6 +48,9 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // Ziddiyatlar navbati (TZ U31): bugungi ochiqlar va 1–2 bosishda hal qilish — sinf rahbari sinfi.
   { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
   { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },
+  // «Rahbar» rejimi (TZ U52–U62) — faqat rahbar sessiyasiga.
+  // «Boshqaruv» (U57): School Mode holati — butun maktab.
+  { route: 'GET /api/school/school-mode/overview', access: 'leader' },
 ];
 
 /**

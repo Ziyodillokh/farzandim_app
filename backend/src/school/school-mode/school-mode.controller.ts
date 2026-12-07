@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { SchoolModeControlService } from './school-mode-control.service';
 import { SchoolModePolicyService } from './school-mode-policy.service';
@@ -17,7 +17,9 @@ export class SchoolModeController {
   ) {}
 
   @Get('overview')
-  @ApiOperation({ summary: 'Jonli holat: sinflar, qurilmalar, smenalar, favqulodda holat' })
+  @MobileAllowed('leader')
+  @SchoolPermissions('schoolMode.view')
+  @ApiOperation({ summary: 'Jonli holat: sinflar, qurilmalar, smenalar, favqulodda holat (ilovada — rahbar, TZ U57)' })
   overview(@Actor() actor: SchoolActor) {
     return this.reads.overview(actor);
   }

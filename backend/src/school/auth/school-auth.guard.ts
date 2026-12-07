@@ -1,6 +1,6 @@
 // Maktab paneli himoyasi: access JWT → sessiya (bekor qilinmagan) → faol
-// xodim (tokenVersion mos) → faol maktab → mobil sessiya faqat `@MobileAllowed()` yo'llarga → `@SchoolPermissions(...)`.
-// Natija — `request.schoolActor`.
+// xodim (tokenVersion mos) → faol maktab → mobil sessiya faqat `@MobileAllowed()` yo'llarga (rahbar yo'llari — faqat rahbar
+// sessiyasiga, TZ U52) → `@SchoolPermissions(...)`. Natija — `request.schoolActor`.
 
 import {
   CanActivate,
@@ -12,7 +12,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../common/database/prisma.service';
 import { forbidden } from '../common/school-errors';
+import { isStoreReviewer } from '../demo/demo-reviewer';
+import { isLeaderSession } from './leader';
 import {
+  MobileRouteKind,
   SCHOOL_MOBILE_ALLOWED_KEY,
   SCHOOL_PERMISSIONS_KEY,
   SCHOOL_ROLES,
@@ -52,6 +55,7 @@ export class SchoolAuthGuard implements CanActivate {
         expiresAt: true,
         channel: true,
         devicePlatform: true,
+        mfaAt: true,
         staff: {
           select: {
             id: true,
@@ -62,7 +66,8 @@ export class SchoolAuthGuard implements CanActivate {
             mustChangePassword: true,
             tokenVersion: true,
             ...staffScopeSelect(),
-            school: { select: { status: true, ustozEnabled: true } },
+            storeReviewer: true,
+            school: { select: { status: true, ustozEnabled: true, isDemo: true } },
           },
         },
       },
@@ -94,16 +99,19 @@ export class SchoolAuthGuard implements CanActivate {
       ...scopeOf(staff),
       ip: request.ip,
       channel: session.channel,
+      leader: isLeaderSession({ role: staff.role, channel: session.channel, mfaAt: session.mfaAt, reviewer: isStoreReviewer(staff) }),
     };
     request.schoolActor = actor;
 
     // Mobil ilova — faqat oq ro'yxatdagi yo'llar (TZ P06): panel yo'llari telefonga tasodifan ochilib qolmaydi.
     if (mobile) {
-      const mobileOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_MOBILE_ALLOWED_KEY, [
+      const kind = this.reflector.getAllAndOverride<MobileRouteKind | undefined>(SCHOOL_MOBILE_ALLOWED_KEY, [
         context.getHandler(),
         context.getClass(),
       ]);
-      if (!mobileOk) throw new ForbiddenException({ code: 'MOBILE_NOT_ALLOWED', message: 'Not available in the mobile app' });
+      if (!kind) throw new ForbiddenException({ code: 'MOBILE_NOT_ALLOWED', message: 'Not available in the mobile app' });
+      // Rahbar yo'li (TZ U52): ilovada tugma yashirilgan bo'lsa ham server har so'rovda tekshiradi.
+      if (kind === 'leader' && !actor.leader) throw new ForbiddenException({ code: 'MOBILE_LEADER_ONLY', message: 'Leader mode only' });
       // Rol keyin psixologga o'zgargan bo'lsa ham — uning ishi faqat panelda (vakolat yo'qligi esa `/me` ga to'sqinlik qilmaydi).
       if (mobileDenial(staff.role, actor) === 'MOBILE_PANEL_ONLY') {
         throw new ForbiddenException({ code: 'MOBILE_PANEL_ONLY', message: 'Use the school panel' });
