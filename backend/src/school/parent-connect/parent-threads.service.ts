@@ -3,13 +3,15 @@
 // orqali bog'langan o'quvchi nomidan yozadi; begona o'quvchi / yozishma — 404.
 // Xabar faqat shu o'quvchining kontaktlar ro'yxatidagi xodimga ketadi.
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { conflict, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { SchoolCryptoService } from '../common/school-crypto.service';
+import { AttendanceClock } from '../attendance/attendance-time';
+import { StaffPushQueueService } from '../staff-notify/staff-push-queue.service';
 import { buildContacts, ContactStaff, ContactThreadInfo } from './parent-contacts';
 import {
   contactsQuerySchema,
@@ -19,7 +21,7 @@ import {
   parentStartSchema,
   ParentTopic,
 } from './parent-connect.schemas';
-import { lastMessages, messageView, previewOf, rateLimited, studentLabel, threadMessages } from './parent-thread-views';
+import { lastMessages, messageView, parentVisibleStaffRead, previewOf, rateLimited, studentLabel, threadMessages } from './parent-thread-views';
 
 const DAY_MS = 24 * 3_600_000;
 const pairKey = (guardianId: string, studentId: string) => `${guardianId}:${studentId}`;
@@ -78,9 +80,13 @@ type ThreadRow = Prisma.SchoolParentThreadGetPayload<{ include: ReturnType<typeo
 
 @Injectable()
 export class ParentThreadsService {
+  private readonly logger = new Logger(ParentThreadsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: SchoolCryptoService,
+    private readonly clock: AttendanceClock,
+    private readonly pushQueue: StaffPushQueueService,
   ) {}
 
   /** O'quvchi bo'yicha maktab kontaktlari (guruhlangan tartibda) va ular bilan yozishma holati. */
@@ -172,7 +178,7 @@ export class ParentThreadsService {
   /** Ota-ona yozishmani ochdi — xodim javoblari o'qildi. */
   async markRead(userId: string, threadId: string) {
     const thread = await this.mine(userId, threadId);
-    const now = new Date();
+    const now = this.clock.now();
     await this.prisma.schoolParentThread.update({ where: { id: thread.id }, data: { parentReadAt: now, parentUnread: 0 } });
     return { id: thread.id, readAt: now.toISOString() };
   }
@@ -188,7 +194,7 @@ export class ParentThreadsService {
       if (dup) return;
     }
     await this.assertMessageAllowed(userId);
-    const now = new Date();
+    const now = this.clock.now();
     await this.prisma.$transaction([
       this.prisma.schoolParentMessage.create({
         data: { threadId, author: 'PARENT', topic, bodyEnc: this.crypto.encrypt(text), clientMessageId: clientMessageId ?? null, createdAt: now },
@@ -206,16 +212,43 @@ export class ParentThreadsService {
         },
       }),
     ]);
+    // Xabar saqlandi — push navbati xatosi ota-onaning so'rovini buzmasin (qayta yuborish dublikat sifatida qaytadi).
+    try {
+      await this.notifyStaff(threadId);
+    } catch (error) {
+      this.logger.warn(`ota-ona xabari: xodim pushi navbatga qo'yilmadi (${threadId}): ${String(error)}`);
+    }
+  }
+
+  /**
+   * Xodim telefoniga push navbatiga (TZ U42): shoshilinch emas — joriy dars tugaganda yoki ertalabki yig'mada; bir
+   * yozishmaning ketma-ket xabarlari bitta pushga birlashadi. Matnda faqat toifa va sinf.
+   */
+  private async notifyStaff(threadId: string) {
+    const thread = await this.prisma.schoolParentThread.findUnique({
+      where: { id: threadId },
+      select: { schoolId: true, staffId: true, student: { select: { classId: true } } },
+    });
+    if (!thread) return;
+    await this.pushQueue.enqueue({
+      schoolId: thread.schoolId,
+      staffId: thread.staffId,
+      kind: 'PARENT_MESSAGE',
+      urgency: 'NEXT_BREAK',
+      classId: thread.student.classId,
+      dedupeKey: `PARENT_MESSAGE:${threadId}`,
+      data: { threadId },
+    });
   }
 
   private async assertNewThreadAllowed(userId: string) {
-    const since = new Date(Date.now() - DAY_MS);
+    const since = new Date(this.clock.now().getTime() - DAY_MS);
     const created = await this.prisma.schoolParentThread.count({ where: { guardian: { userId }, createdAt: { gte: since } } });
     if (created >= PARENT_NEW_THREADS_PER_DAY) throw rateLimited('threads per day');
   }
 
   private async assertMessageAllowed(userId: string) {
-    const since = new Date(Date.now() - DAY_MS);
+    const since = new Date(this.clock.now().getTime() - DAY_MS);
     const sent = await this.prisma.schoolParentMessage.count({
       where: { author: 'PARENT', createdAt: { gte: since }, thread: { guardian: { userId } } },
     });
@@ -320,10 +353,11 @@ export class ParentThreadsService {
 
   private async detail(thread: ThreadRow) {
     const messages = await threadMessages(this.prisma, thread.id);
+    const staffReadAt = parentVisibleStaffRead(thread, this.clock.now());
     return {
       ...this.threadView(thread),
-      staffReadAt: thread.staffReadAt?.toISOString() ?? null,
-      messages: messages.map((m) => messageView(this.crypto, m, thread)),
+      staffReadAt: staffReadAt?.toISOString() ?? null,
+      messages: messages.map((m) => messageView(this.crypto, m, { parentReadAt: thread.parentReadAt, staffReadAt })),
     };
   }
 }

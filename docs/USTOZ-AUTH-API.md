@@ -286,3 +286,14 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   - Ism va xabar matni hech qachon yo'q. Android kanali: `ustoz_<kind kichik harfda>`, yig'ma — `ustoz_digest` (ilova
     kanallarni o'zi yaratadi).
 
+## Bildirishnomalar lentasi va o'qilganlik (U44, U17)
+
+- `GET /notifications/feed[?since=<ISO>]` → `[{ id, kind, at, tone, params, subject, href, read }]` — eng yangilari birinchi,
+  ko'pi bilan 30 ta; `since` — faqat shundan keyingilari. Telefon va panel bir xil `read` ni ko'radi.
+- `POST /notifications/read` — `{ items: [{ id, at }] }` (≤ 100; `at` — lentadagi qiymat): o'qildi. Joyida yangilangan
+  bildirishnoma (yangi `at`) yana o'qilmagan bo'ladi.
+- `POST /notifications/read-all` → `{ readAt }` — shu paytgacha bo'lganlarning hammasi.
+- Ota-ona suhbati (`POST /parent-threads/:id/read`): sokin vaqtda o'qilsa, ota-ona «ko'rildi»ni sokin vaqt tugagach ko'radi;
+  javob yozilsa — darhol. Ota-onaning yangi xabari o'qituvchiga `PARENT_MESSAGE` push (`data.threadId`) bo'lib keladi:
+  joriy dars tugaganda yoki ertalabki yig'mada.
+

@@ -18,8 +18,12 @@ import { GUARDIAN_REVIEW_KIND, LINK_CORRECTION_KIND, LINK_REQUESTS_HREF, LINK_RE
 import { emergencyLive } from '../school-mode/school-mode-store';
 import { TEACHER_DATA_ISSUE_KIND } from '../me/me.schemas';
 import { STAFF_DELETION_KIND } from '../staff/staff-deletion.service';
+import { parseOrThrow } from '../common/school-zod';
+import { feedQuerySchema, markReadInputSchema, READ_ALL_KEY, readKeyOf, withReadFlags } from './notification-reads';
 
 export const FEED_LIMIT = 30;
+/** Alohida «o'qildi» belgilari shuncha vaqt saqlanadi (lentadan allaqachon tushib ketgan bo'ladi). */
+const READ_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
 /**
  * Ulanish so'rovlari ommaviy bo'lishi mumkin (birinchi kunlar): lentani to'ldirib, erta ketish va favqulodda
  * rejimni siqib chiqarmasligi uchun har tur bo'yicha eng yangi shuncha tasi ko'rsatiladi (to'liq navbat — so'rovlar sahifasida).
@@ -107,9 +111,49 @@ const item = (kind: NotificationKind, id: string, at: Date, rest: Partial<Notifi
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Rol va doiraga mos lenta: eng yangilari birinchi, ko'pi bilan 30 ta. */
-  async feed(actor: SchoolActor, now = new Date()): Promise<NotificationItem[]> {
+  /**
+   * Rol va doiraga mos lenta: eng yangilari birinchi, ko'pi bilan 30 ta; har birida `read` (TZ U44 — panel va ilova uchun
+   * umumiy). `?since` — faqat shu paytdan keyingilari (ilova yangilanishi uchun).
+   */
+  async feed(actor: SchoolActor, query: unknown = {}, now = new Date()): Promise<(NotificationItem & { read: boolean })[]> {
     assertCan(actor, 'dashboard.view');
+    const { since } = parseOrThrow(feedQuerySchema, query ?? {});
+    const [items, reads] = await Promise.all([this.items(actor, now), this.prisma.schoolNotificationRead.findMany({ where: { staffId: actor.staffId } })]);
+    const readAllAt = reads.find((r) => r.key === READ_ALL_KEY)?.readAt ?? null;
+    const keys = new Set(reads.filter((r) => r.key !== READ_ALL_KEY).map((r) => r.key));
+    const flagged = withReadFlags(items, keys, readAllAt);
+    return since ? flagged.filter((n) => Date.parse(n.at) > Date.parse(since)) : flagged;
+  }
+
+  /** Bir nechta bildirishnoma o'qildi (`id` + `at`); takror — zararsiz. Juda eski alohida belgilar tozalanadi. */
+  async markRead(actor: SchoolActor, body: unknown, now = new Date()): Promise<{ read: number }> {
+    assertCan(actor, 'dashboard.view');
+    const { items } = parseOrThrow(markReadInputSchema, body ?? {});
+    const keys = [...new Set(items.map(readKeyOf))];
+    await this.prisma.$transaction([
+      this.prisma.schoolNotificationRead.createMany({ data: keys.map((key) => ({ staffId: actor.staffId, key, readAt: now })), skipDuplicates: true }),
+      this.prisma.schoolNotificationRead.deleteMany({
+        where: { staffId: actor.staffId, key: { not: READ_ALL_KEY }, readAt: { lt: new Date(now.getTime() - READ_RETENTION_MS) } },
+      }),
+    ]);
+    return { read: keys.length };
+  }
+
+  /** «Hammasini o'qildi»: shu paytgacha bo'lganlarning hammasi; alohida belgilar endi keraksiz — o'chiriladi. */
+  async markAllRead(actor: SchoolActor, now = new Date()): Promise<{ readAt: string }> {
+    assertCan(actor, 'dashboard.view');
+    await this.prisma.$transaction([
+      this.prisma.schoolNotificationRead.upsert({
+        where: { staffId_key: { staffId: actor.staffId, key: READ_ALL_KEY } },
+        create: { staffId: actor.staffId, key: READ_ALL_KEY, readAt: now },
+        update: { readAt: now },
+      }),
+      this.prisma.schoolNotificationRead.deleteMany({ where: { staffId: actor.staffId, key: { not: READ_ALL_KEY } } }),
+    ]);
+    return { readAt: now.toISOString() };
+  }
+
+  private async items(actor: SchoolActor, now: Date): Promise<NotificationItem[]> {
     const groups = await Promise.all([
       this.stored(actor),
       this.earlyExits(actor, now),
@@ -137,7 +181,10 @@ export class NotificationsService {
    */
   storedWhere(actor: SchoolActor): Prisma.SchoolStaffNotificationWhereInput {
     const wide = isSchoolWide(actor);
-    const inClasses = (ids: string[]) => (wide ? [] : [{ OR: [{ classIds: { isEmpty: true } }, { classIds: { hasSome: ids } }] }]);
+    // Telefonda maktab miqyosidagi (sinfsiz) bildirishnoma hech qachon yo'q (TZ U07): faqat o'z sinflariga bog'langanlari.
+    const mobile = actor.channel === 'MOBILE';
+    const inClasses = (ids: string[]) =>
+      wide ? [] : mobile ? [{ classIds: { hasSome: ids } }] : [{ OR: [{ classIds: { isEmpty: true } }, { classIds: { hasSome: ids } }] }];
     const working = [...new Set([...actor.teachingClassIds, ...actor.homeroomClassIds])];
     return {
       schoolId: actor.schoolId,

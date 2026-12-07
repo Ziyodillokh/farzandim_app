@@ -22,6 +22,10 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // Sokin soatlar (TZ U41): maktab siyosati (faqat ko'rish) va o'z sozlamasi.
   { route: 'GET /api/school/me/notify-prefs', access: 'self' },
   { route: 'PUT /api/school/me/notify-prefs', access: 'self' },
+  // Bildirishnomalar lentasi va o'qilganlik (TZ U44): o'z lentasi (ruxsat va vakolat doirasida), o'z belgilari.
+  { route: 'GET /api/school/notifications/feed', access: 'self' },
+  { route: 'POST /api/school/notifications/read', access: 'self' },
+  { route: 'POST /api/school/notifications/read-all', access: 'self' },
 ];
 
 /**

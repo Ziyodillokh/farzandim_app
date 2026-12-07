@@ -7,7 +7,9 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { assertCan, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { parseOrThrow } from '../common/school-zod';
-import { DEFAULT_NOTIFY_POLICY, NotifyPolicy, notifyPolicyInputSchema, NotifyPrefs, notifyPrefsInputSchema, parsePrefs } from './notify-policy';
+import { addDays, tashkentDay } from '../../common/time/tashkent';
+import { tashkentMinute } from '../school-mode/school-mode-time';
+import { DEFAULT_NOTIFY_POLICY, isQuiet, NotifyPolicy, notifyPolicyInputSchema, NotifyPrefs, notifyPrefsInputSchema, parsePrefs, quietEndAfter } from './notify-policy';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -19,6 +21,26 @@ const toPolicy = (row: NotifyPolicy | null): NotifyPolicy =>
 /** Maktab siyosati (qator yo'q — standart). Dispetcher ham shundan foydalanadi. */
 export async function loadNotifyPolicy(db: Db, schoolId: string): Promise<NotifyPolicy> {
   return toPolicy(await db.schoolNotifyPolicy.findUnique({ where: { schoolId } }));
+}
+
+/** Sokin vaqt tugashini qidirishda hisobga olinadigan bayramlar oynasi (kun). */
+const HOLIDAY_LOOKAHEAD_DAYS = 8;
+
+/**
+ * Xodimning hozirgi o'qishi ota-onaga qachondan ko'rinadi (TZ U17): sokin vaqtda (maktab + o'z oynasi) — sokin vaqt
+ * tugaganda; aks holda yoki tugash topilmasa — `null` (darhol).
+ */
+export async function seenVisibleFrom(db: Db, schoolId: string, staffId: string, now: Date): Promise<Date | null> {
+  const today = tashkentDay(now);
+  const [policy, staff, holidays] = await Promise.all([
+    loadNotifyPolicy(db, schoolId),
+    db.schoolStaff.findUnique({ where: { id: staffId }, select: { notifyPrefs: true } }),
+    db.schoolHoliday.findMany({ where: { schoolId, date: { gte: today, lte: addDays(today, HOLIDAY_LOOKAHEAD_DAYS) } }, select: { date: true } }),
+  ]);
+  const prefs = parsePrefs(staff?.notifyPrefs);
+  const holidayDays = new Set(holidays.map((h) => h.date));
+  if (!isQuiet(policy, prefs, today, tashkentMinute(now), holidayDays.has(today))) return null;
+  return quietEndAfter(policy, prefs, now, (day) => holidayDays.has(day));
 }
 
 @Injectable()

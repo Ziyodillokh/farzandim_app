@@ -3658,6 +3658,10 @@ model SchoolParentThread {
   staffUnread   Int       @default(0) @map("staff_unread")
   parentReadAt  DateTime? @map("parent_read_at")
   staffReadAt   DateTime? @map("staff_read_at")
+  /// TZ U17: xodim sokin vaqtda o'qisa — `staffReadAt` ota-onaga shu paytdan ko'rinadi (null — darhol); shu paytgacha
+  /// ota-ona oldingi ko'rinadigan qiymatni (`staffReadShownAt`) ko'radi.
+  staffReadVisibleAt DateTime? @map("staff_read_visible_at")
+  staffReadShownAt   DateTime? @map("staff_read_shown_at")
   resolvedAt    DateTime? @map("resolved_at")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")

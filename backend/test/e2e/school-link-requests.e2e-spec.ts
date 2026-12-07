@@ -282,6 +282,7 @@ describe('School link requests and corrections (K2)', () => {
           params: { studentName: 'Karimov Aziz', className: '7-A' },
           subject: null,
           href: '/students/link-requests',
+          read: false,
         },
       ]);
       expect(await kinds(w.director)).toEqual(['LINK_REVIEW']);

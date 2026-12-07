@@ -4,9 +4,9 @@
 // vaqtda ham yoza oladi — bu faqat pushga taalluqli.
 
 import { z } from 'zod';
-import { isoWeekday } from '../../common/time/tashkent';
+import { isoWeekday, tashkentDay } from '../../common/time/tashkent';
 import { hhmmSchema, msg } from '../common/school-zod';
-import { hhmmToMinutes } from '../school-mode/school-mode-time';
+import { hhmmToMinutes, tashkentMinute } from '../school-mode/school-mode-time';
 
 export interface NotifyPolicy {
   quietFrom: string;
@@ -61,4 +61,22 @@ export function isQuiet(policy: NotifyPolicy, prefs: NotifyPrefs, day: string, m
   if (policy.quietHolidays && isHoliday) return true;
   if (inWindow(minute, policy.quietFrom, policy.quietTo)) return true;
   return prefs.quietFrom !== undefined && prefs.quietTo !== undefined && inWindow(minute, prefs.quietFrom, prefs.quietTo);
+}
+
+const MINUTE_MS = 60_000;
+/** Sokin vaqt tugashini shuncha oldinga qidiradi (bayramlar ketma-ket kelsa ham yetadi). */
+const MAX_SCAN_MINUTES = 8 * 24 * 60;
+
+/**
+ * Sokin vaqt tugaydigan birinchi daqiqa (`from` sokin bo'lsa): «ko'rildi» belgisi ota-onaga shundan ko'rinadi (TZ U17).
+ * Bir hafta ichida sokin bo'lmagan daqiqa topilmasa — `null`.
+ */
+export function quietEndAfter(policy: NotifyPolicy, prefs: NotifyPrefs, from: Date, isHoliday: (day: string) => boolean): Date | null {
+  const start = Math.floor(from.getTime() / MINUTE_MS) * MINUTE_MS;
+  for (let step = 0; step <= MAX_SCAN_MINUTES; step++) {
+    const at = new Date(start + step * MINUTE_MS);
+    const day = tashkentDay(at);
+    if (!isQuiet(policy, prefs, day, tashkentMinute(at), isHoliday(day))) return at;
+  }
+  return null;
 }

@@ -119,6 +119,7 @@ describe('School guardian review — a 6-digit code alone never grants guardians
           params: { studentName: 'Karimov Aziz', className: '7-A' },
           subject: null,
           href: '/students/link-requests',
+          read: false,
         },
       ]);
       expect(await t.prisma.schoolAuditLog.count({ where: { action: 'guardian.reviewRequested' } })).toBe(1);
