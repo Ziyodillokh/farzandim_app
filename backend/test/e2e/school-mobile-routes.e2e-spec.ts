@@ -5,13 +5,14 @@ import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/
 import { MetadataScanner, ModulesContainer } from '@nestjs/core';
 import { MOBILE_FORBIDDEN_PREFIXES, MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
 import { MobileRouteKind, SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY } from '../../src/school/auth/permissions';
+import { SCHOOL_STEP_UP_KEY } from '../../src/school/auth/step-up.interceptor';
 import { SchoolAuthGuard } from '../../src/school/auth/school-auth.guard';
 import { SchoolTokensService } from '../../src/school/auth/school-tokens.service';
 import { resetDb } from './db';
 import { createSchool } from './school-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
-type RouteInfo = { route: string; mobile: MobileRouteKind | undefined; permissions: string[]; schoolAuth: boolean };
+type RouteInfo = { route: string; mobile: MobileRouteKind | undefined; stepUp: boolean; permissions: string[]; schoolAuth: boolean };
 
 const join = (...parts: string[]) => `/${parts.flatMap((p) => p.split('/')).filter(Boolean).join('/')}`;
 /** `@Controller(['a', 'b'])` / `@Get(['x', 'y'])` — massiv ham bo'lishi mumkin. */
@@ -42,6 +43,7 @@ function discoverRoutes(t: TestApp): RouteInfo[] {
             routes.push({
               route: `${RequestMethod[method]} ${join('api', base, path)}`,
               mobile: meta<MobileRouteKind>(SCHOOL_MOBILE_ALLOWED_KEY),
+              stepUp: meta<boolean>(SCHOOL_STEP_UP_KEY) === true,
               permissions: meta<string[]>(SCHOOL_PERMISSIONS_KEY) ?? [],
               schoolAuth: guards.includes(SchoolAuthGuard),
             });
@@ -96,12 +98,16 @@ describe('School mobil yo\'llar (P06)', () => {
     const mobile = routes.filter((r) => r.mobile !== undefined);
 
     expect(mobile.map((r) => r.route).sort()).toEqual(MOBILE_ROUTES.map((r) => r.route).sort());
+    // `@StepUp()` faqat telefon yo'lida ma'noli — panel yo'lida unutilgan belgi yo'q.
+    expect(routes.filter((r) => r.stepUp && r.mobile === undefined).map((r) => r.route)).toEqual([]);
     for (const entry of MOBILE_ROUTES) {
       const route = mobile.find((r) => r.route === entry.route)!;
       expect(route.schoolAuth).toBe(true);
       // Rahbar yo'li (TZ U52) aynan `@MobileAllowed('leader')` bilan — aks holda o'qituvchi telefoni ham kirardi.
       expect(`${entry.route} ${route.mobile}`).toBe(`${entry.route} ${entry.access === 'leader' ? 'leader' : 'any'}`);
       if (entry.access !== 'self') expect(route.permissions.length).toBeGreaterThan(0);
+      // Qayta tasdiq (TZ U62) — manifest va `@StepUp()` bir xil.
+      expect(`${entry.route} stepUp=${route.stepUp}`).toBe(`${entry.route} stepUp=${entry.stepUp === true}`);
       for (const prefix of MOBILE_FORBIDDEN_PREFIXES) expect(route.route.split(' ')[1]!.startsWith(prefix)).toBe(false);
     }
   });

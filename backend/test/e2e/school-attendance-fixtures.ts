@@ -12,6 +12,8 @@ import { TestApp } from './test-app';
 export interface Session {
   token: string;
   staffId: string;
+  /** Telefon sessiyasi (`mobileSessionFor`) — qayta tasdiq imzosi uchun. */
+  sessionId?: string;
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -126,9 +128,11 @@ export async function sessionFor(t: TestApp, staffId: string): Promise<Session> 
   return { token, staffId };
 }
 
-/** «Parvoz Ustoz» ilovasi sessiyasi (MOBILE): huquq — rol ∩ vakolat (TZ U07). */
-/** Telefon sessiyasi; `mfa` — 2FA bilan ochilgan (rahbar rejimi, TZ U52). */
-export async function mobileSessionFor(t: TestApp, staffId: string, options: { mfa?: boolean } = {}): Promise<Session> {
+/**
+ * «Parvoz Ustoz» ilovasi sessiyasi (MOBILE): huquq — rol ∩ vakolat (TZ U07). `mfa` — 2FA bilan ochilgan (rahbar rejimi,
+ * U52); `devicePublicKey` — qurilma kaliti (qayta tasdiq imzosi, U62).
+ */
+export async function mobileSessionFor(t: TestApp, staffId: string, options: { mfa?: boolean; devicePublicKey?: string } = {}): Promise<Session> {
   const staff = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staffId } });
   const session = await t.prisma.schoolStaffSession.create({
     data: {
@@ -138,10 +142,11 @@ export async function mobileSessionFor(t: TestApp, staffId: string, options: { m
       tokenHash: `e2e-mobile-${staffId}-${Date.now()}-${Math.random()}`,
       expiresAt: new Date(Date.now() + 3_600_000),
       mfaAt: options.mfa ? new Date() : null,
+      devicePublicKey: options.devicePublicKey ?? null,
     },
   });
   const token = t.app.get(SchoolTokensService).signAccess({ sub: staffId, sch: staff.schoolId, sid: session.id, tv: staff.tokenVersion });
-  return { token, staffId };
+  return { token, staffId, sessionId: session.id };
 }
 
 export async function staffSession(

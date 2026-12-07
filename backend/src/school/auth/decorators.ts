@@ -15,6 +15,9 @@ import type { SchoolActor } from './school-actor';
 import { SchoolMobileResponseInterceptor } from './mobile-response.interceptor';
 import { SchoolAuthGuard } from './school-auth.guard';
 import { SchoolStaffThrottlerGuard } from './school-staff-throttler.guard';
+import { SchoolStepUpInterceptor } from './step-up.interceptor';
+
+export { StepUp } from './step-up.interceptor';
 
 /** Kamida bitta ruxsat talab qilinadi (bo'sh — faqat kirgan xodim). */
 export const SchoolPermissions = (...permissions: SchoolPermission[]) =>
@@ -23,13 +26,14 @@ export const SchoolPermissions = (...permissions: SchoolPermission[]) =>
 /**
  * Controller / route — maktab xodimi tokeni bilan; mobil sessiya faqat `@MobileAllowed()` yo'llarga va mobil javobda
  * maxfiy kalit bo'lmaydi (TZ P06); xodim boshiga so'rov va yozish limitlari (TZ P07); `Idempotency-Key` sarlavhali
- * yozishlar bir marta bajariladi (TZ P10).
+ * yozishlar bir marta bajariladi (TZ P10); `@StepUp()` yo'llarda telefon qayta tasdiq imzosini yuboradi (TZ U62).
  */
 export const SchoolAuth = () =>
   applyDecorators(
     UseGuards(SchoolAuthGuard, SchoolStaffThrottlerGuard),
-    // Tashqi — mobil javob himoyasi (saqlangan, qayta qaytgan javob ham tekshiriladi), ichki — idempotentlik.
-    UseInterceptors(SchoolMobileResponseInterceptor, SchoolIdempotencyInterceptor),
+    // Tashqi — mobil javob himoyasi (saqlangan, qayta qaytgan javob ham tekshiriladi), keyin idempotentlik, ichki — qayta
+    // tasdiq (saqlangan javob qaytganda barmoq izi qayta so'ralmaydi).
+    UseInterceptors(SchoolMobileResponseInterceptor, SchoolIdempotencyInterceptor, SchoolStepUpInterceptor),
     Throttle({ schoolStaff: STAFF_REQUEST_LIMIT, schoolStaffWrite: STAFF_WRITE_LIMIT }),
     ApiBearerAuth('school-jwt'),
   );

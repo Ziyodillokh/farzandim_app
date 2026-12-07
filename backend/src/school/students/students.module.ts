@@ -18,13 +18,15 @@ import { ParentSchoolController } from './parent-school.controller';
 import { Student360Service } from './student-360.service';
 import { StudentInvitesService } from './student-invites.service';
 import { StudentsWriteService } from './students-write.service';
+import { LeaderStudentsController, LeaderStudentsService } from './leader-students.controller';
 import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
 
 @Module({
   imports: [SchoolCoreModule, CommsModule],
-  controllers: [StudentsController, GuardiansController, ParentSchoolController, ChildLinkController, LinkRequestsController],
+  controllers: [StudentsController, GuardiansController, ParentSchoolController, ChildLinkController, LinkRequestsController, LeaderStudentsController],
   providers: [
+    LeaderStudentsService,
     StudentsService,
     StudentsWriteService,
     Student360Service,

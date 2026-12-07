@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Param, Post, Query, Res, StreamableFile } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
-import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { LeaderPaymentsService } from './leader-payments.service';
 
@@ -49,6 +49,7 @@ export class LeaderPaymentsController {
 
   @Post('verifications/:id/answer')
   @MobileAllowed('leader')
+  @StepUp()
   @SchoolPermissions('payments.manage')
   @ApiOperation({ summary: "Javob (ixtiyoriy yangi eslatma sanasi — to'lov tasdig'i): faqat direktor" })
   answer(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
@@ -57,6 +58,7 @@ export class LeaderPaymentsController {
 
   @Post('verifications/:id/close')
   @MobileAllowed('leader')
+  @StepUp()
   @SchoolPermissions('payments.manage')
   @ApiOperation({ summary: 'Chekni yopish: faqat direktor' })
   close(@Actor() actor: SchoolActor, @Param('id') id: string) {

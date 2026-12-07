@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { SchoolModeControlService } from './school-mode-control.service';
 import { SchoolModePolicyService } from './school-mode-policy.service';
@@ -82,14 +82,21 @@ export class SchoolModeController {
     return this.control.revokeException(actor, id);
   }
 
+  /** Ilovada — rahbar, 3 soniya bosib turish bilan; qayta tasdiqsiz — tezlik muhim (TZ U57, U62 istisnosi). */
   @Post('emergency')
+  @MobileAllowed('leader')
+  @SchoolPermissions('schoolMode.emergency')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Favqulodda o\'chirish (butun maktab yoki sinflar)' })
   activateEmergency(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.control.activateEmergency(actor, body);
   }
 
+  /** O'chirish (cheklovni qaytarish) — telefonda qayta tasdiq bilan: haqiqiy favqulodda holatni bekor qilib qo'yadi (U62). */
   @Post('emergency/off')
+  @MobileAllowed('leader')
+  @StepUp()
+  @SchoolPermissions('schoolMode.emergency')
   @HttpCode(HttpStatus.OK)
   deactivateEmergency(@Actor() actor: SchoolActor) {
     return this.control.deactivateEmergency(actor);

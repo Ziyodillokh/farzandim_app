@@ -2,10 +2,10 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SCHOOL_KIOSK_LIMIT } from '../../common/throttle/throttle.config';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { CardReservationsService } from './card-reservations.service';
-import { CardsService } from './cards.service';
+import { CardsService, toMobileCardView } from './cards.service';
 
 /** NFC kartalar (panel «Kartalar»): ro'yxat, biriktirish, bloklash, tegishlar jurnali. */
 @ApiTags('School - Cards')
@@ -64,10 +64,15 @@ export class CardsController {
     return this.cards.assign(actor, body);
   }
 
+  /** Ilovada — rahbar, o'quvchi kartasidan, qayta tasdiq bilan (TZ U59, U62). */
   @Post(':id/block')
+  @MobileAllowed('leader')
+  @StepUp()
+  @SchoolPermissions('students.manage', 'attendance.mark')
   @HttpCode(HttpStatus.OK)
-  block(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
-    return this.cards.block(actor, id, body);
+  async block(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {
+    const view = await this.cards.block(actor, id, body);
+    return actor.channel === 'MOBILE' ? toMobileCardView(view) : view;
   }
 
   @Post(':id/unblock')

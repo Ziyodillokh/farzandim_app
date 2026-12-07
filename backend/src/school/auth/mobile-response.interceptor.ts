@@ -7,11 +7,13 @@ import { map, Observable } from 'rxjs';
 import type { SchoolActor } from './school-actor';
 
 /**
- * Telefonga hech qachon: sirlar, xeshlar, tokenlar, parollar, karta / kiosk kalitlari, taklif kodlari, saqlash kalitlari,
- * tug'ilgan sana. Solishtirish registr va ajratgichlardan qat'i nazar (`cardKey` = `card_key` = `CARDKEY`).
+ * Telefonga hech qachon: sirlar, xeshlar, tokenlar, parollar, karta / kiosk kalitlari, karta chip UID'i (nusxa yasashga
+ * yetadi), taklif kodlari, saqlash kalitlari, tug'ilgan sana. Solishtirish registr va ajratgichlardan qat'i nazar
+ * (`cardKey` = `card_key` = `CARDKEY`).
  */
 const NEVER_ON_MOBILE_KEYS = [
   'cardKey',
+  'uid',
   'kioskSecret',
   'kioskToken',
   'totpSecret',

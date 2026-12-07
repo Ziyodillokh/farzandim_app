@@ -1,7 +1,7 @@
 // «Parvoz Ustoz» e2e yordamchilari: telefonning P-256 qurilma kaliti va imzolangan refresh tanasi (docs/USTOZ-AUTH-API.md).
 
 import { generateKeyPairSync, KeyObject, randomBytes, sign } from 'node:crypto';
-import { refreshSigningInput } from '../../src/school/mobile/mobile-device-key';
+import { refreshSigningInput, stepUpSigningInput } from '../../src/school/mobile/mobile-device-key';
 
 export interface Device {
   publicKey: string;
@@ -25,4 +25,18 @@ export function signedRefresh(device: Device, refreshToken: string, opts: { time
   const nonce = opts.nonce ?? randomBytes(16).toString('base64url');
   const signature = sign('sha256', refreshSigningInput(sessionId, timestamp, nonce), { key: device.privateKey, dsaEncoding: 'der' }).toString('base64');
   return { refreshToken, timestamp, nonce, signature };
+}
+
+/** `X-Step-Up` sarlavhasi (TZ U62): ilova barmoq izi / PIN dan keyin shu amalni qurilma kaliti bilan imzolaydi. */
+export function stepUpHeader(
+  device: Device,
+  sessionId: string,
+  method: string,
+  path: string,
+  opts: { timestamp?: number; nonce?: string } = {},
+): string {
+  const timestamp = opts.timestamp ?? Date.now();
+  const nonce = opts.nonce ?? randomBytes(16).toString('base64url');
+  const input = stepUpSigningInput(sessionId, method, path, timestamp, nonce);
+  return `${timestamp}.${nonce}.${sign('sha256', input, { key: device.privateKey, dsaEncoding: 'der' }).toString('base64')}`;
 }
