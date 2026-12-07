@@ -47,16 +47,7 @@ export class SchoolCredentialsService {
         })
       : null;
 
-    if (staff?.lockedUntil && staff.lockedUntil > new Date()) {
-      throw new HttpException(
-        {
-          code: 'LOCKED',
-          message: 'Too many failed attempts',
-          retryAfterSeconds: Math.ceil((staff.lockedUntil.getTime() - Date.now()) / 1000),
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    if (staff) this.assertNotLocked(staff);
 
     const passwordOk = await bcrypt.compare(data.password, staff?.passwordHash ?? (await getDummyHash()));
     if (!school || !staff || !staff.passwordHash || !passwordOk || !staff.active || school.status !== 'ACTIVE') {
@@ -64,6 +55,19 @@ export class SchoolCredentialsService {
       throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
     return staff;
+  }
+
+  /** Ketma-ket xatolardan keyin blokda — 429 LOCKED (panel kirishi, zaxira kirish va rahbarning QR ulanishi uchun bir hisob). */
+  assertNotLocked(staff: Pick<SchoolStaff, 'lockedUntil'>): void {
+    if (!staff.lockedUntil || staff.lockedUntil <= new Date()) return;
+    throw new HttpException(
+      {
+        code: 'LOCKED',
+        message: 'Too many failed attempts',
+        retryAfterSeconds: Math.ceil((staff.lockedUntil.getTime() - Date.now()) / 1000),
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   /** TOTP kodi: yo'q — 401 TOTP_REQUIRED; noto'g'ri — 401 TOTP_INVALID (sanaladi); ishlatilgan to'g'ri kod sanalmaydi. */

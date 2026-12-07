@@ -127,10 +127,18 @@ export async function sessionFor(t: TestApp, staffId: string): Promise<Session> 
 }
 
 /** «Parvoz Ustoz» ilovasi sessiyasi (MOBILE): huquq — rol ∩ vakolat (TZ U07). */
-export async function mobileSessionFor(t: TestApp, staffId: string): Promise<Session> {
+/** Telefon sessiyasi; `mfa` — 2FA bilan ochilgan (rahbar rejimi, TZ U52). */
+export async function mobileSessionFor(t: TestApp, staffId: string, options: { mfa?: boolean } = {}): Promise<Session> {
   const staff = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staffId } });
   const session = await t.prisma.schoolStaffSession.create({
-    data: { schoolId: staff.schoolId, staffId, channel: 'MOBILE', tokenHash: `e2e-mobile-${staffId}-${Date.now()}`, expiresAt: new Date(Date.now() + 3_600_000) },
+    data: {
+      schoolId: staff.schoolId,
+      staffId,
+      channel: 'MOBILE',
+      tokenHash: `e2e-mobile-${staffId}-${Date.now()}-${Math.random()}`,
+      expiresAt: new Date(Date.now() + 3_600_000),
+      mfaAt: options.mfa ? new Date() : null,
+    },
   });
   const token = t.app.get(SchoolTokensService).signAccess({ sub: staffId, sch: staff.schoolId, sid: session.id, tv: staff.tokenVersion });
   return { token, staffId };

@@ -124,15 +124,23 @@ describe('«Parvoz Ustoz» mobil sessiyasi (P11)', () => {
       expect(await t.prisma.schoolStaffSession.count({ where: { channel: 'MOBILE' } })).toBe(0);
     });
 
-    it('AT-U07: 8-B da dars beradigan direktor telefonda faqat 8-B ni ko\'radi; GET /staff — 403', async () => {
+    it('AT-U07 + U52: 8-B da dars beradigan direktor 2FA bilan — o\'qituvchi qobig\'ida faqat 8-B, rahbar qobig\'i ham; panel yo\'li — 403', async () => {
       await t.prisma.schoolTeachingAssignment.create({ data: { schoolId, staffId: directorId, classId: classB, subject: 'MATH', startsOn: '2000-01-01' } });
       const res = await mobileLogin(directorId, 'direktor', await enableTotp(directorId), newDevice());
       const me = res.json().me;
       expect(me.scope).toBe('OWN_CLASS');
+      expect(me.shells).toEqual(['TEACHER', 'LEADER']);
       expect(me.classes.map((c: { id: string }) => c.id)).toEqual([classB]);
-      expect(me.permissions).not.toContain('staff.view');
       expect(me.permissions).not.toContain('settings.manage');
       expect((await call('GET', res.json().accessToken, '/staff')).json().code).toBe('MOBILE_NOT_ALLOWED');
+      expect((await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: res.json().sessionId } })).mfaAt).not.toBeNull();
+    });
+
+    it('U52: dars bermaydigan direktor ham 2FA bilan ulanadi — faqat rahbar qobig\'i', async () => {
+      const res = await mobileLogin(directorId, 'direktor', await enableTotp(directorId), newDevice());
+      expect(res.statusCode).toBe(200);
+      expect(res.json().me).toMatchObject({ shells: ['LEADER'], classes: [] });
+      expect((await mobileLogin(directorId, 'direktor', null, newDevice())).json().code).toBe('TOTP_REQUIRED');
     });
 
     it('bitta telefon: yangi ulanish eski MOBILE sessiyani yopadi, panel sessiyasiga tegmaydi', async () => {
@@ -243,6 +251,19 @@ describe('«Parvoz Ustoz» mobil sessiyasi (P11)', () => {
       expect(res.statusCode).toBe(204);
       expect((await refresh(signed(device, body.refreshToken))).json().code).toBe('SESSION_REVOKED');
       expect((await call('GET', web.token, '/auth/me')).statusCode).toBe(200);
+    });
+
+    it('U52: 2FA siz ochilgan sessiya (QR) xodim rahbar qilinsa — refreshda yopiladi; 2FA bilan ochilgani — rahbar qobig\'i', async () => {
+      const qr = await connected();
+      await t.prisma.schoolStaffSession.update({ where: { id: qr.body.sessionId }, data: { mfaAt: null } });
+      const totp = await connected('ustoz2');
+      for (const id of [qr.staff.id, totp.staff.id]) await t.prisma.schoolStaff.update({ where: { id }, data: { role: 'ADMIN' } });
+
+      expect((await refresh(signed(qr.device, qr.body.refreshToken))).json().code).toBe('SESSION_REVOKED');
+      expect((await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: qr.body.sessionId } })).revokedAt).not.toBeNull();
+      const kept = await refresh(signed(totp.device, totp.body.refreshToken));
+      expect(kept.statusCode).toBe(200);
+      expect(kept.json().me.shells).toEqual(['TEACHER', 'LEADER']);
     });
 
     it('rol psixologga o\'zgarsa — telefon so\'rovlari 403 MOBILE_PANEL_ONLY', async () => {

@@ -3,17 +3,21 @@
 // - birinchi ulanish kodi 72 soat, yangi telefon / tiklash kodi 24 soat amal qiladi; kod bir martalik;
 // - 5 ta xato urinishdan keyin kod yopiladi (to'g'ri kod ham o'tmaydi);
 // - yangi kod oldingi ishlatilmagan kodni bekor qiladi; tiklash kodi eski telefonni darhol chiqaradi;
-// - bazada faqat HMAC xeshi; kodning o'zi faqat berilgan paytda panelga qaytadi.
+// - bazada faqat HMAC xeshi; kodning o'zi faqat berilgan paytda panelga qaytadi;
+// - rahbar (direktor / admin, TZ U52) — faqat 2FA bilan: kod 2FA vebda yoqilgandagina beriladi, ulanishda TOTP kodi ham
+//   so'raladi (kod to'g'ri chiqqandan keyin — taxmin qiluvchiga TOTP tekshiruvi ochilmaydi).
 
 import { HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Prisma, SchoolActivationKind } from '@prisma/client';
+import { Prisma, SchoolActivationKind, SchoolStaffRole } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { TASHKENT_TZ } from '../../common/time/tashkent';
 import { isUniqueViolation } from '../attendance/attendance-lookups';
+import { isLeaderRole } from '../auth/leader';
 import { assertCan, mobileDenial, SchoolActor } from '../auth/school-actor';
+import { SchoolCredentialsService } from '../auth/school-credentials.service';
 import { SchoolAuthService, SessionMeta } from '../auth/school-auth.service';
 import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { SchoolAuditService } from '../common/school-audit.service';
@@ -33,6 +37,7 @@ import { normalizeDevicePublicKey } from './mobile-device-key';
 import { appDisabled, mobileError } from './mobile-errors';
 import { MobileVersionPolicy } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
+import { isStoreReviewer } from '../demo/demo-reviewer';
 
 const HOUR_MS = 60 * 60 * 1000;
 const TTL_MS: Record<SchoolActivationKind, number> = { FIRST: 72 * HOUR_MS, RESET: 24 * HOUR_MS };
@@ -40,7 +45,12 @@ export const MAX_ACTIVATION_ATTEMPTS = 5;
 const PURGE_AFTER_MS = 30 * 24 * HOUR_MS;
 const LOOKUP_RETRIES = 5;
 
-const activateSchema = z.object({ code: z.string().min(1).max(80), device: deviceSchema });
+const activateSchema = z.object({
+  code: z.string().min(1).max(80),
+  device: deviceSchema,
+  /** Rahbar uchun (TZ U52): authenticator ilovasidagi 6 xonali kod. */
+  totp: z.string().trim().regex(/^\d{6}$/).optional(),
+});
 
 /** Panelga (bir marta): kod, QR havolasi va chop etiladigan varaq ma'lumoti. */
 export interface ActivationCodeView {
@@ -64,6 +74,7 @@ export class ActivationService {
     private readonly audit: SchoolAuditService,
     private readonly push: StaffPushService,
     private readonly versions: MobileVersionPolicy,
+    private readonly credentials: SchoolCredentialsService,
   ) {}
 
   /** Panel: xodimga ulanish kodi. Direktorga kodni faqat direktor beradi. */
@@ -71,13 +82,27 @@ export class ActivationService {
     assertCan(actor, 'staff.appAccess');
     const target = await this.prisma.schoolStaff.findFirst({
       where: { id: staffId, schoolId: actor.schoolId },
-      select: { id: true, fullName: true, position: true, role: true, active: true, school: { select: { name: true, code: true } }, ...staffScopeSelect() },
+      select: {
+        id: true,
+        fullName: true,
+        position: true,
+        role: true,
+        active: true,
+        totpEnabled: true,
+        storeReviewer: true,
+        school: { select: { name: true, code: true, isDemo: true } },
+        ...staffScopeSelect(),
+      },
     });
     if (!target) throw notFound('staff');
     if (target.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') throw forbidden('staff.appAccess: director');
     if (!target.active) throw conflictCode('STAFF_INACTIVE', 'Staff member is inactive');
     const denial = mobileDenial(target.role, scopeOf(target));
     if (denial) throw conflictCode(denial, 'Mobile access is not available for this staff member');
+    // Rahbar ilovaga faqat 2FA bilan ulanadi (TZ U52): avval panelda 2FA yoqiladi, keyin kod.
+    if (isLeaderRole(target.role) && !target.totpEnabled && !isStoreReviewer(target)) {
+      throw conflictCode('TOTP_SETUP_REQUIRED', 'Enable two-factor authentication in the school panel first');
+    }
 
     const { code, expiresAt, kind } = await this.createCode(actor, target.id);
     // Tiklash kodi eski telefonni chiqardi — u darhol tozalanadi.
@@ -95,7 +120,7 @@ export class ActivationService {
       kind,
       expiresAt,
       staff: { id: target.id, fullName: target.fullName, position: target.position },
-      school: target.school,
+      school: { name: target.school.name, code: target.school.code },
     };
   }
 
@@ -130,16 +155,20 @@ export class ActivationService {
     if (!staff.school.ustozEnabled) throw appDisabled();
     const denial = mobileDenial(staff.role, scopeOf(staff));
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, 'Mobile access is not available');
+    const mfa = await this.verifyLeaderTotp(staff.id, staff.role, data.totp, () => this.refundAttempt(row.id));
 
     // Kodni egallash va sessiya — bitta tranzaksiya, xodim qulfi ostida: parallel ikkinchi so'rov kodni egallay olmaydi,
     // sessiya yaratilmasa kod kuymaydi, tiklash kodi bilan poyga bo'lsa eski kod sessiya ochib qololmaydi.
-    const issued = await this.mobile.openSession(staff, publicKey, data.device, meta, async (tx) => {
-      await lockStaffApp(tx, staff.id);
-      const claimed = await tx.schoolStaffActivationCode.updateMany({
-        where: { id: row.id, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
-        data: { usedAt: new Date() },
-      });
-      if (claimed.count !== 1) throw activationError('ACTIVATION_USED');
+    const issued = await this.mobile.openSession(staff, publicKey, data.device, meta, {
+      mfa,
+      within: async (tx) => {
+        await lockStaffApp(tx, staff.id);
+        const claimed = await tx.schoolStaffActivationCode.updateMany({
+          where: { id: row.id, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+          data: { usedAt: new Date() },
+        });
+        if (claimed.count !== 1) throw activationError('ACTIVATION_USED');
+      },
     });
     await this.audit.write(await this.auth.auditActor(staff.id, meta, issued.sessionId, 'MOBILE'), {
       module: 'AUTH',
@@ -163,6 +192,39 @@ export class ActivationService {
   }
 
   // ── Ichki ──────────────────────────────────────────────────────────
+
+  /**
+   * Rahbar (TZ U52) — TOTP shart: 2FA o'chiq — 403 TOTP_SETUP_REQUIRED; kod yo'q — 401 TOTP_REQUIRED (ilova kod maydonini
+   * ochadi va qayta yuboradi); blokda — 429 LOCKED; noto'g'ri — 401 TOTP_INVALID (panel kirishi bilan bir hisobda).
+   * TOTP tekshirilmagan holatlarda (o'chiq, kod yo'q, blok) ulanish kodining urinishi qaytariladi (`refund`) — bu taxmin
+   * emas; noto'g'ri TOTP esa urinishni oladi. Natija — sessiya 2FA bilanmi. O'qituvchi va demo tekshiruvchi — TOTP siz.
+   */
+  private async verifyLeaderTotp(
+    staffId: string,
+    role: SchoolStaffRole,
+    totp: string | undefined,
+    refund: () => Promise<void>,
+  ): Promise<boolean> {
+    if (!isLeaderRole(role)) return false;
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staffId }, include: { school: { select: { isDemo: true } } } });
+    if (isStoreReviewer(staff)) return false;
+    try {
+      if (!staff.totpEnabled) throw mobileError(HttpStatus.FORBIDDEN, 'TOTP_SETUP_REQUIRED', 'Enable two-factor authentication in the school panel');
+      if (!totp) throw new UnauthorizedException({ code: 'TOTP_REQUIRED', message: 'Two-factor code required' });
+      this.credentials.assertNotLocked(staff);
+    } catch (error) {
+      await refund();
+      throw error;
+    }
+    await this.credentials.verifyTotp(staff, totp);
+    await this.credentials.recordSuccess(staff.id);
+    return true;
+  }
+
+  /** Band qilingan urinishni qaytarish: kod to'g'ri chiqdi, TOTP esa tekshirilmadi. */
+  private async refundAttempt(id: string): Promise<void> {
+    await this.prisma.schoolStaffActivationCode.updateMany({ where: { id, attempts: { gt: 0 } }, data: { attempts: { decrement: 1 } } });
+  }
 
   /** Ilgari telefon ulangan yoki kod ishlatilgan bo'lsa — tiklash (24 soat), aks holda birinchi ulanish (72 soat). */
   private async kindFor(tx: Prisma.TransactionClient, staffId: string): Promise<SchoolActivationKind> {

@@ -209,11 +209,23 @@ Qabul: SHADOW o'lchovi — 1 000 o'quvchi-kunga ≤ 1 soxta «kelmadi» (G4); AT
 ### 5-bosqich — «Rahbar» va reliz
 
 - Server: direktor/admin uchun mobil yo'llar (U52–U62) — majburiy 2FA, bitta telefon, sezgir amallarda biometrik tasdiq.
+  Egasi qarori (2026-12-07): server qismi dizayn tasdig'ini kutmasdan boshlanadi (3-bosqichdagidek), ekranlar keyin.
 - Ekranlar: R00, D01–D19 (Maktab / Davomat / Xabarlar / Boshqaruv).
 - Reliz: do'kon listinglari va tekshiruvchi hisoblari, P28 operatsion ishlar, arzon qurilmada ishlash auditi, xavfsizlik auditi, iOS yig'ish
   (P39).
 
 Qabul: Google Play va App Store'da tasdiqlangan; crash-free ≥ 99,5%.
+
+Server rejasi (har biri alohida PR; R1 — poydevor, qolganlari undan keyin parallel):
+
+| PR | Ish | Holat |
+| --- | --- | --- |
+| R1 | U52 poydevori — rahbar sessiyasi: direktor / admin roli + 2FA bilan ochilgan MOBILE sessiya (`mfaAt`; demo tekshiruvchi — ozod), vakolatsiz ham ulanadi; telefondagi rahbar ruxsatlari to'plami (`leader.ts`: direktor — xodim qo'shish va to'lov tasdig'i bilan, admin — davomat belgilash bilan) va shu ruxsatlar bo'yicha butun maktab; `@MobileAllowed('leader')` + manifestda `leader` (boshqa telefonga `403 MOBILE_LEADER_ONLY`), rahbar matritsasi e2e; QR ulanishda rahbarga TOTP (kod faqat 2FA yoqilgan rahbarga); 2FA siz sessiya rahbar qilinsa — refreshda yopiladi; `/me` da `shells` (TEACHER / LEADER); birinchi rahbar yo'li — School Mode holati (U57) | tekshiruvda |
+| R2 | U62 sezgir amallarda qayta tasdiq (qurilma kaliti bilan imzolangan, bir martalik) + U57 favqulodda rejim (tasdiqsiz) + U59 o'quvchi kartasini bloklash | keyingi |
+| R3 | U53 «Maktab» bosh sahifasi (hozirgi davomat, diqqat talab 3 ish) + U54 davomat (sinflar foizi, yo'qlama kechikishi, kim yo'q va nima uchun, ota-onaga qo'ng'iroq) + rahbar lentasi butun maktab | keyingi |
+| R4 | U55 xabarlar («Rahbariyatga», ota-onadan to'g'ridan-to'g'ri, ✓ hal qilindi, javob ustozga ham ko'rinadi) + U56 e'lonlar (tanaffusda, «Shoshilinch» — faqat direktor, audit) | keyingi |
+| R5 | U58 xodimlar (ilovada / ulanmagan, haftalik faollik, ilovadan chiqarish, «Vaqtincha to'xtatish» sababi bilan, yangi xodim + QR taklif) | keyingi |
+| R6 | U60 to'lovlar (oy holati, cheklar, tasdiq — faqat direktor) + U61 hisobotlar va audit (kayfiyat faqat umumiy, < 10 javob — kesim yo'q) | keyingi |
 
 ## Ish tartibi
 

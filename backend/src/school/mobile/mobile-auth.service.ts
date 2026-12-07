@@ -7,7 +7,8 @@
 // - xodimga bitta MOBILE sessiya: yangi ulanish eski telefonni chiqaradi;
 // - do'kon tekshiruvchisi (TZ U05, P23: faqat demo maktabda `storeReviewer`) — bir necha telefon va 2FA siz (egasi
 //   qarori); parol, kirish limitlari va qurilma kaliti oddiy qoida bo'yicha, 2FA siz kirish jurnalda belgilanadi;
-// - psixolog va vakolatsiz xodimga MOBILE sessiya yo'q.
+// - psixolog va vakolatsiz xodimga MOBILE sessiya yo'q; rahbar (direktor / admin) vakolatsiz ham ulanadi, lekin faqat 2FA
+//   bilan (TZ U52, `mfaAt`): 2FA siz ochilgan sessiya rahbar roliga o'tsa — refreshda yopiladi.
 // Faollashtirish kodi bilan ulanish (U01) — P12.
 
 import { HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
@@ -17,6 +18,7 @@ import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { TASHKENT_TZ } from '../../common/time/tashkent';
 import { isUniqueViolation } from '../attendance/attendance-lookups';
+import { needsLeaderReconnect } from '../auth/leader';
 import { mobileDenial } from '../auth/school-actor';
 import { IssuedSession, SchoolAuthService, SessionMeta } from '../auth/school-auth.service';
 import { loginSchema, SchoolCredentialsService } from '../auth/school-credentials.service';
@@ -88,7 +90,7 @@ export class MobileAuthService {
     await this.assertEligible(staff.id);
     await this.credentials.recordSuccess(staff.id);
 
-    const issued = await this.openSession(staff, publicKey, data.device, meta);
+    const issued = await this.openSession(staff, publicKey, data.device, meta, { mfa: !reviewer });
     await this.audit.write(await this.auth.auditActor(staff.id, meta, issued.sessionId, 'MOBILE'), {
       module: 'AUTH',
       action: 'auth.mobileLogin',
@@ -162,9 +164,17 @@ export class MobileAuthService {
   private async assertStaffUsable(session: SchoolStaffSession): Promise<void> {
     const staff = await this.prisma.schoolStaff.findUnique({
       where: { id: session.staffId },
-      select: { active: true, role: true, school: { select: { status: true, ustozEnabled: true } }, ...staffScopeSelect() },
+      select: {
+        active: true,
+        role: true,
+        storeReviewer: true,
+        school: { select: { status: true, ustozEnabled: true, isDemo: true } },
+        ...staffScopeSelect(),
+      },
     });
-    if (!staff || !staff.active) {
+    const reconnect =
+      staff && needsLeaderReconnect({ role: staff.role, channel: session.channel, mfaAt: session.mfaAt, reviewer: isStoreReviewer(staff) });
+    if (!staff || !staff.active || reconnect) {
       await this.revokeSession(session.id);
       throw sessionRevoked();
     }
@@ -176,22 +186,23 @@ export class MobileAuthService {
 
   /**
    * Yangi MOBILE sessiya (zaxira kirish va ulanish kodi uchun umumiy); xodimning boshqa MOBILE sessiyalari yopiladi
-   * (bitta telefon — TZ U05). Chaqiruvchi xodim holatini (faol, maktab, vakolat) oldindan tekshiradi. `within` — shu
-   * tranzaksiyaning boshida bajariladigan qadam (masalan, ulanish kodini egallash): u xato bersa, sessiya ham yaratilmaydi,
-   * sessiya yaratilmasa — u ham bekor bo'ladi.
+   * (bitta telefon — TZ U05). Chaqiruvchi xodim holatini (faol, maktab, vakolat, rahbarga 2FA) oldindan tekshiradi.
+   * `mfa` — 2FA kodi shu ulanishda tekshirildi (rahbar rejimi — TZ U52). `within` — shu tranzaksiyaning boshida
+   * bajariladigan qadam (masalan, ulanish kodini egallash): u xato bersa, sessiya ham yaratilmaydi, sessiya yaratilmasa — u
+   * ham bekor bo'ladi.
    */
   async openSession(
     staff: Pick<SchoolStaff, 'id' | 'schoolId'>,
     publicKey: string,
     device: MobileDevice,
     meta: SessionMeta,
-    within?: (tx: Prisma.TransactionClient) => Promise<void>,
+    options: { mfa: boolean; within?: (tx: Prisma.TransactionClient) => Promise<void> },
   ): Promise<MobileIssued> {
     const refresh = this.tokens.newRefreshSecret();
     const now = new Date();
     const absoluteExpiresAt = schoolYearEnd(now);
     const session = await this.prisma.$transaction(async (tx) => {
-      if (within) await within(tx);
+      if (options.within) await options.within(tx);
       // Do'kon tekshiruvchisi (TZ U05) — bir necha telefonda bir vaqtda; boshqalar — bitta telefon.
       if (!(await this.isReviewer(tx, staff.id))) {
         await tx.schoolStaffSession.updateMany({
@@ -213,6 +224,7 @@ export class MobileAuthService {
           userAgent: meta.userAgent?.slice(0, 300),
           absoluteExpiresAt,
           expiresAt: slidingExpiry(now, absoluteExpiresAt),
+          mfaAt: options.mfa ? now : null,
         },
       });
     });

@@ -14,6 +14,8 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, invalid } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
+import { isStoreReviewer } from '../demo/demo-reviewer';
+import { isLeaderSession } from './leader';
 import { SCHOOL_ROLES } from './permissions';
 import { actorCan, SchoolActor } from './school-actor';
 import { loginSchema, SchoolCredentialsService, STAFF_BCRYPT_ROUNDS } from './school-credentials.service';
@@ -68,7 +70,14 @@ export interface SchoolMe {
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /**
+   * Faqat telefonda (TZ U52): ilova ochadigan qobiqlar — `TEACHER` (dars yuklamasi yoki rahbarlik bor), `LEADER` (rahbar
+   * sessiyasi). Ikkalasi bo'lsa — rejim almashtirgich. Vakolat o'zgarsa keyingi `/me` da yangilanadi.
+   */
+  shells?: MobileShell[];
 }
+
+export type MobileShell = 'TEACHER' | 'LEADER';
 
 export interface IssuedSession {
   accessToken: string;
@@ -149,7 +158,7 @@ export class SchoolAuthService {
   }
 
   async me(actor: SchoolActor): Promise<SchoolMe> {
-    return this.meOf(actor.staffId, actor.channel);
+    return this.meOf(actor.staffId, actor.channel, actor.sessionId);
   }
 
   /** Parol almashtirish — boshqa barcha sessiyalar yopiladi. */
@@ -282,7 +291,7 @@ export class SchoolAuthService {
 
   /** Sessiya uchun access token va `/me` (`secret` — yangi refresh sir; yo'q bo'lsa refresh token qaytmaydi). */
   async tokensFor(staffId: string, sessionId: string, secret?: string, channel: SchoolSessionChannel = 'WEB'): Promise<IssuedSession> {
-    const me = await this.meOf(staffId, channel);
+    const me = await this.meOf(staffId, channel, sessionId);
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       select: { tokenVersion: true, schoolId: true },
@@ -301,22 +310,33 @@ export class SchoolAuthService {
   }
 
   /**
-   * Xodim, maktab, ruxsatlar va sinf doirasi. MOBILE sessiyada (TZ U07) ruxsatlar va doira faqat vakolatdan — direktor
-   * telefonda ham faqat dars beradigan / rahbar sinflarini ko'radi (`actorCan` bilan bir xil qoida).
+   * Xodim, maktab, ruxsatlar va sinf doirasi. MOBILE sessiyada (TZ U07) ruxsatlar va doira faqat vakolatdan, rahbar
+   * sessiyasida (U52) — yana telefondagi rahbar to'plami (`actorCan` bilan bir xil qoida); `classes` — o'qituvchi qobig'i
+   * sinflari.
    */
-  private async meOf(staffId: string, channel: SchoolSessionChannel = 'WEB'): Promise<SchoolMe> {
+  private async meOf(staffId: string, channel: SchoolSessionChannel = 'WEB', sessionId = ''): Promise<SchoolMe> {
     const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
       where: { id: staffId },
       include: {
         ...staffClassesSelect(),
-        school: { select: { id: true, code: true, name: true, shortName: true, logo: true } },
+        school: { select: { id: true, code: true, name: true, shortName: true, logo: true, isDemo: true } },
       },
     });
+    const { isDemo, ...school } = staff.school;
     const role = SCHOOL_ROLES[staff.role];
     const scope = scopeOf(staff);
     const { teachingClassIds, homeroomClassIds } = scope;
-    const ownClass = channel === 'MOBILE' || role.scope === 'OWN_CLASS';
-    const probe: SchoolActor = { staffId, schoolId: staff.schoolId, sessionId: '', name: staff.fullName, role: staff.role, scope: role.scope, ...scope, channel };
+    const mobile = channel === 'MOBILE';
+    const ownClass = mobile || role.scope === 'OWN_CLASS';
+    const session = mobile ? await this.prisma.schoolStaffSession.findUnique({ where: { id: sessionId }, select: { mfaAt: true } }) : null;
+    const leader = isLeaderSession({
+      role: staff.role,
+      channel,
+      mfaAt: session?.mfaAt ?? null,
+      reviewer: isStoreReviewer({ storeReviewer: staff.storeReviewer, school: { isDemo } }),
+    });
+    const probe: SchoolActor = { staffId, schoolId: staff.schoolId, sessionId, name: staff.fullName, role: staff.role, scope: role.scope, ...scope, channel, leader };
+    const teacherShell = teachingClassIds.length > 0 || homeroomClassIds.length > 0;
     return {
       staff: {
         id: staff.id,
@@ -329,7 +349,7 @@ export class SchoolAuthService {
         photo: staff.photo,
         portrait: staff.portrait,
       },
-      school: staff.school,
+      school,
       scope: ownClass ? 'OWN_CLASS' : 'SCHOOL',
       // Panel mosligi: sinf doirasidagi rol uchun dars yuklamasi va rahbarlik sinflari birlashmasi.
       classIds: ownClass ? [...new Set([...teachingClassIds, ...homeroomClassIds])] : [],
@@ -337,6 +357,7 @@ export class SchoolAuthService {
       permissions: role.permissions.filter((p) => actorCan(probe, p)),
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,
+      ...(mobile && { shells: [...(teacherShell ? (['TEACHER'] as const) : []), ...(leader ? (['LEADER'] as const) : [])] }),
     };
   }
 

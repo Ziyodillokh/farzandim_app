@@ -10,7 +10,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { STAFF_REQUEST_LIMIT, STAFF_WRITE_LIMIT } from '../../common/throttle/throttle.config';
 import { SchoolIdempotencyInterceptor } from '../common/idempotency/school-idempotency.interceptor';
-import { SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SchoolPermission } from './permissions';
+import { MobileRouteKind, SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SchoolPermission } from './permissions';
 import type { SchoolActor } from './school-actor';
 import { SchoolMobileResponseInterceptor } from './mobile-response.interceptor';
 import { SchoolAuthGuard } from './school-auth.guard';
@@ -36,9 +36,11 @@ export const SchoolAuth = () =>
 
 /**
  * «Parvoz Ustoz» ilovasi (MOBILE sessiya) chaqira oladigan yo'l (TZ P06). Qolgan barcha yo'llar mobil sessiyaga
- * 403 MOBILE_NOT_ALLOWED. Ro'yxat `mobile-routes.ts` da qotirilgan va testda tekshiriladi: belgini u yerga ham qo'shing.
+ * 403 MOBILE_NOT_ALLOWED. `'leader'` — faqat rahbar sessiyasiga (TZ U52); boshqa telefon sessiyasiga 403
+ * MOBILE_LEADER_ONLY, rol ruxsati bo'lsa ham. Ro'yxat `mobile-routes.ts` da qotirilgan va testda tekshiriladi: belgini u
+ * yerga ham qo'shing.
  */
-export const MobileAllowed = () => SetMetadata(SCHOOL_MOBILE_ALLOWED_KEY, true);
+export const MobileAllowed = (kind: MobileRouteKind = 'any') => SetMetadata(SCHOOL_MOBILE_ALLOWED_KEY, kind);
 
 /** Vaqtinchalik parol bilan ham ishlaydigan yo'l (qolganlari parol almashtirilguncha 403). */
 export const AllowTempPassword = () => SetMetadata(SCHOOL_TEMP_PASSWORD_OK_KEY, true);

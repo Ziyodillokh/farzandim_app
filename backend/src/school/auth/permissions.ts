@@ -10,6 +10,8 @@ export const SCHOOL_TEMP_PASSWORD_OK_KEY = 'school:tempPasswordOk';
 export const SCHOOL_PERMISSIONS_KEY = 'school:permissions';
 /** `@MobileAllowed()` metama'lumot kaliti: MOBILE sessiya faqat shu belgili yo'llarga kiradi (TZ P06). */
 export const SCHOOL_MOBILE_ALLOWED_KEY = 'school:mobileAllowed';
+/** `any` — har qanday telefon sessiyasiga (ruxsat / vakolat servisda); `leader` — faqat rahbar sessiyasiga (TZ U52). */
+export type MobileRouteKind = 'any' | 'leader';
 
 export const SCHOOL_PERMISSIONS = [
   'dashboard.view',

@@ -46,12 +46,17 @@ bo'ladi.
   ham qabul qiladi.
 
 ```json
-{ "code": "ABCD-EFG-HJK", "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Redmi Note 12", "appVersion": "1.0.0" } }
+{ "code": "ABCD-EFG-HJK", "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Redmi Note 12", "appVersion": "1.0.0" }, "totp": "123456" }
 ```
 
 `200` — `mobile/login` bilan bir xil shakl (`accessToken`, `refreshToken`, `sessionId`, `me`).
 
-- Parol va 2FA kerak emas: kodning o'zi bir martalik omil, qurilma kaliti esa ikkinchi omil.
+- O'qituvchiga parol va 2FA kerak emas: kodning o'zi bir martalik omil, qurilma kaliti esa ikkinchi omil.
+- Rahbar (direktor / admin, U52) — faqat 2FA bilan. Panel kodni faqat 2FA yoqilgan rahbarga beradi (aks holda `409
+  TOTP_SETUP_REQUIRED`). Ilova avval kodni `totp` siz yuboradi; javob `401 TOTP_REQUIRED` bo'lsa — 6 xonali kod maydonini
+  ochadi va ikkalasini qayta yuboradi. TOTP tekshiruvi kod to'g'ri chiqqandan keyin bo'ladi. `TOTP_REQUIRED`,
+  `TOTP_SETUP_REQUIRED` va `LOCKED` kodning urinishini olmaydi (TOTP tekshirilmadi); noto'g'ri TOTP esa oladi va panel
+  kirishi bilan bir hisobda (5 tadan keyin hisob 15 daqiqa bloklanadi — `429 LOCKED`).
 - Panel hisobi (login) yo'q xodim ham shu yo'l bilan ulanadi.
 - Xodimning boshqa telefondagi sessiyasi yopiladi.
 
@@ -69,8 +74,10 @@ Xatolar:
 | 401 | `ACTIVATION_USED` | «Kod ishlatilgan yoki bekor qilingan — rahbardan yangisini so'rang» |
 | 401 | `ACTIVATION_EXPIRED` | «Kod muddati o'tgan — rahbardan yangisini so'rang» |
 | 401 | `ACTIVATION_LOCKED` | 5 ta xato urinish — «Kod yopildi, rahbardan yangisini so'rang» |
+| 401 | `TOTP_REQUIRED` / `TOTP_INVALID` | Rahbar: 6 xonali kodni so'raydi |
+| 403 | `TOTP_SETUP_REQUIRED` | Rahbar: «Avval Maktab panelida 2FA ni yoqing» |
 | 403 | `MOBILE_PANEL_ONLY` / `MOBILE_NO_ASSIGNMENT` / `SCHOOL_SUSPENDED` / `STAFF_INACTIVE` | to'siq ekrani (E31) |
-| 429 | `RATE_LIMITED` | `retryAfterSeconds` dan keyin |
+| 429 | `RATE_LIMITED` / `LOCKED` | `retryAfterSeconds` dan keyin |
 
 ## `POST /auth/mobile/login` — zaxira kirish
 
@@ -91,7 +98,7 @@ Xatolar:
 ```
 
 - `me` — `/auth/me` bilan bir xil shakl. Telefonda `scope` doim `OWN_CLASS`. `permissions` va `classes` faqat xodimning
-  vakolatidan olinadi (quyida «Telefonda huquq»).
+  vakolatidan, rahbarda — yana rahbar to'plamidan olinadi (quyida «Telefonda huquq» va «Rahbar rejimi»).
 - Xodimning boshqa telefondagi sessiyasi yopiladi: bitta xodimga bitta telefon.
 - Istisno — do'kon tekshiruvchilari (P23): «Namuna maktabi» (`school: "namuna"`) dagi `app-review` va `play-review`.
   Ular bir necha telefonda bir vaqtda ishlaydi va 2FA kodisiz kiradi (`totp` yuborilmaydi). Parol, kirish limitlari,
@@ -249,9 +256,29 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
 - Telefondagi huquq — **rol ruxsati VA vakolat** kesishmasi:
   - dars yuklamasi yoki rahbarlik fan o'qituvchisi ruxsatlarini beradi;
   - rahbarlik sinf rahbari ruxsatlarini beradi, faqat o'sha sinfda.
-- Telefonda hech kim butun maktab doirasida emas. Masalan, 8-B da dars beradigan direktor telefonda faqat 8-B ni ko'radi.
+- O'qituvchi rejimida hech kim butun maktab doirasida emas. Masalan, 8-B da dars beradigan direktor o'qituvchi qobig'ida
+  faqat 8-B ni ko'radi. Istisno — rahbar sessiyasi (quyida).
 - Veb paneldagidan ko'p huquq telefonda hech qachon bo'lmaydi.
-- Psixologga va hech qanday vakolati yo'q xodimga MOBILE sessiya berilmaydi.
+- Psixologga va hech qanday vakolati yo'q xodimga (rahbardan tashqari) MOBILE sessiya berilmaydi.
+
+## Rahbar rejimi (U52)
+
+- Rahbar sessiyasi — direktor yoki admin roli VA 2FA bilan ochilgan MOBILE sessiya (zaxira kirish yoki `totp` bilan QR).
+  Demo maktab tekshiruvchisi — 2FA siz. Rahbarga dars yuklamasi shart emas.
+- `me.shells` — ilova ochadigan qobiqlar: `TEACHER` (dars yuklamasi yoki rahbarlik bor), `LEADER` (rahbar sessiyasi).
+  Ikkalasi bo'lsa — rejim almashtirgich. Faqat telefonda keladi; har `/me` va refreshda yangilanadi (vakolat o'zgarsa
+  keyingi ochilishda qobiq yangilanadi).
+- Rahbar sessiyasida `permissions` ga telefondagi rahbar to'plami qo'shiladi va shu ruxsatlar bo'yicha butun maktab
+  ko'rinadi. Direktor: xodim qo'shish / to'xtatish va to'lov tasdig'i bilan, davomat belgilamaydi. Admin: davomat belgilash
+  bilan, to'lov tasdig'i va xodim qo'shishsiz. Sozlamalar, dars yuklamasi, jadval, psixologik bo'limlar — telefonda hech
+  qachon. Uy ishi kabi o'qituvchi ruxsatlari rahbarda ham faqat o'z sinflarida.
+- Rahbar yo'llari — `GET /school-mode/overview` (U57, School Mode holati) va keyingi PR'lardagilar. Boshqa telefon
+  sessiyasiga `403 MOBILE_LEADER_ONLY` — rol ruxsati bo'lsa ham.
+- Mavjud telefon yo'llari ham rahbar to'plamidagi ruxsat bo'yicha butun maktabda ishlaydi (panel huquqidan oshmaydi):
+  `GET /attendance/classes/:id/today` (U54), admin uchun davomat belgilash, tuzatish va erta ketish ro'yxati / qarori.
+  Bildirishnomalar lentasi hozircha o'qituvchi rejimidagidek; rahbar lentasi — R3 (U53).
+- 2FA siz ochilgan sessiya xodimi rahbar qilinsa — keyingi refresh `401 SESSION_REVOKED` (telefon tozalanadi), xodim 2FA
+  bilan qayta ulanadi. Vebda 2FA o'chirilsa — barcha telefon sessiyalari yopiladi (oldingidek).
 
 ## «Bugun» va «Administratsiyaga xabar» (U10, U11)
 
