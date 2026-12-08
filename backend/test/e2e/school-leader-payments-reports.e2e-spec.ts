@@ -8,15 +8,25 @@ import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
 import { RECEIPT_BYTES, seedVerification, stubReceiptObject } from './school-leader-fixtures';
+import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () => {
   let t: TestApp;
   let w: World;
   let director: Session;
+  let directorDevice: Device;
   let admin: Session;
 
   const get = (s: Session, url: string) => schoolReq(t, s, 'GET', url);
+  /** Direktor telefonidan, qayta tasdiq imzosi bilan (TZ U62 — to'lov tasdig'i). */
+  const confirmed = (url: string, payload?: object) =>
+    t.app.inject({
+      method: 'POST',
+      url: `/api/school${url}`,
+      headers: { authorization: `Bearer ${director.token}`, 'x-step-up': stepUpHeader(directorDevice, director.sessionId!, 'POST', `/api/school${url}`) },
+      ...(payload && { payload }),
+    });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -27,7 +37,8 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
     await resetDb(t.prisma);
     w = await seedWorld(t);
     setNow(t, at(DAY, '09:00'));
-    director = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+    directorDevice = newDevice();
+    director = await mobileSessionFor(t, w.director.staffId, { mfa: true, devicePublicKey: directorDevice.publicKey });
     admin = await mobileSessionFor(t, w.admin.staffId, { mfa: true });
   });
 
@@ -64,7 +75,7 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
         data: { schoolId: other.school.id, guardianId: guardian.id, paymentReminderId: payment.id, message: 'x', receiptKey: 'receipts/x.jpg', receiptType: 'image/jpeg', receiptSize: 3 },
       });
       expect((await get(director, `/leader/payments/verifications/${foreign.id}/receipt`)).statusCode).toBe(404);
-      expect((await schoolReq(t, director, 'POST', `/leader/payments/verifications/${foreign.id}/answer`, { text: 'ok' })).statusCode).toBe(404);
+      expect((await confirmed(`/leader/payments/verifications/${foreign.id}/answer`, { text: 'ok' })).statusCode).toBe(404);
     });
 
     it("tasdiq — faqat direktor: javob va yangi eslatma sanasi, jurnalda MOBILE; admin — 403 va hech narsa o'zgarmaydi", async () => {
@@ -73,7 +84,10 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
       expect(denied.statusCode).toBe(403);
       expect(await t.prisma.schoolVerificationRequest.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'OPEN' });
 
-      const ok = await schoolReq(t, director, 'POST', `/leader/payments/verifications/${id}/answer`, { text: 'Qabul', newDate: '2026-11-01' });
+      // Qayta tasdiqsiz — o'tmaydi (U62).
+      const unconfirmed = await schoolReq(t, director, 'POST', `/leader/payments/verifications/${id}/answer`, { text: 'Qabul', newDate: '2026-11-01' });
+      expect(unconfirmed.json()).toMatchObject({ statusCode: 403, code: 'STEP_UP_REQUIRED' });
+      const ok = await confirmed(`/leader/payments/verifications/${id}/answer`, { text: 'Qabul', newDate: '2026-11-01' });
       expect(ok.statusCode).toBe(201);
       expect(ok.json()).toMatchObject({ status: 'ANSWERED', answer: 'Qabul', answeredByName: expect.any(String), payment: { nextDate: '2026-11-01' } });
       const audit = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { schoolId: w.schoolId, action: 'verification.answer' } });

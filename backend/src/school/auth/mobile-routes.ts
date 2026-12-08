@@ -11,7 +11,8 @@
  */
 export type MobileRouteAccess = 'self' | 'permission' | 'leader';
 
-export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAccess }> = [
+/** `stepUp` — telefonda qayta tasdiq imzosi shart (`@StepUp()`, TZ U62): testda dekorator bilan solishtiriladi. */
+export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAccess; stepUp?: true }> = [
   { route: 'GET /api/school/auth/me', access: 'self' },
   // «Qurilmalarim» (TZ U06): faqat o'z sessiyalari.
   { route: 'GET /api/school/auth/sessions', access: 'self' },
@@ -49,19 +50,25 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
   { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },
   // «Rahbar» rejimi (TZ U52–U62) — faqat rahbar sessiyasiga.
-  // «Boshqaruv» (U57): School Mode holati — butun maktab.
+  // «Boshqaruv» (U57): School Mode holati — butun maktab; favqulodda rejimni yoqish — qayta tasdiqsiz (tezlik muhim),
+  // o'chirish — qayta tasdiq bilan (haqiqiy favqulodda holatni bekor qiladi).
   { route: 'GET /api/school/school-mode/overview', access: 'leader' },
+  { route: 'POST /api/school/school-mode/emergency', access: 'leader' },
+  { route: 'POST /api/school/school-mode/emergency/off', access: 'leader', stepUp: true },
+  // O'quvchi kartasi (U59): kartalar va vasiylar; kartani bloklash — qayta tasdiq bilan (U62).
+  { route: 'GET /api/school/leader/students/:id', access: 'leader' },
+  { route: 'POST /api/school/cards/:id/block', access: 'leader', stepUp: true },
   // «Maktab» bosh sahifasi va davomat (U53, U54): yig'ma, «Diqqat», sinflar, kim yo'q va vasiy telefoni.
   { route: 'GET /api/school/leader/home', access: 'leader' },
   { route: 'GET /api/school/leader/attendance', access: 'leader' },
   { route: 'GET /api/school/leader/attendance/classes/:id', access: 'leader' },
-  // «To'lovlar» (U60): oy holati, oilalar, ota-ona cheklari (rasm — Bearer bilan proksi), javob / yopish — faqat direktor.
+  // «To'lovlar» (U60): oy holati, oilalar, ota-ona cheklari (rasm — Bearer bilan proksi), javob / yopish — faqat direktor, qayta tasdiq bilan (U62).
   { route: 'GET /api/school/leader/payments/summary', access: 'leader' },
   { route: 'GET /api/school/leader/payments', access: 'leader' },
   { route: 'GET /api/school/leader/payments/verifications', access: 'leader' },
   { route: 'GET /api/school/leader/payments/verifications/:id/receipt', access: 'leader' },
-  { route: 'POST /api/school/leader/payments/verifications/:id/answer', access: 'leader' },
-  { route: 'POST /api/school/leader/payments/verifications/:id/close', access: 'leader' },
+  { route: 'POST /api/school/leader/payments/verifications/:id/answer', access: 'leader', stepUp: true },
+  { route: 'POST /api/school/leader/payments/verifications/:id/close', access: 'leader', stepUp: true },
   // «Hisobotlar» (U61): hafta / oy / chorak, e'tibor talab sinflar, kayfiyat faqat umumiy; audit (kanali bilan).
   { route: 'GET /api/school/leader/reports', access: 'leader' },
   { route: 'GET /api/school/leader/audit', access: 'leader' },

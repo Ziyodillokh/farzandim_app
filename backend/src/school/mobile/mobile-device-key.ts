@@ -1,6 +1,7 @@
 // «Parvoz Ustoz» qurilma kaliti (TZ U03): telefon eksport qilinmaydigan P-256 kalit juftini yaratadi (Android
 // Keystore / StrongBox, iOS Secure Enclave), ochiq kalitni ulanishda yuboradi va har refresh so'rovini imzolaydi.
-// Shu sababli nusxalangan refresh token boshqa qurilmada ishlamaydi.
+// Shu sababli nusxalangan refresh token boshqa qurilmada ishlamaydi. Sezgir amallarda qayta tasdiq (TZ U62) ham shu
+// kalit bilan imzolanadi — o'g'irlangan access token yolg'iz o'zi bunday amalni bajara olmaydi.
 //
 // Qabul qilinadigan shakllar (ikkala platformaning tabiiy chiqishi):
 // - ochiq kalit: SPKI DER (Android `PublicKey.getEncoded()`) yoki 65 baytli siqilmagan nuqta `04‖X‖Y`
@@ -11,6 +12,7 @@ import { createPublicKey, KeyObject, verify } from 'node:crypto';
 
 /** Imzolanadigan matn versiyasi — format o'zgarsa yangi prefiks (eski ilovalar bilan aralashmaydi). */
 const REFRESH_SIGNING_PREFIX = 'parvoz-ustoz-refresh/v1';
+const STEP_UP_SIGNING_PREFIX = 'parvoz-ustoz-step-up/v1';
 /** P-256 SPKI uchun ASN.1 sarlavhasi (id-ecPublicKey + prime256v1, 65 baytli nuqta oldidan). */
 const P256_SPKI_PREFIX = Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex');
 const RAW_POINT_LENGTH = 65;
@@ -21,6 +23,14 @@ const MAX_SIGNATURE_BYTES = 80;
 /** Imzolanadigan matn: `{sessionId, timestamp, nonce}` (TZ U03) — mijoz aynan shu baytlarni imzolaydi. */
 export function refreshSigningInput(sessionId: string, timestamp: number, nonce: string): Buffer {
   return Buffer.from(`${REFRESH_SIGNING_PREFIX}\n${sessionId}\n${timestamp}\n${nonce}`, 'utf8');
+}
+
+/**
+ * Qayta tasdiq imzolanadigan matni (TZ U62): sessiya, amal (metod + yo'l, query'siz — `/api/school/cards/<id>/block`),
+ * vaqt va bir martalik nonce. Yo'l ichidagi id tufayli imzo boshqa yozuv yoki boshqa amalga o'tmaydi.
+ */
+export function stepUpSigningInput(sessionId: string, method: string, path: string, timestamp: number, nonce: string): Buffer {
+  return Buffer.from(`${STEP_UP_SIGNING_PREFIX}\n${sessionId}\n${method.toUpperCase()} ${path}\n${timestamp}\n${nonce}`, 'utf8');
 }
 
 function decodeBase64(value: string): Buffer | null {
@@ -51,10 +61,10 @@ function parseSpki(der: Buffer): KeyObject | null {
 }
 
 /**
- * Refresh imzosi qurilma kalitiga mosmi. 64 baytli imzo avval `r‖s`, keyin DER sifatida tekshiriladi (DER imzo ham
+ * Qurilma imzosi (refresh, qayta tasdiq) qurilma kalitiga mosmi. 64 baytli imzo avval `r‖s`, keyin DER sifatida tekshiriladi (DER imzo ham
  * kamdan-kam 64 bayt bo'ladi). Har qanday buzuq kirish — `false` (istisno emas).
  */
-export function verifyRefreshSignature(storedPublicKey: string, input: Buffer, signature: string): boolean {
+export function verifyDeviceSignature(storedPublicKey: string, input: Buffer, signature: string): boolean {
   const key = parseSpki(Buffer.from(storedPublicKey, 'base64'));
   const sig = decodeBase64(signature.trim());
   if (!key || !sig || sig.length > MAX_SIGNATURE_BYTES) return false;

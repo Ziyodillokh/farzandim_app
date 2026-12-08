@@ -272,8 +272,17 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
   ko'rinadi. Direktor: xodim qo'shish / to'xtatish va to'lov tasdig'i bilan, davomat belgilamaydi. Admin: davomat belgilash
   bilan, to'lov tasdig'i va xodim qo'shishsiz. Sozlamalar, dars yuklamasi, jadval, psixologik bo'limlar — telefonda hech
   qachon. Uy ishi kabi o'qituvchi ruxsatlari rahbarda ham faqat o'z sinflarida.
-- Rahbar yo'llari — `GET /school-mode/overview` (U57, School Mode holati) va keyingi PR'lardagilar. Boshqa telefon
-  sessiyasiga `403 MOBILE_LEADER_ONLY` — rol ruxsati bo'lsa ham.
+- Rahbar yo'llari (boshqa telefon sessiyasiga `403 MOBILE_LEADER_ONLY` — rol ruxsati bo'lsa ham):
+  - `GET /school-mode/overview` — School Mode holati (U57);
+  - `POST /school-mode/emergency` (`{ scope: 'SCHOOL' | 'CLASS', classIds?, reason }`) — favqulodda rejim (U57), qayta
+    tasdiqsiz: tezlik muhim, 3 soniya bosib turish ilovada. Ota-onalarga xabar — yoqilgandan keyin ilova e'lon taklif qiladi
+    (R4, U56). `POST /school-mode/emergency/off` («Qaytarish») — **qayta tasdiq bilan**: haqiqiy favqulodda holatni bekor
+    qiladi;
+  - `GET /leader/students/:id` — o'quvchi kartasi (U59): `{ id, fullName, classId, className, cards: [{ id, number, status,
+    blockedAt, blockedReason }], guardians: [{ id, fullName, relation, phone }] }` (kartalar — avval faollari);
+  - `POST /cards/:id/block` (`{ reason: 'LOST' | 'BLOCKED', note? }`) — karta bloki, **qayta tasdiq bilan** (U62, quyida).
+    Telefonga javobda chip UID yo'q (karta nusxasini yasashga yetadi);
+  - keyingi PR'lardagilar (R3–R6).
 - Mavjud telefon yo'llari ham rahbar to'plamidagi ruxsat bo'yicha butun maktabda ishlaydi (panel huquqidan oshmaydi):
   `GET /attendance/classes/:id/today` (U54), admin uchun davomat belgilash, tuzatish va erta ketish ro'yxati / qarori.
   Bildirishnomalar lentasi rahbarda — «Rahbar: bosh sahifa va davomat» bo'limiga qarang.
@@ -405,4 +414,38 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   o'chirish.
 - `GET /learning/assignments/:id/submissions` va `POST /learning/submissions/:id/review` (`{ status: ACCEPTED | RETURNED,
   note }`, qaytarishda izoh majburiy; o'quvchi qayta yuborgan bo'lsa `409`) — telefonda faqat o'z topshirig'i.
+
+## Qayta tasdiq (U62)
+
+Sezgir amallarda ilova avval barmoq izi yoki PIN so'raydi, keyin so'rovni **qurilma kaliti** bilan imzolaydi (refresh
+imzolaydigan o'sha kalit). Server imzoni tekshiradi, shuning uchun o'g'irlangan access token yolg'iz o'zi bunday amalni
+bajara olmaydi. Faqat telefonda; panel o'zgarmaydi.
+
+- Sarlavha: `X-Step-Up: <timestamp>.<nonce>.<imzo>`. `timestamp` — ms (Unix), `nonce` — `[A-Za-z0-9_-]{16,64}`, imzo — ECDSA
+  P-256 / SHA-256, DER yoki `r‖s`, base64 yoki base64url.
+- Imzolanadigan matn (UTF-8, qatorlar `\n` bilan):
+
+  ```
+  parvoz-ustoz-step-up/v1
+  <sessionId>
+  <METHOD> <yo'l, query'siz — masalan /api/school/cards/<id>/block>
+  <timestamp>
+  <nonce>
+  ```
+
+- Nonce bir martalik; vaqt server vaqtidan ±5 daqiqa (refresh bilan bir xil). Nonce imzo to'g'ri chiqqach, amaldan oldin
+  sarflanadi: server xatosi (5xx) yoki javob kelmasa — o'sha `Idempotency-Key` bilan qayta yuboring; saqlangan natija
+  bo'lmasa, yangi tasdiq so'raladi.
+- Javobi yo'qolgan so'rovni **o'sha `Idempotency-Key` va o'sha sarlavha** bilan qayta yuboring — saqlangan javob keladi,
+  barmoq izi qayta so'ralmaydi. Yangi `Idempotency-Key` — yangi tasdiq.
+- Imzo so'rov tanasini qamramaydi (JSON baytlari kanonik emas); tana TLS bilan himoyalangan, amal va yozuv esa yo'l orqali
+  bog'langan.
+- Qayta tasdiqli yo'llar: `POST /cards/:id/block`, `POST /school-mode/emergency/off`,
+  `POST /leader/payments/verifications/:id/answer` va `/close` (to'lov tasdig'i). Keyingilari: maktab e'loni (R4), xodimni
+  chiqarish va to'xtatish (R5). Favqulodda rejimni yoqish — istisno.
+
+| HTTP | code | Ilova nima qiladi |
+| --- | --- | --- |
+| 403 | `STEP_UP_REQUIRED` | Barmoq izi / PIN so'raydi, imzolab qayta yuboradi |
+| 403 | `STEP_UP_INVALID` | Tasdiq yaroqsiz (imzo, takror yoki vaqt; vaqtda `serverTime` bor — soat farqini hisobga oladi): qaytadan tasdiq |
 

@@ -47,6 +47,12 @@ export function toCardView(card: CardWithStudent, classes: Map<string, string>) 
   };
 }
 
+/** Telefon (rahbar) uchun: chip UID — karta nusxasini yasashga yetadigan sir — hech qachon chiqmaydi (TZ U59, P06). */
+export function toMobileCardView(view: ReturnType<typeof toCardView>) {
+  const { uid: _uid, ...rest } = view;
+  return rest;
+}
+
 @Injectable()
 export class CardsService {
   constructor(

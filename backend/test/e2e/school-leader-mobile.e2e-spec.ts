@@ -1,6 +1,7 @@
 // TZ U52: «Rahbar» rejimi — direktor / admin telefonda butun maktabni tor ruxsatlar to'plami bilan ko'radi, faqat 2FA bilan
 // ochilgan sessiyada. Rahbar yo'llari (`access: 'leader'`) o'qituvchi telefoniga yopiq — rol ruxsati bo'lsa ham; server har
-// so'rovda tekshiradi. Kutilgan natija mustaqil oracle'dan (TZ U52–U61 jadvali), servis kodi emas.
+// so'rovda tekshiradi. Sezgir amallar (U62) qurilma kaliti bilan imzolangan qayta tasdiqsiz o'tmaydi. Kutilgan natija mustaqil
+// oracle'dan (TZ U52–U62 jadvali), servis kodi emas.
 
 import { MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
 import { SchoolPermission } from '../../src/school/auth/permissions';
@@ -9,6 +10,7 @@ import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
 import { probeVerificationId, RECEIPT_BYTES, seedVerification, stubReceiptObject } from './school-leader-fixtures';
+import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 /** Oracle (TZ U52, U54, U60): telefonda rahbarga hech qachon berilmaydi / albatta beriladi. */
@@ -24,13 +26,23 @@ interface LeaderProbe {
   route: string;
   /** Ruxsatli rahbarlar (TZ bo'yicha); qolgani — 403. Standart — ikkalasi. */
   allowed?: readonly Leader[];
-  request: (w: World) => Req;
+  /** Muvaffaqiyatli javob kodi (standart 200). */
+  status?: number;
+  /** Qayta tasdiq imzosi bilan yuboriladi (TZ U62; `MOBILE_ROUTES[].stepUp`). */
+  stepUp?: true;
+  request: (w: World, prepared?: unknown) => Req;
   /** Rahbarga ruxsat berilganda javobni tekshirish (butun maktab ko'rinishi). */
   verify: (w: World, body: unknown) => void;
-  /** Proba oldidan kerakli ma'lumot (masalan, ochiq chek); har yuborishdan oldin chaqiriladi. */
+  /** Proba oldidan kerakli ma'lumot (masalan, ochiq chek, karta); har yuborishdan oldin chaqiriladi, natijasi `request` ga. */
   prepare?: (t: TestApp, w: World) => Promise<unknown>;
   /** Javob JSON emas (rasm oqimi): `verify` ga matn sifatida beriladi. */
   raw?: boolean;
+}
+
+/** 8-B dagi Bek'ka faol karta (bloklash probasi uchun). */
+async function bekCard(t: TestApp, w: World): Promise<string> {
+  const card = await t.prisma.schoolCard.create({ data: { schoolId: w.schoolId, studentId: w.bek, uid: '04A1B2C3D4E5F6', kind: 'UID', number: '1000000001' } });
+  return card.id;
 }
 
 const LEADER_PROBES: LeaderProbe[] = [
@@ -94,6 +106,8 @@ const LEADER_PROBES: LeaderProbe[] = [
   {
     route: 'POST /api/school/leader/payments/verifications/:id/answer',
     allowed: ['director'],
+    stepUp: true,
+    status: 201,
     prepare: (t, w) => seedVerification(t, w),
     request: (w) => ({ method: 'POST', url: `/leader/payments/verifications/${probeVerificationId(w)}/answer`, payload: { text: 'Qabul qilindi', newDate: '2026-11-01' } }),
     verify: (_w, body) => expect(body).toMatchObject({ status: 'ANSWERED', payment: { nextDate: '2026-11-01' } }),
@@ -101,6 +115,8 @@ const LEADER_PROBES: LeaderProbe[] = [
   {
     route: 'POST /api/school/leader/payments/verifications/:id/close',
     allowed: ['director'],
+    stepUp: true,
+    status: 201,
     prepare: (t, w) => seedVerification(t, w),
     request: (w) => ({ method: 'POST', url: `/leader/payments/verifications/${probeVerificationId(w)}/close` }),
     verify: (_w, body) => expect(body).toMatchObject({ status: 'CLOSED' }),
@@ -119,6 +135,37 @@ const LEADER_PROBES: LeaderProbe[] = [
     route: 'GET /api/school/leader/audit',
     request: () => ({ method: 'GET', url: '/leader/audit' }),
     verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
+  },
+  {
+    route: 'POST /api/school/school-mode/emergency',
+    request: () => ({ method: 'POST', url: '/school-mode/emergency', payload: { scope: 'SCHOOL', reason: "Yong'in mashqi" } }),
+    verify: (_w, body) => expect(body).toMatchObject({ active: true, scope: 'SCHOOL' }),
+  },
+  {
+    route: 'POST /api/school/school-mode/emergency/off',
+    stepUp: true,
+    request: () => ({ method: 'POST', url: '/school-mode/emergency/off' }),
+    verify: (_w, body) => expect(body).toMatchObject({ active: false }),
+  },
+  {
+    route: 'GET /api/school/leader/students/:id',
+    prepare: bekCard,
+    request: (w) => ({ method: 'GET', url: `/leader/students/${w.bek}` }),
+    verify: (w, body) => {
+      expect(body).toMatchObject({ id: w.bek, classId: w.classB, className: '8-B', cards: [{ number: '1000000001', status: 'ACTIVE' }] });
+      expect(JSON.stringify(body)).not.toContain('04A1B2C3D4E5F6');
+      expect(Object.keys((body as { cards: object[] }).cards[0]!).sort()).toEqual(['blockedAt', 'blockedReason', 'id', 'number', 'status']);
+    },
+  },
+  {
+    route: 'POST /api/school/cards/:id/block',
+    stepUp: true,
+    prepare: bekCard,
+    request: (_w, cardId) => ({ method: 'POST', url: `/cards/${String(cardId)}/block`, payload: { reason: 'LOST' } }),
+    verify: (_w, body) => {
+      expect(body).toMatchObject({ status: 'LOST' });
+      expect(body).not.toHaveProperty('uid');
+    },
   },
 ];
 
@@ -143,10 +190,28 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect(res.statusCode).toBe(200);
     return res.json() as { scope: string; shells: string[]; permissions: string[]; classes: Array<{ id: string }> };
   };
-  const send = (s: Session, req: Req) => schoolReq(t, s, req.method, req.url, req.payload);
-  const probe = async (s: Session, p: LeaderProbe) => {
-    await p.prepare?.(t, w);
-    return send(s, p.request(w));
+  /** `device` berilsa — qayta tasdiq imzosi bilan (ilova barmoq izi / PIN dan keyin shunday yuboradi). */
+  const send = (s: Session, req: Req, device?: Device) =>
+    t.app.inject({
+      method: req.method,
+      url: `/api/school${req.url}`,
+      headers: {
+        authorization: `Bearer ${s.token}`,
+        ...(device && { 'x-step-up': stepUpHeader(device, s.sessionId!, req.method, `/api/school${req.url}`) }),
+      },
+      ...(req.payload && { payload: req.payload }),
+    });
+  /** 2FA bilan ochilgan, qurilma kalitli rahbar telefoni. */
+  const leaderPhone = async (staffId: string) => {
+    const device = newDevice();
+    return { device, session: await mobileSessionFor(t, staffId, { mfa: true, devicePublicKey: device.publicKey }) };
+  };
+  /** Proba: tayyorlash, yuborish (`stepUp` da qurilma imzosi bilan), keyingi proba uchun kartalarni tozalash. */
+  const probe = async (s: Session, p: LeaderProbe, device?: Device) => {
+    const prepared = await p.prepare?.(t, w);
+    const res = await send(s, p.request(w, prepared), p.stepUp && device);
+    await t.prisma.schoolCard.deleteMany();
+    return res;
   };
 
   it('2FA bilan ochilgan direktor va admin sessiyasi — LEADER qobig\'i va telefondagi tor to\'plam', async () => {
@@ -212,14 +277,14 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     const foreign = await createSchool(t.prisma, 'begona-maktab');
     const shift = await t.prisma.schoolShift.findFirstOrThrow({ where: { schoolId: foreign.school.id } });
     const foreignClass = await t.prisma.schoolClass.create({ data: { schoolId: foreign.school.id, grade: 9, letter: 'V', name: '9-V', shiftId: shift.id } });
-    const phone = await mobileSessionFor(t, w[who].staffId, { mfa: true });
+    const { device, session: phone } = await leaderPhone(w[who].staffId);
     for (const p of LEADER_PROBES) {
-      const res = await probe(phone, p);
+      const res = await probe(phone, p, device);
       if (!(p.allowed ?? ['director', 'admin']).includes(who)) {
         expect(`${p.route} ${res.statusCode}`).toBe(`${p.route} 403`);
         continue;
       }
-      expect(`${p.route} ${res.statusCode}`).toBe(`${p.route} ${p.request(w).method === 'POST' ? 201 : 200}`);
+      expect(`${p.route} ${res.statusCode} ${res.body.slice(0, 120)}`).toBe(`${p.route} ${p.status ?? 200} ${res.body.slice(0, 120)}`);
       p.verify(w, p.raw ? res.body : res.json());
       expect(res.body).not.toContain(foreignClass.id);
     }
@@ -278,9 +343,110 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect((await schoolReq(t, psych, 'GET', '/auth/me')).json()).toMatchObject({ code: 'MOBILE_PANEL_ONLY' });
   });
 
-  it("har bir rahbar yo'li rahbar matritsasida (LEADER_PROBES)", () => {
+  it("har bir rahbar yo'li rahbar matritsasida (LEADER_PROBES), qayta tasdiqli yo'l — imzo bilan", () => {
     const covered = new Set(LEADER_PROBES.map((p) => p.route));
     expect(MOBILE_ROUTES.filter((r) => r.access === 'leader' && !covered.has(r.route)).map((r) => r.route)).toEqual([]);
     expect([...covered].filter((route) => !MOBILE_ROUTES.some((r) => r.route === route && r.access === 'leader'))).toEqual([]);
+    for (const p of LEADER_PROBES) {
+      expect(`${p.route} ${p.stepUp === true}`).toBe(`${p.route} ${MOBILE_ROUTES.find((r) => r.route === p.route)!.stepUp === true}`);
+    }
+  });
+
+  describe('qayta tasdiq — qurilma kaliti bilan imzo (TZ U62)', () => {
+    it('karta bloki: imzosiz — STEP_UP_REQUIRED; begona qurilma, boshqa yo\'l, eski vaqt — STEP_UP_INVALID; to\'g\'risi — bloklaydi, jurnalda MOBILE', async () => {
+      const { device, session } = await leaderPhone(w.director.staffId);
+      const cardId = await bekCard(t, w);
+      const path = `/api/school/cards/${cardId}/block`;
+      const block = (header?: string, idempotencyKey?: string) =>
+        t.app.inject({
+          method: 'POST',
+          url: path,
+          headers: {
+            authorization: `Bearer ${session.token}`,
+            ...(header && { 'x-step-up': header }),
+            ...(idempotencyKey && { 'idempotency-key': idempotencyKey }),
+          },
+          payload: { reason: 'LOST' },
+        });
+
+      expect((await block()).json()).toMatchObject({ statusCode: 403, code: 'STEP_UP_REQUIRED' });
+      expect((await block('buzuq.sarlavha')).json().code).toBe('STEP_UP_REQUIRED');
+      expect((await block(stepUpHeader(newDevice(), session.sessionId!, 'POST', path))).json().code).toBe('STEP_UP_INVALID');
+      expect((await block(stepUpHeader(device, session.sessionId!, 'POST', '/api/school/cards/boshqa/block'))).json().code).toBe('STEP_UP_INVALID');
+      const stale = await block(stepUpHeader(device, session.sessionId!, 'POST', path, { timestamp: Date.now() - 10 * 60_000 }));
+      expect(stale.json()).toMatchObject({ code: 'STEP_UP_INVALID', serverTime: expect.any(Number) });
+      expect((await t.prisma.schoolCard.findUniqueOrThrow({ where: { id: cardId } })).status).toBe('ACTIVE');
+
+      const header = stepUpHeader(device, session.sessionId!, 'POST', path);
+      const ok = await block(header, 'idem-block-0001');
+      expect(ok.statusCode).toBe(200);
+      expect((await t.prisma.schoolCard.findUniqueOrThrow({ where: { id: cardId } })).status).toBe('LOST');
+      expect(await t.prisma.schoolAuditLog.findFirst({ where: { action: 'card.block', entityId: cardId }, select: { channel: true } })).toEqual({ channel: 'MOBILE' });
+    });
+
+    it('javob yo\'qolsa o\'sha Idempotency-Key bilan qayta — saqlangan javob (barmoq izi qayta so\'ralmaydi); boshqa kalit bilan o\'sha imzo — takror', async () => {
+      const { device, session } = await leaderPhone(w.admin.staffId);
+      const cardId = await bekCard(t, w);
+      const path = `/api/school/cards/${cardId}/block`;
+      const header = stepUpHeader(device, session.sessionId!, 'POST', path);
+      const block = (idempotencyKey: string, stepUp = header) =>
+        t.app.inject({
+          method: 'POST',
+          url: path,
+          headers: { authorization: `Bearer ${session.token}`, 'x-step-up': stepUp, 'idempotency-key': idempotencyKey },
+          payload: { reason: 'BLOCKED' },
+        });
+
+      expect((await block('idem-block-0001')).statusCode).toBe(200);
+      expect((await block('idem-block-0001')).statusCode).toBe(200);
+      expect((await block('idem-block-0002')).json().code).toBe('STEP_UP_INVALID');
+      // Qayta tasdiq xatosi kalitni band qilmaydi: o'sha kalit bilan yangi imzo o'tadi.
+      expect((await block('idem-block-0003', 'buzuq')).json().code).toBe('STEP_UP_REQUIRED');
+      expect((await block('idem-block-0003', stepUpHeader(device, session.sessionId!, 'POST', path))).statusCode).toBe(200);
+    });
+
+    it('qurilma kalitsiz sessiya, refresh\'da ishlatilgan nonce, query qo\'shilgan yo\'l va bir imzoni parallel ikki marta ishlatish', async () => {
+      const cardId = await bekCard(t, w);
+      const path = `/api/school/cards/${cardId}/block`;
+      const post = (session: Session, header: string, url = path, idempotencyKey?: string) =>
+        t.app.inject({
+          method: 'POST',
+          url,
+          headers: { authorization: `Bearer ${session.token}`, 'x-step-up': header, ...(idempotencyKey && { 'idempotency-key': idempotencyKey }) },
+          payload: { reason: 'LOST' },
+        });
+
+      const keyless = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+      expect((await post(keyless, stepUpHeader(newDevice(), keyless.sessionId!, 'POST', path))).json().code).toBe('STEP_UP_INVALID');
+
+      const { device, session } = await leaderPhone(w.director.staffId);
+      await t.prisma.schoolMobileRefreshNonce.create({ data: { sessionId: session.sessionId!, nonce: 'refresh-nonce-000001' } });
+      expect((await post(session, stepUpHeader(device, session.sessionId!, 'POST', path, { nonce: 'refresh-nonce-000001' }))).json().code).toBe('STEP_UP_INVALID');
+
+      // Imzo yo'lga (query'siz) bog'langan: so'rovga query qo'shilsa ham o'sha amal.
+      const header = stepUpHeader(device, session.sessionId!, 'POST', path);
+      const [a, b] = await Promise.all([post(session, header, `${path}?src=card`, 'idem-par-0001'), post(session, header, path, 'idem-par-0002')]);
+      expect([a.statusCode, b.statusCode].sort()).toEqual([200, 403]);
+      expect([a, b].find((r) => r.statusCode === 403)!.json().code).toBe('STEP_UP_INVALID');
+    });
+
+    it("o'quvchi kartasi: arxivdagi va boshqa maktab o'quvchisi — 404; vasiy telefoni bor", async () => {
+      const { session } = await leaderPhone(w.admin.staffId);
+      const card = await send(session, { method: 'GET', url: `/leader/students/${w.vali}` });
+      expect(card.json().guardians).toEqual([expect.objectContaining({ fullName: expect.any(String), relation: expect.any(String), phone: expect.any(String) })]);
+
+      await t.prisma.schoolStudent.update({ where: { id: w.malika }, data: { archived: true, archivedAt: new Date() } });
+      expect((await send(session, { method: 'GET', url: `/leader/students/${w.malika}` })).statusCode).toBe(404);
+      const foreign = await seedWorld(t, 'begona-maktab');
+      expect((await send(session, { method: 'GET', url: `/leader/students/${foreign.vali}` })).statusCode).toBe(404);
+    });
+
+    it('panel (WEB) va qayta tasdiqsiz telefon yo\'llari o\'zgarmagan', async () => {
+      const cardId = await bekCard(t, w);
+      const web = await schoolReq(t, w.director, 'POST', `/cards/${cardId}/block`, { reason: 'LOST' });
+      expect(web.statusCode).toBe(200);
+      const { session } = await leaderPhone(w.director.staffId);
+      expect((await send(session, { method: 'POST', url: '/school-mode/emergency', payload: { scope: 'SCHOOL', reason: 'Mashq' } })).statusCode).toBe(200);
+    });
   });
 });

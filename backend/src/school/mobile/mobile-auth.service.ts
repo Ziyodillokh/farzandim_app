@@ -28,7 +28,7 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { appDisabled, mobileError } from './mobile-errors';
-import { normalizeDevicePublicKey, refreshSigningInput, verifyRefreshSignature } from './mobile-device-key';
+import { normalizeDevicePublicKey, refreshSigningInput, verifyDeviceSignature } from './mobile-device-key';
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
 import { MobileVersionPolicy } from './mobile-version.policy';
 import { StaffPushService } from './staff-push.service';
@@ -119,7 +119,7 @@ export class MobileAuthService {
       throw new UnauthorizedException({ code: 'CLOCK_SKEW', message: 'Device clock is off', serverTime: now.getTime() });
     }
     const signed = refreshSigningInput(session.id, data.timestamp, data.nonce);
-    if (!verifyRefreshSignature(session.devicePublicKey, signed, data.signature)) {
+    if (!verifyDeviceSignature(session.devicePublicKey, signed, data.signature)) {
       throw new UnauthorizedException({ code: 'DEVICE_SIGNATURE_INVALID', message: 'Device signature is invalid' });
     }
     await this.claimNonce(session.id, data.nonce);
