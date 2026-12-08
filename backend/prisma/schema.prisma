@@ -3742,6 +3742,9 @@ model SchoolParentThread {
   staffReadVisibleAt DateTime? @map("staff_read_visible_at")
   staffReadShownAt   DateTime? @map("staff_read_shown_at")
   resolvedAt    DateTime? @map("resolved_at")
+  /// «Rahbariyatga bildirish» (TZ U16): adresat shu bitta suhbatni direktor bilan ulashgan payt. Shundan keyin direktor
+  /// suhbatni ko'radi, javob yozadi va «hal qilindi» deydi (U55); boshqa hech kim (adresatdan tashqari) ko'rmaydi.
+  escalatedAt   DateTime? @map("escalated_at")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
@@ -3754,6 +3757,7 @@ model SchoolParentThread {
   @@unique([guardianId, staffId, studentId])
   @@index([schoolId, staffId, lastMessageAt(sort: Desc)])
   @@index([guardianId, lastMessageAt(sort: Desc)])
+  @@index([schoolId, escalatedAt])
   @@map("school_parent_threads")
 }
 

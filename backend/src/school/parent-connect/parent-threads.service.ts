@@ -21,7 +21,7 @@ import {
   parentStartSchema,
   ParentTopic,
 } from './parent-connect.schemas';
-import { lastMessages, messageView, parentVisibleStaffRead, previewOf, rateLimited, studentLabel, threadMessages } from './parent-thread-views';
+import { lastMessages, messageView, otherAuthors, parentVisibleStaffRead, previewOf, rateLimited, studentLabel, threadMessages } from './parent-thread-views';
 
 const DAY_MS = 24 * 3_600_000;
 const pairKey = (guardianId: string, studentId: string) => `${guardianId}:${studentId}`;
@@ -340,6 +340,8 @@ export class ParentThreadsService {
       lastAuthor: t.lastAuthor,
       lastMessageAt: t.lastMessageAt.toISOString(),
       unread: t.parentUnread,
+      // Ota-ona ham biladi: xodim suhbatni rahbariyatga bildirgan (TZ U16) — direktor ham o'qiydi va javob yozishi mumkin.
+      escalatedAt: t.escalatedAt?.toISOString() ?? null,
       // Xodim hali shu o'quvchining kontakti (faol, hisobi bor, sinf doirasida).
       available:
         buildContacts({
@@ -353,11 +355,12 @@ export class ParentThreadsService {
 
   private async detail(thread: ThreadRow) {
     const messages = await threadMessages(this.prisma, thread.id);
+    const others = await otherAuthors(this.prisma, thread.staffId, messages);
     const staffReadAt = parentVisibleStaffRead(thread, this.clock.now());
     return {
       ...this.threadView(thread),
       staffReadAt: staffReadAt?.toISOString() ?? null,
-      messages: messages.map((m) => messageView(this.crypto, m, { parentReadAt: thread.parentReadAt, staffReadAt })),
+      messages: messages.map((m) => messageView(this.crypto, m, { parentReadAt: thread.parentReadAt, staffReadAt }, others)),
     };
   }
 }

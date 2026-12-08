@@ -49,6 +49,14 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // Ziddiyatlar navbati (TZ U31): bugungi ochiqlar va 1–2 bosishda hal qilish — sinf rahbari sinfi.
   { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
   { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },
+  // Ota-onalar xabarlari (TZ U15, U16): faqat o'z suhbatlari (adresat — o'zi), «Rahbariyatga bildirish» — adresat.
+  { route: 'GET /api/school/parent-threads', access: 'self' },
+  { route: 'GET /api/school/parent-threads/summary', access: 'self' },
+  { route: 'GET /api/school/parent-threads/:id', access: 'self' },
+  { route: 'POST /api/school/parent-threads/:id/messages', access: 'self' },
+  { route: 'POST /api/school/parent-threads/:id/read', access: 'self' },
+  { route: 'POST /api/school/parent-threads/:id/status', access: 'self' },
+  { route: 'POST /api/school/parent-threads/:id/escalate', access: 'self' },
   // «Rahbar» rejimi (TZ U52–U62) — faqat rahbar sessiyasiga.
   // «Boshqaruv» (U57): School Mode holati — butun maktab; favqulodda rejimni yoqish — qayta tasdiqsiz (tezlik muhim),
   // o'chirish — qayta tasdiq bilan (haqiqiy favqulodda holatni bekor qiladi).
@@ -84,6 +92,11 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // E'lonlar (U56): butun maktab / sinflar (vasiylarga — tanaffusda) yoki xodimlarga; «Shoshilinch» — faqat direktor.
   { route: 'GET /api/school/leader/announcements', access: 'leader' },
   { route: 'POST /api/school/leader/announcements', access: 'leader', stepUp: true },
+  // «Xabarlar» (U55): ustoz rahbariyatga bildirgan suhbatlar — faqat direktor; javob ota-onaga va ustozga ko'rinadi, ✓.
+  { route: 'GET /api/school/leader/escalations', access: 'leader' },
+  { route: 'GET /api/school/leader/escalations/:id', access: 'leader' },
+  { route: 'POST /api/school/leader/escalations/:id/messages', access: 'leader' },
+  { route: 'POST /api/school/leader/escalations/:id/resolve', access: 'leader' },
 ];
 
 /**

@@ -8,6 +8,7 @@ import { snippet } from './parent-contacts';
 import { THREAD_MESSAGES_LIMIT } from './parent-connect.schemas';
 
 type Db = Pick<Prisma.TransactionClient, 'schoolParentMessage'>;
+type StaffDb = Pick<Prisma.TransactionClient, 'schoolStaff'>;
 
 export type Author = 'PARENT' | 'STAFF';
 
@@ -45,9 +46,15 @@ export function previewOf(crypto: SchoolCryptoService, m: SchoolParentMessage | 
 
 /**
  * Xabar ko'rinishi. `seen` — qarshi tomon o'qiganmi (ota-ona xabari uchun xodimning,
- * xodim xabari uchun ota-onaning `readAt`i shu xabardan keyin).
+ * xodim xabari uchun ota-onaning `readAt`i shu xabardan keyin). `byName` — xodim xabarini suhbat adresatidan boshqa
+ * xodim (direktor — «Rahbariyatga bildirish», TZ U55) yozgan bo'lsa, uning ismi; aks holda `null`.
  */
-export function messageView(crypto: SchoolCryptoService, m: SchoolParentMessage, thread: Pick<SchoolParentThread, 'parentReadAt' | 'staffReadAt'>) {
+export function messageView(
+  crypto: SchoolCryptoService,
+  m: SchoolParentMessage,
+  thread: Pick<SchoolParentThread, 'parentReadAt' | 'staffReadAt'>,
+  others: ReadonlyMap<string, string> = new Map(),
+) {
   const otherReadAt = m.author === 'PARENT' ? thread.staffReadAt : thread.parentReadAt;
   return {
     id: m.id,
@@ -56,7 +63,16 @@ export function messageView(crypto: SchoolCryptoService, m: SchoolParentMessage,
     body: crypto.decrypt(m.bodyEnc),
     createdAt: m.createdAt.toISOString(),
     seen: Boolean(otherReadAt && otherReadAt >= m.createdAt),
+    byName: (m.author === 'STAFF' && m.staffId && others.get(m.staffId)) || null,
   };
+}
+
+/** Suhbatga adresatdan boshqa xodim yozgan xabarlar mualliflari (id → ism) — `messageView` ning `byName` i uchun. */
+export async function otherAuthors(db: StaffDb, addresseeId: string, messages: readonly SchoolParentMessage[]): Promise<Map<string, string>> {
+  const ids = [...new Set(messages.flatMap((m) => (m.author === 'STAFF' && m.staffId && m.staffId !== addresseeId ? [m.staffId] : [])))];
+  if (ids.length === 0) return new Map();
+  const rows = await db.schoolStaff.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true } });
+  return new Map(rows.map((r) => [r.id, r.fullName]));
 }
 
 /**

@@ -460,6 +460,27 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
 - `GET /learning/assignments/:id/submissions` va `POST /learning/submissions/:id/review` (`{ status: ACCEPTED | RETURNED,
   note }`, qaytarishda izoh majburiy; o'quvchi qayta yuborgan bo'lsa `409`) — telefonda faqat o'z topshirig'i.
 
+## Ota-onalar xabarlari va «Rahbariyatga bildirish» (U15, U16, U55)
+
+- Telefonda ham panel yo'llari, faqat **o'z suhbatlari** (adresat — xodimning o'zi; direktor ham boshqalarnikini
+  ko'rmaydi): `GET /parent-threads?status=OPEN|RESOLVED|ALL&search=&page=` (`items`, `counts: { unread, open }`),
+  `GET /parent-threads/summary`, `GET /parent-threads/:id`, `POST /parent-threads/:id/messages` (`{ body, clientMessageId? }`
+  — takror yuborish ikkinchi xabar yaratmaydi), `POST /parent-threads/:id/read`, `POST /parent-threads/:id/status`
+  (`{ status: 'OPEN' | 'RESOLVED' }`).
+- Har suhbatda `escalatedAt` (bildirilmagan — `null`); har xabarda `byName` — xodim xabarini adresatdan boshqa xodim
+  (direktor) yozgan bo'lsa, uning ismi (ota-ona ilovasida ham), aks holda `null`.
+- `POST /parent-threads/:id/escalate` — «Rahbariyatga bildirish»: adresat shu bitta suhbatni direktor bilan ulashadi.
+  Auditga yoziladi, direktorga push (`THREAD_ESCALATED`, `data.threadId`, tanaffusda). Takror bosish — o'zgarishsiz;
+  direktorning o'z suhbati — `409`. Xodim haqidagi shikoyat o'sha xodimga yetmaydi: suhbatni faqat adresat ko'radi va
+  faqat u bildira oladi.
+- Direktor (panel va rahbar rejimi; admin — `403`, boshqa telefon — `403 MOBILE_LEADER_ONLY`):
+  - `GET /leader/escalations?status=&page=` — bildirilgan suhbatlar: `items: [{ …suhbat, teacher: { id, fullName }, preview }]`,
+    `counts: { open }` (adresatning o'qilmaganlari ko'rsatilmaydi);
+  - `GET /leader/escalations/:id` — xabarlar bilan;
+  - `POST /leader/escalations/:id/messages` (`{ body, clientMessageId? }`) — javob suhbatning o'zida: ota-onaga push,
+    ustozda o'qilmagan bo'lib ko'rinadi, `byName` — direktor ismi;
+  - `POST /leader/escalations/:id/resolve` — «hal qilindi» (✓), ustoz ham ko'radi va kerak bo'lsa qayta ochadi.
+
 ## Qayta tasdiq (U62)
 
 Sezgir amallarda ilova avval barmoq izi yoki PIN so'raydi, keyin so'rovni **qurilma kaliti** bilan imzolaydi (refresh
