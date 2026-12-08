@@ -139,6 +139,8 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'POST /api/school/leader/announcements',
+    stepUp: true,
+    status: 201,
     request: (w) => ({ method: 'POST', url: '/leader/announcements', payload: { target: 'CLASSES', classIds: [w.classA], title: 'Proba', body: "Proba e'lon" } }),
     verify: (_w, body) => expect(body).toMatchObject({ target: 'CLASSES', audienceNames: ['7-A'] }),
   },

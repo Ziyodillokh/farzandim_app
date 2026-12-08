@@ -31,7 +31,10 @@ export const notifications = {
     STUDENT_RETURNED: '{studentName} ({className}) maktabga qaytdi — {time}',
     STAFF_DELETION_REQUEST: '{name} hisobini oʻchirishni soʻradi — 30 kundan keyin maʼlumotlari oʻchiriladi',
     TEACHER_DATA_ISSUE: '{name}{where}: {issue}',
+    STAFF_ANNOUNCEMENT: "{urgentMark}{byName} e'loni: «{title}»",
   },
+  /** Rahbar e'loni (STAFF_ANNOUNCEMENT sarlavhasidagi `{urgentMark}`). */
+  urgentMark: 'Shoshilinch — ',
   /** O'qituvchi bildirgan ma'lumot xatosi (TEACHER_DATA_ISSUE sarlavhasidagi `{issue}`). */
   dataIssue: {
     LESSON_MISSING: 'darsi jadvalda yoʻq',
@@ -57,5 +60,6 @@ export const notifications = {
     STUDENT_RETURNED: 'Qaytdi',
     STAFF_DELETION_REQUEST: 'Xodim',
     TEACHER_DATA_ISSUE: 'Jadval',
+    STAFF_ANNOUNCEMENT: "E'lon",
   },
 };

@@ -49,6 +49,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationTone> = {
   STUDENT_RETURNED: 'success',
   STAFF_DELETION_REQUEST: 'warning',
   TEACHER_DATA_ISSUE: 'warning',
+  STAFF_ANNOUNCEMENT: 'info',
 };
 
 /** Erkin matn (sabab, xabar) — ikkala tilda bir xil, qisqartirilgan. */
@@ -69,11 +70,13 @@ function fromStored(n: StaffNotification): NotificationItem {
     return { id: n.id, kind: n.kind, at: n.at, tone: NOTIFICATION_TONES.SAFETY_SIGNAL, params: {}, subject: null, href: n.href };
   }
   const count = Number(n.params.count);
+  // Rahbar e'loni (TZ U56): shoshilinchi — ogohlantiruvchi rangda (backend bilan bir xil).
+  const urgent = n.kind === 'STAFF_ANNOUNCEMENT' && n.params.urgent === 1;
   return {
     id: n.id,
     kind: n.kind,
     at: n.at,
-    tone: NOTIFICATION_TONES[n.kind],
+    tone: urgent ? 'warning' : NOTIFICATION_TONES[n.kind],
     params: { ...n.params, count: Number.isFinite(count) && count > 0 ? count : 1 },
     subject: n.subject,
     href: n.href,

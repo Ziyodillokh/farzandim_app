@@ -1,10 +1,13 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { LeaderAnnouncementsService } from './leader-announcements.service';
 
-/** Rahbar telefoni — e'lonlar (TZ U56). Yuborish: butun maktab / sinflar / xodimlar; «Shoshilinch» — faqat direktor. */
+/**
+ * Rahbar telefoni — e'lonlar (TZ U56). Yuborish: butun maktab / sinflar / xodimlar; «Shoshilinch» — faqat direktor;
+ * telefonda qayta tasdiq (barmoq izi / PIN imzosi, TZ U62).
+ */
 @ApiTags('School - Leader')
 @SchoolAuth()
 @Controller('school/leader/announcements')
@@ -21,6 +24,7 @@ export class LeaderAnnouncementsController {
 
   @Post()
   @MobileAllowed('leader')
+  @StepUp()
   @SchoolPermissions('messages.sendSchool', 'messages.sendClass')
   @ApiOperation({ summary: "E'lon yuborish: sukut — tanaffusda, «Shoshilinch» — darhol (faqat direktor)" })
   send(@Actor() actor: SchoolActor, @Body() body: unknown) {

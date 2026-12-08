@@ -8,6 +8,7 @@ import { StaffPushDispatcher } from '../../src/school/staff-notify/staff-push-di
 import { resetDb } from './db';
 import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
+import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 const TOKEN = 'push-token-teacher';
@@ -20,7 +21,20 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
   let admin: Session;
   let teacherPhone: Session;
 
-  const send = (s: Session, body: object) => schoolReq(t, s, 'POST', '/leader/announcements', body);
+  const devices = new Map<string, Device>();
+  /** Rahbar yuborishi — qayta tasdiq imzosi bilan (TZ U62). */
+  const send = (s: Session, body: object) =>
+    t.app.inject({
+      method: 'POST',
+      url: '/api/school/leader/announcements',
+      headers: { authorization: `Bearer ${s.token}`, 'x-step-up': stepUpHeader(devices.get(s.staffId)!, s.sessionId!, 'POST', '/api/school/leader/announcements') },
+      payload: body,
+    });
+  const leader = async (staffId: string) => {
+    const device = newDevice();
+    devices.set(staffId, device);
+    return mobileSessionFor(t, staffId, { mfa: true, devicePublicKey: device.publicKey });
+  };
   const school = (extra: object = {}) => ({ target: 'SCHOOL', title: 'Ota-onalar majlisi', body: 'Juma kuni 17:00 da', ...extra });
   const pushesToTeacher = () => t.fcm.sent.filter((s) => s.tokens?.includes(TOKEN)).map((s) => s.payload);
 
@@ -36,8 +50,8 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
     await t.prisma.schoolTeachingAssignment.updateMany({ where: { staffId: w.teacher.staffId }, data: { subject: 'MATH' } });
     expect((await schoolReq(t, w.admin, 'PUT', `/timetable/classes/${w.classB}`, { lessons: [lesson(2, 1, 'math')] })).statusCode).toBe(200);
     setNow(t, at(DAY, '08:20'));
-    director = await mobileSessionFor(t, w.director.staffId, { mfa: true });
-    admin = await mobileSessionFor(t, w.admin.staffId, { mfa: true });
+    director = await leader(w.director.staffId);
+    admin = await leader(w.admin.staffId);
     const staff = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: w.teacher.staffId } });
     const session = await t.prisma.schoolStaffSession.create({
       data: { schoolId: w.schoolId, staffId: staff.id, channel: 'MOBILE', tokenHash: 'ann-teacher', pushToken: TOKEN, expiresAt: new Date(Date.now() + 3_600_000) },
@@ -46,6 +60,13 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
   });
 
   afterAll(() => t.close());
+
+  it('qayta tasdiqsiz (imzosiz) — 403 STEP_UP_REQUIRED, hech narsa yuborilmaydi', async () => {
+    const res = await schoolReq(t, director, 'POST', '/leader/announcements', school());
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    expect(await t.prisma.schoolAnnouncement.count()).toBe(0);
+  });
 
   describe('vasiylarga', () => {
     it('dars paytida — joriy dars tugashiga rejalashtiriladi; tanaffusda — darhol', async () => {
@@ -108,16 +129,16 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
       expect(JSON.stringify(pushesToTeacher())).not.toMatch(/kengash|15:00/);
 
       const feed = (await schoolReq(t, teacherPhone, 'GET', '/notifications/feed')).json();
-      expect(feed.items).toEqual(
+      expect(feed).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ kind: 'STAFF_ANNOUNCEMENT', params: expect.objectContaining({ title: 'Pedagogik kengash', body: 'Bugun 15:00 da, 2-xona' }) }),
         ]),
       );
       // Panelda ham (ilovasiz xodim — psixolog); yuboruvchining o'zida — yo'q.
       const panel = (await schoolReq(t, w.psych, 'GET', '/notifications/feed')).json();
-      expect(panel.items.map((i: { kind: string }) => i.kind)).toContain('STAFF_ANNOUNCEMENT');
+      expect(panel.map((i: { kind: string }) => i.kind)).toContain('STAFF_ANNOUNCEMENT');
       const own = (await schoolReq(t, director, 'GET', '/notifications/feed')).json();
-      expect(own.items.map((i: { kind: string }) => i.kind)).not.toContain('STAFF_ANNOUNCEMENT');
+      expect(own.map((i: { kind: string }) => i.kind)).not.toContain('STAFF_ANNOUNCEMENT');
     });
 
     it('shoshilinch — darhol, dars paytida ham', async () => {
