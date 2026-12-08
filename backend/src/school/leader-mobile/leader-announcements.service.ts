@@ -109,7 +109,7 @@ export class LeaderAnnouncementsService {
         status: 'SENT' as const,
         scheduledAt: null,
         sentAt: n.at.toISOString(),
-        authorName: String(p.byName ?? '—'),
+        authorName: ctx.staffNames.get(String(p.byStaffId ?? '')) ?? '—',
         audienceNames: [] as string[],
         includeStudents: false,
         recipients: n.staffIds.length,
@@ -181,7 +181,8 @@ export class LeaderAnnouncementsService {
           roles: ALL_ROLES,
           classIds: [],
           staffIds,
-          params: { title: data.title, body: data.body, byName: actor.name, urgent: data.urgent ? 1 : 0 } satisfies Prisma.InputJsonObject,
+          // Ism emas, id: ism lenta qurilganda o'qiladi (hisob o'chirilsa — allaqachon «Sobiq xodim», PII saqlanmaydi).
+          params: { title: data.title, body: data.body, byStaffId: actor.staffId, urgent: data.urgent ? 1 : 0 } satisfies Prisma.InputJsonObject,
         },
       });
       for (const staffId of staffIds) {

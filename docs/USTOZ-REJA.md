@@ -152,6 +152,9 @@ Push sozlamasi (Firebase) repoga kirmaydi (`.gitignore`: Firebase sozlamasi — 
 `--dart-define-from-file=firebase/firebase.<dev|prod>.json` (lokal fayl; do'kon yig'ishida — CI secret'idan, P27).
 Berilmasa push o'chiq; flavor mos kelmasa ishlatilmaydi.
 
+Yangi push kanallari (ilova Android'da ro'yxatdan o'tkazadi, aks holda Android 8+ da past darajada ko'rinadi):
+`ustoz_announcement` (R4b, rahbar e'loni), `ustoz_thread_escalated` (R4a).
+
 Keyin: iOS push (Apple Developer'da `com.farzandim.teacher` App ID, Push capability va Firebase'ga APNs kaliti — egasining
 qadami); shifrlangan kesh — kesh paydo bo'lganda (3-bosqich); qulf ekranlari dizayni — G1. iOS da yangi yuz / barmoq
 izi qo'shilganda biometriya bekor bo'lishi (`.biometryCurrentSet`) haqiqiy iPhone'da tekshiriladi (simulyator yangi

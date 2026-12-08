@@ -131,12 +131,22 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
       const feed = (await schoolReq(t, teacherPhone, 'GET', '/notifications/feed')).json();
       expect(feed).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ kind: 'STAFF_ANNOUNCEMENT', params: expect.objectContaining({ title: 'Pedagogik kengash', body: 'Bugun 15:00 da, 2-xona' }) }),
+          expect.objectContaining({
+            kind: 'STAFF_ANNOUNCEMENT',
+            params: expect.objectContaining({ title: 'Pedagogik kengash', body: 'Bugun 15:00 da, 2-xona', byName: expect.any(String) }),
+          }),
         ]),
       );
       // Panelda ham (ilovasiz xodim — psixolog); yuboruvchining o'zida — yo'q.
       const panel = (await schoolReq(t, w.psych, 'GET', '/notifications/feed')).json();
       expect(panel.map((i: { kind: string }) => i.kind)).toContain('STAFF_ANNOUNCEMENT');
+      // Yozuvda ism yo'q (faqat id) — hisob anonimlashtirilsa, lentada yangi ism.
+      const stored = await t.prisma.schoolStaffNotification.findFirstOrThrow({ where: { kind: 'STAFF_ANNOUNCEMENT' } });
+      expect(stored.params).toMatchObject({ byStaffId: w.director.staffId });
+      expect(stored.params).not.toHaveProperty('byName');
+      await t.prisma.schoolStaff.update({ where: { id: w.director.staffId }, data: { fullName: 'Sobiq xodim' } });
+      const renamed = (await schoolReq(t, w.psych, 'GET', '/notifications/feed')).json();
+      expect(renamed.find((i: { kind: string }) => i.kind === 'STAFF_ANNOUNCEMENT').params.byName).toBe('Sobiq xodim');
       const own = (await schoolReq(t, director, 'GET', '/notifications/feed')).json();
       expect(own.map((i: { kind: string }) => i.kind)).not.toContain('STAFF_ANNOUNCEMENT');
     });

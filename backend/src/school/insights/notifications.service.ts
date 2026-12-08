@@ -233,6 +233,13 @@ export class NotificationsService {
       orderBy: { at: 'desc' },
       take: STORED_LIMIT,
     });
+    // Rahbar e'loni yuboruvchisi — id bo'yicha hozirgi ism (o'chirilgan hisob — anonimlashtirilgan ism).
+    const senderIds = [
+      ...new Set(rows.filter((n) => n.kind === STAFF_ANNOUNCEMENT_KIND).map((n) => String((n.params as Record<string, unknown> | null)?.byStaffId ?? ''))),
+    ].filter(Boolean);
+    const senders = senderIds.length
+      ? new Map((await this.prisma.schoolStaff.findMany({ where: { schoolId: actor.schoolId, id: { in: senderIds } }, select: { id: true, fullName: true } })).map((r) => [r.id, r.fullName]))
+      : new Map<string, string>();
     const linkSeen = new Map<string, number>();
     const visible = rows.filter((n) => {
       if (!LINK_KINDS.has(n.kind)) return true;
@@ -274,7 +281,8 @@ export class NotificationsService {
       if (n.kind === STAFF_ANNOUNCEMENT_KIND) {
         const stored = (n.params ?? {}) as Record<string, unknown>;
         const urgent = stored.urgent === 1;
-        const params = { title: String(stored.title ?? ''), body: String(stored.body ?? ''), byName: String(stored.byName ?? ''), urgent: urgent ? 1 : 0 };
+        const byName = senders.get(String(stored.byStaffId ?? '')) ?? '';
+        const params = { title: String(stored.title ?? ''), body: String(stored.body ?? ''), byName, urgent: urgent ? 1 : 0 };
         return item('STAFF_ANNOUNCEMENT', n.id, n.at, { params, subject: plain(params.title), tone: urgent ? 'warning' : 'info' });
       }
       // Xodim hisobini o'chirish so'rovi (TZ U08) — faqat ism; bosilganda xodimlar ro'yxati.
