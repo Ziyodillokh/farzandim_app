@@ -1,7 +1,10 @@
-// Rahbar telefoni (TZ U60) e2e yordamchisi: dunyo vasiysi (Vali ota-onasi) uchun to'lov eslatmasi va ochiq chek —
-// barqaror identifikator bilan (rahbar matritsasidagi proba yo'li shu id'ni ishlatadi; qayta chaqirilsa — OCHIQ holatga).
+// Rahbar telefoni e2e yordamchilari: dunyo vasiysi (Vali ota-onasi) uchun to'lov eslatmasi va ochiq chek (TZ U60),
+// rahbariyatga bildirilgan suhbat (U55) — barqaror identifikator bilan (rahbar matritsasidagi proba yo'li shu id'ni
+// ishlatadi; qayta chaqirilsa — boshlang'ich holatga).
 
 import { StorageService } from '../../src/common/storage/storage.service';
+import { AttendanceClock } from '../../src/school/attendance/attendance-time';
+import { SchoolCryptoService } from '../../src/school/common/school-crypto.service';
 import type { TestApp } from './test-app';
 import type { World } from './school-attendance-fixtures';
 
@@ -31,4 +34,23 @@ export const RECEIPT_BYTES = Buffer.from('chek-rasmi');
 export function stubReceiptObject(t: TestApp): void {
   const storage = t.app.get(StorageService) as unknown as { getObject: (bucket: string, key: string) => Promise<{ body: Buffer; contentType: string }> };
   storage.getObject = async () => ({ body: RECEIPT_BYTES, contentType: 'image/jpeg' });
+}
+
+/** Vali onasining sinf rahbariga yozgan, rahbariyatga bildirilgan OCHIQ suhbati (bitta ota-ona xabari bilan). */
+export async function seedEscalatedThread(t: TestApp, w: World): Promise<string> {
+  const id = `${w.schoolId}-probe-thread`;
+  const homeroom = await t.prisma.schoolClass.findUniqueOrThrow({ where: { id: w.classA }, select: { homeroomStaffId: true } });
+  const state = { status: 'OPEN', resolvedAt: null, escalatedAt: new Date(), staffUnread: 1, parentUnread: 0, lastAuthor: 'PARENT' };
+  await t.prisma.schoolParentThread.upsert({
+    where: { id },
+    create: { id, schoolId: w.schoolId, staffId: homeroom.homeroomStaffId!, studentId: w.vali, guardianId: w.guardianId, ...state },
+    update: state,
+  });
+  await t.prisma.schoolParentMessage.deleteMany({ where: { threadId: id } });
+  // Test soatidan bir daqiqa oldin — keyingi javoblar (soat bo'yicha yoziladi) undan keyin turadi.
+  const createdAt = new Date(t.app.get(AttendanceClock).now().getTime() - 60_000);
+  await t.prisma.schoolParentMessage.create({
+    data: { threadId: id, author: 'PARENT', topic: 'ABSENCE', bodyEnc: t.app.get(SchoolCryptoService).encrypt('Ertaga farzandim kelmaydi'), createdAt },
+  });
+  return id;
 }

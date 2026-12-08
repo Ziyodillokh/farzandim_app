@@ -9,7 +9,7 @@ import { resetDb } from './db';
 import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
-import { probeVerificationId, RECEIPT_BYTES, seedVerification, stubReceiptObject } from './school-leader-fixtures';
+import { probeVerificationId, RECEIPT_BYTES, seedEscalatedThread, seedVerification, stubReceiptObject } from './school-leader-fixtures';
 import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
@@ -143,6 +143,36 @@ const LEADER_PROBES: LeaderProbe[] = [
     status: 201,
     request: (w) => ({ method: 'POST', url: '/leader/announcements', payload: { target: 'CLASSES', classIds: [w.classA], title: 'Proba', body: "Proba e'lon" } }),
     verify: (_w, body) => expect(body).toMatchObject({ target: 'CLASSES', audienceNames: ['7-A'] }),
+  },
+  // Xabarlar (U55): rahbariyatga bildirilgan suhbatlar — faqat direktor.
+  {
+    route: 'GET /api/school/leader/escalations',
+    allowed: ['director'],
+    prepare: seedEscalatedThread,
+    request: () => ({ method: 'GET', url: '/leader/escalations' }),
+    verify: (w, body) => expect(body).toMatchObject({ items: [{ id: `${w.schoolId}-probe-thread`, teacher: { fullName: expect.any(String) } }], counts: { open: 1 } }),
+  },
+  {
+    route: 'GET /api/school/leader/escalations/:id',
+    allowed: ['director'],
+    prepare: seedEscalatedThread,
+    request: (_w, id) => ({ method: 'GET', url: `/leader/escalations/${String(id)}` }),
+    verify: (_w, body) => expect(body).toMatchObject({ status: 'OPEN', messages: [{ author: 'PARENT', body: 'Ertaga farzandim kelmaydi', byName: null }] }),
+  },
+  {
+    route: 'POST /api/school/leader/escalations/:id/messages',
+    allowed: ['director'],
+    status: 201,
+    prepare: seedEscalatedThread,
+    request: (_w, id) => ({ method: 'POST', url: `/leader/escalations/${String(id)}/messages`, payload: { body: 'Direktor: qabul qilindi' } }),
+    verify: (_w, body) => expect((body as { messages: Array<{ byName: string | null }> }).messages.at(-1)!.byName).toEqual(expect.any(String)),
+  },
+  {
+    route: 'POST /api/school/leader/escalations/:id/resolve',
+    allowed: ['director'],
+    prepare: seedEscalatedThread,
+    request: (_w, id) => ({ method: 'POST', url: `/leader/escalations/${String(id)}/resolve` }),
+    verify: (_w, body) => expect(body).toMatchObject({ status: 'RESOLVED' }),
   },
   {
     route: 'GET /api/school/leader/audit',
