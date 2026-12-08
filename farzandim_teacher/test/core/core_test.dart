@@ -41,6 +41,12 @@ void main() {
       expect(failureText(const DeviceFailure('TIMEOUT')), contains('chipi'));
     });
 
+    test('qayta tasdiq (U62) va rahbar rejimi (U52)', () {
+      expect(failureText(const StepUpCancelledFailure()), contains('tasdiqlanmadi'));
+      expect(failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.stepUpInvalid)), contains('PIN'));
+      expect(failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.mobileLeaderOnly)), contains('2FA'));
+    });
+
     test("har bir to'siq kodi uchun alohida matn", () {
       final texts = BlockedFailure.blockingCodes.map(blockText).toSet();
       expect(texts, hasLength(BlockedFailure.blockingCodes.length));

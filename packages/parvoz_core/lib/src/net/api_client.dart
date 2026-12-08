@@ -7,35 +7,63 @@
 
 import 'package:dio/dio.dart';
 import 'package:parvoz_core/src/auth/session_manager.dart';
+import 'package:parvoz_core/src/auth/step_up.dart';
+import 'package:parvoz_core/src/config/server_clock.dart';
 import 'package:parvoz_core/src/net/api_failure.dart';
 import 'package:parvoz_core/src/net/auth_interceptor.dart';
+import 'package:parvoz_core/src/net/http.dart';
+import 'package:parvoz_core/src/net/step_up_interceptor.dart';
 
 class ApiClient {
   /// [dio] — `createDio` natijasi; token interceptor'i shu yerda qo'shiladi.
-  ApiClient({required Dio dio, required SessionManager session}) : _dio = dio, _session = session {
-    _dio.interceptors.add(AuthInterceptor(session, dio));
+  ApiClient({required Dio dio, required SessionManager session, required ServerClock clock})
+    : _dio = dio,
+      _session = session,
+      _stepUp = StepUpInterceptor(session, dio, clock) {
+    _dio.interceptors
+      ..add(AuthInterceptor(session, dio))
+      ..add(_stepUp);
   }
 
   final Dio _dio;
   final SessionManager _session;
+  final StepUpInterceptor _stepUp;
 
-  Future<Object?> get(String path, {Map<String, Object?>? query}) => _send('GET', path, query: query);
+  /// Qayta tasdiq oynasi (TZ U62) — ilova qulf ekrani tayyor bo'lganda beradi. Yo'q bo'lsa `stepUp` so'rovlari
+  /// yuborilmaydi ([StepUpCancelledFailure]).
+  StepUpPrompt? get stepUpPrompt => _stepUp.prompt;
+  set stepUpPrompt(StepUpPrompt? prompt) => _stepUp.prompt = prompt;
 
-  Future<Object?> post(String path, {Object? data}) => _send('POST', path, data: data);
+  /// [stepUp] — server manifestidagi qayta tasdiqli yo'l (docs/USTOZ-AUTH-API.md «Qayta tasdiq»): avval PIN / biometrika,
+  /// so'ng qurilma kaliti bilan imzo.
+  Future<Object?> get(String path, {Map<String, Object?>? query, bool stepUp = false}) =>
+      _send('GET', path, query: query, stepUp: stepUp);
 
-  Future<Object?> put(String path, {Object? data}) => _send('PUT', path, data: data);
+  Future<Object?> post(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
+      _send('POST', path, data: data, query: query, stepUp: stepUp);
 
-  Future<Object?> patch(String path, {Object? data}) => _send('PATCH', path, data: data);
+  Future<Object?> put(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
+      _send('PUT', path, data: data, query: query, stepUp: stepUp);
 
-  Future<Object?> delete(String path, {Object? data}) => _send('DELETE', path, data: data);
+  Future<Object?> patch(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
+      _send('PATCH', path, data: data, query: query, stepUp: stepUp);
 
-  Future<Object?> _send(String method, String path, {Object? data, Map<String, Object?>? query}) async {
+  Future<Object?> delete(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
+      _send('DELETE', path, data: data, query: query, stepUp: stepUp);
+
+  Future<Object?> _send(
+    String method,
+    String path, {
+    Object? data,
+    Map<String, Object?>? query,
+    bool stepUp = false,
+  }) async {
     try {
       final response = await _dio.request<Object?>(
         path,
         data: data,
         queryParameters: query,
-        options: Options(method: method),
+        options: Options(method: method, extra: stepUp ? const {RequestFlags.stepUp: true} : null),
       );
       return response.data;
     } on DioException catch (error) {

@@ -53,7 +53,7 @@ final class ParvozCore {
       nativeTimeout: nativeTimeout,
     );
     return ParvozCore._(
-      api: ApiClient(dio: dio, session: session),
+      api: ApiClient(dio: dio, session: session, clock: clock),
       session: session,
       config: ConfigApi(dio: dio, app: app, clock: clock),
       push: PushRouter(session),

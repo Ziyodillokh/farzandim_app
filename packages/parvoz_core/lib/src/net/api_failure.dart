@@ -16,6 +16,15 @@ abstract final class ApiErrorCode {
   static const mobileNoAssignment = 'MOBILE_NO_ASSIGNMENT';
   static const mobileNotAllowed = 'MOBILE_NOT_ALLOWED';
   static const mobileOnly = 'MOBILE_ONLY';
+
+  /// Rahbar yo'li (TZ U52), sessiya rahbar emas — masalan 2FA siz ulangan direktor.
+  static const mobileLeaderOnly = 'MOBILE_LEADER_ONLY';
+
+  /// Qayta tasdiq (TZ U62): sarlavha yo'q — tasdiq so'rab qayta yuboriladi.
+  static const stepUpRequired = 'STEP_UP_REQUIRED';
+
+  /// Qayta tasdiq yaroqsiz (imzo, takror yoki vaqt; vaqtda `serverTime` bor).
+  static const stepUpInvalid = 'STEP_UP_INVALID';
   static const schoolSuspended = 'SCHOOL_SUSPENDED';
   static const staffInactive = 'STAFF_INACTIVE';
   static const rateLimited = 'RATE_LIMITED';
@@ -139,6 +148,15 @@ final class BlockedFailure extends ApiFailure {
 
   @override
   String toString() => 'BlockedFailure($code)';
+}
+
+/// Qayta tasdiq (TZ U62) bo'lmadi: xodim PIN / biometrika oynasini bekor qildi yoki ilova tasdiq oynasini bermagan
+/// (`ApiClient.stepUpPrompt`). So'rov serverga yuborilmagan.
+final class StepUpCancelledFailure extends ApiFailure {
+  const StepUpCancelledFailure();
+
+  @override
+  String toString() => 'StepUpCancelledFailure()';
 }
 
 /// Juda ko'p urinish (`429`): [retryAfter] dan keyin.

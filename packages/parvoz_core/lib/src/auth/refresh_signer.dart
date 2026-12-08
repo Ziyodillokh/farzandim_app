@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:parvoz_core/src/auth/nonce.dart';
 import 'package:parvoz_core/src/auth/session_store.dart';
 import 'package:parvoz_core/src/config/server_clock.dart';
 import 'package:parvoz_core/src/device/device_key.dart';
@@ -40,10 +41,6 @@ class RefreshSigner {
       _random = random ?? Random.secure();
 
   static const _prefix = 'parvoz-ustoz-refresh/v1';
-  static const _nonceAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-
-  /// Server 16–64 belgini qabul qiladi; 22 belgi ≈ 132 bit tasodif.
-  static const _nonceLength = 22;
 
   final DeviceKey _key;
   final ServerClock _clock;
@@ -55,9 +52,7 @@ class RefreshSigner {
 
   Future<SignedRefresh> sign(StoredSession session) async {
     final timestamp = _clock.nowMs();
-    final nonce = String.fromCharCodes(
-      List.generate(_nonceLength, (_) => _nonceAlphabet.codeUnitAt(_random.nextInt(_nonceAlphabet.length))),
-    );
+    final nonce = randomToken(_random);
     final message = Uint8List.fromList(utf8.encode(canonical(session.sessionId, timestamp, nonce)));
     final signature = await _key.sign(message);
     return SignedRefresh(

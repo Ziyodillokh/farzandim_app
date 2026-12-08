@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:parvoz_core/src/auth/auth_api.dart';
 import 'package:parvoz_core/src/auth/refresh_signer.dart';
 import 'package:parvoz_core/src/auth/session_store.dart';
+import 'package:parvoz_core/src/auth/step_up.dart';
 import 'package:parvoz_core/src/config/app_info.dart';
 import 'package:parvoz_core/src/config/server_clock.dart';
 import 'package:parvoz_core/src/device/device_key.dart';
@@ -86,7 +87,8 @@ class SessionManager {
        _now = now ?? DateTime.now,
        _refreshTimeout = refreshTimeout,
        _nativeTimeout = nativeTimeout,
-       _maxRefreshAttempts = maxRefreshAttempts {
+       _maxRefreshAttempts = maxRefreshAttempts,
+       _stepUpSigner = StepUpSigner(key: deviceKey, clock: clock) {
     _wipe
       ..register('session', _store.clear)
       ..register('device-key', _deviceKey.delete);
@@ -106,6 +108,7 @@ class SessionManager {
   final Duration _refreshTimeout;
   final Duration _nativeTimeout;
   final int _maxRefreshAttempts;
+  final StepUpSigner _stepUpSigner;
   final _events = StreamController<SessionEvent>.broadcast();
   final _queue = _SerialQueue();
 
@@ -139,11 +142,20 @@ class SessionManager {
   /// Ombordagi sessiya (fon isolate'ida ham to'g'ri — xotiradagi holatga tayanmaydi).
   Future<String?> storedSessionId() async => (await _readStore())?.sessionId;
 
-  /// Panel bergan bir martalik kod bilan ulanish (asosiy yo'l). Takroriy bosish — o'sha so'rov.
-  Future<AuthGrant> activate(String code) => _signInOnce((device) => _api.activate(code, device));
+  /// Panel bergan bir martalik kod bilan ulanish (asosiy yo'l). Takroriy bosish — o'sha so'rov. Rahbar (TZ U52) — 2FA bilan:
+  /// birinchi urinish `401 TOTP_REQUIRED` olsa, ilova 6 xonali kodni so'rab [totp] bilan qayta chaqiradi.
+  Future<AuthGrant> activate(String code, {String? totp}) =>
+      _signInOnce((device) => _api.activate(code, device, totp: totp));
 
   /// Zaxira kirish: login, parol va 2FA.
   Future<AuthGrant> login(LoginCredentials credentials) => _signInOnce((device) => _api.login(credentials, device));
+
+  /// Qayta tasdiq (TZ U62) sarlavhasi — joriy sessiya, refresh imzolaydigan o'sha qurilma kaliti va server soati bilan.
+  Future<String> signStepUp(String method, String path) async {
+    final sessionId = _sessionId ?? (await _readStore())?.sessionId;
+    if (sessionId == null) throw const SessionEndedFailure(SessionEndReason.notSignedIn);
+    return _device(() => _stepUpSigner.sign(sessionId, method, path));
+  }
 
   /// Amal qiladigan access token; yo'q yoki tugayotgan bo'lsa — refresh.
   Future<String> accessToken() async {

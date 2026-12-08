@@ -4,6 +4,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:parvoz_core/src/auth/nonce.dart';
 import 'package:parvoz_core/src/config/app_info.dart';
 
 /// Server manzili va kutish muddatlari.
@@ -27,6 +28,9 @@ abstract final class RequestFlags {
 
   /// `Idempotency-Key` qo'yilmasin.
   static const skipIdempotency = 'parvoz.skipIdempotency';
+
+  /// Sezgir amal (TZ U62): yuborishdan oldin tasdiq oynasi va qurilma kaliti bilan `X-Step-Up` imzosi.
+  static const stepUp = 'parvoz.stepUp';
 }
 
 const _appVersionHeader = 'X-App-Version';
@@ -54,7 +58,6 @@ Dio createDio(ApiConfig config, AppInfo app, {HttpClientAdapter? adapter}) {
 class IdempotencyInterceptor extends Interceptor {
   IdempotencyInterceptor({Random? random}) : _random = random ?? Random.secure();
 
-  static const _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   static const _length = 32;
 
   final Random _random;
@@ -65,9 +68,7 @@ class IdempotencyInterceptor extends Interceptor {
     if (mutating &&
         options.extra[RequestFlags.skipIdempotency] != true &&
         !options.headers.containsKey(idempotencyHeader)) {
-      options.headers[idempotencyHeader] = String.fromCharCodes(
-        List.generate(_length, (_) => _alphabet.codeUnitAt(_random.nextInt(_alphabet.length))),
-      );
+      options.headers[idempotencyHeader] = randomToken(_random, length: _length);
     }
     handler.next(options);
   }
