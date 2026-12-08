@@ -3,7 +3,8 @@ import type { GuardianRelation } from './people';
 
 /**
  * Ota-onalar xabarlari (Parvoz Parents → "Maktab bilan bog'lanish"). Xodim FAQAT o'ziga yozilgan
- * yozishmalarni ko'radi — direktor ham boshqalarnikini ko'rmaydi (backend `staff-threads.service.ts`).
+ * yozishmalarni ko'radi — direktor ham boshqalarnikini ko'rmaydi (backend `staff-threads.service.ts`). Yagona istisno —
+ * «Rahbariyatga bildirish» (TZ U16, U55): adresat bitta suhbatni direktor bilan ulashadi (`leader-escalations.ts`).
  */
 export const PARENT_TOPICS = [
   'ABSENCE',
@@ -36,6 +37,8 @@ export type ParentMessage = {
   createdAt: IsoDateTime;
   /** Qarshi tomon o'qiganmi. */
   seen: boolean;
+  /** Xodim xabarini adresatdan boshqa xodim (direktor — «Rahbariyatga bildirish») yozgan bo'lsa, uning ismi; aks holda `null`. */
+  byName: string | null;
 };
 
 export type ParentThreadBase = {
@@ -45,8 +48,10 @@ export type ParentThreadBase = {
   student: { id: Id; name: string; className: string };
   lastAuthor: ParentAuthor;
   lastMessageAt: IsoDateTime;
-  /** Xodim o'qimagan ota-ona xabarlari. */
+  /** Adresat o'qimagan xabarlar: ota-ona xabarlari va rahbariyat javoblari. */
   unread: number;
+  /** «Rahbariyatga bildirilgan» vaqti; bildirilmagan — `null`. */
+  escalatedAt: IsoDateTime | null;
   createdAt: IsoDateTime;
 };
 
@@ -63,6 +68,15 @@ export type InboxCounts = { unread: number; open: number };
 export type InboxStatusFilter = ParentThreadStatus | 'ALL';
 export type InboxFilter = { status: InboxStatusFilter; search?: string };
 export type InboxPage = Paginated<ParentThreadRow> & { counts: InboxCounts };
+
+/** Rahbariyatga bildirilgan suhbat adresati (ustoz). */
+export type EscalationTeacher = { id: Id; fullName: string };
+
+/** Direktor ko'rinishi: adresatning o'qilmaganlari ko'rsatilmaydi — adresat kimligi ko'rsatiladi. */
+export type EscalatedThreadRow = Omit<ParentThreadRow, 'unread'> & { teacher: EscalationTeacher };
+export type EscalatedThreadDetail = Omit<ParentThreadDetail, 'unread'> & { teacher: EscalationTeacher };
+export type EscalationsFilter = { status: InboxStatusFilter; page?: number; limit?: number };
+export type EscalationsPage = Paginated<EscalatedThreadRow> & { counts: { open: number } };
 
 /** Javob uzunligi (backend `STAFF_REPLY_MAX`). */
 export const PARENT_REPLY_MAX = 2000;

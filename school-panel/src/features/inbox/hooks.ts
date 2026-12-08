@@ -97,3 +97,19 @@ export function useSetThreadStatus() {
     onError: (error) => toast.error(t(errorKey(error))),
   });
 }
+
+/** «Rahbariyatga bildirish» (TZ U16): suhbat direktor bilan ulashiladi — direktor ro'yxati ham yangilanadi. */
+export function useEscalateThread() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const apply = useApplyThread();
+  return useMutation({
+    mutationFn: (id: string) => api.inbox.escalate(id),
+    onSuccess: (thread) => {
+      apply(thread);
+      void qc.invalidateQueries({ queryKey: ['escalations'] });
+      toast.success(t('inbox.escalate.done'));
+    },
+    onError: (error) => toast.error(t(errorKey(error))),
+  });
+}

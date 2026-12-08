@@ -12,14 +12,16 @@ export function formErrorKey(key: string): TKey {
 
 /**
  * Servis xatosini foydalanuvchiga ko'rsatiladigan tarjima kalitiga aylantirish. Backend'ning aniq kodi (`detail`:
- * `NOT_LINKED`, `LOGIN_TAKEN` …) tarjimasi bo'lsa — umumiy `CONFLICT` o'rniga aynan shu xabar.
+ * `NOT_LINKED`, `LOGIN_TAKEN` …) yoki xabaridagi aniq kalit (`escalate: errors.parentThread.alreadyLeadership`)
+ * tarjimasi bo'lsa — umumiy `CONFLICT` o'rniga aynan shu xabar.
  */
 export function errorKey(error: unknown): TKey {
   if (error instanceof ServiceError) {
     const detailKey = error.detail ? `errors.detail.${error.detail}` : null;
     if (detailKey && hasKey('uz', detailKey)) return detailKey as TKey;
-    const formKey = error.message.split(': ')[1];
-    if (error.code === 'VALIDATION' && formKey?.startsWith('errors.form.')) return formErrorKey(formKey);
+    const messageKey = error.message.split(': ')[1];
+    if (error.code === 'VALIDATION' && messageKey?.startsWith('errors.form.')) return formErrorKey(messageKey);
+    if (messageKey?.startsWith('errors.') && !messageKey.startsWith('errors.form.') && hasKey('uz', messageKey)) return messageKey as TKey;
     return `errors.${error.code}` as TKey;
   }
   return 'errors.UNKNOWN';

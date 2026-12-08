@@ -1,7 +1,10 @@
 export const inbox = {
   title: 'Ota-onalar xabarlari',
   subtitle: 'Parvoz Parents ilovasidan sizga yozilgan murojaatlar',
-  privacy: 'Faqat sizga yozilgan xabarlar. Boshqa xodimlar, jumladan rahbariyat, bu yozishmalarni ko\'rmaydi.',
+  privacy:
+    'Faqat sizga yozilgan xabarlar. Boshqa xodimlar, jumladan rahbariyat, ularni ko\'rmaydi — faqat siz «Rahbariyatga bildirish»ni bossangiz, o\'sha bitta suhbat direktorga ochiladi.',
+  privacyDirector: 'Faqat sizga yozilgan xabarlar — boshqa xodimlar ularni ko\'rmaydi. Xodimlar o\'zi ulashgan suhbatlar «Rahbariyatga bildirilgan» bo\'limida.',
+  views: { label: 'Ko\'rinish', own: 'Mening suhbatlarim', escalations: 'Rahbariyatga bildirilgan', openCount: '{count} ta ochiq' },
   tabs: { OPEN: 'Ochiq', RESOLVED: 'Hal qilingan', ALL: 'Barchasi' },
   searchPlaceholder: 'Ota-ona yoki o\'quvchi ismi',
   unreadBadge: '{count} ta yangi',
@@ -9,6 +12,7 @@ export const inbox = {
   waiting: 'Javob kutilmoqda',
   answered: 'Javob berilgan',
   you: 'Siz',
+  leaderLabel: '{name} (rahbariyat)',
   empty: {
     OPEN: 'Ochiq murojaat yo\'q',
     RESOLVED: 'Hal qilingan murojaat yo\'q',
@@ -48,6 +52,33 @@ export const inbox = {
     meet: 'Iltimos, maktabga kelib uchrashsak — sizga qulay vaqtni yozing.',
     tomorrow: 'Ertaga darslardan keyin batafsil gaplashamiz.',
     thanks: 'Iliq so\'zlaringiz uchun rahmat!',
+  },
+  escalate: {
+    action: 'Rahbariyatga bildirish',
+    title: 'Suhbatni rahbariyatga bildirasizmi?',
+    description:
+      'Faqat shu bitta suhbat — {name} bilan yozishma — direktorga ko\'rinadi: u xabarlarni o\'qiydi, ota-onaga javob yozishi va murojaatni hal qilingan deb belgilashi mumkin. Boshqa suhbatlaringiz avvalgidek faqat sizda qoladi.',
+    note: 'Bildirish auditga yoziladi va bekor qilinmaydi.',
+    confirm: 'Bildirish',
+    done: 'Suhbat rahbariyatga bildirildi',
+    badge: 'Rahbariyatga bildirilgan',
+    badgeHint: 'Direktor bu suhbatni ko\'radi va javob yoza oladi',
+  },
+  leader: {
+    privacy: 'Bu yerda faqat xodimlarning o\'zlari rahbariyatga bildirgan suhbatlar. Qolgan yozishmalar adresatning o\'zida qoladi.',
+    addressee: 'Adresat: {name}',
+    teacherLine: 'Ustoz: {name}',
+    replyHint: 'Javob suhbatning o\'zida: ota-ona Parvoz Parents ilovasida, ustoz — o\'z qutisida ko\'radi.',
+    resolvedNote: 'Hal qilingan. Kerak bo\'lsa, ustoz uni o\'z qutisida qayta ochadi.',
+    sent: 'Javob yuborildi — ota-ona va ustoz ko\'radi',
+    resolved: 'Murojaat hal qilindi deb belgilandi',
+    empty: {
+      OPEN: 'Ochiq bildirilgan suhbat yo\'q',
+      RESOLVED: 'Hal qilingan bildirilgan suhbat yo\'q',
+      ALL: 'Hali hech kim rahbariyatga bildirmagan',
+      hint: 'Xodim suhbatda «Rahbariyatga bildirish»ni bossa, u shu yerda ko\'rinadi.',
+    },
+    select: { title: 'Bildirilgan suhbatni tanlang', hint: 'Chapdagi ro\'yxatdan suhbatni oching.' },
   },
   topics: {
     ABSENCE: 'Darsga kelmaydi',

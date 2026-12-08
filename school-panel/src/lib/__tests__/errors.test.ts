@@ -39,6 +39,18 @@ describe('errorKey', () => {
     expect(errorKey(new ServiceError('FORBIDDEN', 'class c1', 'FORBIDDEN'))).toBe('errors.FORBIDDEN');
   });
 
+  it('backend xabaridagi aniq kalit (`maydon: errors.x.y`) tarjimasi bo\'lsa — umumiy kod o\'rniga shu matn, ikkala tilda', () => {
+    const key = errorKey(new ServiceError('CONFLICT', 'escalate: errors.parentThread.alreadyLeadership', 'CONFLICT'));
+    expect(key).toBe('errors.parentThread.alreadyLeadership');
+    expect(translate('uz', key)).not.toBe(key);
+    expect(translate('ru', key)).toMatch(/[А-Яа-я]/);
+    const taken = errorKey(new ServiceError('CONFLICT', 'clientMessageId: errors.parentThread.clientMessageIdTaken'));
+    expect(taken).toBe('errors.parentThread.clientMessageIdTaken');
+    expect(translate('ru', taken)).toMatch(/[А-Яа-я]/);
+    // Tarjimasi yo'q kalit — kod bo'yicha umumiy matn (xom kalit ko'rinmaydi).
+    expect(errorKey(new ServiceError('CONFLICT', 'x: errors.parentThread.yangiQoida'))).toBe('errors.CONFLICT');
+  });
+
   it('errorDetail: faqat ServiceError.detail', () => {
     expect(errorDetail(new ServiceError('CONFLICT', 'x', 'NOT_LINKED'))).toBe('NOT_LINKED');
     expect(errorDetail(new ServiceError('CONFLICT', 'x'))).toBeNull();

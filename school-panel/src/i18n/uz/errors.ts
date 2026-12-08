@@ -26,6 +26,10 @@ export const errors = {
       'Bu bola allaqachon boshqa faol oʻquvchiga ulangan — tasdiqlab boʻlmaydi. Soʻrovni rad etib, oʻquvchi oʻrnini boʻshatishingiz mumkin',
     TEACHING_DUPLICATE: 'Bu oʻqituvchi shu sinfda shu fandan (shu guruhda) allaqachon dars beradi',
   },
+  parentThread: {
+    alreadyLeadership: 'Siz rahbariyatsiz — bu suhbatni bildirish shart emas, u allaqachon sizda',
+    clientMessageIdTaken: 'Xabarni yuborib bo\'lmadi: takroriy yuborish aniqlandi. Sahifani yangilab, qayta yozing',
+  },
   storageFull: 'Brauzer xotirasi to\'ldi — o\'zgarishlar faqat shu sessiyada saqlanadi',
   form: {
     required: 'Majburiy maydon',

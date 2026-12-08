@@ -10,7 +10,7 @@ import { buildAccountant, buildDemoTeacher, buildDeputyPsychologist } from './se
 import { buildActivity, CLOSED_WEEKS } from './seed/learning';
 import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
-import { buildParentThreads } from './seed/parent-threads';
+import { buildParentThreads, seededEscalatedAt } from './seed/parent-threads';
 import { buildCards } from './seed/cards';
 import { buildStaffCards } from './seed/staff-cards';
 import { DEFAULT_STAFF_LEAD_MINUTES } from './staff-time';
@@ -212,6 +212,17 @@ function withParentThreads(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, parentThreads } };
 }
 
+/**
+ * «Rahbariyatga bildirish» (TZ U16): avval saqlangan bazadagi suhbatlarga `escalatedAt` — seed ssenariysidagi ikkitasi
+ * bildirilgan (demo direktor ham ko'radi), qolganlari `null`. Maydon bor bo'lsa (yangi baza yoki bajarilgan) — tegilmaydi.
+ */
+function withEscalations(db: DbSnapshot): DbSnapshot {
+  const threads = db.tables.parentThreads;
+  if (threads.length === 0 || threads.some((t) => t.escalatedAt !== undefined)) return db;
+  const parentThreads = threads.map((t) => ({ ...t, escalatedAt: seededEscalatedAt(t, db.baseDate) }));
+  return { ...db, tables: { ...db.tables, parentThreads } };
+}
+
 /** Buxgalter (demo hisob `buxgalter`): avval saqlangan bazaga qo'shiladi — aks holda demo kirish xodimsiz qolardi. */
 function withAccountant(db: DbSnapshot): DbSnapshot {
   const accountant = buildAccountant();
@@ -262,6 +273,7 @@ const MIGRATIONS: readonly Migration[] = [
   withTeachingAssignments,
   withAccess,
   withParentThreads,
+  withEscalations,
   withCards,
   withCardReservations,
   withAccountant,

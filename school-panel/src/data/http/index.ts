@@ -8,6 +8,7 @@ import { classesHttp } from './services/classes';
 import { commsHttp } from './services/comms';
 import { developmentHttp } from './services/development';
 import { dashboardHttp, notificationsHttp, reportsHttp, searchHttp } from './services/insights';
+import { escalationsHttp } from './services/escalations';
 import { inboxHttp } from './services/inbox';
 import { cardBatchHttp } from './services/card-batches';
 import { staffTimeHttp } from './services/staff-time';
@@ -51,6 +52,7 @@ export function createHttpApi(): Api {
     access: accessHttp,
     linkRequests: linkRequestsHttp,
     inbox: inboxHttp,
+    escalations: escalationsHttp,
     cards: cardsHttp,
     cardBatches: cardBatchHttp,
     staffTime: staffTimeHttp,

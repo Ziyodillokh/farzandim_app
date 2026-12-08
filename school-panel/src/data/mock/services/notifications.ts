@@ -13,7 +13,7 @@ import { studentName } from '../lookups';
 import { notificationsFor } from '../notify';
 import type { Tables } from '../tables';
 import { audienceTouchesScope, timeOf } from './comms-shared';
-import { unreadOf } from './inbox';
+import { parentUnreadOf } from './parent-thread-views';
 import { liveEmergency } from '../school-mode-state';
 
 /**
@@ -172,11 +172,14 @@ function emergencyItems(t: Tables, actor: Actor, now: Date): NotificationItem[] 
   return [{ id: `emg:${at}`, kind: 'EMERGENCY', at, tone: NOTIFICATION_TONES.EMERGENCY, params: {}, subject: plain(e.reason), href: '/school-mode' }];
 }
 
-/** Ota-onadan o'qilmagan xabar — FAQAT qabul qiluvchi xodimga (id oxirgi xabar vaqti bilan: yangi xabar qayta faollashtiradi). */
+/**
+ * Ota-onadan o'qilmagan xabar — FAQAT qabul qiluvchi xodimga (id oxirgi xabar vaqti bilan: yangi xabar qayta faollashtiradi).
+ * Rahbariyat javobi ota-ona xabari emas — bu yerda sanalmaydi (u faqat qutida o'qilmagan bo'lib ko'rinadi).
+ */
 function parentMessageItems(t: Tables, actor: Actor): NotificationItem[] {
   if (!roleHas(actor.role, 'inbox.parents')) return [];
   return (t.parentThreads ?? [])
-    .filter((th) => th.staffId === actor.staffId && unreadOf(th) > 0)
+    .filter((th) => th.staffId === actor.staffId && parentUnreadOf(th) > 0)
     .flatMap((th) => {
       const last = [...th.messages].reverse().find((m) => m.author === 'PARENT');
       const topic = [...th.messages].reverse().find((m) => m.author === 'PARENT' && m.topic)?.topic ?? 'OTHER';
@@ -188,7 +191,7 @@ function parentMessageItems(t: Tables, actor: Actor): NotificationItem[] {
           kind: 'PARENT_MESSAGE' as const,
           at: last.createdAt,
           tone: NOTIFICATION_TONES.PARENT_MESSAGE,
-          params: { name: studentName(student), className: t.classes.find((c) => c.id === student.classId)?.name ?? '', count: unreadOf(th) },
+          params: { name: studentName(student), className: t.classes.find((c) => c.id === student.classId)?.name ?? '', count: parentUnreadOf(th) },
           subject: PARENT_TOPIC_LABELS[topic],
           href: `/inbox?thread=${th.id}`,
         },
