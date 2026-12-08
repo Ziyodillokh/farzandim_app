@@ -5,7 +5,7 @@ import { PushPayload } from '../../common/fcm/fcm.service';
 import { NotifLang } from '../../common/i18n/notification-i18n';
 
 /** Push toifalari. Yangi toifa — shu ro'yxatga va `LABELS` ga (P19–P21 ishlab chiqaruvchilari). */
-export const STAFF_PUSH_KINDS = ['PARENT_MESSAGE', 'EARLY_EXIT', 'ATTENDANCE_CONFLICT', 'HOMEWORK_SUBMITTED', 'STEPPED_OUT'] as const;
+export const STAFF_PUSH_KINDS = ['PARENT_MESSAGE', 'EARLY_EXIT', 'ATTENDANCE_CONFLICT', 'HOMEWORK_SUBMITTED', 'STEPPED_OUT', 'ANNOUNCEMENT'] as const;
 export type StaffPushKind = (typeof STAFF_PUSH_KINDS)[number];
 
 /** Ilovadagi push turi: ilova `data.kind` bo'yicha tegishli ekranni ochadi. */
@@ -19,6 +19,8 @@ const LABELS: Record<StaffPushKind, Record<NotifLang, string>> = {
   HOMEWORK_SUBMITTED: { uz: 'Tekshirish uchun uy ishi', ru: 'Домашняя работа на проверку', en: 'Homework to review' },
   // Dars vaqtida maktabdan chiqdi (TZ U31, NEXT_BREAK) — qaytsa, kutayotgan push bekor qilinadi.
   STEPPED_OUT: { uz: 'Dars vaqtida maktabdan chiqish', ru: 'Выход из школы во время уроков', en: 'Left school during lessons' },
+  // Rahbar e'loni xodimlarga (TZ U56): sukut — NEXT_BREAK, «Shoshilinch» — NOW; matn qulf ekranida yo'q, faqat lentada.
+  ANNOUNCEMENT: { uz: "Maktab e'loni", ru: 'Объявление школы', en: 'School announcement' },
 };
 
 const DIGEST_TITLE: Record<NotifLang, string> = { uz: 'Ertalabki yig‘ma', ru: 'Утренняя сводка', en: 'Morning digest' };

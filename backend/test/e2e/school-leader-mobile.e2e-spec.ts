@@ -131,6 +131,17 @@ const LEADER_PROBES: LeaderProbe[] = [
       expect(classes).toEqual([w.classA, w.classB].sort());
     },
   },
+  // E'lonlar (U56): sukut bo'yicha tanaffusda (09:00 — 2-dars, rejalashtiriladi); «Shoshilinch» — faqat direktor (alohida e2e).
+  {
+    route: 'GET /api/school/leader/announcements',
+    request: () => ({ method: 'GET', url: '/leader/announcements' }),
+    verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
+  },
+  {
+    route: 'POST /api/school/leader/announcements',
+    request: (w) => ({ method: 'POST', url: '/leader/announcements', payload: { target: 'CLASSES', classIds: [w.classA], title: 'Proba', body: "Proba e'lon" } }),
+    verify: (_w, body) => expect(body).toMatchObject({ target: 'CLASSES', audienceNames: ['7-A'] }),
+  },
   {
     route: 'GET /api/school/leader/audit',
     request: () => ({ method: 'GET', url: '/leader/audit' }),

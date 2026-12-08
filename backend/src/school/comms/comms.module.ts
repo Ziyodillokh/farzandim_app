@@ -58,6 +58,6 @@ import { VerificationsService } from './verifications.service';
     ReceiptService,
   ],
   // Rahbar telefoni (TZ U60, `leader-mobile`) — to'lov, chek va javob servislari.
-  exports: [CommsPushService, PaymentsService, VerificationsService, ReceiptService],
+  exports: [CommsPushService, PaymentsService, VerificationsService, ReceiptService, AnnouncementSendService],
 })
 export class CommsModule {}

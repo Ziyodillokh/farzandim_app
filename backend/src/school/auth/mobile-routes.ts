@@ -81,6 +81,9 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'POST /api/school/leader/staff/:id/resume', access: 'leader', stepUp: true },
   { route: 'POST /api/school/staff/:id/mobile-revoke', access: 'leader', stepUp: true },
   { route: 'POST /api/school/staff/:id/app-code', access: 'leader' },
+  // E'lonlar (U56): butun maktab / sinflar (vasiylarga — tanaffusda) yoki xodimlarga; «Shoshilinch» — faqat direktor.
+  { route: 'GET /api/school/leader/announcements', access: 'leader' },
+  { route: 'POST /api/school/leader/announcements', access: 'leader' },
 ];
 
 /**

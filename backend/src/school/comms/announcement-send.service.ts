@@ -18,6 +18,16 @@ import { localStamp } from './comms-time';
 
 type Tx = Prisma.TransactionClient;
 
+export interface SendOptions {
+  /** «Shoshilinch» (faqat direktor, TZ U56) — jurnalda alohida belgilanadi. */
+  urgent?: boolean;
+  /** Yuborish vaqti (standart — hozir). */
+  now?: Date;
+}
+
+const urgentPrefix = (urgent?: boolean) => (urgent ? 'Shoshilinch: ' : '');
+const urgentParam = (urgent?: boolean): Record<string, number> => (urgent ? { urgent: 1 } : {});
+
 @Injectable()
 export class AnnouncementSendService {
   constructor(
@@ -26,11 +36,15 @@ export class AnnouncementSendService {
     private readonly delivery: AnnouncementDeliveryService,
   ) {}
 
-  /** Darhol yuborish yoki `scheduledAt` bo'yicha rejalashtirish (`id` — mavjud qoralama / rejalashtirilgan). */
-  async send(actor: SchoolActor, body: unknown, id?: string): Promise<AnnouncementView> {
+  /**
+   * Darhol yuborish yoki `scheduledAt` bo'yicha rejalashtirish (`id` — mavjud qoralama / rejalashtirilgan). `options` —
+   * rahbar telefoni (TZ U56): `urgent` jurnalda belgilanadi, `now` — ilova soati (tanaffus hisobi bilan bir xil vaqt).
+   */
+  async send(actor: SchoolActor, body: unknown, id?: string, options: SendOptions = {}): Promise<AnnouncementView> {
     assertAnySend(actor);
     const data = parseOrThrow(announcementInputSchema, body);
-    const now = new Date();
+    const now = options.now ?? new Date();
+    const urgent = options.urgent === true;
     const scheduledAt = parseSchedule(body, now);
     const result = await this.prisma.$transaction(async (tx) => {
       const roster = await loadRoster(tx, actor.schoolId);
@@ -38,8 +52,8 @@ export class AnnouncementSendService {
       const found = id ? await findEditable(tx, actor, 'messages.sendClass', roster, id) : null;
       const base = found ?? (await this.createDraft(tx, actor, data));
       return scheduledAt
-        ? this.schedule(tx, actor, roster, { found, base, data, scheduledAt })
-        : this.sendIn(tx, actor, roster, { found, base, data, now });
+        ? this.schedule(tx, actor, roster, { found, base, data, scheduledAt, urgent })
+        : this.sendIn(tx, actor, roster, { found, base, data, now, urgent });
     });
     if (result.status === 'SENT') await this.delivery.pushPending(result.id, now);
     return this.view(result.id);
@@ -68,7 +82,7 @@ export class AnnouncementSendService {
     tx: Tx,
     actor: SchoolActor,
     roster: Roster,
-    p: { found: SchoolAnnouncement | null; base: SchoolAnnouncement; data: AnnouncementInput; scheduledAt: Date },
+    p: { found: SchoolAnnouncement | null; base: SchoolAnnouncement; data: AnnouncementInput; scheduledAt: Date; urgent?: boolean },
   ): Promise<SchoolAnnouncement> {
     const next = await updateUnsent(tx, p.base.id, actor.schoolId, {
       ...contentData(p.data),
@@ -83,11 +97,11 @@ export class AnnouncementSendService {
       {
         module: 'MESSAGES',
         action: 'announcement.schedule',
-        summary: `"${next.title}" xabari ${at} ga rejalashtirildi`,
+        summary: `${urgentPrefix(p.urgent)}"${next.title}" xabari ${at} ga rejalashtirildi`,
         entityId: next.id,
         before: p.found ? toAnnouncementView(p.found) : null,
         after: toAnnouncementView(next),
-        params: { title: next.title, at },
+        params: { title: next.title, at, ...urgentParam(p.urgent) },
       },
       tx,
     );
@@ -98,7 +112,7 @@ export class AnnouncementSendService {
     tx: Tx,
     actor: SchoolActor,
     roster: Roster,
-    p: { found: SchoolAnnouncement | null; base: SchoolAnnouncement; data?: AnnouncementInput; now: Date },
+    p: { found: SchoolAnnouncement | null; base: SchoolAnnouncement; data?: AnnouncementInput; now: Date; urgent?: boolean },
   ): Promise<SchoolAnnouncement> {
     const audience = p.data?.audience ?? toAudience(p.base.audience);
     const sent = await this.delivery.claim(tx, {
@@ -115,11 +129,11 @@ export class AnnouncementSendService {
       {
         module: 'MESSAGES',
         action: 'announcement.send',
-        summary: `"${sent.title}" xabari yuborildi (${sent.recipients} ota-ona)`,
+        summary: `${urgentPrefix(p.urgent)}"${sent.title}" xabari yuborildi (${sent.recipients} ota-ona)`,
         entityId: sent.id,
         before: p.found ? toAnnouncementView(p.found) : null,
         after: toAnnouncementView(sent),
-        params: { title: sent.title, recipients: sent.recipients },
+        params: { title: sent.title, recipients: sent.recipients, ...urgentParam(p.urgent) },
       },
       tx,
     );
