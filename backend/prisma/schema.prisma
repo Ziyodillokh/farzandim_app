@@ -2322,6 +2322,9 @@ model SchoolStaff {
   deletionRequestedAt DateTime?      @map("deletion_requested_at")
   /// Anonimlashtirilgan («Sobiq xodim») — shaxsiy ma'lumot o'chirilgan, yozuvlar joyida; qayta faollashtirilmaydi.
   anonymizedAt       DateTime?       @map("anonymized_at")
+  /// «Vaqtincha to'xtatish» (TZ U58): faolsizlantirilganda sabab va vaqt (xodim varag'ida); qayta faollashtirilganda tozalanadi.
+  suspendedReason    String?         @map("suspended_reason")
+  suspendedAt        DateTime?       @map("suspended_at")
   /// App Store / Google Play tekshiruvchisi hisobi (TZ U05, P23): faqat demo maktabda (`School.isDemo`) amal qiladi —
   /// bitta telefon qoidasidan ozod. Faqat demo seed qo'yadi (panel va admin API o'zgartirmaydi).
   storeReviewer      Boolean         @default(false) @map("store_reviewer")

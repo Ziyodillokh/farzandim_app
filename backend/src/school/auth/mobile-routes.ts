@@ -72,6 +72,15 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // «Hisobotlar» (U61): hafta / oy / chorak, e'tibor talab sinflar, kayfiyat faqat umumiy; audit (kanali bilan).
   { route: 'GET /api/school/leader/reports', access: 'leader' },
   { route: 'GET /api/school/leader/audit', access: 'leader' },
+  // «Xodimlar» (U58): ro'yxat, varaq (faollik sonlarisiz — «Ustoz kafolati»), yangi xodim + QR, to'xtatish / qayta
+  // faollashtirish (direktor), ilovadan chiqarish va ulanish kodi (mavjud panel yo'llari).
+  { route: 'GET /api/school/leader/staff', access: 'leader' },
+  { route: 'GET /api/school/leader/staff/:id', access: 'leader' },
+  { route: 'POST /api/school/leader/staff', access: 'leader', stepUp: true },
+  { route: 'POST /api/school/leader/staff/:id/suspend', access: 'leader', stepUp: true },
+  { route: 'POST /api/school/leader/staff/:id/resume', access: 'leader', stepUp: true },
+  { route: 'POST /api/school/staff/:id/mobile-revoke', access: 'leader', stepUp: true },
+  { route: 'POST /api/school/staff/:id/app-code', access: 'leader' },
 ];
 
 /**

@@ -31,6 +31,8 @@ import { SchoolCoreModule } from './school-core.module';
 import { SchoolModeModule } from './school-mode/school-mode.module';
 import { StaffController } from './staff/staff.controller';
 import { StudentCredentialsModule } from './credentials/student-credentials.module';
+import { LeaderStaffController } from './staff/leader-staff.controller';
+import { LeaderStaffService } from './staff/leader-staff.service';
 import { StaffService } from './staff/staff.service';
 import { StudentsModule } from './students/students.module';
 import { TeachingModule } from './teaching/teaching.module';
@@ -55,6 +57,7 @@ import { LeaderMobileModule } from './leader-mobile/leader-mobile.module';
     ClassesController,
     StaffController,
     StaffAppAccessController,
+    LeaderStaffController,
     AuditController,
     ProfileController,
   ],
@@ -69,6 +72,7 @@ import { LeaderMobileModule } from './leader-mobile/leader-mobile.module';
     PublicPageService,
     ClassesService,
     StaffService,
+    LeaderStaffService,
     StaffDeletionService,
     AuditService,
     ProfileService,

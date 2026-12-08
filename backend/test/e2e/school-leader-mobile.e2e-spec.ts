@@ -167,6 +167,58 @@ const LEADER_PROBES: LeaderProbe[] = [
       expect(body).not.toHaveProperty('uid');
     },
   },
+  // «Xodimlar» (U58) — tartib muhim: bir dunyoda ketma-ket (to'xtatish → qayta faollashtirish → chiqarish → kod).
+  {
+    route: 'GET /api/school/leader/staff',
+    request: () => ({ method: 'GET', url: '/leader/staff' }),
+    verify: (w, body) => {
+      const ids = (body as { items: Array<{ id: string }> }).items.map((s) => s.id);
+      expect(ids).toEqual(expect.arrayContaining([w.teacher.staffId, w.homeroom.staffId, w.duty.staffId]));
+    },
+  },
+  {
+    route: 'GET /api/school/leader/staff/:id',
+    request: (w) => ({ method: 'GET', url: `/leader/staff/${w.homeroom.staffId}` }),
+    verify: (w, body) => expect(body).toMatchObject({ id: w.homeroom.staffId, homeroomClasses: [{ id: w.classA }] }),
+  },
+  {
+    route: 'POST /api/school/leader/staff',
+    allowed: ['director'],
+    stepUp: true,
+    status: 201,
+    request: (w) => ({
+      method: 'POST',
+      url: '/leader/staff',
+      payload: { fullName: 'Probe Ustoz', position: 'O\'qituvchi', phone: '+998 90 222 33 44', role: 'TEACHER', classIds: [w.classB] },
+    }),
+    verify: (_w, body) => expect(body).toMatchObject({ staff: { role: 'TEACHER' }, activation: { kind: 'FIRST' } }),
+  },
+  {
+    route: 'POST /api/school/leader/staff/:id/suspend',
+    allowed: ['director'],
+    stepUp: true,
+    request: (w) => ({ method: 'POST', url: `/leader/staff/${w.duty.staffId}/suspend`, payload: { reason: 'Probe' } }),
+    verify: (_w, body) => expect(body).toMatchObject({ active: false, suspension: { reason: 'Probe' } }),
+  },
+  {
+    route: 'POST /api/school/leader/staff/:id/resume',
+    allowed: ['director'],
+    stepUp: true,
+    request: (w) => ({ method: 'POST', url: `/leader/staff/${w.duty.staffId}/resume`, payload: {} }),
+    verify: (_w, body) => expect(body).toMatchObject({ active: true, suspension: null }),
+  },
+  {
+    route: 'POST /api/school/staff/:id/mobile-revoke',
+    stepUp: true,
+    request: (w) => ({ method: 'POST', url: `/staff/${w.teacher.staffId}/mobile-revoke`, payload: {} }),
+    verify: (_w, body) => expect(body).toMatchObject({ revoked: expect.any(Number) }),
+  },
+  {
+    route: 'POST /api/school/staff/:id/app-code',
+    status: 201,
+    request: (w) => ({ method: 'POST', url: `/staff/${w.teacher.staffId}/app-code`, payload: {} }),
+    verify: (w, body) => expect(body).toMatchObject({ staff: { id: w.teacher.staffId } }),
+  },
 ];
 
 describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {

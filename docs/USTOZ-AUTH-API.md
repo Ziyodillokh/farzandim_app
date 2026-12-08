@@ -300,6 +300,8 @@ oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
   - `attention` — ko'pi bilan 3 ta, ustuvorlik tartibida: `EMERGENCY` (faol favqulodda rejim; `classIds` — sinf rejimida),
     `EARLY_EXIT_PENDING` (bugungi javobsiz erta ketish; `ids` — so'rovlar), `ATTENDANCE_CONFLICT` (bugungi ochiq ziddiyat;
     `ids` — ziddiyatlar), `ROLLCALL_LATE` (1-dars tugagan, smena hali tugamagan, bugun bitta ham yozuvi yo'q sinf; `ids` — sinflar).
+  - `ROLLCALL_LATE` — faqat sinf darajasida (egasi qarori, 2026-12-07): unda vaqt va o'qituvchi ismi yo'q, hech qanday
+    hisobotga yozilmaydi va o'qituvchi bo'yicha ko'rsatkichga aylanmaydi («Ustoz kafolati»).
   - `ids` / `classIds` — ko'pi bilan 20 ta, `count` — haqiqiy son. Matn yo'q: ilova `kind` ni tarjima qiladi; bo'sh
     ro'yxat — «Hammasi joyida». Tez amallar — `me.permissions` dan.
 - `GET /leader/attendance` (`attendance.view`) → `{ generatedAt, date, totals, classes: [{ classId, className, grade,
@@ -348,6 +350,29 @@ eslatma sanalari (TZ 4.5). Telefonga to'lov tarixi, kim nima qilgani, chek saqla
 - `GET /leader/audit?channel=PANEL|MOBILE|SYSTEM&module=&actorId=&from=&to=&search=&page=&limit=` → `{ items: [{ id, at,
   actorName, module, action, summary, params?, channel? }], pagination }` — telefon va paneldagi har amal; oldin / keyin
   nusxalari va sessiya telefonga chiqmaydi.
+
+## Rahbar: xodimlar (U58)
+
+Faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`). Ro'yxat va varaq — ikkala rahbar (`staff.view`); yangi xodim, to'xtatish
+va qayta faollashtirish — faqat direktor (`staff.manage`); chiqarish va ulanish kodi — ikkalasi (`staff.appAccess`), admin
+direktorga tegmaydi (`403`).
+
+- `GET /leader/staff` → `{ items: [{ id, fullName, position, role, active, appConnected, classNames }], summary: { total,
+  connected, notConnected } }` — ism tartibida. Telefon, e-pochta, login, rasm va faollik — yo'q.
+- `GET /leader/staff/:id` → `{ id, fullName, position, role, active, appConnected, suspension: { reason, at } | null,
+  homeroomClasses: [{ id, name }], teaching: [{ classId, className, subject }] }`. Bitta o'qituvchining faollik sonlari
+  qaytarilmaydi («Ustoz kafolati» saqlanadi — egasi qarori, 2026-12-07).
+- `POST /leader/staff` — `{ fullName, position, phone, role: TEACHER | HOMEROOM, classIds (≥ 1), subject? }` → `201 { staff
+  (varaq), activation: { code, qrPayload, kind: FIRST, expiresAt, staff, school } }` (72 soat, bir martalik). Boshqa rol —
+  `400 role: LEADER_ROLE_PANEL_ONLY` (rahbar rollari avval panelda 2FA yoqadi, psixolog — faqat operator). `subject` —
+  o'qituvchining yangi yuklamalariga.
+- `POST /leader/staff/:id/suspend` — `{ reason }` (1–300 belgi) → `200` varaq: xodim faolsizlanadi, barcha sessiyalari
+  yopiladi, telefoni tozalanadi (U06), sabab varaqda va auditda (`staff.deactivate`). `POST /leader/staff/:id/resume` →
+  `200` varaq (sabab tozalanadi). O'zini — `409`.
+- `POST /staff/:id/mobile-revoke` → `{ revoked }` (ilovadan chiqarish, telefon tozalanadi) va `POST /staff/:id/app-code`
+  (ulanish kodi qayta) — panel yo'llari, rahbar telefoniga ham ochiq.
+- Qayta tasdiq (U62): yangi xodim, `suspend`, `resume` va `mobile-revoke` — `X-Step-Up` imzosi bilan (imzosiz — `403
+  STEP_UP_REQUIRED`; «Qayta tasdiq (U62)» bo'limi). Ro'yxat, varaq va ulanish kodi — tasdiqsiz.
 
 ## «Bugun» va «Administratsiyaga xabar» (U10, U11)
 
@@ -441,8 +466,9 @@ bajara olmaydi. Faqat telefonda; panel o'zgarmaydi.
 - Imzo so'rov tanasini qamramaydi (JSON baytlari kanonik emas); tana TLS bilan himoyalangan, amal va yozuv esa yo'l orqali
   bog'langan.
 - Qayta tasdiqli yo'llar: `POST /cards/:id/block`, `POST /school-mode/emergency/off`,
-  `POST /leader/payments/verifications/:id/answer` va `/close` (to'lov tasdig'i). Keyingilari: maktab e'loni (R4), xodimni
-  chiqarish va to'xtatish (R5). Favqulodda rejimni yoqish — istisno.
+  `POST /leader/payments/verifications/:id/answer` va `/close` (to'lov tasdig'i), `POST /staff/:id/mobile-revoke` (ilovadan
+  chiqarish), `POST /leader/staff/:id/suspend` va `/resume`, `POST /leader/staff` (yangi xodim — R5). Keyingisi: maktab
+  e'loni (R4). Favqulodda rejimni yoqish — istisno.
 
 | HTTP | code | Ilova nima qiladi |
 | --- | --- | --- |

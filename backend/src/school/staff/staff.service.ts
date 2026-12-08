@@ -310,7 +310,8 @@ export class StaffService {
     });
   }
 
-  async setActive(actor: SchoolActor, id: string, active: unknown) {
+  /** `reason` — «Vaqtincha to'xtatish» sababi (TZ U58): xodim varag'ida va auditda; qayta faollashtirish uni tozalaydi. */
+  async setActive(actor: SchoolActor, id: string, active: unknown, reason: string | null = null) {
     assertCan(actor, 'staff.manage');
     if (typeof active !== 'boolean') throw invalid('active');
     if (id === actor.staffId) throw conflict('self');
@@ -321,7 +322,14 @@ export class StaffService {
       const cancelsDeletion = active && before.deletionRequestedAt !== null;
       const next = await tx.schoolStaff.update({
         where: { id },
-        data: { active, ...(!active && { tokenVersion: { increment: 1 } }), ...(cancelsDeletion && { deletionRequestedAt: null }) },
+        data: {
+          active,
+          ...(!active && { tokenVersion: { increment: 1 } }),
+          // Sabab va vaqt — faqat faol → faolsiz o'tishda (qayta «faolsiz» qilish avvalgi sababni o'chirmaydi).
+          ...(!active && before.active && { suspendedReason: reason, suspendedAt: new Date() }),
+          ...(active && { suspendedReason: null, suspendedAt: null }),
+          ...(cancelsDeletion && { deletionRequestedAt: null }),
+        },
         include: { classes: { select: { classId: true } } },
       });
       // Bekor qilingan so'rov direktor lentasida qolmasin.
@@ -347,7 +355,7 @@ export class StaffService {
           entityId: id,
           before: { active: before.active },
           after: { active, ...(cancelsDeletion && { deletionCancelled: true }) },
-          params: { name: next.fullName },
+          params: { name: next.fullName, ...(!active && reason && { reason }) },
         },
         tx,
       );
