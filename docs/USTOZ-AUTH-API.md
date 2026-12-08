@@ -320,6 +320,26 @@ oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
   xavfsizlik signali va panel ishlari (ulanish so'rovlari, ma'lumot o'chirish, kirishni tiklash, jadval xatosi) telefonga
   hech qachon chiqmaydi. O'qituvchi rejimida lenta o'zgarmagan.
 
+## Rahbar: e'lonlar (U56)
+
+Faqat rahbar sessiyasi (boshqa telefonga `403 MOBILE_LEADER_ONLY`).
+
+- `POST /leader/announcements` `{ target: 'SCHOOL'|'CLASSES'|'STAFF', classIds?, includeStudents?, title, body, urgent? }`
+  — qayta tasdiq bilan (`X-Step-Up`, U62). Ruxsat: butun maktab va xodimlar — `messages.sendSchool`, sinflar —
+  `messages.sendClass` (ikkala rahbarda bor).
+  - Vasiylarga (`SCHOOL`, `CLASSES`; `includeStudents` — o'quvchilarning o'z ilovasida ham): sukut bo'yicha tanaffusda —
+    auditoriya sinflaridan birortasi ham darsda bo'lmagan birinchi daqiqaga rejalashtiriladi (`status: SCHEDULED`,
+    `scheduledAt`), dars bo'lmasa, tanaffusda yoki dam olish kuni — darhol (`SENT`).
+  - Xodimlarga (`STAFF`): maktabning barcha faol xodimlari, yuboruvchidan tashqari. Push — toifa «Maktab e'loni» (matn
+    qulf ekranida yo'q), dars paytida kutadi (keyingi tanaffusda); lentada `STAFF_ANNOUNCEMENT` (`params`: `title`, `body`,
+    `byName`, `urgent`) — telefonda va panelda, faqat oluvchiga.
+  - `urgent: true` — «Shoshilinch»: faqat direktor (admin — `403 URGENT_DIRECTOR_ONLY`); darhol (vasiylarga — muhim
+    belgisi bilan, xodimlarga — dars paytida ham), jurnalda «Shoshilinch» va `params.urgent`.
+  - Javob `201`: `{ id, target, title, body, urgent, status, scheduledAt, sentAt, audienceNames, includeStudents, stats? |
+    recipients? }` — vasiy e'lonida `stats: { recipients, delivered, read }`, xodim e'lonida `recipients`.
+- `GET /leader/announcements?page=&limit=` (`messages.view`) → `{ items, pagination }` — so'nggi yuborilgan va
+  rejalashtirilgan vasiy e'lonlari hamda xodim e'lonlari (yangisi birinchi, `authorName` bilan); qoralamalar yo'q.
+
 ## Rahbar: to'lovlar va hisobotlar (U60, U61)
 
 Faqat rahbar sessiyasi (boshqa telefonga `403 MOBILE_LEADER_ONLY`). Ko'rish — direktor va admin, chekka javob va uni
@@ -467,8 +487,8 @@ bajara olmaydi. Faqat telefonda; panel o'zgarmaydi.
   bog'langan.
 - Qayta tasdiqli yo'llar: `POST /cards/:id/block`, `POST /school-mode/emergency/off`,
   `POST /leader/payments/verifications/:id/answer` va `/close` (to'lov tasdig'i), `POST /staff/:id/mobile-revoke` (ilovadan
-  chiqarish), `POST /leader/staff/:id/suspend` va `/resume`, `POST /leader/staff` (yangi xodim — R5). Keyingisi: maktab
-  e'loni (R4). Favqulodda rejimni yoqish — istisno.
+  chiqarish), `POST /leader/staff/:id/suspend` va `/resume`, `POST /leader/staff` (yangi xodim — R5), `POST /leader/announcements`
+  (maktab e'loni — R4b). Favqulodda rejimni yoqish — istisno.
 
 | HTTP | code | Ilova nima qiladi |
 | --- | --- | --- |

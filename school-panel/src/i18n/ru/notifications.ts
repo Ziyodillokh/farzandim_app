@@ -34,7 +34,10 @@ export const notifications: DeepString<typeof uz> = {
     STUDENT_RETURNED: '{studentName} ({className}) вернулся(лась) в школу — {time}',
     STAFF_DELETION_REQUEST: '{name} просит удалить учётную запись — данные будут удалены через 30 дней',
     TEACHER_DATA_ISSUE: '{name}{where}: {issue}',
+
+    STAFF_ANNOUNCEMENT: '{urgentMark}объявление от {byName}: «{title}»',
   },
+  urgentMark: 'Срочно — ',
   dataIssue: {
     LESSON_MISSING: 'урока нет в расписании',
     ASSIGNMENT_WITHOUT_LESSONS: 'есть нагрузка, но нет уроков в расписании',
@@ -59,5 +62,6 @@ export const notifications: DeepString<typeof uz> = {
     STUDENT_RETURNED: 'Вернулся',
     STAFF_DELETION_REQUEST: 'Сотрудник',
     TEACHER_DATA_ISSUE: 'Расписание',
+    STAFF_ANNOUNCEMENT: 'Объявление',
   },
 };

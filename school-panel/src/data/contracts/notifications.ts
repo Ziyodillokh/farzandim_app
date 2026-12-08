@@ -11,6 +11,8 @@ import type { RoleKey } from './people';
  * STAFF_DELETION_REQUEST — xodim o'z hisobini o'chirishni so'radi (TZ U08; xodimlarni boshqaruvchiga). params: name.
  * TEACHER_DATA_ISSUE — o'qituvchi jadval / dars yuklamasidagi xatoni bildirdi (TZ U11; `teaching.manage` egalariga, kuniga
  * bitta yozuv). params: name, className (maktab bo'yicha — bo'sh), issue (`TeacherDataIssue`), note; izoh — `subject`.
+ * STAFF_ANNOUNCEMENT — rahbar e'loni xodimlarga (TZ U56; «Parvoz Ustoz» rahbar rejimidan): faqat oluvchilarga (`staffIds`),
+ * sinfsiz. params: title, body, byName, urgent (1 — shoshilinch, 0 — oddiy); sarlavha — `subject`.
  */
 export type StaffNotificationKind =
   | 'SAFETY_SIGNAL'
@@ -21,7 +23,8 @@ export type StaffNotificationKind =
   | 'LINK_CORRECTION'
   | 'GUARDIAN_REVIEW'
   | 'STAFF_DELETION_REQUEST'
-  | 'TEACHER_DATA_ISSUE';
+  | 'TEACHER_DATA_ISSUE'
+  | 'STAFF_ANNOUNCEMENT';
 /** O'qituvchi bildirgan ma'lumot xatosi turi (backend `DATA_ISSUE_KINDS`). */
 export const TEACHER_DATA_ISSUES = ['LESSON_MISSING', 'ASSIGNMENT_WITHOUT_LESSONS', 'OTHER'] as const;
 export type TeacherDataIssue = (typeof TEACHER_DATA_ISSUES)[number];

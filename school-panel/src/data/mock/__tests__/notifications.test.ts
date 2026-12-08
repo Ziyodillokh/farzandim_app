@@ -285,3 +285,32 @@ describe('o\'qildi holati (serverda, TZ U44)', () => {
     expect(groups.earlier).toHaveLength(1);
   });
 });
+
+describe("rahbar e'loni xodimlarga (STAFF_ANNOUNCEMENT, TZ U56) — backend bilan bir xil", () => {
+  beforeEach(freshDb);
+
+  it("demo: oluvchilar (sinf rahbari, psixolog ham) ko'radi, yuboruvchi direktor — yo'q; sarlavha, matn, kim", () => {
+    for (const role of ['ADMIN', 'HOMEROOM', 'PSYCHOLOGIST'] as const) {
+      const found = feedAs(role).find((i) => i.kind === 'STAFF_ANNOUNCEMENT');
+      expect(found).toMatchObject({ tone: 'info', params: { title: expect.any(String), body: expect.any(String), byName: expect.any(String), urgent: 0 } });
+    }
+    expect(kindsOf(feedAs('DIRECTOR')).has('STAFF_ANNOUNCEMENT')).toBe(false);
+  });
+
+  it('shoshilinch — ogohlantiruvchi rang', () => {
+    transact((t) =>
+      pushNotification(t, {
+        id: 'ntf-ann-urgent',
+        kind: 'STAFF_ANNOUNCEMENT',
+        at: '2026-10-12T05:00:00',
+        roles: ['ADMIN'],
+        staffIds: ['stf-admin'],
+        classIds: null,
+        params: { title: 'Evakuatsiya', body: 'Hozir', byName: 'Direktor', urgent: 1 },
+        subject: null,
+        href: null,
+      }),
+    );
+    expect(feedAs('ADMIN').find((i) => i.id === 'ntf-ann-urgent')).toMatchObject({ tone: 'warning' });
+  });
+});

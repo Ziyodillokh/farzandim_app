@@ -22,6 +22,15 @@ describe('titleParams', () => {
     expect(ru.issue).toBe('есть нагрузка, но нет уроков в расписании');
   });
 
+  it('STAFF_ANNOUNCEMENT: rahbar e\'loni — kim va sarlavha; shoshilinchi belgilanadi (ruscha ham)', () => {
+    const normal = titleParams(item('STAFF_ANNOUNCEMENT', { title: 'Pedagogik kengash', body: '15:00 da', byName: 'Akmal Yusupov', urgent: 0 }), uz);
+    expect(translate('uz', 'notifications.kind.STAFF_ANNOUNCEMENT', normal)).toBe("Akmal Yusupov e'loni: «Pedagogik kengash»");
+    const urgent = titleParams(item('STAFF_ANNOUNCEMENT', { title: 'Evakuatsiya', body: 'Hozir', byName: 'Akmal Yusupov', urgent: 1 }), uz);
+    expect(translate('uz', 'notifications.kind.STAFF_ANNOUNCEMENT', urgent)).toBe("Shoshilinch — Akmal Yusupov e'loni: «Evakuatsiya»");
+    const ru = titleParams(item('STAFF_ANNOUNCEMENT', { title: 'Эвакуация', body: '', byName: 'Акмал', urgent: 1 }), (k) => translate('ru', k));
+    expect(translate('ru', 'notifications.kind.STAFF_ANNOUNCEMENT', ru)).toBe('Срочно — объявление от Акмал: «Эвакуация»');
+  });
+
   it("boshqa turlarda params o'zgarmaydi", () => {
     const params = { studentName: 'Bek', className: '8-B', time: '10:00' };
     expect(titleParams(item('STUDENT_STEPPED_OUT', params), uz)).toBe(params);

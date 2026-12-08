@@ -19,6 +19,7 @@ import { GUARDIAN_REVIEW_KIND, LINK_CORRECTION_KIND, LINK_REQUESTS_HREF, LINK_RE
 import { emergencyLive } from '../school-mode/school-mode-store';
 import { TEACHER_DATA_ISSUE_KIND } from '../me/me.schemas';
 import { STAFF_DELETION_KIND } from '../staff/staff-deletion.service';
+import { STAFF_ANNOUNCEMENT_KIND } from '../leader-mobile/leader-announcement-kind';
 import { parseOrThrow } from '../common/school-zod';
 import { feedQuerySchema, markReadInputSchema, READ_ALL_KEY, readKeyOf, withReadFlags } from './notification-reads';
 
@@ -65,7 +66,8 @@ export type NotificationKind =
   | 'STUDENT_STEPPED_OUT'
   | 'STUDENT_RETURNED'
   | 'STAFF_DELETION_REQUEST'
-  | 'TEACHER_DATA_ISSUE';
+  | 'TEACHER_DATA_ISSUE'
+  | 'STAFF_ANNOUNCEMENT';
 type Localized = { uz: string; ru: string };
 
 export interface NotificationItem {
@@ -97,6 +99,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationItem['tone
   STUDENT_RETURNED: 'success',
   STAFF_DELETION_REQUEST: 'warning',
   TEACHER_DATA_ISSUE: 'warning',
+  STAFF_ANNOUNCEMENT: 'info',
 };
 
 /** Erkin matn (sabab, xabar) — ikkala tilda bir xil, qisqartirilgan. */
@@ -191,6 +194,13 @@ export class NotificationsService {
    *   rahbarlariga mo'ljallangan.
    */
   storedWhere(actor: SchoolActor): Prisma.SchoolStaffNotificationWhereInput {
+    // Rahbar e'loni xodimlarga (TZ U56) — faqat oluvchiga, telefonda ham panelda ham, sinfga bog'lanmagan (telefondagi
+    // «sinfsiz yo'q» qoidasidan yagona istisno).
+    const announcement: Prisma.SchoolStaffNotificationWhereInput = { schoolId: actor.schoolId, kind: STAFF_ANNOUNCEMENT_KIND, staffIds: { has: actor.staffId } };
+    return { OR: [this.roleWhere(actor), announcement] };
+  }
+
+  private roleWhere(actor: SchoolActor): Prisma.SchoolStaffNotificationWhereInput {
     // Rahbar telefoni: butun maktab (veb kabi), lekin faqat ruxsatli turlar (allowlist).
     if (actor.channel === 'MOBILE' && actor.leader === true) {
       const kinds = LEADER_STORED_KINDS.filter(([, permission]) => actorCan(actor, permission)).map(([kind]) => kind);
@@ -223,6 +233,13 @@ export class NotificationsService {
       orderBy: { at: 'desc' },
       take: STORED_LIMIT,
     });
+    // Rahbar e'loni yuboruvchisi — id bo'yicha hozirgi ism (o'chirilgan hisob — anonimlashtirilgan ism).
+    const senderIds = [
+      ...new Set(rows.filter((n) => n.kind === STAFF_ANNOUNCEMENT_KIND).map((n) => String((n.params as Record<string, unknown> | null)?.byStaffId ?? ''))),
+    ].filter(Boolean);
+    const senders = senderIds.length
+      ? new Map((await this.prisma.schoolStaff.findMany({ where: { schoolId: actor.schoolId, id: { in: senderIds } }, select: { id: true, fullName: true } })).map((r) => [r.id, r.fullName]))
+      : new Map<string, string>();
     const linkSeen = new Map<string, number>();
     const visible = rows.filter((n) => {
       if (!LINK_KINDS.has(n.kind)) return true;
@@ -259,6 +276,14 @@ export class NotificationsService {
         const stored = (n.params ?? {}) as Record<string, unknown>;
         const params = { studentName: String(stored.studentName ?? ''), className: String(stored.className ?? ''), time: String(stored.time ?? '') };
         return item(n.kind, n.id, n.at, { params, href: ATTENDANCE_HREF });
+      }
+      // Rahbar e'loni xodimlarga (TZ U56) — sarlavha, matn, kim yubordi; shoshilinchi ajralib turadi.
+      if (n.kind === STAFF_ANNOUNCEMENT_KIND) {
+        const stored = (n.params ?? {}) as Record<string, unknown>;
+        const urgent = stored.urgent === 1;
+        const byName = senders.get(String(stored.byStaffId ?? '')) ?? '';
+        const params = { title: String(stored.title ?? ''), body: String(stored.body ?? ''), byName, urgent: urgent ? 1 : 0 };
+        return item('STAFF_ANNOUNCEMENT', n.id, n.at, { params, subject: plain(params.title), tone: urgent ? 'warning' : 'info' });
       }
       // Xodim hisobini o'chirish so'rovi (TZ U08) — faqat ism; bosilganda xodimlar ro'yxati.
       if (n.kind === STAFF_DELETION_KIND) {

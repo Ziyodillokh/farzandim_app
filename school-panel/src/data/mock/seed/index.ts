@@ -11,7 +11,7 @@ import { buildCareRequests, buildCareSettings, buildQuestions, buildSurveys } fr
 import { buildAnnouncements, buildPayments, buildReminders, buildVerifications } from './comms';
 import { buildSubmissions, buildWrittenAssignments } from './homework';
 import { buildActivity, buildAssignments, buildMaterials } from './learning';
-import { buildNotifications } from './notifications';
+import { buildNotifications, buildStaffAnnouncements } from './notifications';
 import { buildPeople } from './people';
 import { buildDevices, buildExceptions, buildPolicies, INITIAL_EMERGENCY } from './school-mode';
 import { academicYearStart, buildClasses, buildHolidays, buildSchool, buildShifts } from './structure';
@@ -74,7 +74,7 @@ export function generateSeed(seed: number, now: Date): Tables {
     activity: buildActivity(classes, sizes, baseIso),
     audit: buildAudit(people.staff, baseIso),
     ...buildPsychSeed({ classes, students: people.students }, baseIso, seed),
-    notifications: [...buildNotifications(careRequests), ...access.notifications],
+    notifications: [...buildNotifications(careRequests), ...access.notifications, ...buildStaffAnnouncements(people.staff, baseIso)],
     access: access.access,
     studentNotes: [],
     timetables: buildTimetables(classes, shifts),

@@ -1,4 +1,4 @@
-import type { CareRequest, StaffNotification } from '@/data/contracts';
+import type { CareRequest, RoleKey, Staff, StaffNotification } from '@/data/contracts';
 
 /**
  * Seed bildirishnomalari: faollashtirilgan xavfsizlik protokoli uchun signal.
@@ -17,4 +17,28 @@ export function buildNotifications(careRequests: readonly CareRequest[]): StaffN
       subject: null,
       href: null,
     }));
+}
+
+const ALL_ROLES: RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT'];
+
+/**
+ * Demo: direktorning xodimlarga e'loni («Parvoz Ustoz» rahbar rejimidan, TZ U56) — barcha faol xodimlarga, yuboruvchidan
+ * tashqari; sinfsiz. Panelda yuborib bo'lmaydi (faqat telefondan), shuning uchun lentada ko'rinishi uchun tayyor yozuv.
+ */
+export function buildStaffAnnouncements(staff: readonly Staff[], baseIso: string): StaffNotification[] {
+  const director = staff.find((s) => s.role === 'DIRECTOR');
+  if (!director) return [];
+  return [
+    {
+      id: 'ntf-staff-announcement-1',
+      kind: 'STAFF_ANNOUNCEMENT',
+      at: `${baseIso}T07:40:00`,
+      roles: ALL_ROLES,
+      staffIds: staff.filter((s) => s.active && s.id !== director.id).map((s) => s.id),
+      classIds: null,
+      params: { title: 'Pedagogik kengash', body: 'Bugun soat 15:00 da, majlislar zalida. Choraklik natijalar muhokamasi.', byName: director.fullName, urgent: 0 },
+      subject: null,
+      href: null,
+    },
+  ];
 }
