@@ -46,13 +46,16 @@ export class AuditService {
     return { ...page, items: page.items.map(toAuditView) };
   }
 
-  /** Yozuvlar (ko'rinishsiz) — panel `list` va rahbar telefoni o'z ko'rinishini tanlaydi. */
-  async listRows(actor: SchoolActor, raw: Record<string, unknown>) {
+  /**
+   * Yozuvlar (ko'rinishsiz) — panel `list` va rahbar telefoni o'z ko'rinishini tanlaydi. `scope` — chaqiruvchining qo'shimcha
+   * cheklovi (rahbar telefoni: AUTH yozuvlarisiz), ko'rinish cheklovi kabi filtrlar bilan AND.
+   */
+  async listRows(actor: SchoolActor, raw: Record<string, unknown>, scope: Prisma.SchoolAuditLogWhereInput = {}) {
     assertCan(actor, 'audit.view');
     const query = parseOrThrow(auditFilterSchema, raw);
     // Ko'rinish cheklovi (masalan, CARE yozuvlari) filtrlar bilan AND — so'rov uni bekor qila olmaydi.
     const where: Prisma.SchoolAuditLogWhereInput = {
-      AND: [this.visible(actor), this.filters(query)],
+      AND: [this.visible(actor), scope, this.filters(query)],
     };
     const dir = query.sortDir ?? 'desc';
     const orderBy: Prisma.SchoolAuditLogOrderByWithRelationInput =

@@ -2,9 +2,10 @@
 // webda o'qilgan. Kalit — id + vaqt (joyida yangilangan bildirishnoma yana o'qilmagan bo'ladi); «Hammasini o'qildi» —
 // shu paytgacha bo'lganlarning hammasi; `?since` — faqat yangilari.
 
+import { addDays, tashkentDay } from '../../src/common/time/tashkent';
 import { SchoolTokensService } from '../../src/school/auth/school-tokens.service';
 import { resetDb } from './db';
-import { seedWorld, Session, World } from './school-attendance-fixtures';
+import { mobileSessionFor, seedWorld, Session, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
@@ -120,5 +121,37 @@ describe('School notification read state (U44)', () => {
 
     expect(await kindsOf(w.homeroom)).toEqual(['wide-role', 'wide-targeted']);
     expect(await kindsOf(await phone(w.homeroom.staffId))).toEqual([]);
+  });
+
+  it("phone early-exit items match the phone list: only today, only classes I decide for; the family reason only where I may decide", async () => {
+    // Sinf rahbari 8-B da ham dars beradi — u yerda erta ketishni hal qilmaydi, sababni ham ko'rmaydi.
+    await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.homeroom.staffId, classId: w.classB, startsOn: '2000-01-01' } });
+    const today = tashkentDay();
+    const base = { schoolId: w.schoolId, time: '11:00', pickupBy: 'Onasi', status: 'PENDING' as const };
+    const own = await t.prisma.schoolEarlyExit.create({
+      data: { ...base, studentId: w.vali, classId: w.classA, date: today, reason: 'Tish shifokori', requestedAt: new Date(Date.now() - 60_000) },
+    });
+    const old = await t.prisma.schoolEarlyExit.create({
+      data: { ...base, studentId: w.malika, classId: w.classA, date: addDays(today, -3), reason: 'Oilaviy sabab', requestedAt: new Date(Date.now() - 3 * 86_400_000) },
+    });
+    const taught = await t.prisma.schoolEarlyExit.create({
+      data: { ...base, studentId: w.bek, classId: w.classB, date: today, reason: 'Kasalxona', requestedAt: new Date(Date.now() - 120_000) },
+    });
+    type Exit = { id: string; kind: string; subject: { uz: string } | null };
+    const exits = async (s: Session) =>
+      new Map(((await schoolReq(t, s, 'GET', '/notifications/feed')).json() as Exit[]).filter((n) => n.kind === 'EARLY_EXIT_PENDING').map((n) => [n.id, n.subject?.uz ?? null]));
+
+    // Panel o'zgarmagan: tarix bilan, dars beradigan sinfi ham.
+    expect([...(await exits(w.homeroom)).keys()].sort()).toEqual([`exit:${own.id}`, `exit:${old.id}`, `exit:${taught.id}`].sort());
+    // Telefon — `GET /attendance/early-exits` bilan bir xil: faqat bugungi va faqat rahbarlik sinfi.
+    expect(await exits(await mobileSessionFor(t, w.homeroom.staffId))).toEqual(new Map([[`exit:${own.id}`, 'Tish shifokori']]));
+    expect(await exits(await mobileSessionFor(t, w.teacher.staffId))).toEqual(new Map());
+    // Rahbar telefoni — butun maktab, bugungi; sabab faqat erta ketishni hal qila oladigan rahbarga (admin, direktor emas).
+    expect(await exits(await mobileSessionFor(t, w.admin.staffId, { mfa: true }))).toEqual(
+      new Map([[`exit:${own.id}`, 'Tish shifokori'], [`exit:${taught.id}`, 'Kasalxona']]),
+    );
+    expect(await exits(await mobileSessionFor(t, w.director.staffId, { mfa: true }))).toEqual(
+      new Map([[`exit:${own.id}`, null], [`exit:${taught.id}`, null]]),
+    );
   });
 });

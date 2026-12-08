@@ -2,7 +2,8 @@
 // To'lov tarixi va kim nima qilgani (`history`, `byStaffId`), chek saqlash kaliti, audit oldin/keyin nusxalari va
 // sessiyasi, kayfiyat kesimlari telefonga chiqmaydi. Hisob-kitob yo'q — panel servislari natijasidan tanlov.
 
-import { SchoolAuditLog, SchoolVerificationRequest } from '@prisma/client';
+import { SchoolAuditLog, SchoolStaffRole, SchoolVerificationRequest } from '@prisma/client';
+import { isLeaderRole, LeaderRole } from '../auth/leader';
 import type { ChildRef } from '../comms/comms-roster';
 import type { PaymentRow } from '../comms/payment-views';
 import { toVerificationStatus } from '../comms/verifications.service';
@@ -69,6 +70,15 @@ export interface CareSummary {
   wellbeing: number | null;
 }
 
+/** Telefondagi kayfiyat: chegaradan kam javobda ishtirok sonlari ham `null`. */
+export interface LeaderCareSummary {
+  surveys: number;
+  invited: number | null;
+  respondents: number | null;
+  participation: number | null;
+  wellbeing: number | null;
+}
+
 /** Hisobotdagi kayfiyat bo'limi: `wellbeingRespondents` — ko'rsatkich olingan YAGONA so'rovnomaning javoblari. */
 export interface ReportCare extends CareSummary {
   wellbeingRespondents: number;
@@ -77,15 +87,19 @@ export interface ReportCare extends CareSummary {
 /**
  * Faqat umumiy ko'rsatkich: kesimlar (yosh guruhlari) va murojaatlar soni telefonga chiqmaydi. Chegara — ko'rsatkich
  * olingan so'rovnoma javoblari bo'yicha (davrdagi jami bo'yicha emas: 6 + 5 javobli ikki so'rovnoma 10 ga yetmaydi).
+ * Chegaradan kam bo'lsa ishtirok sonlari ham yashiriladi — kichik guruhda kim javob bergani taxmin qilinmasin.
  */
-export function leaderCare(care: ReportCare | null): CareSummary | null {
+export function leaderCare(care: ReportCare | null): LeaderCareSummary | null {
   if (!care) return null;
+  if (care.wellbeingRespondents < LEADER_CARE_MIN_RESPONDENTS) {
+    return { surveys: care.surveys, invited: null, respondents: null, participation: null, wellbeing: null };
+  }
   return {
     surveys: care.surveys,
     invited: care.invited,
     respondents: care.respondents,
     participation: care.participation,
-    wellbeing: care.wellbeingRespondents >= LEADER_CARE_MIN_RESPONDENTS ? care.wellbeing : null,
+    wellbeing: care.wellbeing,
   };
 }
 
@@ -136,11 +150,33 @@ export function toLeaderVerification(
 
 // ── Audit (U61) ──────────────────────────────────────────────────────
 
-export function toLeaderAuditEntry(a: SchoolAuditLog) {
+/**
+ * «Ustoz kafolati»: rahbar telefonida oddiy xodimning ismi emas, faqat roli — bitta o'qituvchining faolligi kuzatilmaydi.
+ * Rahbar (direktor / admin) va tizim yozuvlari — ism bilan.
+ */
+export const LEADER_AUDIT_ROLE_LABEL: Record<Exclude<SchoolStaffRole, LeaderRole>, string> = {
+  TEACHER: "O'qituvchi",
+  HOMEROOM: 'Sinf rahbari',
+  DUTY: 'Navbatchi',
+  ACCOUNTANT: 'Buxgalter',
+  PSYCHOLOGIST: 'Psixolog',
+};
+/** O'chirilgan yoki topilmagan xodim. */
+export const LEADER_AUDIT_UNKNOWN_ACTOR = 'Xodim';
+
+/** `role` — `actorId` bo'yicha joriy rol (xodim topilmasa — `undefined`). */
+export function leaderAuditActorName(a: SchoolAuditLog, role: SchoolStaffRole | undefined): string {
+  if (!a.actorId) return a.actorName;
+  if (!role) return LEADER_AUDIT_UNKNOWN_ACTOR;
+  return isLeaderRole(role) ? a.actorName : LEADER_AUDIT_ROLE_LABEL[role];
+}
+
+/** `actorName` — `leaderAuditActorName` natijasi; `actorId` telefonga chiqmaydi. */
+export function toLeaderAuditEntry(a: SchoolAuditLog, actorName: string) {
   return {
     id: a.id,
     at: a.at.toISOString(),
-    actorName: a.actorName,
+    actorName,
     module: a.module,
     action: a.action,
     summary: a.summary,

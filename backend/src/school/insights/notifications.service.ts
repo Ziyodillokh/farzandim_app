@@ -314,13 +314,21 @@ export class NotificationsService {
     });
   }
 
-  /** Ro'yxat bilan bir xil: tarix ruxsatisiz (navbatchi) — faqat bugungi; sabab — faqat `attendance.earlyExit` egasiga. */
+  /**
+   * Ro'yxat bilan bir xil: tarix ruxsatisiz (navbatchi) — faqat bugungi; sabab — faqat `attendance.earlyExit` egasiga.
+   * Telefonda (`AttendanceEarlyExitService.list` kabi) — faqat bugungi; rahbar bo'lmasa faqat erta ketishni hal qiladigan
+   * (rahbarlik) sinflar; oilaning sababi har qatorda — faqat shu sinfda hal qila oladigan xodimga.
+   */
   private async earlyExits(actor: SchoolActor, now: Date): Promise<NotificationItem[]> {
     if (!actorCan(actor, 'attendance.view')) return [];
-    const onlyToday = !actorCan(actor, 'attendance.history');
-    const showReason = actorCan(actor, 'attendance.earlyExit');
+    const mobile = actor.channel === 'MOBILE';
+    const scope = mobile && actor.leader !== true ? 'attendance.earlyExit' : 'attendance.view';
+    const onlyToday = mobile || !actorCan(actor, 'attendance.history');
+    // `null` — hamma sinfda; panelda avvalgidek ruxsatning o'zi bo'yicha.
+    const reasonClassIds = mobile ? allowedClassIds(actor, 'attendance.earlyExit') : actorCan(actor, 'attendance.earlyExit') ? null : [];
+    const showReason = (classId: string | null) => reasonClassIds === null || (classId !== null && reasonClassIds.includes(classId));
     const exits = await this.prisma.schoolEarlyExit.findMany({
-      where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, 'attendance.view'), ...(onlyToday && { date: tashkentDay(now) }) },
+      where: { schoolId: actor.schoolId, status: 'PENDING', ...classScopeWhere(actor, scope), ...(onlyToday && { date: tashkentDay(now) }) },
       orderBy: { requestedAt: 'desc' },
       take: FEED_LIMIT,
     });
@@ -328,7 +336,7 @@ export class NotificationsService {
     return exits.map((e) =>
       item('EARLY_EXIT_PENDING', `exit:${e.id}`, e.requestedAt, {
         params: { name: students.get(e.studentId) ?? '—', className: (e.classId && classes.get(e.classId)) || '', time: e.time },
-        subject: showReason ? plain(e.reason) : null,
+        subject: showReason(e.classId) ? plain(e.reason) : null,
         href: '/attendance/early-exit',
       }),
     );

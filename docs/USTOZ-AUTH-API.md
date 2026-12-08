@@ -225,8 +225,9 @@ chiqaradi.
 Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel profilida ham shu tugma bor.
 
 - `POST /auth/deletion-request` → `200 { requestedAt, anonymizeAfter }`. Telefon (MOBILE) va panel sessiyasi chaqira oladi.
-  - Ilova: tana `{ "confirm": true }`. Paroli bo'lmagan o'qituvchi ham so'ray olishi uchun parol so'ralmaydi. Shuning uchun
-    ilova so'rovdan oldin qurilma qulfini (PIN yoki biometriya) qayta so'raydi.
+  - Ilova: tana `{ "confirm": true }` va qayta tasdiq imzosi (`X-Step-Up`, «Qayta tasdiq (U62)»; imzosiz — `403
+    STEP_UP_REQUIRED`). Paroli bo'lmagan o'qituvchi ham so'ray olishi uchun parol so'ralmaydi — PIN yoki biometriya
+    qurilma kaliti imzosi bilan serverda tekshiriladi (xavfsizlik auditi, 2026-12-08).
   - Panel: tana `{ "confirm": true, "password": "…" }` — joriy parol bilan, chunki tab ochiq qolgan bo'lishi mumkin.
     Parol noto'g'ri bo'lsa — `400`, `message: "password: errors.auth.wrongPassword"`.
   - `confirm` yo'q bo'lsa — `400`.
@@ -392,7 +393,9 @@ direktorga tegmaydi (`403`).
 - `POST /staff/:id/mobile-revoke` → `{ revoked }` (ilovadan chiqarish, telefon tozalanadi) va `POST /staff/:id/app-code`
   (ulanish kodi qayta) — panel yo'llari, rahbar telefoniga ham ochiq.
 - Qayta tasdiq (U62): yangi xodim, `suspend`, `resume` va `mobile-revoke` — `X-Step-Up` imzosi bilan (imzosiz — `403
-  STEP_UP_REQUIRED`; «Qayta tasdiq (U62)» bo'limi). Ro'yxat, varaq va ulanish kodi — tasdiqsiz.
+  STEP_UP_REQUIRED`; «Qayta tasdiq (U62)» bo'limi). Ulanish kodi (`app-code`) ham qayta tasdiq bilan: kod xodim
+  telefonini almashtiradi (eski telefon chiqariladi), ya'ni imzosiz mobile-revoke va hisobni egallash bo'lardi
+  (xavfsizlik auditi, 2026-12-08). Ro'yxat va varaq — tasdiqsiz.
 
 ## «Bugun» va «Administratsiyaga xabar» (U10, U11)
 
@@ -546,7 +549,9 @@ bajara olmaydi. Faqat telefonda; panel o'zgarmaydi.
 - Qayta tasdiqli yo'llar: `POST /cards/:id/block`, `POST /school-mode/emergency/off`,
   `POST /leader/payments/verifications/:id/answer` va `/close` (to'lov tasdig'i), `POST /staff/:id/mobile-revoke` (ilovadan
   chiqarish), `POST /leader/staff/:id/suspend` va `/resume`, `POST /leader/staff` (yangi xodim — R5), `POST /leader/announcements`
-  (maktab e'loni — R4b). Favqulodda rejimni yoqish — istisno.
+  (maktab e'loni — R4b), `POST /staff/:id/app-code` (ulanish kodi), `POST /attendance/early-exits/:id/decision` (erta
+  ketish qarori — U32; tanadagi `confirm` endi yetarli emas), `POST /auth/deletion-request` (hisobni o'chirish — U08).
+  Favqulodda rejimni yoqish — istisno.
 
 | HTTP | code | Ilova nima qiladi |
 | --- | --- | --- |

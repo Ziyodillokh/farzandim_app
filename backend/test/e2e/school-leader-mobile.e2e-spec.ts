@@ -258,6 +258,8 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'POST /api/school/staff/:id/app-code',
+    // Kod — xodim nomidan ilovaga kirish kaliti: o'g'irlangan token yolg'iz o'zi bera olmaydi.
+    stepUp: true,
     status: 201,
     request: (w) => ({ method: 'POST', url: `/staff/${w.teacher.staffId}/app-code`, payload: {} }),
     verify: (w, body) => expect(body).toMatchObject({ staff: { id: w.teacher.staffId } }),
@@ -523,6 +525,16 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
       const [a, b] = await Promise.all([post(session, header, `${path}?src=card`, 'idem-par-0001'), post(session, header, path, 'idem-par-0002')]);
       expect([a.statusCode, b.statusCode].sort()).toEqual([200, 403]);
       expect([a, b].find((r) => r.statusCode === 403)!.json().code).toBe('STEP_UP_INVALID');
+    });
+
+    it("«Ilovaga ulash» kodi: telefonda imzosiz — STEP_UP_REQUIRED, kod yaratilmaydi; panelda o'zgarishsiz", async () => {
+      const { session } = await leaderPhone(w.director.staffId);
+      const before = await t.prisma.schoolStaffActivationCode.count();
+      const unsigned = await send(session, { method: 'POST', url: `/staff/${w.teacher.staffId}/app-code`, payload: {} });
+      expect(unsigned.json()).toMatchObject({ statusCode: 403, code: 'STEP_UP_REQUIRED' });
+      expect(await t.prisma.schoolStaffActivationCode.count()).toBe(before);
+
+      expect((await send(w.director, { method: 'POST', url: `/staff/${w.teacher.staffId}/app-code`, payload: {} })).statusCode).toBe(201);
     });
 
     it("o'quvchi kartasi: arxivdagi va boshqa maktab o'quvchisi — 404; vasiy telefoni bor", async () => {

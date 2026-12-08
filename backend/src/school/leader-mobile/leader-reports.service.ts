@@ -12,7 +12,19 @@ import { AttendanceClock } from '../attendance/attendance-time';
 import { AuditService } from '../audit/audit.service';
 import { ReportsService } from '../insights/reports.service';
 import { LEADER_PERIODS, leaderPeriod } from './leader-period';
-import { attentionClasses, leaderCare, toLeaderAuditEntry } from './leader-views';
+import { attentionClasses, leaderAuditActorName, leaderCare, toLeaderAuditEntry } from './leader-views';
+
+/**
+ * «Ustoz kafolati» (U61): telefonda bitta xodimning amallarini ajratib bo'lmaydi — xodim bo'yicha filtr, ism bo'yicha
+ * qidiruv va tartib so'rovdan olib tashlanadi (xato emas: eski ilova ham ishlayveradi).
+ */
+const LEADER_AUDIT_STRIPPED_QUERY: ReadonlySet<string> = new Set(['actorId', 'search']);
+
+function leaderAuditQuery(raw: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(raw).filter(([key, value]) => !LEADER_AUDIT_STRIPPED_QUERY.has(key) && !(key === 'sortBy' && value === 'actor')),
+  );
+}
 
 const reportQuerySchema = z.object({
   period: z.enum(LEADER_PERIODS).default('WEEK'),
@@ -52,9 +64,17 @@ export class LeaderReportsService {
     };
   }
 
-  /** Audit — panel bilan bir xil filtr va ko'rinish cheklovi; telefonga oldin / keyin nusxalarisiz. */
+  /**
+   * Audit — panel ko'rinish cheklovi bilan; telefonga oldin / keyin nusxalarisiz. «Ustoz kafolati»: kirish (AUTH) yozuvlari
+   * yo'q, xodim bo'yicha filtr / qidiruv yo'q, oddiy xodim — ismi emas, roli (`leaderAuditActorName`).
+   */
   async auditLog(actor: SchoolActor, raw: Record<string, unknown>) {
-    const page = await this.audit.listRows(actor, raw);
-    return { ...page, items: page.items.map(toLeaderAuditEntry) };
+    const page = await this.audit.listRows(actor, leaderAuditQuery(raw), { module: { not: 'AUTH' } });
+    const actorIds = [...new Set(page.items.flatMap((a) => (a.actorId ? [a.actorId] : [])))];
+    const staff = actorIds.length
+      ? await this.prisma.schoolStaff.findMany({ where: { schoolId: actor.schoolId, id: { in: actorIds } }, select: { id: true, role: true } })
+      : [];
+    const roles = new Map(staff.map((s) => [s.id, s.role]));
+    return { ...page, items: page.items.map((a) => toLeaderAuditEntry(a, leaderAuditActorName(a, a.actorId ? roles.get(a.actorId) : undefined))) };
   }
 }

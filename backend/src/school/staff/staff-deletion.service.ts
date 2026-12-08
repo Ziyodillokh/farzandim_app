@@ -35,7 +35,8 @@ export const STAFF_DELETION_NOTIFY_ROLES: readonly SchoolStaffRole[] = (Object.k
 
 /**
  * Panel (WEB) — joriy parol bilan: ochiq qolgan tab orqali boshqa odam hisobni yopa olmasin. Ilova (MOBILE) — parolsiz
- * (QR bilan ulangan o'qituvchida parol bo'lmasligi mumkin): ilova so'rovdan oldin qurilma qulfini (PIN / biometriya) so'raydi.
+ * (QR bilan ulangan o'qituvchida parol bo'lmasligi mumkin): ilova PIN / biometriyadan keyin so'rovni qurilma kaliti bilan
+ * imzolaydi — kontrollerdagi `@StepUp()` (TZ U62) imzosiz so'rovni o'tkazmaydi.
  */
 const requestSchema = z.object({ confirm: z.literal(true), password: z.string().max(200).optional() });
 

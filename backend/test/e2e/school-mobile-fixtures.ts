@@ -2,6 +2,8 @@
 
 import { generateKeyPairSync, KeyObject, randomBytes, sign } from 'node:crypto';
 import { refreshSigningInput, stepUpSigningInput } from '../../src/school/mobile/mobile-device-key';
+import type { Session } from './school-attendance-fixtures';
+import type { TestApp } from './test-app';
 
 export interface Device {
   publicKey: string;
@@ -39,4 +41,14 @@ export function stepUpHeader(
   const nonce = opts.nonce ?? randomBytes(16).toString('base64url');
   const input = stepUpSigningInput(sessionId, method, path, timestamp, nonce);
   return `${timestamp}.${nonce}.${sign('sha256', input, { key: device.privateKey, dsaEncoding: 'der' }).toString('base64')}`;
+}
+
+/** Telefondan qayta tasdiqli (U62) yo'lga so'rov — `X-Step-Up` imzosi bilan. `path` — to'liq (`/api/school/...`). */
+export function signedReq(t: TestApp, s: Session, device: Device, method: 'POST' | 'PUT' | 'DELETE', path: string, payload?: object) {
+  return t.app.inject({
+    method,
+    url: path,
+    headers: { authorization: `Bearer ${s.token}`, 'x-step-up': stepUpHeader(device, s.sessionId!, method, path.split('?')[0]!) },
+    ...(payload && { payload }),
+  });
 }

@@ -45,10 +45,6 @@ export const markSchema = z.object({
 });
 
 /**
- * Erta ketish qarori. Ilovada (MOBILE) `confirm: true` shart — ilova avval PIN yoki biometrikani so'raydi (TZ U32) —
- * va rad etish tayyor sabab bilan; panelda ikkalasi ixtiyoriy.
- */
-/**
  * Ziddiyatni hal qilish (TZ U31): holatsiz — yozuv shundayligicha tasdiqlanadi; holat bilan — tuzatish (sabab berilmasa,
  * ziddiyatdan tuziladi).
  */
@@ -57,6 +53,10 @@ export const conflictResolveSchema = z.object({
   reason: z.string().trim().max(200, msg.tooLong).optional(),
 });
 
+/**
+ * Erta ketish qarori. Ilovada (MOBILE) tasdiq — PIN / biometrikadan keyingi qayta tasdiq imzosi (`X-Step-Up`, TZ U32, U62);
+ * `confirm` eski ilovalar uchun qabul qilinadi, lekin talab qilinmaydi. Rad etish ilovada tayyor sabab bilan; panelda ixtiyoriy.
+ */
 export const decisionSchema = z.object({
   approve: z.boolean({ error: msg.required }),
   confirm: z.boolean().optional(),

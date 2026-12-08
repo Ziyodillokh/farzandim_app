@@ -19,6 +19,8 @@ export class StaffAppAccessController {
 
   @Post(':id/app-code')
   @MobileAllowed('leader')
+  // Kod — xodim nomidan ilovaga kirish kaliti: telefonda qayta tasdiq imzosi bilan (TZ U62); panel o'zgarmaydi.
+  @StepUp()
   @SchoolPermissions('staff.appAccess')
   @ApiOperation({ summary: '«Ilovaga ulash»: bir martalik kod (QR + 10 belgi). Kod faqat shu javobda ko\'rinadi' })
   issueCode(@Actor() actor: SchoolActor, @Param('id', ParseUUIDPipe) id: string) {

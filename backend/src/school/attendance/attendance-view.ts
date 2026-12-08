@@ -28,7 +28,13 @@ export function toCorrectionView(c: SchoolAttendanceCorrection) {
   return { at: c.at.toISOString(), byStaffId: c.byStaffId, from: c.from, to: c.to, reason: c.reason };
 }
 
-export function toRecordView(r: RecordWithCorrections) {
+/** Tuzatish sababisiz va kim tuzatganisiz — oilaning sababi (erta ketish, kasallik) faqat tuzatish huquqi bor sinfda. */
+export function toCorrectionSummaryView(c: SchoolAttendanceCorrection) {
+  return { at: c.at.toISOString(), from: c.from, to: c.to };
+}
+
+/** `correctionDetails: false` — tuzatishlar `toCorrectionSummaryView` bilan (telefonda fan o'qituvchisi ko'rinishi). */
+export function toRecordView(r: RecordWithCorrections, { correctionDetails = true }: { correctionDetails?: boolean } = {}) {
   return {
     id: r.id,
     date: r.date,
@@ -38,7 +44,7 @@ export function toRecordView(r: RecordWithCorrections) {
     inAt: r.inAt,
     outAt: r.outAt,
     source: r.source,
-    corrections: r.corrections.map(toCorrectionView),
+    corrections: correctionDetails ? r.corrections.map(toCorrectionView) : r.corrections.map(toCorrectionSummaryView),
     parentNotified: r.parentNotified,
   };
 }

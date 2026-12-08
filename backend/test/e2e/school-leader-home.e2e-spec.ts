@@ -112,7 +112,10 @@ describe('«Rahbar»: «Maktab» bosh sahifasi va davomat (R3)', () => {
       expect(body).toMatchObject({ date: DAY });
       expect(body.classes.map((c: { className: string }) => c.className)).toEqual(['8-B', '7-A', '9-V']);
       expect(body.classes[0]).toMatchObject({ classId: w.classB, rollcallLate: true, rate: null, counts: { pending: 1, total: 1 } });
-      expect(body.classes[1]).toMatchObject({ rollcallLate: false, rate: 50, homeroomName: 'HOMEROOM xodim', counts: { present: 1, absent: 1 } });
+      expect(body.classes[1]).toMatchObject({ rollcallLate: false, rate: 50, counts: { present: 1, absent: 1 } });
+      // Kechikkan yo'qlama — sinf darajasida; sinf rahbarining ismi yo'q («Ustoz kafolati»).
+      for (const row of body.classes) expect(row).not.toHaveProperty('homeroomName');
+      expect(JSON.stringify(body)).not.toContain('HOMEROOM xodim');
       expect(body.classes[2]).toMatchObject({ rate: 100 });
       expect(body.totals).toMatchObject({ present: 3, absent: 1, pending: 1, total: 5 });
     });
