@@ -203,6 +203,9 @@ async function scrubNameSnapshots(tx: Prisma.TransactionClient, schoolId: string
 /** Anonimlashtirilgan xodim: ism o'rnida «Sobiq xodim», aloqa / rasm / kirish ma'lumoti yo'q. Rol va sinflar — tarix uchun. */
 const ANONYMIZED_FIELDS = {
   fullName: FORMER_STAFF_NAME,
+  // «Vaqtincha to'xtatish» sababi — erkin matn (shaxsiy bo'lishi mumkin).
+  suspendedReason: null,
+  suspendedAt: null,
   position: '',
   phone: '',
   email: '',

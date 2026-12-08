@@ -1,8 +1,9 @@
-// Panel: xodimni «Parvoz Ustoz» ilovasiga ulash (bir martalik kod — TZ U01) va ilovadan chiqarish (TZ U06).
+// Panel va rahbar telefoni (TZ U58): xodimni «Parvoz Ustoz» ilovasiga ulash (bir martalik kod — TZ U01) va ilovadan
+// chiqarish (TZ U06; telefon tozalanadi). Admin direktorni chiqara olmaydi / unga kod bera olmaydi (servisda).
 
 import { Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth, SchoolPermissions } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { ActivationService } from './activation.service';
 import { StaffSessionsService } from './staff-sessions.service';
@@ -17,6 +18,7 @@ export class StaffAppAccessController {
   ) {}
 
   @Post(':id/app-code')
+  @MobileAllowed('leader')
   @SchoolPermissions('staff.appAccess')
   @ApiOperation({ summary: '«Ilovaga ulash»: bir martalik kod (QR + 10 belgi). Kod faqat shu javobda ko\'rinadi' })
   issueCode(@Actor() actor: SchoolActor, @Param('id', ParseUUIDPipe) id: string) {
@@ -24,6 +26,8 @@ export class StaffAppAccessController {
   }
 
   @Post(':id/mobile-revoke')
+  @MobileAllowed('leader')
+  @StepUp()
   @SchoolPermissions('staff.appAccess')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '«Ilovadan chiqarish»: xodimning barcha ilova sessiyalari yopiladi' })
