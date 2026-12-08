@@ -5,10 +5,21 @@ import { FIXED_STAFF } from './people';
 /**
  * Demo: ota-onalar xodimlarga yozgan xabarlar (Parvoz Parents → "Maktab bilan bog'lanish").
  * Har demo xodimga (sinf rahbari 7-A, direktor, admin, psixolog) hayotiy holatlar: javob
- * kutilayotgan, javob berilgan va hal qilingan yozishmalar. Deterministik (bir xil baza → bir xil natija).
+ * kutilayotgan, javob berilgan va hal qilingan yozishmalar. Ikkitasi (admin va sinf rahbarinikidan) — «Rahbariyatga
+ * bildirilgan» (TZ U16): demo direktor ham ko'radi. Deterministik (bir xil baza → bir xil natija).
  */
 
-export type MockParentMessage = { id: string; author: ParentAuthor; topic: ParentTopic | null; text: string; createdAt: string };
+export type MockParentMessage = {
+  id: string;
+  author: ParentAuthor;
+  topic: ParentTopic | null;
+  text: string;
+  createdAt: string;
+  /** Xodim xabari muallifi (backend `staffId`): adresatdan boshqasi (direktor) bo'lsa — `byName`. Eski bazada yo'q. */
+  staffId?: string | null;
+  /** Mijoz id'si (takroriy yuborish ikkinchi xabar yaratmaydi; backend: suhbat ichida yagona). */
+  clientMessageId?: string | null;
+};
 
 export type MockParentThread = {
   id: string;
@@ -19,6 +30,8 @@ export type MockParentThread = {
   staffReadAt: string | null;
   parentReadAt: string | null;
   createdAt: string;
+  /** «Rahbariyatga bildirilgan» vaqti (TZ U16); eski bazada yo'q — `null` deb olinadi. */
+  escalatedAt?: string | null;
   messages: MockParentMessage[];
 };
 
@@ -29,6 +42,8 @@ type Script = {
   status: ParentThreadStatus;
   /** Xodim oxirgi marta qachon o'qigan (xabar indeksi; null — umuman o'qimagan). */
   staffReadUpTo: number | null;
+  /** Adresat suhbatni rahbariyatga qachon bildirgan (bo'lmasa — bildirilmagan). */
+  escalated?: { day: number; time: string };
   messages: { author: ParentAuthor; topic?: ParentTopic; text: string; day: number; time: string }[];
 };
 
@@ -64,6 +79,7 @@ const SCRIPTS: readonly Script[] = [
     pick: { classId: 'cls-7a', index: 6 },
     status: 'RESOLVED',
     staffReadUpTo: 1,
+    escalated: { day: -4, time: '18:52' },
     messages: [
       { author: 'PARENT', topic: 'MEETING', text: "Ustoz, farzandimning o'zlashtirishi haqida yuzma-yuz gaplashsak bo'ladimi? Juma kuni darsdan keyin bo'shman.", day: -4, time: '18:40' },
       { author: 'STAFF', text: "Albatta. Juma, soat 13:30 da 214-xonada kutaman.", day: -4, time: '19:02' },
@@ -99,6 +115,7 @@ const SCRIPTS: readonly Script[] = [
     pick: { index: 25 },
     status: 'OPEN',
     staffReadUpTo: null,
+    escalated: { day: 0, time: '09:34' },
     messages: [
       { author: 'PARENT', topic: 'PAYMENT', text: "Noyabr oyi uchun to'lovni Click orqali qildim. Chek raqami 48213 — tekshirib bera olasizmi?", day: 0, time: '09:15' },
     ],
@@ -130,10 +147,23 @@ const SCRIPTS: readonly Script[] = [
   },
 ];
 
+const atOf = (baseIso: string) => (day: number, time: string) => `${addDays(baseIso, day)}T${time}:00`;
+const threadId = (n: number) => `pth-${n + 1}`;
+
+/**
+ * Seed suhbatining «Rahbariyatga bildirilgan» vaqti (yoki `null`) — eski saqlangan bazani yangilash uchun ham
+ * (`db.ts` → `withEscalations`): id va adresat seed ssenariysiga mos kelsagina.
+ */
+export function seededEscalatedAt(thread: Pick<MockParentThread, 'id' | 'staffId'>, baseIso: string): string | null {
+  const script = SCRIPTS.find((_, i) => threadId(i) === thread.id);
+  if (!script?.escalated || script.staffId !== thread.staffId) return null;
+  return atOf(baseIso)(script.escalated.day, script.escalated.time);
+}
+
 export function buildParentThreads(input: { students: readonly Student[]; guardians: readonly Guardian[]; baseIso: string }): MockParentThread[] {
   const active = input.students.filter((s) => !s.archived && s.guardianIds.length > 0);
   const linkedGuardian = (s: Student) => input.guardians.find((g) => s.guardianIds.includes(g.id) && g.linkStatus === 'LINKED') ?? input.guardians.find((g) => g.id === s.guardianIds[0]);
-  const at = (day: number, time: string) => `${addDays(input.baseIso, day)}T${time}:00`;
+  const at = atOf(input.baseIso);
   const used = new Set<string>();
 
   return SCRIPTS.flatMap((script, n) => {
@@ -143,12 +173,19 @@ export function buildParentThreads(input: { students: readonly Student[]; guardi
     const guardian = student && linkedGuardian(student);
     if (!student || !guardian) return [];
     used.add(student.id);
-    const messages = script.messages.map((m, i) => ({ id: `pm-${n + 1}-${i + 1}`, author: m.author, topic: m.topic ?? null, text: m.text, createdAt: at(m.day, m.time) }));
+    const messages = script.messages.map((m, i) => ({
+      id: `pm-${n + 1}-${i + 1}`,
+      author: m.author,
+      topic: m.topic ?? null,
+      text: m.text,
+      createdAt: at(m.day, m.time),
+      staffId: m.author === 'STAFF' ? script.staffId : null,
+    }));
     const staffRead = script.staffReadUpTo === null ? null : messages[script.staffReadUpTo]?.createdAt ?? null;
     const lastStaff = [...messages].reverse().find((m) => m.author === 'STAFF');
     return [
       {
-        id: `pth-${n + 1}`,
+        id: threadId(n),
         staffId: script.staffId,
         studentId: student.id,
         guardianId: guardian.id,
@@ -157,6 +194,7 @@ export function buildParentThreads(input: { students: readonly Student[]; guardi
         // Ota-ona xodim javobini o'qigan (javobdan keyin yozgan yoki darhol ko'rgan).
         parentReadAt: lastStaff ? lastStaff.createdAt : null,
         createdAt: messages[0]!.createdAt,
+        escalatedAt: script.escalated ? at(script.escalated.day, script.escalated.time) : null,
         messages,
       },
     ];

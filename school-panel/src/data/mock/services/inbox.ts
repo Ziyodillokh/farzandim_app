@@ -1,46 +1,24 @@
-import type {
-  InboxCounts,
-  InboxFilter,
-  InboxPage,
-  ParentMessage,
-  ParentThreadBase,
-  ParentThreadDetail,
-  ParentThreadRow,
-  ParentThreadStatus,
-} from '@/data/contracts';
-import { PARENT_REPLY_MAX, ServiceError } from '@/data/contracts';
+import type { InboxCounts, InboxFilter, InboxPage, ParentThreadDetail, ParentThreadRow, ParentThreadStatus } from '@/data/contracts';
+import { ServiceError } from '@/data/contracts';
 import { toLocalIso } from '../calendar';
 import { clockNow } from '../clock';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
-import { studentName } from '../lookups';
 import { paginate } from '../query';
 import type { MockParentThread } from '../seed/parent-threads';
 import type { Tables } from '../tables';
+import { clientMessageIdOf, isRepeatedReply, lastMessage, messagesOf, previewOf, replyText, threadCore, time, unreadOf } from './parent-thread-views';
 
 /**
  * Ota-onalar xabarlari (backend `staff-threads.service.ts` bilan bir xil qoidalar): xodim FAQAT o'ziga
  * yozilgan yozishmalarni ko'radi — direktor ham boshqalarnikini ko'rmaydi (psixolog va o'qituvchi suhbati
- * maxfiy). Ruxsat — `inbox.parents`. Auditda faqat metama'lumot (matn yo'q).
+ * maxfiy). Yagona istisno — «Rahbariyatga bildirish» (`escalate`): adresatning o'zi bitta suhbatni direktor bilan
+ * ulashadi (direktor tomoni — `escalations.ts`). Ruxsat — `inbox.parents`. Auditda faqat metama'lumot (matn yo'q).
  */
 
-const PREVIEW_MAX = 120;
-const time = (v: string) => Date.parse(v) || 0;
+export { unreadOf } from './parent-thread-views';
 
 const notFound = (id: string) => new ServiceError('NOT_FOUND', `thread ${id}`);
-
-function snippet(text: string): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
-  return flat.length <= PREVIEW_MAX ? flat : `${flat.slice(0, PREVIEW_MAX - 1).trimEnd()}…`;
-}
-
-const last = (t: MockParentThread) => t.messages[t.messages.length - 1];
-
-/** Xodim o'qimagan ota-ona xabarlari. */
-export function unreadOf(t: MockParentThread): number {
-  const readAt = t.staffReadAt ? time(t.staffReadAt) : -1;
-  return t.messages.filter((m) => m.author === 'PARENT' && time(m.createdAt) > readAt).length;
-}
 
 function own(tables: Tables, actor: Actor): MockParentThread[] {
   return tables.parentThreads.filter((t) => t.staffId === actor.staffId);
@@ -52,43 +30,12 @@ function locate(tables: Tables, actor: Actor, id: string): MockParentThread {
   return thread;
 }
 
-function base(tables: Tables, t: MockParentThread): ParentThreadBase {
-  const student = tables.students.find((s) => s.id === t.studentId);
-  const guardian = tables.guardians.find((g) => g.id === t.guardianId);
-  const lastMessage = last(t);
-  return {
-    id: t.id,
-    status: t.status,
-    guardian: { id: t.guardianId, fullName: guardian?.fullName ?? '—', relation: guardian?.relation ?? 'OTHER' },
-    student: {
-      id: t.studentId,
-      name: student ? studentName(student) : '—',
-      className: tables.classes.find((c) => c.id === student?.classId)?.name ?? '',
-    },
-    lastAuthor: lastMessage?.author ?? 'PARENT',
-    lastMessageAt: lastMessage?.createdAt ?? t.createdAt,
-    unread: unreadOf(t),
-    createdAt: t.createdAt,
-  };
-}
-
 function row(tables: Tables, t: MockParentThread): ParentThreadRow {
-  const m = last(t);
-  return { ...base(tables, t), preview: m ? { author: m.author, text: snippet(m.text), at: m.createdAt } : null };
+  return { ...threadCore(tables, t), unread: unreadOf(t), preview: previewOf(t) };
 }
 
 function detail(tables: Tables, t: MockParentThread): ParentThreadDetail {
-  const staffRead = t.staffReadAt ? time(t.staffReadAt) : -1;
-  const parentRead = t.parentReadAt ? time(t.parentReadAt) : -1;
-  const messages: ParentMessage[] = t.messages.map((m) => ({
-    id: m.id,
-    author: m.author,
-    topic: m.topic,
-    body: m.text,
-    createdAt: m.createdAt,
-    seen: (m.author === 'PARENT' ? staffRead : parentRead) >= time(m.createdAt),
-  }));
-  return { ...base(tables, t), parentReadAt: t.parentReadAt, messages };
+  return { ...threadCore(tables, t), unread: unreadOf(t), parentReadAt: t.parentReadAt, messages: messagesOf(tables, t) };
 }
 
 function counts(tables: Tables, actor: Actor): InboxCounts {
@@ -98,9 +45,11 @@ function counts(tables: Tables, actor: Actor): InboxCounts {
 
 function matches(tables: Tables, t: MockParentThread, search: string): boolean {
   const needle = search.toLocaleLowerCase('uz');
-  const view = base(tables, t);
+  const view = threadCore(tables, t);
   return [view.guardian.fullName, view.student.name].some((v) => v.toLocaleLowerCase('uz').includes(needle));
 }
+
+const lastAt = (t: MockParentThread) => time(lastMessage(t)?.createdAt ?? t.createdAt);
 
 export const inboxService = {
   async list(filter: InboxFilter & { page?: number; limit?: number } = { status: 'OPEN' }): Promise<InboxPage> {
@@ -111,7 +60,7 @@ export const inboxService = {
     const items = own(tables, actor)
       .filter((t) => filter.status === 'ALL' || t.status === filter.status)
       .filter((t) => !filter.search?.trim() || matches(tables, t, filter.search.trim()))
-      .sort((a, b) => time(last(b)?.createdAt ?? b.createdAt) - time(last(a)?.createdAt ?? a.createdAt) || a.id.localeCompare(b.id))
+      .sort((a, b) => lastAt(b) - lastAt(a) || a.id.localeCompare(b.id))
       .map((t) => row(tables, t));
     return { ...paginate(items, filter.page ?? 1, filter.limit ?? 30), counts: counts(tables, actor) };
   },
@@ -132,19 +81,20 @@ export const inboxService = {
     return detail(tables, locate(tables, actor, id));
   },
 
-  async reply(id: string, body: string): Promise<ParentThreadDetail> {
+  /** Javob; takroriy `clientMessageId` (o'sha xodimniki) ikkinchi xabar yaratmaydi. */
+  async reply(id: string, body: string, clientMessageId?: string): Promise<ParentThreadDetail> {
     await latency(120, 260);
     const actor = currentActor();
     assertCan(actor, 'inbox.parents');
-    const text = body.replace(/\r\n/g, '\n').trim();
-    if (!text) throw new ServiceError('VALIDATION', 'body: errors.form.required');
-    if (text.length > PARENT_REPLY_MAX) throw new ServiceError('VALIDATION', 'body: errors.form.tooLong');
+    const text = replyText(body);
+    const cmid = clientMessageIdOf(clientMessageId);
     return transact((tables) => {
       const thread = locate(tables, actor, id);
+      if (isRepeatedReply(thread, actor.staffId, cmid)) return detail(tables, thread);
       const now = toLocalIso(clockNow());
-      thread.messages.push({ id: newId('pm'), author: 'STAFF', topic: null, text, createdAt: now });
+      thread.messages.push({ id: newId('pm'), author: 'STAFF', topic: null, text, createdAt: now, staffId: actor.staffId, clientMessageId: cmid });
       thread.staffReadAt = now;
-      const view = base(tables, thread);
+      const view = threadCore(tables, thread);
       writeAudit(tables, actor, 'MESSAGES', 'parentThread.reply', `${view.student.name}: ota-onaga javob yozildi`, thread.id, null, null, {
         name: view.student.name,
       });
@@ -171,11 +121,31 @@ export const inboxService = {
       const thread = locate(tables, actor, id);
       if (thread.status !== status) {
         thread.status = status;
-        const view = base(tables, thread);
+        const view = threadCore(tables, thread);
         const action = status === 'RESOLVED' ? 'parentThread.resolve' : 'parentThread.reopen';
         writeAudit(tables, actor, 'MESSAGES', action, `${view.student.name}: yozishma holati — ${status}`, thread.id, null, null, {
           name: view.student.name,
         });
+      }
+      return detail(tables, thread);
+    });
+  },
+
+  /**
+   * «Rahbariyatga bildirish» (TZ U16): adresat shu bitta suhbatni direktor bilan ulashadi — auditga yoziladi. Takror
+   * bosish — o'zgarishsiz. Boshqa xodimning suhbati — 404; direktorning o'z suhbati — 409 (u allaqachon rahbariyat).
+   */
+  async escalate(id: string): Promise<ParentThreadDetail> {
+    await latency(80, 180);
+    const actor = currentActor();
+    assertCan(actor, 'inbox.parents');
+    return transact((tables) => {
+      const thread = locate(tables, actor, id);
+      if (actor.role === 'DIRECTOR') throw new ServiceError('CONFLICT', 'escalate: errors.parentThread.alreadyLeadership');
+      if (!thread.escalatedAt) {
+        thread.escalatedAt = toLocalIso(clockNow());
+        const { name } = threadCore(tables, thread).student;
+        writeAudit(tables, actor, 'MESSAGES', 'parentThread.escalate', `Rahbariyatga bildirildi: ${name}`, thread.id, null, null, { name });
       }
       return detail(tables, thread);
     });
