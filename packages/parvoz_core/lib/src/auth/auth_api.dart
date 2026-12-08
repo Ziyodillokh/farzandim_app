@@ -89,8 +89,15 @@ class AuthApi {
 
   static final _options = Options(extra: {RequestFlags.skipAuth: true, RequestFlags.skipIdempotency: true});
 
-  Future<AuthGrant> activate(String code, DeviceRegistration device) =>
-      _grant('/school/auth/mobile/activate', {'code': code.trim(), 'device': device.toJson()});
+  /// [totp] — rahbar uchun (TZ U52): bo'sh bo'lsa yuborilmaydi.
+  Future<AuthGrant> activate(String code, DeviceRegistration device, {String? totp}) {
+    final otp = totp?.trim() ?? '';
+    return _grant('/school/auth/mobile/activate', {
+      'code': code.trim(),
+      'device': device.toJson(),
+      if (otp.isNotEmpty) 'totp': otp,
+    });
+  }
 
   Future<AuthGrant> login(LoginCredentials credentials, DeviceRegistration device) =>
       _grant('/school/auth/mobile/login', {...credentials.toJson(), 'device': device.toJson()});

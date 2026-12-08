@@ -15,6 +15,7 @@ String failureText(ApiFailure failure) => switch (failure) {
     "Telefon xavfsizlik kaliti yaroqsiz. Ilovani qayta o'rnatib ko'ring.",
   ValidationFailure() => "Kiritilgan ma'lumot noto'g'ri.",
   DeviceFailure() => "Telefonning xavfsizlik chipi javob bermadi. Qayta urinib ko'ring.",
+  StepUpCancelledFailure() => 'Amal tasdiqlanmadi — bajarilmadi.',
   SessionEndedFailure(:final reason) => endReasonText(reason) ?? 'Qayta ulaning.',
   RequestFailure(:final code) => _requestText(code),
   ProtocolFailure() => _generic,
@@ -30,6 +31,9 @@ String _requestText(String? code) => switch (code) {
   ApiErrorCode.totpInvalid => "Kod noto'g'ri yoki eskirgan. Ilovadagi yangi kodni kiriting.",
   ApiErrorCode.totpSetupRequired => 'Avval Maktab panelida ikki bosqichli himoyani (2FA) yoqing.',
   ApiErrorCode.passwordChangeRequired => 'Vaqtinchalik parolni avval Maktab panelida almashtiring.',
+  ApiErrorCode.stepUpRequired || ApiErrorCode.stepUpInvalid => 'Amalni barmoq izi yoki PIN bilan qayta tasdiqlang.',
+  ApiErrorCode.mobileLeaderOnly =>
+    "Bu bo'lim rahbar rejimida — ilovaga 2FA bilan ulaning (Maktab panelidagi autentifikator kodi).",
   _ => _generic,
 };
 

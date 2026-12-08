@@ -13,10 +13,12 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fakes.dart';
 import '../support/software_device_key.dart';
+import '../support/totp.dart';
 
 final String? _base = Platform.environment['PARVOZ_CONTRACT_API'];
 const _school = 'tekshiruv';
 const _teacher = 'Karimova Dilnoza';
+const _directorPassword = 'Tekshiruv-2026';
 
 void main() {
   late Dio director;
@@ -104,6 +106,69 @@ void main() {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       expect(stale.statusCode, 401);
+    },
+    skip: _base == null ? 'PARVOZ_CONTRACT_API berilmagan' : false,
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
+
+  test('TOTP yordamchisi — RFC 6238 test vektori (SHA1, 59-soniya)', () {
+    expect(totpCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59 ~/ 30), '287082');
+  });
+
+  test(
+    "rahbar (2FA): /me shells=LEADER; favqulodda rejimni o'chirish imzosiz — STEP_UP_REQUIRED, imzo bilan o'tadi; "
+    "telefon soati 7 daqiqa orqada — STEP_UP_INVALID + serverTime, bitta qayta urinishda o'tadi",
+    () async {
+      // Direktorga 2FA (panel) — test oxirida o'chiriladi (seed holati tiklanadi).
+      final setup = await director.post<Map<String, Object?>>('/school/auth/2fa/setup');
+      final secret = setup.data!['secret']! as String;
+      final step = currentTotpStep();
+      await director.post<Object?>('/school/auth/2fa/enable', data: {'code': totpCode(secret, step)});
+      addTearDown(() => director.post<Object?>('/school/auth/2fa/disable', data: {'password': _directorPassword}));
+
+      // Telefon: zaxira kirish 2FA bilan (keyingi qadam kodi — takror himoyasi) → rahbar sessiyasi.
+      final store = MemorySessionStore();
+      final key = SoftwareDeviceKey(seed: DateTime.now().millisecond + 11);
+      final phone = core(store, key);
+      await phone.session.login(
+        LoginCredentials(
+          school: _school,
+          username: 'direktor',
+          password: _directorPassword,
+          totp: totpCode(secret, step + 1),
+        ),
+      );
+      final me = StaffMe.fromJson(((await phone.api.get('/school/auth/me'))! as Map).cast<String, Object?>());
+      expect(me.isLeader, isTrue);
+      expect(me.can('schoolMode.emergency'), isTrue);
+
+      // Yoqish — qayta tasdiqsiz yo'l (istisno); o'chirish — qayta tasdiqli.
+      Future<void> emergencyOn() =>
+          phone.api.post('/school/school-mode/emergency', data: {'scope': 'SCHOOL', 'reason': 'Kontrakt mashqi'});
+      await emergencyOn();
+      await expectLater(
+        phone.api.post('/school/school-mode/emergency/off'),
+        throwsA(isA<RequestFailure>().having((f) => f.code, 'code', ApiErrorCode.stepUpRequired)),
+      );
+
+      final prompts = <StepUpContext>[];
+      phone.api.stepUpPrompt = (context) async {
+        prompts.add(context);
+        return true;
+      };
+      final off = (await phone.api.post('/school/school-mode/emergency/off', stepUp: true))! as Map;
+      expect(off['active'], isFalse);
+      expect(prompts.single, const StepUpContext(method: 'POST', path: '/api/school/school-mode/emergency/off'));
+
+      // Soat farqi: server STEP_UP_INVALID + serverTime qaytaradi, mijoz soatni tuzatib bir marta qayta yuboradi.
+      await emergencyOn();
+      phone.clock.sync(DateTime.now().millisecondsSinceEpoch - const Duration(minutes: 7).inMilliseconds);
+      final again = (await phone.api.post('/school/school-mode/emergency/off', stepUp: true))! as Map;
+      expect(again['active'], isFalse);
+      expect(phone.clock.offset.inSeconds.abs(), lessThan(60));
+      expect(prompts, hasLength(2));
+
+      await phone.session.signOut();
     },
     skip: _base == null ? 'PARVOZ_CONTRACT_API berilmagan' : false,
     timeout: const Timeout(Duration(minutes: 1)),
