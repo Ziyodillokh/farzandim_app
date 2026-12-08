@@ -141,6 +141,13 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
       expect(own.map((i: { kind: string }) => i.kind)).not.toContain('STAFF_ANNOUNCEMENT');
     });
 
+    it("oluvchi yo'q (yuboruvchidan boshqa faol xodim yo'q) — 400, lentaga hech narsa yozilmaydi", async () => {
+      await t.prisma.schoolStaff.updateMany({ where: { schoolId: w.schoolId, id: { not: w.director.staffId } }, data: { active: false } });
+      const res = await send(director, { target: 'STAFF', title: 'Bo\'sh', body: 'Hech kimga' });
+      expect(res.statusCode).toBe(400);
+      expect(await t.prisma.schoolStaffNotification.count({ where: { kind: 'STAFF_ANNOUNCEMENT' } })).toBe(0);
+    });
+
     it('shoshilinch — darhol, dars paytida ham', async () => {
       await send(director, { target: 'STAFF', title: 'Evakuatsiya mashqi', body: 'Hozir', urgent: true });
       await dispatch('08:20');
@@ -158,5 +165,11 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
     expect(list.json().items.map((i: { title: string }) => i.title)).toEqual(['Ikkinchi', 'Birinchi']);
     expect(list.json().items[0]).toMatchObject({ target: 'STAFF', authorName: expect.any(String) });
     expect(list.json().items[1]).toMatchObject({ target: 'SCHOOL', status: 'SCHEDULED', stats: expect.objectContaining({ recipients: expect.any(Number) }) });
+
+    // Sahifalash: jami — haqiqiy son (olingan qatorlar emas).
+    await send(admin, school({ title: 'Uchinchi' }));
+    const page2 = (await schoolReq(t, admin, 'GET', '/leader/announcements?page=2&limit=1')).json();
+    expect(page2.pagination).toMatchObject({ page: 2, limit: 1, total: 3 });
+    expect(page2.items).toHaveLength(1);
   });
 });

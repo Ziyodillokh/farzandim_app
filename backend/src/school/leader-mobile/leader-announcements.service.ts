@@ -14,12 +14,12 @@ import { tashkentDay } from '../../common/time/tashkent';
 import { AttendanceClock } from '../attendance/attendance-time';
 import { assertCan, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
-import { listQuerySchema, parseOrThrow, requiredText } from '../common/school-zod';
+import { invalid } from '../common/school-errors';
+import { listQuerySchema, paginate, parseOrThrow, requiredText } from '../common/school-zod';
 import { AnnouncementSendService } from '../comms/announcement-send.service';
 import { loadAnnouncementContext, toAnnouncementView, withStats } from '../comms/announcement-views';
 import { MESSAGE_BODY_MAX, MESSAGE_TITLE_MAX } from '../comms/comms.schemas';
 import { audienceNames } from '../comms/comms-roster';
-import { pageOf } from '../comms/comms-paging';
 import { minutesToHhmm, tashkentMinute } from '../school-mode/school-mode-time';
 import { toShiftLike } from '../school-mode/school-mode-store';
 import { StaffPushQueueService } from '../staff-notify/staff-push-queue.service';
@@ -70,16 +70,19 @@ export class LeaderAnnouncementsService {
   async list(actor: SchoolActor, raw: Record<string, unknown>) {
     assertCan(actor, 'messages.view');
     const query = parseOrThrow(listSchema, raw);
+    // Har manbadan sahifagacha bo'lgan eng yangilari (birlashtirilgan tartib to'g'ri bo'lishi uchun yetarli), jami — haqiqiy son.
     const take = query.page * query.limit;
-    const [stored, staff, ctx] = await Promise.all([
-      this.prisma.schoolAnnouncement.findMany({
-        where: { schoolId: actor.schoolId, status: { in: ['SENT', 'SCHEDULED'] } },
-        orderBy: { updatedAt: 'desc' },
-        take,
-      }),
-      this.prisma.schoolStaffNotification.findMany({ where: { schoolId: actor.schoolId, kind: STAFF_ANNOUNCEMENT_KIND }, orderBy: { at: 'desc' }, take }),
-      loadAnnouncementContext(this.prisma, actor.schoolId),
+    const schoolId = actor.schoolId;
+    const [sent, scheduled, staff, sentTotal, scheduledTotal, staffTotal, ctx] = await Promise.all([
+      this.prisma.schoolAnnouncement.findMany({ where: { schoolId, status: 'SENT' }, orderBy: { sentAt: 'desc' }, take }),
+      this.prisma.schoolAnnouncement.findMany({ where: { schoolId, status: 'SCHEDULED' }, orderBy: { scheduledAt: 'desc' }, take }),
+      this.prisma.schoolStaffNotification.findMany({ where: { schoolId, kind: STAFF_ANNOUNCEMENT_KIND }, orderBy: { at: 'desc' }, take }),
+      this.prisma.schoolAnnouncement.count({ where: { schoolId, status: 'SENT' } }),
+      this.prisma.schoolAnnouncement.count({ where: { schoolId, status: 'SCHEDULED' } }),
+      this.prisma.schoolStaffNotification.count({ where: { schoolId, kind: STAFF_ANNOUNCEMENT_KIND } }),
+      loadAnnouncementContext(this.prisma, schoolId),
     ]);
+    const stored = [...sent, ...scheduled];
     const guardians = (await withStats(this.prisma, stored.map((a) => toAnnouncementView(a)))).map((v) => ({
       id: v.id,
       target: v.audience.kind as Target,
@@ -114,7 +117,8 @@ export class LeaderAnnouncementsService {
       };
     });
     const merged = [...guardians, ...staffRows].sort((a, b) => b.sortAt - a.sortAt).map(({ sortAt: _sortAt, ...row }) => row);
-    return pageOf(merged, query.page, query.limit);
+    const start = (query.page - 1) * query.limit;
+    return paginate(merged.slice(start, start + query.limit), sentTotal + scheduledTotal + staffTotal, query);
   }
 
   private async toGuardians(actor: SchoolActor, data: SendInput) {
@@ -166,6 +170,8 @@ export class LeaderAnnouncementsService {
       select: { id: true },
     });
     const staffIds = recipients.map((r) => r.id);
+    // Bo'sh `staffIds` lentada «rol bo'yicha hammaga» degani — oluvchisiz e'lon saqlanmaydi (keyin qo'shilgan xodim ko'rmasin).
+    if (staffIds.length === 0) throw invalid('target: errors.announcements.noRecipients');
     const note = await this.prisma.$transaction(async (tx) => {
       const created = await tx.schoolStaffNotification.create({
         data: {
