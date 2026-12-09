@@ -13,6 +13,7 @@ export const STAFF_PUSH_KINDS = [
   'STEPPED_OUT',
   'ANNOUNCEMENT',
   'THREAD_ESCALATED',
+  'ABSENCE_NOTICE',
 ] as const;
 export type StaffPushKind = (typeof STAFF_PUSH_KINDS)[number];
 
@@ -31,6 +32,8 @@ const LABELS: Record<StaffPushKind, Record<NotifLang, string>> = {
   ANNOUNCEMENT: { uz: "Maktab e'loni", ru: 'Объявление школы', en: 'School announcement' },
   // Ustoz ota-ona suhbatini direktor bilan ulashdi (TZ U16, U55) — direktorga.
   THREAD_ESCALATED: { uz: 'Rahbariyatga bildirilgan suhbat', ru: 'Переписка передана руководству', en: 'Conversation shared with leadership' },
+  // Ota-ona «Sababli» ariza yubordi (TZ U35) — sinf rahbariga, NOW (dars boshlanishidan oldin ko'rsin).
+  ABSENCE_NOTICE: { uz: '«Sababli» ariza', ru: 'Заявление об уважительной причине', en: 'Absence notice' },
 };
 
 const DIGEST_TITLE: Record<NotifLang, string> = { uz: 'Ertalabki yig‘ma', ru: 'Утренняя сводка', en: 'Morning digest' };

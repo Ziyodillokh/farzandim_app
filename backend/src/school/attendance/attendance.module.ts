@@ -6,6 +6,11 @@ import { FcmModule } from '../../common/fcm/fcm.module';
 import { SchoolCoreModule } from '../school-core.module';
 import { SchoolModeModule } from '../school-mode/school-mode.module';
 import { StaffNotifyModule } from '../staff-notify/staff-notify.module';
+import { AbsenceNoticeExcusedCron } from './absence-notice-excused';
+import { AbsenceNoticeParentService } from './absence-notice-parent.service';
+import { AbsenceNoticePushService } from './absence-notice-push.service';
+import { AbsenceNoticeParentController, AbsenceNoticesController } from './absence-notices.controller';
+import { AbsenceNoticesService } from './absence-notices.service';
 import { AttendanceAbsenceCron } from './attendance-absence.cron';
 import { AttendanceArrivalService } from './attendance-arrival.service';
 import { AttendanceBoardService } from './attendance-board.service';
@@ -45,6 +50,8 @@ import { StaffTimeController } from './staff-time.controller';
     AttendanceHistoryController,
     AttendanceChildController,
     AttendanceParentController,
+    AbsenceNoticesController,
+    AbsenceNoticeParentController,
     CardsController,
     StaffTimeController,
   ],
@@ -66,6 +73,10 @@ import { StaffTimeController } from './staff-time.controller';
     AttendanceChildHistoryService,
     AttendanceParentService,
     AttendanceAbsenceCron,
+    AbsenceNoticesService,
+    AbsenceNoticeParentService,
+    AbsenceNoticePushService,
+    AbsenceNoticeExcusedCron,
     CardKeyService,
     CardsService,
     CardReservationsService,
@@ -74,6 +85,6 @@ import { StaffTimeController } from './staff-time.controller';
     StaffDaysService,
     StaffCardReservationsService,
   ],
-  exports: [AttendanceBoardService, AttendanceClock],
+  exports: [AttendanceBoardService, AttendanceClock, AbsenceNoticesService],
 })
 export class AttendanceModule {}

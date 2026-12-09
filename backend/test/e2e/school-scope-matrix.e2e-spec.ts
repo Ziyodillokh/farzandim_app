@@ -58,6 +58,15 @@ async function pendingEarlyExit(t: TestApp, x: Target): Promise<string> {
   return row.id;
 }
 
+/** Nishon o'quvchisiga bugungi PENDING «Sababli» ariza (qaror va «ma'lumotnoma ko'rildi» probalari uchun). */
+async function pendingAbsenceNotice(t: TestApp, x: Target): Promise<string> {
+  const student = await t.prisma.schoolStudent.findUniqueOrThrow({ where: { id: x.studentId } });
+  const row = await t.prisma.schoolAbsenceNotice.create({
+    data: { schoolId: student.schoolId, studentId: x.studentId, classId: x.classId, fromDate: DAY, toDate: DAY, reason: 'ILLNESS' },
+  });
+  return row.id;
+}
+
 const MONTH = DAY.slice(0, 7);
 
 /** Sinfga bog'liq yo'llar: har bir ruxsat bog'lanishidan (fan o'qituvchisi / rahbar) kamida bittadan, o'qish va yozish. */
@@ -148,6 +157,29 @@ const PROBES: Probe[] = [
     scope: 'attendance.earlyExit',
     prepare: pendingEarlyExit,
     request: (x) => ({ method: 'POST', url: `/attendance/early-exits/${x.prepared}/decision`, payload: { approve: true } }),
+  },
+  {
+    name: '«sababli» arizalar',
+    mobileRoute: 'GET /api/school/attendance/absence-notices',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    request: (x) => ({ method: 'GET', url: `/attendance/absence-notices?classId=${x.classId}` }),
+  },
+  {
+    name: '«sababli» qarori',
+    mobileRoute: 'POST /api/school/attendance/absence-notices/:id/decision',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    prepare: pendingAbsenceNotice,
+    request: (x) => ({ method: 'POST', url: `/attendance/absence-notices/${x.prepared}/decision`, payload: { approve: true } }),
+  },
+  {
+    name: "ma'lumotnoma ko'rildi",
+    mobileRoute: 'POST /api/school/attendance/absence-notices/:id/certificate',
+    needs: ['attendance.correct'],
+    scope: 'attendance.correct',
+    prepare: pendingAbsenceNotice,
+    request: (x) => ({ method: 'POST', url: `/attendance/absence-notices/${x.prepared}/certificate` }),
   },
   { name: 'eslatmalar', needs: ['students.view', 'guardians.link'], scope: 'guardians.link', request: (x) => ({ method: 'GET', url: `/students/${x.studentId}/notes` }) },
   { name: 'taklif kodi', needs: ['guardians.link'], scope: 'guardians.link', request: (x) => ({ method: 'GET', url: `/students/${x.studentId}/invite-code` }) },

@@ -481,6 +481,43 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
     ustozda o'qilmagan bo'lib ko'rinadi, `byName` — direktor ismi;
   - `POST /leader/escalations/:id/resolve` — «hal qilindi» (✓), ustoz ham ko'radi va kerak bo'lsa qayta ochadi.
 
+## «Sababli» arizalar (U35)
+
+Ota-ona (Parvoz Parents, consumer JWT):
+
+- `POST /api/parent/school/absence-notices` — `{ studentId, fromDate, toDate?, reason: ILLNESS | FAMILY | OTHER, note? }`
+  (`toDate` berilmasa — bir kun; `note` ≤ 300, xodimlardan faqat sinf rahbari ko'radi; rasm olinmaydi). Faqat o'z
+  bog'langan farzandi (aks holda `404`). Sanalar — o'quvchi smenasining o'quv kunlari, bugundan 3 o'quv kuni orqaga …
+  7 o'quv kuni oldinga: `400` `fromDate|toDate: errors.absence.outOfRange`, `…: errors.absence.notSchoolDay`,
+  `toDate: errors.form.endBeforeStart`. Faol (PENDING yoki CONFIRMED) ariza bilan ustma-ust — `409 OVERLAP`
+  (`noticeId`); sinfsiz o'quvchi — `409 NO_CLASS`; bir o'quvchiga sutkada 10 tadan ko'p — `409 TOO_MANY`.
+- `GET /api/parent/school/absence-notices?studentId=` — eng yangisi birinchi (50 ta): `{ id, studentId, studentName,
+  className, fromDate, toDate, reason, status, submittedAt, decidedAt, rejectReason, certificateSeenAt, note,
+  requestedByMe, history }`. `note` — faqat yuborgan ota-onaga. `history: [{ kind: SUBMITTED | CONFIRMED | REJECTED |
+  CERTIFICATE_SEEN, at, by: PARENT | HOMEROOM | SCHOOL | null }]` — ilova «Sinf rahbari tasdiqladi 07:52» kabi yozadi
+  (xodim ismi ota-onaga berilmaydi; `SCHOOL` — admin hal qilgan).
+
+Yuborilgan zahoti shu kunlarga «kelmadi» yozilmaydi va ketmaydi (yetkazilmagan «kelmadi» ham qayta yuborilmaydi); sinf
+rahbariga push `ABSENCE_NOTICE` (`data.absenceNoticeId`, `NOW` — sokin soatlar baribir hisobga olinadi).
+
+Xodim (panel va telefon; `attendance.correct` — sinf rahbari o'z sinfida, admin butun maktabda; direktor, fan
+o'qituvchisi, navbatchi — `403`):
+
+- `GET /attendance/absence-notices?status=&classId=` — kutilayotganlar birinchi, keyin eng yangilari (500 ta); telefonda —
+  kutilayotganlar va so'nggi 14 kunda tugaganlar. Har birida ota-ona ko'rinishidagi maydonlar va `guardianName`,
+  `decidedByName`, `certificateSeenByName`; `note` — faqat shu sinf rahbariga (boshqalarga `null`).
+- `POST /attendance/absence-notices/:id/decision` — `{ approve: true }` (1 bosish) yoki `{ approve: false, rejectReason }`
+  (≤ 200, shart — aks holda `400 rejectReason: errors.form.required`); qaror qilingan — `409`. Tasdiq: qamralgan o'quv
+  kunlari (bugungacha) davomatda `EXCUSED` (yozuv yo'q bo'lsa — yaratiladi, manba `SYSTEM`; `ABSENT` — tuzatish tarixi
+  bilan `EXCUSED`; keldi / kechikdi — tegilmaydi), keyingi kunlar — o'sha kuni cron bilan. `EXCUSED` ni karta ustidan
+  yozmaydi (P21a). Ota-onaga qaror pushi (`data.type: school_absence_notice`, `status`, `noticeId`; rad etish sababi —
+  faqat ilovada).
+- `POST /attendance/absence-notices/:id/certificate` — «ma'lumotnoma ko'rildi» (qog'oz; qayta bosish — o'zgarishsiz; rad
+  etilganga — `409`).
+
+Server ichida: `AbsenceNoticesService.covering(schoolId, date, studentIds?)` — shu kunni qamragan faol arizalar
+(P29 yo'qlamasi «Sababli» ni oldindan belgilaydi).
+
 ## Qayta tasdiq (U62)
 
 Sezgir amallarda ilova avval barmoq izi yoki PIN so'raydi, keyin so'rovni **qurilma kaliti** bilan imzolaydi (refresh

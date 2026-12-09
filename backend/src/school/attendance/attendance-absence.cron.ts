@@ -11,6 +11,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../common/database/prisma.service';
 import { isoWeekday, TASHKENT_TZ, tashkentDay } from '../../common/time/tashkent';
+import { coveringWhere } from './absence-notice-dates';
 import { AttendanceNotifyService } from './attendance-notify.service';
 import { hhmmToMinutes, tashkentHhmm, tashkentMinute } from './attendance-time';
 
@@ -76,6 +77,8 @@ export class AttendanceAbsenceCron {
         enrolledAt: { lte: today },
         class: { shiftId: { in: shiftIds } },
         attendance: { none: { date: today } },
+        // «Sababli» ariza (kutilayotgan yoki tasdiqlangan) bugunni qamrasa — «kelmadi» yozilmaydi va ketmaydi (TZ U35).
+        absenceNotices: { none: coveringWhere(today) },
       },
       select: { id: true, classId: true },
     });

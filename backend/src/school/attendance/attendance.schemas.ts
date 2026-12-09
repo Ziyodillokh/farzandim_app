@@ -10,11 +10,11 @@ export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT', 'LEFT_EARLY', '
 /** Erta ketishni rad etishning tayyor sabablari (TZ U32; Prisma `EarlyExitRejectReason`). */
 export const EARLY_EXIT_REJECT_REASONS = ['PICKUP_UNVERIFIED', 'CALL_SCHOOL', 'IMPORTANT_LESSON', 'TIME_UNSUITABLE'] as const;
 
-const idSchema = z.string({ error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong);
+export const idSchema = z.string({ error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong);
 const statusSchema = z.enum(ATTENDANCE_STATUSES, { error: msg.required });
 
 /** Haqiqiy kalendar kuni (`2026-02-30`, `2026-13-45` emas). */
-const dayKeySchema = isoDateSchema.refine(isDayKey, msg.date);
+export const dayKeySchema = isoDateSchema.refine(isDayKey, msg.date);
 
 /** `"2026-10"` — oy 01–12. */
 export const monthSchema = z.string({ error: msg.required }).regex(/^\d{4}-(0[1-9]|1[0-2])$/, msg.date);
