@@ -7,6 +7,46 @@ import 'package:parvoz_core/parvoz_core.dart';
 /// Boshlang'ich sinflar (server `PRIMARY_MAX_GRADE`).
 const primaryMaxGrade = 4;
 
+/// Fanlar katalogi — server `SchoolSubjectKey` tartibida.
+const schoolSubjectKeys = [
+  'PRIMARY',
+  'NATIVE',
+  'LITERATURE',
+  'UZBEK',
+  'RUSSIAN',
+  'ENGLISH',
+  'FOREIGN_OTHER',
+  'MATH',
+  'ALGEBRA',
+  'GEOMETRY',
+  'PHYSICS',
+  'CHEMISTRY',
+  'BIOLOGY',
+  'GEOGRAPHY',
+  'HISTORY',
+  'LAW',
+  'EDUCATION',
+  'INFORMATICS',
+  'TECHNOLOGY',
+  'MUSIC',
+  'ART',
+  'DRAWING',
+  'PHYSICAL_EDUCATION',
+  'DEFENSE',
+  'ECONOMICS',
+  'OTHER',
+];
+
+/// Tanlangan sinflarning HAR BIRIDA berish mumkin bo'lgan fanlar (server `assertSubject` bilan bir xil): avval
+/// yuklamadagi fanlar, so'ng (istalgan fan mumkin bo'lsa) katalogning qolgani — katalog tartibida, takrorsiz.
+List<String> subjectOptions(List<TeachingClass> classes) {
+  if (classes.isEmpty) return const [];
+  bool allowedEverywhere(String subject) => classes.every((c) => c.anySubject || c.subjects.contains(subject));
+  final own = schoolSubjectKeys.where((s) => classes.any((c) => c.subjects.contains(s))).toList();
+  final rest = schoolSubjectKeys.where((s) => !own.contains(s));
+  return List.unmodifiable([...own, ...rest].where(allowedEverywhere));
+}
+
 @immutable
 final class TeachingClass {
   const TeachingClass({
