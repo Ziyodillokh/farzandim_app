@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/core/platform/secure_screen.dart';
 import 'package:farzandim_teacher/features/homework/presentation/new_homework_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/review_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/submissions_page.dart';
@@ -327,6 +328,25 @@ void main() {
       await tapKey(tester, 'submissions.student.$studentId');
       expect(find.byType(ReviewPage), findsOneWidget);
     }
+
+    testWidgets('E14 — ekran ochiq turganda skrinshot taqiqlanadi, yopilganda taqiq olinadi', (tester) async {
+      final calls = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(SecureScreen.channel, (call) async {
+          calls.add('${call.method}:${call.arguments}');
+          return null;
+        });
+      addTearDown(() => messenger.setMockMethodCallHandler(SecureScreen.channel, null));
+
+      await openSheet(tester);
+      expect(calls, isEmpty);
+      await tapKey(tester, 'submissions.student.st1');
+      expect(calls, ['setSecure:true']);
+
+      await tapKey(tester, 'review.close');
+      expect(find.byType(ReviewPage), findsNothing);
+      expect(calls, ['setSecure:true', 'setSecure:false']);
+    });
 
     testWidgets("«Qabul» — keyingi ish o'zi ochiladi, oxirgisidan keyin ekran yopiladi", (tester) async {
       server

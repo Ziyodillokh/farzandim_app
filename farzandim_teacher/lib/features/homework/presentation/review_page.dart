@@ -5,6 +5,7 @@
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/core/platform/secure_screen.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/homework/application/submission_sheet_controller.dart';
 import 'package:farzandim_teacher/features/homework/domain/submission.dart';
@@ -39,6 +40,19 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
 
   /// Baholash xatosi — ish ustida ko'rinadi (SnackBar pastdagi «Qabul» / «Qaytarish» ni yopib qo'yardi).
   String? _notice;
+
+  // O'quvchi ishi skrinshot / ekran yozuviga tushmasin (E14) — faqat shu ekran ochiq turganda.
+  @override
+  void initState() {
+    super.initState();
+    SecureScreen.acquire();
+  }
+
+  @override
+  void dispose() {
+    SecureScreen.release();
+    super.dispose();
+  }
 
   void _close() => context.canPop() ? context.pop() : context.go(AppRoutes.submissions(widget.assignmentId));
 

@@ -1,7 +1,8 @@
 // Profil: «Barmoq izi yoki yuz bilan ochish» (TZ U04). Yoqish — avval PIN tasdig'i (qulfdan o'tgan odam ekanini);
-// o'chirish — darhol. Telefonda kuchli biometriya bo'lmasa — ko'rinmaydi. Vaqtinchalik ko'rinish — dizayn G1 dan keyin.
+// o'chirish — darhol. Telefonda kuchli biometriya bo'lmasa — ko'rinmaydi. Ko'rinish — Profil ro'yxati qatori (E27).
 
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,10 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 final AutoDisposeFutureProvider<BiometricAvailability> biometricAvailabilityProvider =
     FutureProvider.autoDispose<BiometricAvailability>((ref) => ref.watch(biometricGateProvider).availability());
+
+/// Telefonda kuchli biometriya bo'lmasa (yoki hali bilinmasa) kalit ko'rsatilmaydi.
+bool biometricSwitchVisible(BiometricAvailability? availability) =>
+    availability != null && availability != BiometricAvailability.unsupported;
 
 class BiometricSwitch extends ConsumerStatefulWidget {
   const BiometricSwitch({super.key});
@@ -41,17 +46,18 @@ class _BiometricSwitchState extends ConsumerState<BiometricSwitch> {
   @override
   Widget build(BuildContext context) {
     final availability = ref.watch(biometricAvailabilityProvider).valueOrNull;
-    if (availability == null || availability == BiometricAvailability.unsupported) return const SizedBox.shrink();
+    if (!biometricSwitchVisible(availability)) return const SizedBox.shrink();
     final enabled = ref.watch(lockControllerProvider.select((state) => state.biometrics));
     final enrolled = availability == BiometricAvailability.available;
-    return SwitchListTile(
-      key: const Key('profile.biometric'),
-      contentPadding: EdgeInsets.zero,
-      secondary: const Icon(Icons.fingerprint),
-      title: const Text('Barmoq izi yoki yuz bilan ochish'),
-      subtitle: enrolled ? null : const Text("Avval telefon sozlamalarida barmoq izi yoki yuz qo'shing."),
-      value: enabled,
-      onChanged: _busy || (!enrolled && !enabled) ? null : (value) => _toggle(enable: value),
+    return GListItem(
+      leading: const GTile(icon: GIcons.fingerprint, size: 40),
+      title: 'Barmoq izi yoki yuz bilan ochish',
+      subtitle: enrolled ? null : "Avval telefon sozlamalarida barmoq izi yoki yuz qo'shing.",
+      trailing: GSwitch(
+        key: const Key('profile.biometric'),
+        value: enabled,
+        onChanged: _busy || (!enrolled && !enabled) ? null : (value) => _toggle(enable: value),
+      ),
     );
   }
 }

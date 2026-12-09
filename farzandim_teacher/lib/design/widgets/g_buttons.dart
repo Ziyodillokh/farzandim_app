@@ -234,6 +234,7 @@ class GLink extends StatelessWidget {
     super.key,
     this.icon,
     this.trailingIcon,
+    this.color,
   });
 
   final String label;
@@ -241,9 +242,12 @@ class GLink extends StatelessWidget {
   final GIconData? icon;
   final GIconData? trailingIcon;
 
+  /// Faol holatdagi rang (masalan xavfli amal uchun `GColors.errorText`); standart — `GColors.link`.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
-    final color = onPressed == null ? GColors.textFaint : GColors.link;
+    final color = onPressed == null ? GColors.textFaint : (this.color ?? GColors.link);
     return GPressable(
       onTap: onPressed,
       semanticLabel: label,
