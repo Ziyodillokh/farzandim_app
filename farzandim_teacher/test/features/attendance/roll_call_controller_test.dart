@@ -219,6 +219,48 @@ void main() {
     expect(current().failure, isA<ValidationFailure>());
   });
 
+  test("403 rollCall.taker (oraliqda o'rinbosar tayinlandi) — ro'yxat qayta o'qiladi: blocked(missing)", () async {
+    final controller = await loaded();
+    // roll-call.service.ts `confirm` → `forbidden('rollCall.taker')`.
+    server.on(
+      'POST',
+      _confirm,
+      () => (status: 403, body: {'statusCode': 403, 'code': 'FORBIDDEN', 'message': 'rollCall.taker'}),
+    );
+    controller.confirm();
+    server.on('GET', _current, () => (status: 200, body: boardJson(items: [])));
+
+    await undoWindowElapses();
+
+    expect(server.count('GET', _current), 2);
+    expect(current().phase, RollCallPhase.blocked);
+    expect(current().block, RollCallBlock.missing);
+    expect(controller.confirm(), isFalse, reason: 'qayta tasdiqlash baribir rad etilardi');
+  });
+
+  test("404 (sinfda bugun 1-dars topilmadi) — ro'yxat qayta o'qiladi", () async {
+    final controller = await loaded();
+    server.on('POST', _confirm, () => (status: 404, body: {'statusCode': 404, 'code': 'NOT_FOUND', 'message': 'c-6b'}));
+    controller.confirm();
+    server.on('GET', _current, () => (status: 200, body: boardJson(items: [])));
+
+    await undoWindowElapses();
+
+    expect(current().block, RollCallBlock.missing);
+  });
+
+  test("boshqa 403 (masalan ruxsat yo'q) — qayta o'qilmaydi, tahrirga qaytadi", () async {
+    final controller = await loaded();
+    server.on('POST', _confirm, () => (status: 403, body: {'statusCode': 403, 'code': 'FORBIDDEN', 'message': 'x'}));
+    controller.confirm();
+
+    await undoWindowElapses();
+
+    expect(server.count('GET', _current), 1);
+    expect(current().phase, RollCallPhase.editing);
+    expect(current().failure, isA<RequestFailure>());
+  });
+
   test("oyna davomida ekran yopilsa ham yo'qlama yuboriladi (keepAlive), keyin provayder bo'shatiladi", () async {
     final subscription = container.listen(provider, (_, _) {});
     await container.read(provider.future);

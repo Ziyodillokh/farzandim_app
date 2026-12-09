@@ -1,4 +1,5 @@
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/features/attendance/presentation/roll_call_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
@@ -39,6 +40,32 @@ void main() {
       expect(textIn('classes.card.c-7a', '1 erta ketadi'), findsNothing);
       expect(find.text('Halqa — bugun maktabga kelganlar'), findsOneWidget);
       expect(find.byKey(const Key('classes.stale')), findsNothing);
+    });
+
+    testWidgets("ochiq 1-dars yo'qlamasi tepada: karta → yo'qlama (E23) va orqaga — Sinflarim", (tester) async {
+      server.on('GET', '/school/attendance/roll-calls/current', () => (status: 200, body: boardJson()));
+      await pumpTeacherApp(tester, server);
+      await openClasses(tester);
+
+      expect(textIn('classes.rollcall.c-6b', "6-B · 1-dars yo'qlamasi"), findsOneWidget);
+      expect(textIn('classes.rollcall.c-6b', 'Eshikdan 2 kirmagan'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('classes.rollcall.c-6b')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RollCallPage), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('rollcall.back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RollCallPage), findsNothing);
+      expect(find.byType(ClassesPage), findsOneWidget);
+    });
+
+    testWidgets("yo'qlama yo'q yoki o'qib bo'lmadi — karta chiqmaydi, sinflar ro'yxati joyida", (tester) async {
+      server.on('GET', '/school/attendance/roll-calls/current', () => (status: 200, body: boardJson(items: [])));
+      await pumpTeacherApp(tester, server);
+      await openClasses(tester);
+      expect(find.byKey(const Key('classes.rollcall.c-6b')), findsNothing);
+      expect(textIn('classes.card.c-6b', '6-B'), findsOneWidget);
     });
 
     testWidgets("karta → sinf varag'i (E17) → davomat (E18, menyu ustida) va orqaga", (tester) async {
@@ -93,6 +120,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('classes.error')), findsNothing);
       expect(find.byKey(const Key('classes.empty')), findsOneWidget);
+      // Qayta urinish yo'qlamalarni ham qayta so'raydi (ekranni o'zgartirmaydi) — Dio so'rovi 0 ms taymer bilan ketadi.
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('kun almashgan (ilova kechadan ochiq) — eski halqa haqida ogohlantirish', (tester) async {

@@ -3,6 +3,7 @@
 
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/features/attendance/presentation/roll_call_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
@@ -104,7 +105,20 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch(AppRoutes.classes, (_) => const ClassesPage(), routes: [_classRoute(rootKey)]),
+          _branch(
+            AppRoutes.classes,
+            (_) => const ClassesPage(),
+            routes: [
+              // 1-dars yo'qlamasi (E23) — «Sinflarim» ning bevosita bolasi: orqaga — sinflar ro'yxatiga (o'rinbosarning
+              // sinfi ro'yxatda bo'lmasligi mumkin). Push bosilganda ham shu yerga; menyu ustida, to'liq ekran.
+              GoRoute(
+                path: ':classId/rollcall',
+                parentNavigatorKey: rootKey,
+                builder: (context, state) => RollCallPage(classId: state.pathParameters['classId']!),
+              ),
+              _classRoute(rootKey),
+            ],
+          ),
         ],
       ),
       GoRoute(path: AppRoutes.notifications, builder: (context, state) => const NotificationsPage()),

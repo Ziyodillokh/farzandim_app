@@ -8,11 +8,14 @@
 // - `409 ROLLCALL_OFF / NOT_OPEN / CLOSED` — `blocked` (sabab bilan);
 // - `409 ROLLCALL_TAKEN` (javobi yo'qolgan oldingi yuborish yoki boshqa qurilma) — ro'yxat qayta o'qiladi: `sent`;
 // - `400` (oraliqda o'quvchi eshikdan kirdi — belgi endi mos emas) — ro'yxat qayta o'qiladi, mos belgilar saqlanadi;
+// - `403 rollCall.taker` / `404` (oraliqda oluvchi almashdi yoki sinfda bugun 1-dars yo'q) — ro'yxat qayta o'qiladi:
+//   sinf endi unda yo'q — `blocked(missing)` (qayta tasdiqlash baribir rad etilardi);
 // - tarmoq / server — `editing` + `failure` (xodim qayta tasdiqlaydi; takror yuborish `TAKEN` bilan himoyalangan).
 
 import 'dart:async';
 
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
+import 'package:farzandim_teacher/features/attendance/common/attendance_errors.dart';
 import 'package:farzandim_teacher/features/attendance/data/roll_call_repository.dart';
 import 'package:farzandim_teacher/features/attendance/domain/roll_call.dart';
 import 'package:flutter/foundation.dart';
@@ -232,7 +235,7 @@ class RollCallController extends AutoDisposeFamilyAsyncNotifier<RollCallState, S
 
   Future<void> _recover(ApiFailure failure) async {
     final block = rollCallBlockOf(failure);
-    if (block == RollCallBlock.taken || failure is ValidationFailure) {
+    if (block == RollCallBlock.taken || failure is ValidationFailure || _notMineAnymore(failure)) {
       try {
         final board = await _repository.current();
         _update((latest) => latest.reloaded(board, arg, failure: failure));
@@ -243,6 +246,11 @@ class RollCallController extends AutoDisposeFamilyAsyncNotifier<RollCallState, S
     }
     _update((latest) => block == null ? latest.editing(failure: failure) : latest.blockedBy(block, failure: failure));
   }
+
+  /// Oluvchi almashdi (`403 rollCall.taker`) yoki sinfda bugun 1-dars topilmadi (`404`).
+  static bool _notMineAnymore(ApiFailure failure) =>
+      isNamedError(failure, 403, AttendanceErrorName.rollCallTaker) ||
+      (failure is RequestFailure && failure.statusCode == 404);
 
   void _update(RollCallState Function(RollCallState current) change) {
     final current = state.valueOrNull;
