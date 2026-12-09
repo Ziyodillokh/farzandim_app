@@ -20,6 +20,28 @@ DayCounts dayCountsFromJson(Map<String, Object?> json) => DayCounts(
   pending: json.requireInt('pending'),
 );
 
+/// Ro'yxat ([key]) — ro'yxat bo'lishi shart, lekin buzilgan element (kerakli maydoni yo'q yoki turi boshqa) yoki
+/// [parse] `null` qaytargani tashlab ketiladi: bitta yomon qator butun ekranni «yuklab bo'lmadi» qilmasin.
+List<T> lenientList<T extends Object>(
+  Map<String, Object?> json,
+  String key,
+  T? Function(Map<String, Object?> item) parse,
+) {
+  final value = json[key];
+  if (value is! List) throw ProtocolFailure('$key: list expected');
+  final items = <T>[];
+  for (final element in value) {
+    try {
+      final item = parse(jsonObject(element, key));
+      if (item != null) items.add(item);
+    } on ProtocolFailure catch (failure) {
+      // Server matni va shaxsiy ma'lumot jurnalga yozilmaydi — faqat maydon nomi.
+      debugPrint('ustoz: $key item skipped — ${failure.detail}');
+    }
+  }
+  return List.unmodifiable(items);
+}
+
 /// Kelganlar ulushi belgilanganlardan (server `attendedRate`); hech kim belgilanmagan — `null` (0% emas).
 int? attendedRate(DayCounts counts) {
   final decided = counts.total - counts.pending;
@@ -85,7 +107,7 @@ final class LeaderHome {
       date: json.requireString('date'),
       schoolDay: json.requireBool('schoolDay'),
       attendance: attendance == null ? null : SchoolAttendanceNow.fromJson(jsonObject(attendance, 'attendance')),
-      attention: List.unmodifiable(json.requireList('attention', AttentionItem.fromJson).nonNulls),
+      attention: lenientList(json, 'attention', AttentionItem.fromJson),
     );
   }
 

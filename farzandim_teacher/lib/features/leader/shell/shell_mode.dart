@@ -7,7 +7,7 @@
 // yangilanadi, ruxsatsiz qobiq manzili o'z bosh sahifasiga qaytariladi.
 //
 // `/` — ilovaga kirish nuqtasi: qobiq ma'lum bo'lsa, o'sha qobiqning bosh sahifasiga o'tadi; hali noma'lum bo'lsa (yangi
-// ulanish, `/me` kutilmoqda) — o'sha yerda kutish ekrani. Push o'z qobig'ini ochadi: o'qituvchi manzili o'qituvchi
+// ulanish yoki eslab qolingani yo'q, `/me` kutilmoqda yoki o'qilmadi) — o'sha yerda kutish ekrani va «Qayta urinish». Push o'z qobig'ini ochadi: o'qituvchi manzili o'qituvchi
 // qobig'ida, rahbarniki — rahbar qobig'ida (eslab qolingan tanlov o'zgarmaydi).
 
 import 'package:farzandim_teacher/app/app_gate.dart';
@@ -97,8 +97,8 @@ class ShellModeController extends Notifier<ShellMode> {
     // Yangi ulanishda eslab qolingan qobiq boshqa xodimniki bo'lishi mumkin — `/me` kutiladi.
     final remembered = store.shells;
     if (!session.fresh && remembered != null) return ShellMode(shells: remembered, preferred: store.mode);
-    // `/me` o'qilmadi va eslab qolingani yo'q — o'qituvchi qobig'i (avvalgidek); javob kelsa, qobiq yangilanadi.
-    if (me.hasError && !me.isLoading) return const ShellMode(shells: {});
+    // `/me` kutilmoqda yoki o'qilmadi, eslab qolingani yo'q — taxmin qilinmaydi (faqat rahbar direktor o'qituvchi
+    // «Bugun» iga tushib, 403 ko'rmasin): `/` da kutish ekrani, xatoda — «Qayta urinish» (`ShellStartPage`).
     return const ShellMode.unknown();
   }
 

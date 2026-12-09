@@ -53,7 +53,8 @@ final class LeaderAttendance {
     generatedAt: json.requireDateTime('generatedAt'),
     date: json.requireString('date'),
     totals: dayCountsFromJson(json.requireObject('totals')),
-    classes: json.requireList('classes', LeaderClassRow.fromJson),
+    // Buzilgan sinf qatori tashlab ketiladi (maktab yig'masi baribir ko'rinadi).
+    classes: lenientList(json, 'classes', LeaderClassRow.fromJson),
   );
 
   final DateTime generatedAt;
@@ -72,11 +73,13 @@ final class GuardianContact {
   const GuardianContact({required this.name, required this.relation, required this.phone});
 
   factory GuardianContact.fromJson(Map<String, Object?> json) => GuardianContact(
-    name: json.requireString('name'),
+    // Ismsiz vasiy (faqat telefon yozilgan) ham ko'rsatiladi — ekranda qarindoshligi yoki «Vasiy».
+    name: json.optionalString('name') ?? '',
     relation: GuardianRelation.parse(json.optionalString('relation')),
     phone: json.optionalString('phone') ?? '',
   );
 
+  /// Bo'sh — ism yozilmagan.
   final String name;
   final GuardianRelation relation;
 
@@ -98,16 +101,19 @@ final class MissingStudent {
 
   factory MissingStudent.fromJson(Map<String, Object?> json) => MissingStudent(
     studentId: json.requireString('studentId'),
-    name: json.requireString('name'),
+    // Ismsiz yozuv ham ko'rsatiladi (kelmagan bola ro'yxatdan yashirinmasin) — ekranda «Ism ko'rsatilmagan».
+    name: json.optionalString('name') ?? '',
     // `null` — belgilanmagan. Noma'lum holat (yangi server) ham shunday ko'rsatiladi.
     status: enumFromWire(AttendanceStatus.values, json['status']),
     inAt: json.optionalString('inAt'),
     outAt: json.optionalString('outAt'),
     reason: json.optionalString('reason'),
-    guardians: json.requireList('guardians', GuardianContact.fromJson),
+    guardians: lenientList(json, 'guardians', GuardianContact.fromJson),
   );
 
   final String studentId;
+
+  /// Bo'sh — ism yozilmagan.
   final String name;
 
   /// `absent`, `excused`, `leftEarly` yoki `null` (belgilanmagan).
@@ -147,7 +153,8 @@ final class LeaderClassDay {
     date: json.requireString('date'),
     schoolDay: json.requireBool('schoolDay'),
     counts: dayCountsFromJson(json.requireObject('counts')),
-    missing: json.requireList('missing', MissingStudent.fromJson),
+    // `studentId` siz qator tashlab ketiladi; qolganlari ko'rinadi.
+    missing: lenientList(json, 'missing', MissingStudent.fromJson),
   );
 
   final DateTime generatedAt;

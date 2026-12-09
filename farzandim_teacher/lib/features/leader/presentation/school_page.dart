@@ -62,7 +62,15 @@ class SchoolPage extends ConsumerWidget {
               text: "Bugun o'quv kuni emas — davomat yuritilmaydi.",
             )
           else if (data.attendance case final now?)
-            _NowCard(now: now),
+            _NowCard(now: now)
+          else
+            // Server davomatni faqat `attendance.view` vakolati bo'lsa beradi.
+            const GNote(
+              key: Key('school.noAttendance'),
+              kind: GNoteKind.plain,
+              icon: GIcons.lockSimple,
+              text: "Davomat ko'rinmaydi — bu bo'lim vakolatingizga kirmaydi.",
+            ),
           _Attention(items: data.attention, classNames: classNames),
         ],
       ),

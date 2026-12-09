@@ -116,6 +116,9 @@ GHue attentionHue(AttentionKind kind) => switch (kind) {
   AttentionKind.rollcallLate => GHue.gold,
 };
 
+/// Sinf nomi («7-A») chiziqcha yonida qatorga bo'linmaydi (U+2060 — vaqt oralig'idagi kabi).
+String classLabel(String name) => name.replaceAll('-', '\u2060-\u2060');
+
 /// Ko'pi bilan shuncha sinf nomi yoziladi, qolgani «+2».
 const int _namedClasses = 3;
 
@@ -128,7 +131,8 @@ String attentionSubtitle(AttentionItem item, Map<String, String> classNames) {
     AttentionKind.rollcallLate => '${item.count} ta sinf',
   };
   final names = [
-    for (final id in item.classIds) ?classNames[id],
+    for (final id in item.classIds)
+      if (classNames[id] case final name?) classLabel(name),
   ];
   if (names.isEmpty) return count;
   final shown = names.take(_namedClasses).join(', ');
@@ -151,6 +155,13 @@ String missingSubtitle(MissingStudent student) {
     _ => 'Hali belgilanmagan',
   };
 }
+
+/// O'quvchi ismi; server bo'sh bersa — betaraf yozuv (qator yashirilmaydi).
+String studentTitle(MissingStudent student) => student.name.isEmpty ? "Ism ko'rsatilmagan" : student.name;
+
+/// Vasiy: ism; ismi yozilmagan bo'lsa — qarindoshligi («Onasi», «Vasiysi»).
+String guardianTitle(GuardianContact guardian) =>
+    guardian.name.isEmpty ? relationTitle(guardian.relation) : guardian.name;
 
 /// «Onasi», «Otasi».
 String relationTitle(GuardianRelation relation) {

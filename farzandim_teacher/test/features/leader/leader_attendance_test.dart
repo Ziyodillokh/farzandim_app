@@ -5,6 +5,7 @@ import 'package:farzandim_teacher/features/leader/presentation/attendance_page.d
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../classes/support.dart' show backButton;
@@ -98,7 +99,7 @@ void main() {
       await _openClass(tester, 'c-6b');
 
       expect(find.byType(LeaderClassPage), findsOneWidget);
-      expect(find.text('6-B'), findsWidgets);
+      expect(find.text(classLabel('6-B')), findsWidgets);
       expect(_in('class.header', find.text("${ofTotal(25, 28)} o'quvchi")), findsOneWidget);
 
       expect(_in('class.section.absent', find.text('KELMADI · 2')), findsOneWidget);
@@ -150,13 +151,124 @@ void main() {
       expect(find.byKey(const Key('class.guardians')), findsOneWidget);
       expect(find.text("Kimga qo'ng'iroq qilasiz?"), findsOneWidget);
       expect(_in('class.guardian.0', find.text('Karimova Zulfiya')), findsOneWidget);
-      expect(_in('class.guardian.0', find.text('Onasi · ${phoneText('+998971112233')}')), findsOneWidget);
-      expect(_in('class.guardian.1', find.text('Otasi · ${phoneText('+998974445566')}')), findsOneWidget);
+      expect(_in('class.guardian.0', find.text('Onasi')), findsOneWidget);
+      expect(_in('class.guardian.0', find.text(phoneText('+998971112233'))), findsOneWidget);
+      expect(_in('class.guardian.1', find.text('Otasi')), findsOneWidget);
+      expect(_in('class.guardian.1', find.text(phoneText('+998974445566'))), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('class.guardian.1')));
       await settle(tester);
       expect(dialer.calls, ['+998974445566']);
       expect(find.byKey(const Key('class.guardians')), findsNothing);
+    });
+
+    testWidgets("tor ekran: vasiy raqami o'z qatorida, kesilmaydi (kichrayadi); ismsiz vasiy — qarindoshligi", (
+      tester,
+    ) async {
+      final server = leaderServer()
+        ..on(
+          'GET',
+          classDayPath('c-6b'),
+          () => (
+            status: 200,
+            body: leaderClassDayJson(
+              missing: [
+                missingJson(
+                  's5',
+                  'Abdurahmonova Mohinur',
+                  status: 'ABSENT',
+                  guardians: [
+                    guardianJson('Abdurahmonova Gulchehra Ismoilovna', 'GRANDPARENT', '+998901234567'),
+                    {'name': '', 'relation': 'MOTHER', 'phone': '+998935551122'},
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      final dialer = FakeDialer();
+      await pumpLeaderApp(tester, server, dialer: dialer);
+      tester.view.physicalSize = const Size(960, 2340); // 320 dp
+      await tester.pumpAndSettle();
+      await _openClass(tester, 'c-6b');
+      await _tapVisible(tester, find.byKey(const Key('class.call.s5')));
+
+      for (final index in [0, 1]) {
+        final phone = tester.widget<Text>(_in('class.guardian.$index', find.byKey(const Key('class.guardian.phone'))));
+        expect(phone.maxLines, 1);
+        expect(phone.softWrap, isFalse);
+        expect(phone.overflow, isNot(TextOverflow.ellipsis));
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: _in('class.guardian.$index', find.byKey(const Key('class.guardian.phone'))),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+      }
+      expect(_in('class.guardian.0', find.text('Buvisi / bobosi')), findsOneWidget);
+      // Ismsiz vasiy: sarlavhada «Onasi», qarindoshlik qatori takrorlanmaydi.
+      expect(_in('class.guardian.1', find.text('Onasi')), findsOneWidget);
+      expect(_in('class.guardian.1', find.byKey(const Key('class.guardian.relation'))), findsNothing);
+
+      await tester.tap(find.byKey(const Key('class.guardian.1')));
+      await settle(tester);
+      expect(dialer.calls, ['+998935551122']);
+    });
+
+    testWidgets("buzilgan qatorlar tashlab ketiladi: id'siz o'quvchi, raqamli ism, ismsiz o'quvchi ko'rinadi", (
+      tester,
+    ) async {
+      final server = leaderServer()
+        ..on(
+          'GET',
+          classDayPath('c-6b'),
+          () => (
+            status: 200,
+            body: leaderClassDayJson(
+              missing: [
+                {...missingJson('x', 'Idsiz Bola', status: 'ABSENT'), 'studentId': null},
+                missingJson(
+                  's1',
+                  'Aliyev Ali',
+                  status: 'ABSENT',
+                  guardians: [
+                    {'name': 'Buzilgan', 'relation': 'MOTHER', 'phone': 998901234567},
+                    guardianJson('Aliyev Vali', 'FATHER', '+998901112233'),
+                  ],
+                ),
+                {...missingJson('s6', '', status: 'ABSENT'), 'name': null},
+              ],
+            ),
+          ),
+        )
+        ..on(
+          'GET',
+          attendancePath,
+          () => (
+            status: 200,
+            body: attendanceJson(
+              classes: [
+                {...classRowJson('c-1a', '1-A', counts: countsJson(present: 1), rate: 100), 'counts': null},
+                classRowJson('c-6b', '6-B', counts: countsJson(present: 22, late: 2, absent: 4, excused: 1), rate: 83),
+              ],
+            ),
+          ),
+        );
+      final dialer = FakeDialer();
+      await pumpLeaderApp(tester, server, dialer: dialer);
+      await _openAttendance(tester);
+      expect(find.byKey(const Key('attendance.error')), findsNothing);
+      expect(find.text('SINFLAR · 1'), findsOneWidget);
+      expect(find.byKey(const Key('attendance.class.c-1a')), findsNothing);
+
+      await _openClass(tester, 'c-6b');
+      expect(find.byKey(const Key('class.error')), findsNothing);
+      expect(find.text('KELMADI · 2'), findsOneWidget);
+      expect(_in('class.student.s6', find.text("Ism ko'rsatilmagan")), findsOneWidget);
+      // Buzilgan vasiy tashlab ketildi — qolgan bittasiga darhol qo'ng'iroq.
+      await _tapVisible(tester, find.byKey(const Key('class.call.s1')));
+      expect(dialer.calls, ['+998901112233']);
     });
 
     testWidgets('telefon ilovasi ochilmasa — raqam xabarda', (tester) async {

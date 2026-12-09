@@ -50,11 +50,17 @@ void main() {
     expect(_in('school.attention.emergency', find.text('Favqulodda rejim yoqilgan')), findsOneWidget);
     expect(_in('school.attention.emergency', find.text('Butun maktab')), findsOneWidget);
     expect(
-      _in('school.attention.earlyExitPending', find.text("2 ta so'rov javob kutmoqda · 7-A, 9-B")),
+      _in(
+        'school.attention.earlyExitPending',
+        find.text("2 ta so'rov javob kutmoqda · ${classLabel('7-A')}, ${classLabel('9-B')}"),
+      ),
       findsOneWidget,
     );
     expect(_in('school.attention.rollcallLate', find.text("Yo'qlama kutilmoqda")), findsOneWidget);
-    expect(_in('school.attention.rollcallLate', find.text('2 ta sinf · 5-A, 6-B')), findsOneWidget);
+    expect(
+      _in('school.attention.rollcallLate', find.text('2 ta sinf · ${classLabel('5-A')}, ${classLabel('6-B')}')),
+      findsOneWidget,
+    );
     for (final key in [
       'school.attention.emergency',
       'school.attention.earlyExitPending',
@@ -87,11 +93,64 @@ void main() {
       );
     await pumpLeaderApp(tester, server);
 
-    expect(_in('school.attention.attendanceConflict', find.text('1 ta hal qilinmagan · 6-B')), findsOneWidget);
+    expect(
+      _in('school.attention.attendanceConflict', find.text('1 ta hal qilinmagan · ${classLabel('6-B')}')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('school.attention.attendanceConflict')));
     await settle(tester);
     expect(find.byKey(const Key('class.header')), findsOneWidget);
     expect(server.count('GET', classDayPath('c-6b')), 1);
+  });
+
+  test("sinf nomi chiziqcha yonida qatorga bo'linmaydi", () {
+    expect(classLabel('7-A'), '7\u2060-\u2060A');
+    expect(classLabel('10-V'), '10\u2060-\u2060V');
+    expect(classLabel('Tayyorlov'), 'Tayyorlov');
+  });
+
+  testWidgets("o'quv kuni, lekin davomat vakolati yo'q — karta o'rnida betaraf izoh", (tester) async {
+    final server = leaderServer()
+      ..on(
+        'GET',
+        homePath,
+        () => (
+          status: 200,
+          body: {
+            ...homeJson(attention: []),
+            'attendance': null,
+          },
+        ),
+      );
+    await pumpLeaderApp(tester, server);
+
+    expect(find.byKey(const Key('school.noAttendance')), findsOneWidget);
+    expect(find.byKey(const Key('school.now')), findsNothing);
+    expect(find.byKey(const Key('school.dayOff')), findsNothing);
+    expect(find.byKey(const Key('school.allGood')), findsOneWidget);
+  });
+
+  testWidgets("buzilgan «Diqqat» bandi tashlab ketiladi — qolganlari ko'rinadi", (tester) async {
+    final server = leaderServer()
+      ..on(
+        'GET',
+        homePath,
+        () => (
+          status: 200,
+          body: homeJson(
+            attention: [
+              {'kind': 'EARLY_EXIT_PENDING', 'count': 'ikki', 'ids': <String>[], 'classIds': <String>[]},
+              attentionJson('ROLLCALL_LATE', classIds: ['c-5a']),
+            ],
+          ),
+        ),
+      );
+    await pumpLeaderApp(tester, server);
+
+    expect(find.byKey(const Key('school.error')), findsNothing);
+    expect(find.text('DIQQAT · 1'), findsOneWidget);
+    expect(find.byKey(const Key('school.attention.rollcallLate')), findsOneWidget);
+    expect(find.byKey(const Key('school.attention.earlyExitPending')), findsNothing);
   });
 
   testWidgets("«Diqqat» bo'sh — «Hammasi joyida»", (tester) async {

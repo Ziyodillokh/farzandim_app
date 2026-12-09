@@ -29,7 +29,7 @@ class LeaderClassPage extends ConsumerWidget {
     final day = ref.watch(leaderClassDayProvider(classId));
     // Sarlavha javobdan oldin ham: sinflar ro'yxatidagi nom.
     final listedName = ref.watch(leaderAttendanceProvider).valueOrNull?.classNames[classId];
-    final title = day.valueOrNull?.className ?? listedName ?? 'Sinf';
+    final title = classLabel(day.valueOrNull?.className ?? listedName ?? 'Sinf');
 
     Future<void> refresh() async {
       ref.invalidate(leaderClassDayProvider(classId));
@@ -161,7 +161,7 @@ class _MissingRow extends StatelessWidget {
     return StudentRow(
       key: Key('class.student.${student.studentId}'),
       studentId: student.studentId,
-      name: student.name,
+      name: studentTitle(student),
       subtitle: missingSubtitle(student),
       status: status,
     );
@@ -194,7 +194,7 @@ class _CallButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => GIconButton(
     key: Key('class.call.${student.studentId}'),
     icon: GIcons.phone,
-    label: "${student.name} vasiysiga qo'ng'iroq",
+    label: "${studentTitle(student)} vasiysiga qo'ng'iroq",
     onPressed: () => _call(context, ref),
   );
 }
@@ -213,7 +213,7 @@ class _GuardiansSheet extends StatelessWidget {
     children: [
       Text("Kimga qo'ng'iroq qilasiz?", style: GText.h3),
       const SizedBox(height: 2),
-      Text(student.name, style: GText.caption),
+      WordSafeText(studentTitle(student), style: GText.caption, maxLines: 2),
       const SizedBox(height: 14),
       GList(
         children: [
@@ -229,7 +229,8 @@ class _GuardiansSheet extends StatelessWidget {
   );
 }
 
-/// Vasiy qatori: ism so'z o'rtasidan uzilmaydi; katta shriftda raqam alohida qatorda va qatorga bo'linmaydi.
+/// Vasiy qatori: ism so'z o'rtasidan uzilmaydi; raqam doim alohida qatorda, kesilmaydi va bo'linmaydi (tor ekranda
+/// kichrayadi). Ismi yozilmagan vasiy — sarlavhada qarindoshligi.
 class _GuardianRow extends StatelessWidget {
   const _GuardianRow({required this.guardian, required this.onTap, super.key});
 
@@ -239,8 +240,6 @@ class _GuardianRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final large = usesLargeText(context);
-    final relation = relationTitle(guardian.relation);
-    final phone = phoneText(guardian.phone);
     return MergeSemantics(
       child: GPressable(
         onTap: onTap,
@@ -258,22 +257,27 @@ class _GuardianRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      WordSafeText(guardian.name, style: studentNameStyle, maxLines: large ? 2 : 1),
+                      WordSafeText(guardianTitle(guardian), style: studentNameStyle, maxLines: large ? 2 : 1),
                       const SizedBox(height: 2),
-                      if (large) ...[
-                        Text(relation, style: GText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(phone, style: GText.caption, maxLines: 1, softWrap: false),
-                        ),
-                      ] else
+                      if (guardian.name.isNotEmpty)
                         Text(
-                          relation.isEmpty ? phone : '$relation · $phone',
+                          relationTitle(guardian.relation),
+                          key: const Key('class.guardian.relation'),
                           style: GText.caption,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          phoneText(guardian.phone),
+                          key: const Key('class.guardian.phone'),
+                          style: GText.caption,
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
                     ],
                   ),
                 ),

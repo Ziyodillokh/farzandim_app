@@ -10,6 +10,7 @@ import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_start_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -204,11 +205,42 @@ void main() {
     expect(find.byType(SchoolPage), findsOneWidget);
   });
 
-  testWidgets("`/me` o'qilmadi va eslab qolingani yo'q — o'qituvchi qobig'i (avvalgidek)", (tester) async {
+  testWidgets("`/me` o'qilmadi va eslab qolingani yo'q — qobiq taxmin qilinmaydi: xato va «Qayta urinish»", (
+    tester,
+  ) async {
     final server = leaderServer()..on('GET', mePath, () => FakeServer.error(500, 'INTERNAL'));
     await pumpLeaderApp(tester, server);
+    // Faqat rahbar direktor o'qituvchi «Bugun» iga tushmaydi.
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.byKey(const Key('shell.start.error')), findsOneWidget);
+
+    server.on('GET', mePath, () => (status: 200, body: leaderMe(['LEADER'])));
+    await tester.tap(find.byKey(const Key('shell.start.retry')));
+    await settle(tester);
+    expect(find.byType(SchoolPage), findsOneWidget);
+    expect(find.byKey(const Key('shell.start')), findsNothing);
+  });
+
+  testWidgets('`/me` javobi kechiksa — ${shellStartGrace.inSeconds} s dan keyin izoh va «Qayta urinish»', (
+    tester,
+  ) async {
+    final stalled = Completer<Reply>();
+    final server = leaderServer()..on('GET', mePath, () => stalled.future);
+    await pumpLeaderApp(tester, server, settleApp: false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('shell.start')), findsOneWidget);
+    expect(find.byKey(const Key('shell.start.retry')), findsNothing);
+
+    await tester.pump(shellStartGrace);
+    expect(find.byKey(const Key('shell.start.slow')), findsOneWidget);
+    expect(find.byKey(const Key('shell.start.retry')), findsOneWidget);
+
+    server.on('GET', mePath, () => (status: 200, body: leaderMe(['TEACHER'])));
+    await tester.tap(find.byKey(const Key('shell.start.retry')));
+    await settle(tester);
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.byType(SchoolPage), findsNothing);
+    stalled.complete((status: 200, body: leaderMe(['TEACHER'])));
+    await settle(tester);
   });
 
   testWidgets("`/me` o'qilmadi, lekin qobiq eslab qolingan — rahbar qobig'i internetsiz ham", (tester) async {
