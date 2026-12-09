@@ -218,12 +218,19 @@ ekranlari baribir G1 ni kutadi). Tartib: P16 → P18 → P19 / P20 / P21; P23 al
 
 Qabul: SHADOW o'lchovi — 1 000 o'quvchi-kunga ≤ 1 soxta «kelmadi» (G4); AT-U35, AT-U39, AT-U40.
 
-Egasi qarorlari (2026-12-09): Q02 — SHADOW → ROLLCALL, yo'qlama oynasi 20 daqiqa (maktab 15–30); Q03 — maktabga kirgan,
-lekin darsda yo'q bola — 15 daqiqadan keyin ota-onaga; Q13 — direktor va admin uchun vebda 2FA majburiy.
+Egasi qarorlari (2026-12-09): Q02 — SHADOW→ROLLCALL, yo'qlama oynasi 20 daqiqa (maktab 15–30); Q03 — maktabga kirgan,
+lekin darsda yo'q bola haqida ota-onaga 15 daqiqadan keyin; Q13 — direktor / admin uchun vebda 2FA majburiy (pilotdan
+oldin). Server qismi ekranlar dizayn tasdig'ini kutmasdan.
+
+Server rejasi:
 
 | PR | Ish | Holat |
 | --- | --- | --- |
-| P30 | «Sababli» (U35): `SchoolAbsenceNotice` — ota-ona yuboradi (kasallik / oilaviy / boshqa; o'quv kunlari 3 orqaga … 7 oldinga; izoh ≤ 300 — xodimlardan faqat sinf rahbariga; rasm yo'q), `GET/POST /api/parent/school/absence-notices` (holat tarixi); xodim — `GET /attendance/absence-notices`, `POST …/:id/decision` (tasdiq 1 bosishda, rad etish sabab bilan), `POST …/:id/certificate` («ma'lumotnoma ko'rildi»): `attendance.correct` (sinf rahbari, admin), telefonda ham (AT-S4); faol ariza «kelmadi» ni to'xtatadi (cron nomzodlari filtri va yetkazilmaganni qayta yuborish), tasdiq — qamralgan o'quv kunlari `EXCUSED` (bugungacha darhol, keyingilari o'sha kuni cron bilan; `ABSENT` — tuzatish tarixi bilan); push: sinf rahbariga `ABSENCE_NOTICE` (NOW), ota-onaga qaror; `covering()` — P29 uchun; AT-U35 e2e | tekshiruvda |
+| P29a | 1-dars yo'qlamasi (U37–U39): maktab sozlamasi `GET/PUT /settings/attendance` (`absenceMode` AUTO / SHADOW / ROLLCALL, oyna 15–30, jurnalda); `GET /attendance/roll-calls/current` va `POST /attendance/roll-calls` — oluvchi 1-darsning o'qituvchisi (P16), aniqlanmasa sinf rahbari; ro'yxat eshik ma'lumotidan oldindan to'ldiriladi, faqat istisnolar; U39 jadvali (ROLLCALL: kirmagan — kelmadi darhol, «Darsda» — PRESENT kartasiz, «Kechikdi» — LATE, kirgan + «Darsda yo'q» — `NOT_IN_CLASS` ziddiyati sinf rahbariga NOW; SHADOW: faqat qayd); «Sababli» va mavjud yozuvlar ustidan yozilmaydi (yagona istisno — cron yozgan «kelmadi»: «Darsda» / «Kechikdi» uni tuzatadi, tarixda); 10 soniyalik qaytarish — ilovada. U40: ROLLCALL'da «kelmadi» cron'i tasdiqlanmagan sinfni oyna yopilguncha kutadi — max(oyna oxiri, cron vaqti); SHADOW — AUTO kabi | tekshiruvda |
+| P29b | SHADOW o'lchovi hisoboti (G4: 1 000 o'quvchi-kunga ≤ 1 soxta «kelmadi»), panelda «Davomat» sozlamasi kartasi (rejim, oyna) va o'lchov natijasi | keyingi |
+| P29c | Push'lar (1-dars boshida oluvchiga, +10 da eslatma), o'rinbosarlar (`/timetable/substitutions`, panel), Q03 — ochiq «darsda yo'q» ziddiyati 15 daqiqada hal bo'lmasa ota-onaga | keyingi |
+| P30 | «Sababli» (U35): `SchoolAbsenceNotice` — ota-ona yuboradi (kasallik / oilaviy / boshqa; o'quv kunlari 3 orqaga … 7 oldinga; izoh ≤ 300 — xodimlardan faqat sinf rahbariga; rasm yo'q), `GET/POST /api/parent/school/absence-notices` (holat tarixi); xodim — `GET /attendance/absence-notices`, `POST …/:id/decision` (tasdiq 1 bosishda, rad etish sabab bilan), `POST …/:id/certificate` («ma'lumotnoma ko'rildi»): `attendance.correct` (sinf rahbari, admin), telefonda ham (AT-S4); faol ariza «kelmadi» ni to'xtatadi (cron nomzodlari filtri va yetkazilmaganni qayta yuborish), tasdiq — qamralgan o'quv kunlari `EXCUSED` (bugungacha darhol, keyingilari o'sha kuni cron bilan; `ABSENT` — tuzatish tarixi bilan); push: sinf rahbariga `ABSENCE_NOTICE` (NOW), ota-onaga qaror; `covering()` — P29 uchun; AT-U35 e2e | #93, birlashtirildi, ishlab turibdi (2026-12-09) |
+| Q13 | Vebda direktor / admin uchun majburiy 2FA (server + panel) — farzandim-app-72 | navbatda |
 
 ### 5-bosqich — «Rahbar» va reliz
 

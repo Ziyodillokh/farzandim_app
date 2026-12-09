@@ -2176,9 +2176,17 @@ model School {
   /// «Namuna maktabi» (TZ P23): sintetik demo maktab — do'kon tekshiruvi va namoyish uchun; har kecha tiklanadi
   /// (src/school/demo). Maktablararo hisobot va monitoring yig'malari uchun — `REAL_SCHOOL`.
   isDemo           Boolean      @default(false) @map("is_demo")
+  /// «Kelmadi» qanday ketadi (TZ U40, Q02): AUTO — eshik ma'lumotidan; SHADOW — yo'qlama faqat yoziladi (2 hafta
+  /// o'lchov); ROLLCALL — 1-dars yo'qlamasidan keyin.
+  absenceMode      SchoolAbsenceMode @default(AUTO) @map("absence_mode")
+  /// Yo'qlama oynasi: 1-dars boshidan shuncha daqiqa (TZ U37, Q02: 20, maktab 15–30).
+  rollCallWindowMinutes Int     @default(20) @map("roll_call_window_minutes")
+  /// `absenceMode` oxirgi o'zgargan payt (SHADOW o'lchovi shundan boshlab).
+  absenceModeChangedAt DateTime? @map("absence_mode_changed_at")
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
+  rollCalls           SchoolRollCall[]
   shifts              SchoolShift[]
   holidays            SchoolHoliday[]
   classes             SchoolClass[]
@@ -2911,6 +2919,61 @@ enum SchoolAttendanceConflictKind {
   EXCUSED_ARRIVAL
   ABSENT_ARRIVAL
   STEPPED_OUT
+  /// 1-dars yo'qlamasi: eshikdan kirgan, lekin darsda yo'q (TZ U39).
+  NOT_IN_CLASS
+}
+
+enum SchoolAbsenceMode {
+  AUTO
+  SHADOW
+  ROLLCALL
+}
+
+/// Yo'qlamadagi o'quvchi natijasi (TZ U39): IN_CLASS — darsda, LATE — kechikdi, ABSENT — kelmadi, NOT_IN_CLASS — kirgan,
+/// lekin darsda yo'q, EXCUSED — «Sababli».
+enum SchoolRollCallOutcome {
+  IN_CLASS
+  LATE
+  ABSENT
+  NOT_IN_CLASS
+  EXCUSED
+}
+
+/// Sinfning 1-dars yo'qlamasi (TZ U37–U40) — kuniga bitta. SHADOW rejimida faqat yoziladi (o'lchov), ROLLCALL'da natija
+/// davomatga yoziladi va «kelmadi» darhol ketadi.
+model SchoolRollCall {
+  id         String            @id @default(uuid())
+  schoolId   String            @map("school_id")
+  classId    String            @map("class_id")
+  date       String
+  periodNo   Int               @map("period_no")
+  /// 1-dars boshlanishi (Toshkent, "HH:MM").
+  lessonStart String           @map("lesson_start")
+  mode       SchoolAbsenceMode
+  takenById  String            @map("taken_by_id")
+  takenAt    DateTime          @map("taken_at")
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  school School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  marks  SchoolRollCallMark[]
+
+  @@unique([classId, date])
+  @@index([schoolId, date])
+  @@map("school_roll_calls")
+}
+
+/// Yo'qlamada har o'quvchi: eshikdan kirganmi va yo'qlama natijasi (SHADOW o'lchovi AUTO bilan shu yozuvlarni solishtiradi).
+model SchoolRollCallMark {
+  rollCallId String                @map("roll_call_id")
+  studentId  String                @map("student_id")
+  entered    Boolean
+  outcome    SchoolRollCallOutcome
+
+  rollCall SchoolRollCall @relation(fields: [rollCallId], references: [id], onDelete: Cascade)
+
+  @@id([rollCallId, studentId])
+  @@index([studentId])
+  @@map("school_roll_call_marks")
 }
 
 enum SchoolAttendanceConflictStatus {

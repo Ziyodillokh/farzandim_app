@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { isDayKey } from '../../common/time/tashkent';
 import { hhmmSchema, isoDateSchema, msg, requiredText } from '../common/school-zod';
+import { ROLL_CALL_MARKS, ROLL_CALL_WINDOW } from './roll-call.rules';
 
 export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT', 'LEFT_EARLY', 'EXCUSED'] as const;
 
@@ -108,3 +109,22 @@ export const parentAttendanceQuerySchema = z.object({
   studentId: idSchema,
   month: monthSchema.optional(),
 });
+
+/**
+ * 1-dars yo'qlamasini tasdiqlash (TZ U38): faqat istisnolar — qolganlari eshik ma'lumotidan standart natija bilan. Bir
+ * o'quvchi bir marta.
+ */
+export const rollCallConfirmSchema = z
+  .object({
+    classId: idSchema,
+    marks: z.array(z.object({ studentId: idSchema, mark: z.enum(ROLL_CALL_MARKS) })).max(200).default([]),
+  })
+  .refine((v) => new Set(v.marks.map((m) => m.studentId)).size === v.marks.length, { path: ['marks'], message: msg.required });
+
+/** Maktab davomat sozlamasi (TZ U40, Q02): «kelmadi» rejimi va yo'qlama oynasi (15–30 daqiqa). */
+export const attendanceSettingsSchema = z
+  .object({
+    absenceMode: z.enum(['AUTO', 'SHADOW', 'ROLLCALL']),
+    rollCallWindowMinutes: z.number().int().min(ROLL_CALL_WINDOW.min).max(ROLL_CALL_WINDOW.max),
+  })
+  .strict();
