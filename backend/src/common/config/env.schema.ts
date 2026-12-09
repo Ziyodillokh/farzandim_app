@@ -297,12 +297,12 @@ const envSchema = z.object({
     z.enum(['true', 'false']).optional(),
   ),
 
-  // «Namuna maktabi» (TZ P23): 'true' — demo maktab har kecha 03:20 (Toshkent) tiklanadi (yo'q bo'lsa yaratiladi).
   // Q13: panelda direktor / admin uchun 2FA majburiy (sukut — yoqilgan). 'false' — o'chiriladi (faqat test muhiti).
   SCHOOL_WEB_TOTP_REQUIRED: z.preprocess(
     (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
     z.enum(['true', 'false']).optional(),
   ),
+  // «Namuna maktabi» (TZ P23): 'true' — demo maktab har kecha 03:20 (Toshkent) tiklanadi (yo'q bo'lsa yaratiladi).
   DEMO_SCHOOL_ENABLED: z.preprocess(
     (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
     z.enum(['true', 'false']).optional(),

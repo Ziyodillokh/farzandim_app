@@ -221,8 +221,12 @@ export class SchoolAuthService {
   }
 
   async disableTotp(actor: SchoolActor, password: unknown): Promise<void> {
-    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: actor.staffId }, include: { school: { select: { isDemo: true } } } });
-    // Q13: direktor / admin uchun 2FA majburiy — o'zi o'chira olmaydi (yo'qotilgan telefon — parolni tiklash orqali).
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
+      where: { id: actor.staffId },
+      include: { school: { select: { isDemo: true } } },
+    });
+    // Q13: direktor / admin uchun 2FA majburiy — o'zi o'chira olmaydi. Yo'qotilgan telefon: direktor — operator
+    // «parolni tiklash + 2FA ni tozalash» (admin-web); admin — direktor panel hisobini olib, qayta beradi.
     if (this.webTotp.roleRequires({ role: staff.role, reviewer: isStoreReviewer(staff) })) {
       throw new ForbiddenException({ code: 'TOTP_REQUIRED', message: 'Two-factor authentication is required for this role' });
     }

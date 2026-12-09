@@ -15,8 +15,9 @@ rahbar sessiyasi u yerda allaqachon faqat 2FA bilan ochiladi.
   `POST /auth/2fa/setup`, `POST /auth/2fa/enable` va chiqish ishlaydi; qolgan barcha so'rovlar — `403 TOTP_SETUP_REQUIRED`.
   Vaqtinchalik parolda avval parol almashtiriladi (`PASSWORD_CHANGE_REQUIRED`), keyin 2FA.
 - `/me` da `totpSetupRequired: true` — panel majburiy «2FA ni yoqing» ekranini ko'rsatadi. Yoqilgach to'siq darhol yo'qoladi.
-- Majburiy rolda 2FA ni o'zi o'chirib bo'lmaydi: `POST /auth/2fa/disable` — `403 TOTP_REQUIRED` (yo'qotilgan telefon —
-  parolni tiklash orqali).
+- Majburiy rolda 2FA ni o'zi o'chirib bo'lmaydi: `POST /auth/2fa/disable` — `403 TOTP_REQUIRED`. Yo'qotilgan telefon:
+  direktor — operator admin-web'da «parolni tiklash» + «2FA ni tozalash» (`resetTotp`); admin — direktor panel hisobini
+  olib (`DELETE /school/staff/:id/account`, 2FA ham tozalanadi) qayta beradi. Oddiy parol tiklash 2FA ni tozalamaydi.
 - Demo do'kon tekshiruvchilari — ozod. Muhitda `SCHOOL_WEB_TOTP_REQUIRED=false` — siyosat o'chiriladi (faqat test muhiti).
 
 ## Sozlama va versiya (U09)

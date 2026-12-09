@@ -141,7 +141,8 @@ export class SchoolAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (!totpSetupOk && this.webTotp.setupRequired({ role: staff.role, totpEnabled: staff.totpEnabled, reviewer: isStoreReviewer(staff) }, session.channel)) {
+    const totpFacts = { role: staff.role, totpEnabled: staff.totpEnabled, reviewer: isStoreReviewer(staff) };
+    if (!totpSetupOk && this.webTotp.setupRequired(totpFacts, session.channel)) {
       throw new ForbiddenException({ code: 'TOTP_SETUP_REQUIRED', message: 'Enable two-factor authentication' });
     }
 
