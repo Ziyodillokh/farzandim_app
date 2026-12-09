@@ -26,9 +26,10 @@ class HomeworkActions {
     _refresh(id);
   }
 
+  /// O'chirilgan topshiriq varag'i qayta so'ralmaydi — ochiq ekran 404 ko'rsatib chaqnamasin (u baribir yopiladi).
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    _refresh(id);
+    _ref.invalidate(myAssignmentsFamily);
   }
 
   void _refresh(String id) {

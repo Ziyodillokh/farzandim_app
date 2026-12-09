@@ -226,7 +226,11 @@ class _GSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              child,
+              // Past ekranda yoki klaviatura ochiq bo'lsa varaq sig'maydi — ichi aylanadi (qisqa varaq o'zgarmaydi).
+              // `Clip.none` — tugma soyasi va maydon fokus chizig'i chetda kesilmasin.
+              Flexible(
+                child: SingleChildScrollView(clipBehavior: Clip.none, child: child),
+              ),
             ],
           ),
         ),
