@@ -5,7 +5,7 @@ import 'package:farzandim_teacher/features/classes/presentation/classes_page.dar
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
 import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -49,7 +49,7 @@ void main() {
       expect(find.byKey(const Key('home.focus')), findsOneWidget);
       expect(find.text('Hozir darsda'), findsOneWidget);
       expect(find.text('5-A · Matematika'), findsNWidgets(2), reason: "diqqat kartasi va darslar ro'yxati");
-      expect(find.text('2-dars · 09:00–09:45 · 204'), findsNWidgets(2));
+      expect(find.text('2-dars · 09:00\u2060–\u206009:45 · 204'), findsNWidgets(2));
       // Navbat: `null` — ruxsat yo'q (ko'rsatilmaydi), 0 — ko'rsatiladi.
       expect(find.byKey(const Key('home.queue.messages')), findsOneWidget);
       expect(find.byKey(const Key('home.queue.review')), findsOneWidget);
@@ -198,6 +198,38 @@ void main() {
       await tester.tap(find.byKey(const Key('notifications.back')));
       await tester.pumpAndSettle();
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    group("katta shrift (matn bo'linmaydi)", () {
+      void phoneSize(WidgetTester tester) {
+        tester.view.physicalSize = const Size(1080, 2400); // 411 dp
+        tester.view.devicePixelRatio = 2.625;
+        addTearDown(tester.view.reset);
+      }
+
+      testWidgets('2x shriftda dars vaqti bir qatorda va butun', (tester) async {
+        phoneSize(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpHome(tester);
+
+        final time = tester.renderObject<RenderParagraph>(find.text('09:00'));
+        expect(time.size.width, greaterThanOrEqualTo(time.getMaxIntrinsicWidth(double.infinity) - .5));
+      });
+
+      testWidgets('salomdagi uzun ism kesilmaydi — ikki qatorgacha', (tester) async {
+        // Test shrifti (har harf = 1em) haqiqiysidan ~2 baravar keng — 1x bu yerda katta shriftga o'xshaydi.
+        phoneSize(tester);
+        server.on(
+          'GET',
+          '/school/auth/me',
+          () => (status: 200, body: FakeServer.me(name: 'Abdurahmonova Muhabbatxon')),
+        );
+        await pumpHome(tester);
+
+        final greeting = tester.renderObject<RenderParagraph>(find.byKey(const Key('home.greeting')));
+        expect(greeting.didExceedMaxLines, isFalse);
+      });
     });
   });
 }
