@@ -46,6 +46,8 @@ describe('mobil javob himoyasi (TZ P06)', () => {
     expect(findNeverOnMobileKey({ urls: [presigned] })).toBe('<signed-url>');
     expect(findNeverOnMobileKey({ url: presigned.toLowerCase() })).toBe('url');
     expect(findNeverOnMobileKey({ note: 'X-Amz-Signature haqida matn', url: 'https://parvoz.uz/a.jpg' })).toBeNull();
+    // Ota-ona xabari yoki uy ishi matnida shu qator uchrasa ham — havola emas, javob to'silmaydi.
+    expect(findNeverOnMobileKey({ text: 'nusxa: ?X-Amz-Signature=abc' })).toBeNull();
   });
 
   it('mijoz ko\'radigan shakl: toJSON kuzatiladi; ikkilik ma\'lumot va oqim kalitsiz', () => {

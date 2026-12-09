@@ -78,6 +78,8 @@ Holat:
 | L11 | xodim pushlari | Noma'lum turda xom nom va mos kelmaydigan kanal chiqadi; `register` boshqa sessiyaning tokenini qiymat bo'yicha oladi | keyin |
 | L12 | `staff.service.ts` resume | To'xtatilgan xodimni qayta faollashtirish hisobni o'chirish so'rovini jim bekor qiladi | keyin |
 | L13 | favqulodda rejimni yoqish | Qayta tasdiqsiz (egasi istisnosi: tezlik muhim) | qaror |
+| L14 | `GET /leader/audit` — `summary` | Rahbar bo'lmagan aktor ismi niqoblanadi, lekin ba'zi xulosalarda xodim mavzu sifatida nomlanadi (xodim davomati tuzatildi, xodim kartasi, dars yuklamasi o'tkazildi) — bu rahbar amallari, panel bilan bir xil | qaror |
+| L15 | `homeroomName` boshqa rahbar ko'rinishlarida | `/school-mode/overview`, o'quvchi kartasi va sinf ko'rinishida sinf rahbari ismi bor (sinfni tanish uchun); «yo'qlama kechikdi» belgisi bilan bir qatorda emas | qaror |
 
 ### Egasi tasdig'i kerak
 

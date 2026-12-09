@@ -8,7 +8,7 @@ import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { SchoolModeSyncService } from '../school-mode/school-mode-sync.service';
 import { SchoolPermission } from '../auth/permissions';
-import { assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
+import { allowedClassIds, assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
@@ -36,6 +36,16 @@ type StudentWithShift = SchoolStudent & { class: (SchoolClass & { shift: SchoolS
 interface WriteResult {
   record: RecordWithCorrections;
   changed: boolean;
+}
+
+/**
+ * 409 tanasidagi tuzatishlar (xavfsizlik auditi): telefonda sabab va kim tuzatgani faqat `attendance.correct` doirasida —
+ * navbatchi (faqat belgilash) boshqa oilaning erta ketish sababini ko'rmaydi (sinf ko'rinishi bilan bir xil qoida).
+ */
+function correctionView(actor: SchoolActor, classId: string | null): { correctionDetails: boolean } {
+  if (actor.channel !== 'MOBILE') return { correctionDetails: true };
+  const allowed = allowedClassIds(actor, 'attendance.correct');
+  return { correctionDetails: allowed === null || (classId !== null && allowed.includes(classId)) };
 }
 
 @Injectable()
@@ -66,7 +76,7 @@ export class AttendanceMarkingService {
         if (existing?.status === data.status) return { record: existing, changed: false };
         // Ilova eski ro'yxat bo'yicha belgilayapti (oraliqda karta tegildi yoki boshqa xodim belgiladi) — ustidan yozilmaydi.
         if (data.expectedStatus !== undefined && (existing?.status ?? null) !== data.expectedStatus) {
-          throw conflict('STATUS_CHANGED', { current: existing ? toRecordView(existing) : null });
+          throw conflict('STATUS_CHANGED', { current: existing ? toRecordView(existing, correctionView(actor, student.classId)) : null });
         }
         const notifies = noticeKindFor(data.status) !== null && (await this.notify.hasParentUsers(tx, student.id));
         const arrived = data.status === 'PRESENT' || data.status === 'LATE';
@@ -86,7 +96,7 @@ export class AttendanceMarkingService {
           });
           if (count === 0) {
             const current = await this.prisma.schoolAttendance.findUnique({ where: { id: existing.id }, include: recordInclude });
-            throw conflict('STATUS_CHANGED', { current: current ? toRecordView(current) : null });
+            throw conflict('STATUS_CHANGED', { current: current ? toRecordView(current, correctionView(actor, student.classId)) : null });
           }
           await tx.schoolAttendanceCorrection.create({
             data: { attendanceId: existing.id, at: now, byStaffId: actor.staffId, from: existing.status, to: data.status, reason: data.reason },

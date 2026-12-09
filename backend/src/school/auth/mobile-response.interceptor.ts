@@ -51,7 +51,8 @@ const NEVER_ON_MOBILE_PARTS = ['secret', 'password', 'otpauth', 'token'];
  * proksisi orqali). `?exp=&sig=` li o'z proksi havolalarimiz (uy ishi rasmlari) bu yerda TEKSHIRILMAYDI — ular telefonda
  * qonuniy.
  */
-const SIGNED_URL_PATTERN = /x-amz-signature=/i;
+// Faqat havola ko'rinishidagi qiymat (oddiy matnda shu so'z uchrasa — javob to'silmaydi).
+const SIGNED_URL_PATTERN = /^https?:\/\/\S*[?&]x-amz-signature=/i;
 const isSignedStorageUrl = (value: unknown) => typeof value === 'string' && SIGNED_URL_PATTERN.test(value);
 
 const normalizeKey = (key: string) => key.toLowerCase().replace(/[_-]/g, '');
