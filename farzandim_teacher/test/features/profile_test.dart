@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/profile/domain/device_session.dart';
 import 'package:farzandim_teacher/features/profile/presentation/profile_page.dart';
@@ -74,7 +75,8 @@ void main() {
     testWidgets("«Qurilmalarim» — shu telefon birinchi, uni ro'yxatdan chiqarib bo'lmaydi", (tester) async {
       await openProfile(tester);
 
-      final titles = tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) => (tile.title! as Text).data);
+      final rows = find.byWidgetPredicate((w) => w is GListItem && '${w.key}'.contains('profile.session.'));
+      final titles = tester.widgetList<GListItem>(rows).map((row) => row.title);
       expect(titles, ['Pixel 9', 'Brauzer']);
       expect(find.text('Shu telefon'), findsOneWidget);
       expect(find.byKey(const Key('profile.revoke.sid-1')), findsNothing);
@@ -189,8 +191,8 @@ void main() {
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
       await tester.pumpAndSettle();
       await enterPin(tester, testPin);
-      expect(tester.widget<TextButton>(find.byKey(const Key('profile.delete'))).onPressed, isNull);
-      expect(tester.widget<OutlinedButton>(find.byKey(const Key('profile.signOut'))).onPressed, isNull);
+      expect(tester.widget<GLink>(find.byKey(const Key('profile.delete'))).onPressed, isNull);
+      expect(tester.widget<GButton>(find.byKey(const Key('profile.signOut'))).onPressed, isNull);
 
       // Server tranzaksiyadan keyin `STAFF_SESSION_WIPE` yuboradi — push HTTP javobidan oldin kelishi mumkin.
       await core.session.endSession(SessionEndReason.remoteWipe);
@@ -218,7 +220,7 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.byType(ProfilePage), findsOneWidget);
       expect(store.value, isNotNull);
-      expect(tester.widget<TextButton>(find.byKey(const Key('profile.delete'))).onPressed, isNotNull);
+      expect(tester.widget<GLink>(find.byKey(const Key('profile.delete'))).onPressed, isNotNull);
     });
 
     testWidgets('«Ilovadan chiqish» — joriy sessiya yopiladi, ulanish ekrani', (tester) async {

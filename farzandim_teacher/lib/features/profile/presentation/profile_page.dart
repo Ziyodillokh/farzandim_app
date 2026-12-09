@@ -1,14 +1,16 @@
-// Profil (TZ U06, U08): «Qurilmalarim», ilovadan chiqish va hisobni o'chirish. Vaqtinchalik ko'rinish — dizayn G1 dan
-// keyin (3-qism E27–E29).
+// Profil (TZ U06, U08, dizayn E27/E28): qulf sozlamalari, «Qurilmalarim», ilovadan chiqish va hisobni o'chirish.
 //
 // `await` dan keyin `ref` ishlatilmaydi: so'rov ketayotganda sahifa yopilishi mumkin (orqaga, yoki server tozalash pushi
 // sessiyani tugatib, router ulanish ekraniga o'tkazadi) — kerakli obyektlar so'rovdan oldin olinadi.
 
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/lock/presentation/biometric_switch.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
+import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart' show initialsOf;
 import 'package:farzandim_teacher/features/profile/data/profile_repository.dart';
 import 'package:farzandim_teacher/features/profile/domain/device_session.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +39,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _requestDeletion() async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => const _DeletionDialog());
+    final confirmed = await showGSheet<bool>(context, builder: (_) => const _DeletionSheet());
     if (confirmed != true || !mounted) return;
     // Server MOBILE so'rovida parol so'ramaydi — qulfdan o'tgan odam ekanini PIN tasdiqlaydi (TZ U04, U08).
     if (!await confirmWithPin(context, reason: "Hisobni o'chirishni PIN kod bilan tasdiqlang") || !mounted) return;
@@ -71,77 +73,149 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = ref.watch(deviceSessionsProvider);
+    final me = ref.watch(staffMeProvider).valueOrNull;
+    final showBiometrics = biometricSwitchVisible(ref.watch(biometricAvailabilityProvider).valueOrNull);
     final session = ref.read(parvozCoreProvider).session;
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Qurilmalarim', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text('Hisobingiz ochiq turgan telefon va brauzerlar.', style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            ...switch (sessions) {
-              AsyncData(:final value) => [
-                for (final item in value) _SessionTile(key: ValueKey(item.id), session: item),
-              ],
-              AsyncError(:final error) => [
-                Text(error is ApiFailure ? failureText(error) : "Ro'yxatni yuklab bo'lmadi."),
-                TextButton(
-                  onPressed: () => ref.invalidate(deviceSessionsProvider),
-                  child: const Text('Qayta urinish'),
-                ),
-              ],
-              _ => [const Center(child: CircularProgressIndicator())],
-            },
-            const Divider(height: 32),
-            const BiometricSwitch(),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('profile.changePin'),
-              onPressed: _busy ? null : _changePin,
-              child: const Text('PIN kodni almashtirish'),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              key: const Key('profile.signOut'),
-              onPressed: _busy ? null : () => _run(session.signOut),
-              child: const Text('Ilovadan chiqish'),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              key: const Key('profile.delete'),
-              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-              onPressed: _busy ? null : _requestDeletion,
-              child: const Text("Hisobni o'chirish"),
-            ),
-          ],
+      backgroundColor: GColors.bg,
+      body: GScreen(
+        top: GTopBar(
+          title: 'Profil',
+          leading: GTopBar.back(label: 'Orqaga', onPressed: () => Navigator.of(context).maybePop()),
         ),
+        children: [
+          if (me != null) _Header(me: me),
+          GSection(
+            title: 'Qulf',
+            child: GList(
+              children: [
+                GListItem(
+                  key: const Key('profile.changePin'),
+                  leading: const GTile(icon: GIcons.password, hue: GHue.slate, size: 40),
+                  title: 'PIN kodni almashtirish',
+                  onTap: _busy ? null : _changePin,
+                ),
+                if (showBiometrics) const BiometricSwitch(),
+              ],
+            ),
+          ),
+          const GSection(title: 'Qurilmalarim', child: _Sessions()),
+          GButton(
+            key: const Key('profile.signOut'),
+            label: 'Ilovadan chiqish',
+            kind: GButtonKind.ghost,
+            icon: GIcons.signOut,
+            onPressed: _busy ? null : () => _run(session.signOut),
+          ),
+          Center(
+            child: GLink(
+              key: const Key('profile.delete'),
+              label: "Hisobni o'chirish",
+              color: GColors.errorText,
+              onPressed: _busy ? null : _requestDeletion,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _DeletionDialog extends StatelessWidget {
-  const _DeletionDialog();
+/// Avatar, ism va maktab (dizayn E27).
+class _Header extends StatelessWidget {
+  const _Header({required this.me});
+
+  final StaffMe me;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text("Hisobni o'chirish"),
-    content: const Text(
-      'Hisobingiz darhol yopiladi: ilovadan ham, Maktab panelidan ham chiqasiz, direktorga xabar boradi. '
-      "30 kun ichida direktor hisobingizni qayta faollashtirsa, so'rov bekor bo'ladi. 30 kundan keyin ismingiz, "
-      "telefon, rasm va kirish ma'lumotlaringiz o'chiriladi; maktab yozuvlari «Sobiq xodim» nomi bilan qoladi.",
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Bekor qilish')),
-      TextButton(
+  Widget build(BuildContext context) {
+    final initials = initialsOf(me.fullName);
+    return Row(
+      children: [
+        GAvatar(initials: initials.isEmpty ? '•' : initials, size: 64),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(me.fullName, style: GText.h3, maxLines: 2, overflow: TextOverflow.ellipsis),
+              if (me.schoolName.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(me.schoolName, style: GText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// «Qurilmalarim»: hisob ochiq turgan telefon va brauzerlar.
+class _Sessions extends ConsumerWidget {
+  const _Sessions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessions = ref.watch(deviceSessionsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Hisobingiz ochiq turgan telefon va brauzerlar.', style: GText.caption),
+        const SizedBox(height: 10),
+        switch (sessions) {
+          AsyncData(:final value) => GList(
+            children: [for (final item in value) _SessionTile(key: ValueKey(item.id), session: item)],
+          ),
+          AsyncError(:final error) => GNote(
+            kind: GNoteKind.warn,
+            text: error is ApiFailure ? failureText(error) : "Ro'yxatni yuklab bo'lmadi.",
+            action: GLink(
+              label: 'Qayta urinish',
+              icon: GIcons.arrowCounterClockwise,
+              onPressed: () => ref.invalidate(deviceSessionsProvider),
+            ),
+          ),
+          _ => const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+        },
+      ],
+    );
+  }
+}
+
+class _DeletionSheet extends StatelessWidget {
+  const _DeletionSheet();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text("Hisobni o'chirish", style: GText.h2),
+      const SizedBox(height: 8),
+      Text(
+        'Hisobingiz darhol yopiladi: ilovadan ham, Maktab panelidan ham chiqasiz, direktorga xabar boradi. '
+        "30 kun ichida direktor hisobingizni qayta faollashtirsa, so'rov bekor bo'ladi. 30 kundan keyin ismingiz, "
+        "telefon, rasm va kirish ma'lumotlaringiz o'chiriladi; maktab yozuvlari «Sobiq xodim» nomi bilan qoladi.",
+        style: GText.caption,
+      ),
+      const SizedBox(height: 20),
+      GButton(
         key: const Key('profile.delete.confirm'),
-        onPressed: () => Navigator.pop(context, true),
-        child: const Text("O'chirish"),
+        label: "O'chirish",
+        kind: GButtonKind.sos,
+        icon: GIcons.trash,
+        onPressed: () => Navigator.of(context).pop(true),
+      ),
+      const SizedBox(height: 10),
+      GButton(
+        label: 'Bekor qilish',
+        kind: GButtonKind.ghost,
+        size: GButtonSize.second,
+        onPressed: () => Navigator.of(context).pop(false),
       ),
     ],
   );
@@ -178,19 +252,20 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(session.isMobile ? Icons.smartphone : Icons.computer),
-      title: Text(session.title),
-      subtitle: Text(
-        '${session.isMobile ? '«Parvoz Employees» ilovasi' : 'Maktab paneli'} · ${_when(session.lastUsedAt)}',
-      ),
+    return GListItem(
+      key: Key('profile.session.${session.id}'),
+      leading: GTile(icon: session.isMobile ? GIcons.deviceMobile : GIcons.laptop, hue: GHue.slate, size: 40),
+      title: session.title,
+      subtitle: '${session.isMobile ? '«Parvoz Employees» ilovasi' : 'Maktab paneli'} · ${_when(session.lastUsedAt)}',
       trailing: session.isCurrent
-          ? const Text('Shu telefon')
-          : TextButton(
+          ? const GChip(label: 'Shu telefon', kind: GChipKind.ok)
+          : GButton(
               key: Key('profile.revoke.${session.id}'),
+              label: 'Chiqarish',
+              kind: GButtonKind.ghost,
+              size: GButtonSize.md,
+              expand: false,
               onPressed: _busy ? null : _revoke,
-              child: const Text('Chiqarish'),
             ),
     );
   }
