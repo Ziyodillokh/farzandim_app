@@ -73,6 +73,21 @@ describe('School me/teaching', () => {
     expect(result.items).toEqual([{ classId: w.classA, className: '7-A', grade: 7, subjects: [], homeroom: true, anySubject: true }]);
   });
 
+  it('a row without a subject or a PRIMARY row allows any subject, like the server check', async () => {
+    const schoolId = await schoolIdOf(w.classA);
+    await t.prisma.schoolTeachingAssignment.updateMany({ where: { staffId: w.teacher.staffId }, data: { subject: null } });
+    await t.prisma.schoolTeachingAssignment.create({
+      data: { schoolId, staffId: w.teacher.staffId, classId: w.classA, subject: 'PRIMARY', startsOn: '2000-01-01' },
+    });
+
+    const result = await teaching(await mobileSession(w.teacher.staffId));
+
+    expect(result.items).toEqual([
+      { classId: w.classA, className: '7-A', grade: 7, subjects: ['PRIMARY'], homeroom: false, anySubject: true },
+      { classId: w.classB, className: '8-B', grade: 8, subjects: [], homeroom: false, anySubject: true },
+    ]);
+  });
+
   it('staff without classes get an empty list', async () => {
     expect((await teaching(w.admin)).items).toEqual([]);
   });

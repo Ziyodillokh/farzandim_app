@@ -427,8 +427,9 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   - `dataIssues[]` — `{ kind: ASSIGNMENT_WITHOUT_LESSONS, classId, className, subject }`: dars yuklamasi bor, jadvalda darsi yo'q.
 - `GET /me/teaching` → `{ primaryHomework, items: [{ classId, className, grade, subjects, homeroom, anySubject }] }` — uy ishi
   formasi uchun (U20): faqat bugun faol dars yuklamasi va rahbarlik sinflari, sinf tartibida; `subjects` — yuklamadagi fanlar
-  (takrorsiz). `anySubject: true` — istalgan fan beriladi (rahbarlik sinfi, fani belgilanmagan yoki `PRIMARY` yuklama —
-  serverdagi tekshiruv bilan bir xil). `primaryHomework: false` bo'lsa ilova 1–4-sinfda «Berish»ni ko'rsatmaydi
+  (takrorsiz). `anySubject: true` — istalgan fan beriladi (rahbarlik sinfi, fani belgilanmagan yoki `PRIMARY` yuklama).
+  Bu xodimning o'z yuklamasi bo'yicha (ilova, MOBILE) server tekshiruvi bilan bir xil; panelda direktor/admin butun maktab
+  uchun ishlaydi va istalgan sinfga istalgan fanni beradi. `primaryHomework: false` bo'lsa ilova 1–4-sinfda «Berish»ni ko'rsatmaydi
   (`403 PRIMARY_HOMEWORK_OFF` baribir qaytadi).
 - `POST /me/data-issue` → `200 { sent: true }`. Tana: `{ kind, classId?, note? }`, `kind` — `LESSON_MISSING`,
   `ASSIGNMENT_WITHOUT_LESSONS` (ikkalasida `classId` majburiy) yoki `OTHER` (izoh majburiy, sinf ixtiyoriy); `note` ≤ 280
