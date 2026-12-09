@@ -15,12 +15,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
-class SubmissionsPage extends ConsumerWidget {
+class SubmissionsPage extends ConsumerStatefulWidget {
   const SubmissionsPage({required this.assignmentId, super.key});
 
   final String assignmentId;
 
-  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<SubmissionsPage> createState() => _SubmissionsPageState();
+}
+
+class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
+  /// O'chirish so'rovi ketayotganda tugma o'chiq — ikkinchi tasdiq va ikkinchi DELETE bo'lmasin.
+  bool _deleting = false;
+
+  String get assignmentId => widget.assignmentId;
+
+  Future<void> _refresh() async {
     final messenger = ScaffoldMessenger.of(context);
     ref.invalidate(submissionSheetProvider(assignmentId));
     try {
@@ -30,36 +40,39 @@ class SubmissionsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  Future<void> _delete() async {
     final confirmed = await showGSheet<bool>(context, builder: (_) => const _DeleteSheet());
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    setState(() => _deleting = true);
     try {
       await ref.read(homeworkActionsProvider).delete(assignmentId);
       messenger.showSnackBar(const SnackBar(content: Text("Uy ishi o'chirildi")));
-      if (context.mounted) _close(context);
+      if (mounted) _close();
     } on ApiFailure catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(homeworkFailureText(error))));
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
-  void _close(BuildContext context) => context.canPop() ? context.pop() : context.go(AppRoutes.homework);
+  void _close() => context.canPop() ? context.pop() : context.go(AppRoutes.homework);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final sheet = ref.watch(submissionSheetProvider(assignmentId));
     final value = sheet.valueOrNull;
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
-        onRefresh: () => _refresh(context, ref),
+        onRefresh: _refresh,
         top: GTopBar(
           title: value?.title ?? 'Uy ishi',
           leading: GIconButton(
             key: const Key('submissions.back'),
             icon: GIcons.arrowLeft,
             label: 'Orqaga',
-            onPressed: () => _close(context),
+            onPressed: _close,
           ),
           actions: [
             if (value != null && value.canReview)
@@ -67,19 +80,19 @@ class SubmissionsPage extends ConsumerWidget {
                 key: const Key('submissions.delete'),
                 icon: GIcons.trash,
                 label: "Uy ishini o'chirish",
-                onPressed: () => _delete(context, ref),
+                onPressed: _deleting ? null : _delete,
               ),
           ],
         ),
         children: switch (sheet) {
-          AsyncValue(valueOrNull: final value?) => _content(context, value),
+          AsyncValue(valueOrNull: final value?) => _content(value),
           AsyncError(:final error) when !sheet.isLoading => [
             GNote(
               key: const Key('submissions.error'),
               kind: GNoteKind.warn,
               text: error is ApiFailure ? failureText(error) : "Ishlarni yuklab bo'lmadi.",
             ),
-            GButton(label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: () => _refresh(context, ref)),
+            GButton(label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: _refresh),
           ],
           _ => const [
             Padding(
@@ -92,7 +105,7 @@ class SubmissionsPage extends ConsumerWidget {
     );
   }
 
-  List<Widget> _content(BuildContext context, SubmissionSheet sheet) {
+  List<Widget> _content(SubmissionSheet sheet) {
     final counts = sheet.counts;
     final first = sheet.nextToReview();
     final showClass = sheet.students.map((s) => s.className).toSet().length > 1;

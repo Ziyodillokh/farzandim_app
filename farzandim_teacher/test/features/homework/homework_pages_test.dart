@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/features/homework/presentation/new_homework_page.dart';
@@ -222,6 +224,57 @@ void main() {
     });
   });
 
+  group('Yangi uy ishi — chekka holatlar', () {
+    Future<void> openForm(WidgetTester tester) async {
+      await openHomework(tester);
+      await tapKey(tester, 'homework.new');
+    }
+
+    testWidgets("«Boshqa» — varaqdan tanlangan kun yuboriladi (yakshanba yo'q)", (tester) async {
+      server.on('POST', '$learningPath/assignments', () => (status: 201, body: {'id': 'a9', 'dueDate': '2026-12-14'}));
+      await openForm(tester);
+      final now = DateTime.now();
+      var day = DateTime(now.year, now.month, now.day + 2);
+      if (day.weekday == DateTime.sunday) day = DateTime(day.year, day.month, day.day + 1);
+
+      await tapKey(tester, 'newHomework.class.c-7a');
+      await tester.enterText(field('newHomework.title'), 'Kasrlar');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'newHomework.due.other');
+      for (var offset = 2; offset < 16; offset++) {
+        final candidate = DateTime(now.year, now.month, now.day + offset);
+        if (candidate.weekday == DateTime.sunday) {
+          expect(find.byKey(Key('newHomework.day.${_iso(candidate)}')), findsNothing);
+        }
+      }
+      await tapKey(tester, 'newHomework.day.${_iso(day)}');
+      await tapKey(tester, 'newHomework.submit');
+
+      expect(server.lastBody('POST', '$learningPath/assignments')!['dueDate'], _iso(day));
+    });
+
+    testWidgets('javob kelguncha forma yopilsa — xatosiz', (tester) async {
+      final reply = Completer<Reply>();
+      server.on('POST', '$learningPath/assignments', () => reply.future);
+      await openForm(tester);
+
+      await tapKey(tester, 'newHomework.class.c-7a');
+      await tester.enterText(field('newHomework.title'), 'Kasrlar');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('newHomework.submit')));
+      await tester.pump();
+      // Tizim «orqaga» (Android) — saqlanayotganda chiqib ketish.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(NewHomeworkPage), findsNothing);
+
+      reply.complete(FakeServer.error(403, 'PRIMARY_HOMEWORK_OFF'));
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group("O'quvchilar ishlari", () {
     testWidgets('hisob, holatlar va «Tekshirishni boshlash»', (tester) async {
       await openSheet(tester);
@@ -252,6 +305,8 @@ void main() {
       await tapKey(tester, 'submissions.delete.confirm');
 
       expect(server.count('DELETE', '$learningPath/assignments/a1'), 1);
+      // O'chirilgan topshiriq varag'i qayta so'ralmaydi (404 xatosi ekranda chaqnamasin).
+      expect(server.count('GET', _sheetPath), 1);
       expect(find.text("Uy ishi o'chirildi"), findsOneWidget);
       expect(find.byType(SubmissionsPage), findsNothing);
     });
@@ -326,6 +381,70 @@ void main() {
       expect(find.text("O'quvchi ishni qayta yubordi — yangi rasmlar ochildi, qayta ko'rib chiqing."), findsOneWidget);
       expect(server.count('GET', _sheetPath), greaterThan(loads));
       expect(find.text('Karimova Aziza'), findsOneWidget);
+    });
+
+    testWidgets("409 dan keyin varaq yuklanmasa — eski rasm bilan baholab bo'lmaydi, «Qayta urinish» bor", (
+      tester,
+    ) async {
+      server.on('POST', '$learningPath/submissions/sub1/review', () => FakeServer.error(409, 'CONFLICT'));
+      await openWork(tester, 'st1');
+      server.on('GET', _sheetPath, () => FakeServer.error(500, 'X'));
+
+      await tapKey(tester, 'review.accept');
+
+      expect(find.byKey(const Key('review.stale')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('review.accept')));
+      await settle(tester);
+      expect(server.count('POST', '$learningPath/submissions/sub1/review'), 1);
+
+      server.on('GET', _sheetPath, () => (status: 200, body: sheet));
+      await tapKey(tester, 'review.reload');
+      expect(find.byKey(const Key('review.stale')), findsNothing);
+      await tapKey(tester, 'review.accept');
+      expect(server.count('POST', '$learningPath/submissions/sub1/review'), 2);
+    });
+
+    testWidgets('server xatosi (500) — xabar, ish ochiq qoladi va qayta bosish mumkin', (tester) async {
+      server.on('POST', '$learningPath/submissions/sub1/review', () => FakeServer.error(500, 'X'));
+      await openWork(tester, 'st1');
+
+      await tapKey(tester, 'review.accept');
+      // Xato tugmalar ustida emas (SnackBar dock'ni yopib qo'yardi) — ish ustidagi izohda.
+      expect(find.byKey(const Key('review.notice')), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Karimova Aziza'), findsOneWidget);
+
+      await tapKey(tester, 'review.accept');
+      expect(server.count('POST', '$learningPath/submissions/sub1/review'), 2);
+    });
+
+    testWidgets("o'rtadagi ish ochilsa — hisob orqaga ketmaydi", (tester) async {
+      server.on('POST', '$learningPath/submissions/sub3/review', () {
+        return (status: 200, body: submissionJson('sub3', status: 'ACCEPTED'));
+      });
+      await openWork(tester, 'st3');
+      expect(find.text('Kasrlarni qoʻshish · 1 / 2'), findsOneWidget);
+
+      await tapKey(tester, 'review.accept');
+
+      expect(find.text('Karimova Aziza'), findsOneWidget);
+      expect(find.text('Kasrlarni qoʻshish · 2 / 2'), findsOneWidget);
+    });
+
+    testWidgets('rasmlar suriladi; ochilmagan rasm — «Qayta yuklash» varaqni yangilaydi', (tester) async {
+      await openWork(tester, 'st1');
+      Finder photo(int n) =>
+          find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Daftar rasmi $n / 2');
+      expect(photo(1), findsOneWidget);
+
+      await tester.drag(find.byKey(const Key('review.photos')), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(photo(2), findsOneWidget);
+
+      final loads = server.count('GET', _sheetPath);
+      expect(find.byKey(const Key('review.photoRetry')), findsOneWidget);
+      await tapKey(tester, 'review.photoRetry');
+      expect(server.count('GET', _sheetPath), greaterThan(loads));
     });
 
     testWidgets('baholangan ish — holati ko‘rinadi, qayta baholash mumkin', (tester) async {

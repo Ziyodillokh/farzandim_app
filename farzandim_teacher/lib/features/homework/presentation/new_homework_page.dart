@@ -60,9 +60,12 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
 
   static DateTime _today() => dayOf(DateTime.now());
 
+  /// Kalendar bo'yicha [days] kun keyin (`Duration` emas — soat mintaqasi o'tishlarida kun siljimasin).
+  static DateTime _plusDays(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
+
   DateTime? get _dueDate => switch (_due) {
     _Due.nextLesson => null,
-    _Due.tomorrow => _today().add(const Duration(days: 1)),
+    _Due.tomorrow => _plusDays(_today(), 1),
     _Due.other => _otherDay,
   };
 
@@ -117,12 +120,17 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
       );
       if (mounted) _close();
     } on ApiFailure catch (failure) {
-      if (failure is RequestFailure && failure.code == HomeworkErrorCode.primaryHomeworkOff) {
-        ref.invalidate(teachingLoadProvider);
-        _classIds.clear();
-        _subject = null;
-      }
-      if (mounted) setState(() => _error = homeworkFailureText(failure));
+      // Javob kelguncha forma yopilgan bo'lishi mumkin — `ref` endi ishlatilmaydi.
+      if (!mounted) return;
+      final primaryOff = failure is RequestFailure && failure.code == HomeworkErrorCode.primaryHomeworkOff;
+      if (primaryOff) ref.invalidate(teachingLoadProvider);
+      setState(() {
+        if (primaryOff) {
+          _classIds.clear();
+          _subject = null;
+        }
+        _error = homeworkFailureText(failure);
+      });
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -186,7 +194,7 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
     final classes = load.assignable;
     final selected = classes.where((c) => _classIds.contains(c.classId)).toList();
     final subjects = subjectOptions(selected);
-    final tomorrow = _today().add(const Duration(days: 1));
+    final tomorrow = _plusDays(_today(), 1);
     final otherDay = _otherDay;
     final error = _error;
     return GScreen(
@@ -362,7 +370,7 @@ class _DaySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = <DateTime>[];
     for (var offset = 2; days.length < _pickableDays; offset++) {
-      final day = from.add(Duration(days: offset));
+      final day = DateTime(from.year, from.month, from.day + offset);
       if (day.weekday != DateTime.sunday) days.add(day);
     }
     return Column(

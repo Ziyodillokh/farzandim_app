@@ -37,12 +37,18 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
   final Set<String> _reviewed = {};
   bool _busy = false;
 
+  /// Baholash xatosi — ish ustida ko'rinadi (SnackBar pastdagi «Qabul» / «Qaytarish» ni yopib qo'yardi).
+  String? _notice;
+
   void _close() => context.canPop() ? context.pop() : context.go(AppRoutes.submissions(widget.assignmentId));
 
   Future<void> _decide(StudentWork work, ReviewDecision decision) async {
     if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
     try {
       final next = await ref
           .read(submissionSheetProvider(widget.assignmentId).notifier)
@@ -56,14 +62,11 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
       }
       setState(() => _current = next.studentId);
     } on ApiFailure catch (failure) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            isResubmitted(failure)
-                ? "O'quvchi ishni qayta yubordi — yangi rasmlar ochildi, qayta ko'rib chiqing."
-                : homeworkFailureText(failure),
-          ),
-        ),
+      if (!mounted) return;
+      setState(
+        () => _notice = isResubmitted(failure)
+            ? "O'quvchi ishni qayta yubordi — yangi rasmlar ochildi, qayta ko'rib chiqing."
+            : homeworkFailureText(failure),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -86,7 +89,13 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     return Scaffold(
       backgroundColor: GColors.bg,
       body: switch (sheet) {
-        AsyncValue(valueOrNull: final value?) => _work(value, close),
+        // Qayta yuklanayotgan yoki yuklanmagan (eski ma'lumot) varaqda baholanmaydi — rasmlar eskirgan bo'lishi mumkin.
+        AsyncValue(valueOrNull: final value?) => _work(
+          value,
+          close,
+          reloading: sheet.isLoading,
+          failed: sheet.hasError,
+        ),
         AsyncError(:final error) when !sheet.isLoading => GScreen(
           top: GTopBar(title: 'Tekshirish', leading: close),
           children: [
@@ -115,7 +124,10 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     );
   }
 
-  Widget _work(SubmissionSheet sheet, Widget close) {
+  void _reload() => ref.invalidate(submissionSheetProvider(widget.assignmentId));
+
+  Widget _work(SubmissionSheet sheet, Widget close, {required bool reloading, required bool failed}) {
+    final stale = reloading || failed;
     final currentId = _current ?? widget.studentId ?? sheet.nextToReview()?.studentId;
     final work = sheet.students.where((s) => s.studentId == currentId && s.submission != null).firstOrNull;
     final submission = work?.submission;
@@ -135,8 +147,10 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
               (s.submission!.awaitsReview || _reviewed.contains(s.studentId) || s.studentId == work.studentId),
         )
         .toList();
-    final position = queue.indexWhere((s) => s.studentId == work.studentId) + 1;
+    // Nechanchi ish — shu ochilishda baholanganlar soni bo'yicha (ro'yxat tartibi emas): hisob orqaga ketmaydi.
+    final position = _reviewed.where((id) => id != work.studentId).length + 1;
     final progress = '$position / ${queue.length}';
+    final locked = _busy || stale;
     final subtitle = [if (sheet.title != null) sheet.title!, progress].join(' · ');
     return GScreen.fill(
       top: GTopBar(title: work.name, subtitle: subtitle, leading: close),
@@ -148,14 +162,14 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                   label: 'Qaytarish',
                   kind: GButtonKind.ghost,
                   icon: GIcons.arrowCounterClockwise,
-                  onPressed: _busy ? null : () => _return(work, progress),
+                  onPressed: locked ? null : () => _return(work, progress),
                 ),
                 GButton(
                   key: const Key('review.accept'),
                   label: 'Qabul',
                   icon: GIcons.checkCircle,
                   loading: _busy,
-                  onPressed: _busy ? null : () => _decide(work, ReviewDecision.accept()),
+                  onPressed: locked ? null : () => _decide(work, ReviewDecision.accept()),
                 ),
               ],
             )
@@ -165,6 +179,14 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
         children: [
           _Progress(count: queue.length, done: position),
           const SizedBox(height: 12),
+          if (_notice case final notice?) ...[
+            GNote(key: const Key('review.notice'), kind: GNoteKind.warn, text: notice),
+            const SizedBox(height: 12),
+          ],
+          if (stale && !_busy) ...[
+            _StaleBanner(loading: reloading, onReload: _reload),
+            const SizedBox(height: 12),
+          ],
           if (!submission.awaitsReview) ...[
             _Verdict(submission: submission),
             const SizedBox(height: 12),
@@ -174,6 +196,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
             child: _PhotoPager(
               key: ValueKey('${submission.id}@${submission.submittedAt.toIso8601String()}'),
               photos: submission.photos,
+              onRetry: _reload,
             ),
           ),
           if (submission.comment case final comment? when comment.trim().isNotEmpty) ...[
@@ -194,6 +217,36 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
       ),
     );
   }
+}
+
+/// Varaq yangilanmoqda yoki yangilanmadi (masalan, 409 dan keyin aloqa uzildi): eski rasmlar bilan baholab bo'lmaydi.
+class _StaleBanner extends StatelessWidget {
+  const _StaleBanner({required this.loading, required this.onReload});
+
+  final bool loading;
+  final VoidCallback onReload;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('review.stale'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      GNote(
+        kind: GNoteKind.warn,
+        text: loading ? 'Ish yangilanmoqda…' : "Ishning yangi holatini yuklab bo'lmadi — qayta yuklang.",
+      ),
+      if (!loading) ...[
+        const SizedBox(height: 8),
+        GButton(
+          key: const Key('review.reload'),
+          label: 'Qayta yuklash',
+          kind: GButtonKind.ghost,
+          size: GButtonSize.md,
+          onPressed: onReload,
+        ),
+      ],
+    ],
+  );
 }
 
 /// Yuqoridagi chiziqchalar (dizayn `.story`): shu ochilishdagi navbat bo'yicha qayerdasiz.
@@ -246,9 +299,12 @@ class _Verdict extends StatelessWidget {
 }
 
 class _PhotoPager extends StatefulWidget {
-  const _PhotoPager({required this.photos, super.key});
+  const _PhotoPager({required this.photos, required this.onRetry, super.key});
 
   final List<HomeworkPhoto> photos;
+
+  /// Imzolangan havola eskirgan (1 soat) yoki tarmoq uzilgan — varaqni qayta so'rab, yangi havola olinadi.
+  final VoidCallback onRetry;
 
   @override
   State<_PhotoPager> createState() => _PhotoPagerState();
@@ -256,13 +312,31 @@ class _PhotoPager extends StatefulWidget {
 
 class _PhotoPagerState extends State<_PhotoPager> {
   final _controller = PageController();
+
+  /// Bitta sahifa ko'rinadi — kattalashtirish shu sahifaniki; sahifa almashganda boshlang'ich holatga qaytadi.
+  final _zoom = TransformationController();
   int _page = 0;
+
+  /// Kattalashtirilganda surish rasm ichida yuradi, sahifa almashmaydi.
+  bool _zoomed = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _zoom.dispose();
     super.dispose();
   }
+
+  void _onZoomEnd(ScaleEndDetails _) {
+    final zoomed = _zoom.value.getMaxScaleOnAxis() > 1.01;
+    if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+  }
+
+  void _onPage(int page) => setState(() {
+    _page = page;
+    _zoom.value = Matrix4.identity();
+    _zoomed = false;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -272,6 +346,8 @@ class _PhotoPagerState extends State<_PhotoPager> {
         child: GNote(key: Key('review.noPhotos'), kind: GNoteKind.warn, text: "Ishda rasm yo'q."),
       );
     }
+    // Asl rasm 8 MB gacha — ekranning 2 barobari yetarli (kattalashtirishda ham o'qiladi), xotira tejaladi.
+    final cacheWidth = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2).round();
     return Column(
       children: [
         Expanded(
@@ -280,20 +356,38 @@ class _PhotoPagerState extends State<_PhotoPager> {
             child: PageView.builder(
               key: const Key('review.photos'),
               controller: _controller,
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
               itemCount: photos.length,
-              onPageChanged: (page) => setState(() => _page = page),
+              onPageChanged: _onPage,
               itemBuilder: (context, index) => Semantics(
                 label: 'Daftar rasmi ${index + 1} / ${photos.length}',
                 image: true,
                 child: InteractiveViewer(
+                  transformationController: _zoom,
                   maxScale: 4,
+                  onInteractionEnd: _onZoomEnd,
                   child: Image.network(
                     photos[index].url.toString(),
                     fit: BoxFit.contain,
+                    cacheWidth: cacheWidth,
                     loadingBuilder: (context, child, progress) =>
                         progress == null ? child : const Center(child: CircularProgressIndicator()),
                     errorBuilder: (context, error, stack) => Center(
-                      child: Text("Rasmni ochib bo'lmadi", style: GText.caption),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text("Rasmni ochib bo'lmadi", style: GText.caption),
+                          const SizedBox(height: 8),
+                          GButton(
+                            key: const Key('review.photoRetry'),
+                            label: 'Qayta yuklash',
+                            kind: GButtonKind.ghost,
+                            size: GButtonSize.md,
+                            expand: false,
+                            onPressed: widget.onRetry,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
