@@ -1,12 +1,13 @@
-// Zaxira kirish (TZ U02): maktab kodi, login, parol va vebda yoqilgan 2FA kodi. Server 2FA kodini so'rasa
+// Zaxira kirish (TZ U02, dizayn E02): maktab kodi, login, parol va vebda yoqilgan 2FA kodi. Server 2FA kodini so'rasa
 // (`TOTP_REQUIRED`) — kod maydoni ochiladi. Muvaffaqiyatli kirishdan keyin router o'zi ichkariga o'tkazadi.
-// Vaqtinchalik ko'rinish — dizayn G1 dan keyin.
 
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -71,44 +72,46 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Login va parol bilan kirish')),
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _field(_school, 'login.school', 'Maktab kodi', hint: '24-maktab'),
-                  _field(_username, 'login.username', 'Login', autofill: AutofillHints.username),
-                  _field(_password, 'login.password', 'Parol', autofill: AutofillHints.password, obscure: true),
-                  if (_needsTotp)
-                    _field(
-                      _totp,
-                      'login.totp',
-                      '2FA kodi',
-                      autofill: AutofillHints.oneTimeCode,
-                      digits: true,
-                    ),
-                  if (_error case final error?)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    ),
-                  FilledButton(
-                    key: const Key('login.submit'),
-                    onPressed: _busy ? null : _submit,
-                    child: Text(_busy ? 'Kirilmoqda…' : 'Kirish'),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    backgroundColor: GColors.bg,
+    body: GScreen(
+      top: Align(
+        alignment: Alignment.centerLeft,
+        child: GIconButton(
+          key: const Key('login.back'),
+          icon: GIcons.caretLeft,
+          label: 'Orqaga',
+          onPressed: _busy ? null : () => context.pop(),
         ),
       ),
+      // Xato tugma ustida: klaviatura ochiq bo'lsa ham ko'rinadi.
+      dock: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error case final error?) ...[GNote(text: error, kind: GNoteKind.warn), const SizedBox(height: 10)],
+          GButton(key: const Key('login.submit'), label: 'Kirish', loading: _busy, onPressed: _submit),
+        ],
+      ),
+      children: [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: GTile(icon: GIcons.lockKey, size: 64),
+        ),
+        Text('Login va parol', style: GText.h1),
+        Text("Ulanish kodi bo'lmasa. 2FA kodi — telefoningizdagi autentifikator ilovada.", style: GText.caption),
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _field(_school, 'login.school', 'Maktab kodi', hint: '24-maktab'),
+              _field(_username, 'login.username', 'Login', autofill: AutofillHints.username),
+              _field(_password, 'login.password', 'Parol', autofill: AutofillHints.password, obscure: true),
+              if (_needsTotp)
+                _field(_totp, 'login.totp', '2FA kodi', autofill: AutofillHints.oneTimeCode, digits: true),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 
@@ -122,17 +125,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     bool digits = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
+    child: GTextField(
       key: Key(key),
+      label: label,
+      hint: hint,
       controller: controller,
       enabled: !_busy,
-      obscureText: obscure,
+      obscure: obscure,
+      showLabel: obscure ? "Parolni ko'rsatish" : null,
+      hideLabel: obscure ? 'Parolni yashirish' : null,
       autocorrect: false,
       enableSuggestions: false,
       keyboardType: digits ? TextInputType.number : null,
       inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)] : null,
       autofillHints: autofill == null ? null : [autofill],
-      decoration: InputDecoration(labelText: label, hintText: hint),
     ),
   );
 }

@@ -106,7 +106,7 @@ void main() {
   testWidgets('orqaga — ulanish ekraniga qaytadi', (tester) async {
     await openLogin(tester, FakeServer());
 
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('login.back')));
     await tester.pumpAndSettle();
 
     expect(find.byType(ConnectPage), findsOneWidget);

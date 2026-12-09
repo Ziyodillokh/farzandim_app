@@ -82,6 +82,8 @@ class GTextField extends StatefulWidget {
     this.trailing,
     this.showLabel,
     this.hideLabel,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   }) : assert(
          !obscure || (showLabel != null && hideLabel != null),
          'obscure maydonga showLabel va hideLabel kerak',
@@ -114,6 +116,10 @@ class GTextField extends StatefulWidget {
   /// Parolni ko'rsatish/yashirish tugmasining ekran o'quvchi nomlari.
   final String? showLabel;
   final String? hideLabel;
+
+  /// Kod, login kabi maydonlarda o'chiriladi: klaviatura so'zni "tuzatib" qo'ymasin.
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   @override
   State<GTextField> createState() => _GTextFieldState();
@@ -160,6 +166,8 @@ class _GTextFieldState extends State<GTextField> {
         enabled: widget.enabled,
         autofocus: widget.autofocus,
         obscureText: _hidden,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.enableSuggestions,
         keyboardType: widget.multiline ? TextInputType.multiline : widget.keyboardType,
         keyboardAppearance: Brightness.dark,
         textInputAction: widget.textInputAction,
