@@ -3,6 +3,7 @@
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/core/text/person_name.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/notifications/data/notifications_repository.dart';
@@ -85,9 +86,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // «Familiya Ism Otasining ismi» — salomlashuvda ism.
-    final parts = (me?.fullName ?? '').split(' ').where((p) => p.isNotEmpty).toList();
-    final first = parts.length > 1 ? parts[1] : (parts.firstOrNull ?? '');
+    final fullName = me?.fullName ?? '';
+    final parts = fullName.split(' ').where((p) => p.isNotEmpty).toList();
+    final first = givenName(fullName);
     final initials = parts.take(2).map((p) => p.characters.first).join();
     return Padding(
       padding: const EdgeInsets.fromLTRB(GSpace.screenH, 8, GSpace.screenH, 4),
