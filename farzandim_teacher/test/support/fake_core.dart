@@ -59,8 +59,8 @@ class FakeServer implements HttpClientAdapter {
     'me': <String, Object?>{},
   };
 
-  static Map<String, Object?> me({String name = 'Rahimova Nigora'}) => {
-    'staff': {'id': 'staff-1', 'fullName': name, 'role': 'TEACHER'},
+  static Map<String, Object?> me({String name = 'Rahimova Nigora', String role = 'TEACHER'}) => {
+    'staff': {'id': 'staff-1', 'fullName': name, 'role': role},
     'school': {'name': '24-maktab', 'code': 'MK24'},
     'scope': 'OWN_CLASS',
     'permissions': <String>[],

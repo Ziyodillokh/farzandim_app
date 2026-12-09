@@ -1,4 +1,4 @@
-// «Xabarlar» ro'yxati (TZ U13): filtr bo'yicha sahifalab yuklanadi; menyu nishoni — alohida `summary`.
+// «Xabarlar» ro'yxati (TZ U13): filtr va qidiruv bo'yicha sahifalab yuklanadi; menyu nishoni — alohida `summary`.
 
 import 'package:farzandim_teacher/features/messages/data/messages_repository.dart';
 import 'package:farzandim_teacher/features/messages/domain/parent_thread.dart';
@@ -41,12 +41,12 @@ final class ThreadListState {
   }
 }
 
-class ThreadListController extends AutoDisposeFamilyAsyncNotifier<ThreadListState, ThreadFilter> {
+class ThreadListController extends AutoDisposeFamilyAsyncNotifier<ThreadListState, ThreadQuery> {
   MessagesRepository get _repository => ref.read(messagesRepositoryProvider);
 
   @override
-  Future<ThreadListState> build(ThreadFilter arg) async =>
-      ThreadListState.first(await ref.watch(messagesRepositoryProvider).list(filter: arg));
+  Future<ThreadListState> build(ThreadQuery arg) async =>
+      ThreadListState.first(await ref.watch(messagesRepositoryProvider).list(filter: arg.filter, search: arg.term));
 
   /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga (ekran xabar ko'rsatadi).
   Future<void> loadMore() async {
@@ -54,7 +54,7 @@ class ThreadListController extends AutoDisposeFamilyAsyncNotifier<ThreadListStat
     if (current == null || !current.hasMore || current.isLoadingMore) return;
     state = AsyncData(current.loading());
     try {
-      final next = await _repository.list(filter: arg, page: current.page + 1);
+      final next = await _repository.list(filter: arg.filter, search: arg.term, page: current.page + 1);
       state = AsyncData(current.append(next));
     } on Object {
       state = AsyncData(current.settled());
@@ -63,8 +63,8 @@ class ThreadListController extends AutoDisposeFamilyAsyncNotifier<ThreadListStat
   }
 }
 
-final AutoDisposeAsyncNotifierProviderFamily<ThreadListController, ThreadListState, ThreadFilter> threadListProvider =
-    AsyncNotifierProvider.autoDispose.family<ThreadListController, ThreadListState, ThreadFilter>(
+final AutoDisposeAsyncNotifierProviderFamily<ThreadListController, ThreadListState, ThreadQuery> threadListProvider =
+    AsyncNotifierProvider.autoDispose.family<ThreadListController, ThreadListState, ThreadQuery>(
       ThreadListController.new,
     );
 

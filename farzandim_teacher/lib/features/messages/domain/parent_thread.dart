@@ -8,9 +8,11 @@ import 'package:parvoz_core/parvoz_core.dart';
 const staffReplyMax = 2000;
 
 enum ThreadStatus {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   open('OPEN'),
-  resolved('RESOLVED')
-  ;
+  resolved('RESOLVED');
+  // dart format on
 
   const ThreadStatus(this.wire);
 
@@ -22,20 +24,45 @@ enum ThreadStatus {
 
 /// Ro'yxat filtri: «Ochiq», «Hal qilindi» yoki hammasi.
 enum ThreadFilter {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   open('OPEN'),
   resolved('RESOLVED'),
-  all('ALL')
-  ;
+  all('ALL');
+  // dart format on
 
   const ThreadFilter(this.wire);
 
   final String wire;
 }
 
+/// Ro'yxat so'rovi: filtr va qidiruv (ota-ona yoki o'quvchi ismi). Bo'sh qidiruv — qidiruvsiz bilan bir xil.
+@immutable
+final class ThreadQuery {
+  const ThreadQuery(this.filter, {this.search = ''});
+
+  final ThreadFilter filter;
+  final String search;
+
+  /// Serverga boradigan qidiruv: bo'shliqlarsiz, bo'sh bo'lsa `null`.
+  String? get term {
+    final value = search.trim();
+    return value.isEmpty ? null : value;
+  }
+
+  @override
+  bool operator ==(Object other) => other is ThreadQuery && other.filter == filter && other.term == term;
+
+  @override
+  int get hashCode => Object.hash(filter, term);
+}
+
 enum MessageAuthor {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   parent('PARENT'),
-  staff('STAFF')
-  ;
+  staff('STAFF');
+  // dart format on
 
   const MessageAuthor(this.wire);
 
@@ -47,11 +74,13 @@ enum MessageAuthor {
 
 /// Yangi qiymat (server kengaysa) — [other]: suhbat ochilaversin.
 enum GuardianRelation {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   mother('MOTHER'),
   father('FATHER'),
   grandparent('GRANDPARENT'),
-  other('OTHER')
-  ;
+  other('OTHER');
+  // dart format on
 
   const GuardianRelation(this.wire);
 
@@ -62,6 +91,8 @@ enum GuardianRelation {
 
 /// Ota-ona xabari mavzusi (`PARENT_TOPICS`). Noma'lum qiymat — [other].
 enum ParentTopic {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   absence('ABSENCE'),
   earlyPickup('EARLY_PICKUP'),
   homework('HOMEWORK'),
@@ -77,8 +108,8 @@ enum ParentTopic {
   problem('PROBLEM'),
   thanks('THANKS'),
   extraLesson('EXTRA_LESSON'),
-  other('OTHER')
-  ;
+  other('OTHER');
+  // dart format on
 
   const ParentTopic(this.wire);
 

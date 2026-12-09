@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 enum SubmissionStatus {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   submitted('SUBMITTED'),
   accepted('ACCEPTED'),
-  returned('RETURNED')
-  ;
+  returned('RETURNED');
+  // dart format on
 
   const SubmissionStatus(this.wire);
 

@@ -23,8 +23,25 @@ void main() {
   });
 
   group('ThreadListController', () {
-    ProviderSubscription<AsyncValue<ThreadListState>> listen(ThreadFilter filter) =>
-        container.listen(threadListProvider(filter), (_, _) {});
+    const openQuery = ThreadQuery(ThreadFilter.open);
+
+    ProviderSubscription<AsyncValue<ThreadListState>> listen(ThreadQuery query) =>
+        container.listen(threadListProvider(query), (_, _) {});
+
+    test('a search is sent trimmed with the filter; blank search equals no search', () async {
+      server.on('GET', threadsPath, () => (status: 200, body: pageJson([threadJson('t1')])));
+      const query = ThreadQuery(ThreadFilter.resolved, search: '  Aziza ');
+      final sub = listen(query);
+
+      await container.read(threadListProvider(query).future);
+
+      expect(server.queries.last['status'], 'RESOLVED');
+      expect(server.queries.last['search'], 'Aziza');
+      expect(query, const ThreadQuery(ThreadFilter.resolved, search: 'Aziza'));
+      expect(const ThreadQuery(ThreadFilter.open, search: '  '), openQuery);
+      expect(const ThreadQuery(ThreadFilter.open, search: '  ').hashCode, openQuery.hashCode);
+      sub.close();
+    });
 
     test('loads the first page with counts', () async {
       server.on(
@@ -32,9 +49,9 @@ void main() {
         threadsPath,
         () => (status: 200, body: pageJson([threadJson('t1'), threadJson('t2')], totalPages: 2)),
       );
-      final sub = listen(ThreadFilter.open);
+      final sub = listen(openQuery);
 
-      final state = await container.read(threadListProvider(ThreadFilter.open).future);
+      final state = await container.read(threadListProvider(openQuery).future);
 
       expect(state.items.map((t) => t.id), ['t1', 't2']);
       expect(state.counts, const ThreadCounts(unread: 1, open: 5));
@@ -52,13 +69,13 @@ void main() {
         page++;
         return (status: 200, body: reply);
       });
-      final sub = listen(ThreadFilter.open);
-      await container.read(threadListProvider(ThreadFilter.open).future);
+      final sub = listen(openQuery);
+      await container.read(threadListProvider(openQuery).future);
 
-      await container.read(threadListProvider(ThreadFilter.open).notifier).loadMore();
-      await container.read(threadListProvider(ThreadFilter.open).notifier).loadMore();
+      await container.read(threadListProvider(openQuery).notifier).loadMore();
+      await container.read(threadListProvider(openQuery).notifier).loadMore();
 
-      final state = container.read(threadListProvider(ThreadFilter.open)).requireValue;
+      final state = container.read(threadListProvider(openQuery)).requireValue;
       expect(state.items.map((t) => t.id), ['t1', 't2', 't3']);
       expect(state.counts.unread, 0);
       expect(state.hasMore, isFalse);
@@ -74,15 +91,15 @@ void main() {
             ? (status: 200, body: pageJson([threadJson('t1')], totalPages: 2))
             : FakeServer.error(500, 'X');
       });
-      final sub = listen(ThreadFilter.open);
-      await container.read(threadListProvider(ThreadFilter.open).future);
+      final sub = listen(openQuery);
+      await container.read(threadListProvider(openQuery).future);
 
       await expectLater(
-        container.read(threadListProvider(ThreadFilter.open).notifier).loadMore(),
+        container.read(threadListProvider(openQuery).notifier).loadMore(),
         throwsA(isA<ApiFailure>()),
       );
 
-      final state = container.read(threadListProvider(ThreadFilter.open)).requireValue;
+      final state = container.read(threadListProvider(openQuery)).requireValue;
       expect(state.items.map((t) => t.id), ['t1']);
       expect(state.isLoadingMore, isFalse);
       sub.close();
