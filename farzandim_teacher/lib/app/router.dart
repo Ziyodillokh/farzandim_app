@@ -9,6 +9,7 @@ import 'package:farzandim_teacher/features/classes/presentation/absence_notices_
 import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/conflicts_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/early_exits_page.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
@@ -112,9 +113,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             AppRoutes.classes,
             (_) => const ClassesPage(),
             routes: [
-              // Navbatlar (E20, E24) — `:classId` dan OLDIN (go_router tartib bilan tanlaydi: aks holda «early-exits»
-              // sinf id'si deb olinardi). Menyu ustida, to'liq ekran; sinf varag'idan ustiga ochiladi (orqaga — unga),
-              // push / «Bugun» dan — orqaga «Sinflarim» (ariza — ro'yxatga).
+              // Navbatlar (E20, E23·c, E24) — `:classId` dan OLDIN (go_router tartib bilan tanlaydi: aks holda
+              // «early-exits» sinf id'si deb olinardi). Menyu ustida, to'liq ekran; sinf varag'idan ustiga ochiladi
+              // (orqaga — unga), push / «Bugun» dan — orqaga «Sinflarim» (ariza — ro'yxatga).
               ..._queueRoutes(rootKey),
               // 1-dars yo'qlamasi (E23) — «Sinflarim» ning bevosita bolasi: orqaga — sinflar ro'yxatiga (o'rinbosarning
               // sinfi ro'yxatda bo'lmasligi mumkin). Push bosilganda ham shu yerga; menyu ustida, to'liq ekran.
@@ -147,7 +148,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Erta ketish (E20: ro'yxat; push — ro'yxat va so'rov varag'i) va «Sababli» arizalar (E24: ro'yxat → ariza).
+/// Erta ketish (E20: ro'yxat; push — ro'yxat va so'rov varag'i), davomat ziddiyatlari (E23·c: xuddi shunday) va
+/// «Sababli» arizalar (E24: ro'yxat → ariza).
 List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
   GoRoute(
     path: 'early-exits',
@@ -158,6 +160,16 @@ List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
     path: 'early-exits/:exitId',
     parentNavigatorKey: rootKey,
     builder: (context, state) => EarlyExitsPage(openId: state.pathParameters['exitId']),
+  ),
+  GoRoute(
+    path: 'conflicts',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => const ConflictsPage(),
+  ),
+  GoRoute(
+    path: 'conflicts/:conflictId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => ConflictsPage(openId: state.pathParameters['conflictId']),
   ),
   GoRoute(
     path: 'absence-notices',

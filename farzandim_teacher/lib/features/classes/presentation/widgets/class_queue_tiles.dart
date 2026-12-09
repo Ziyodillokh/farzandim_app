@@ -1,11 +1,12 @@
-// Sinf varag'idagi (E17) navbat kartalari: «Erta ketish» (kutilayotgan so'rov bo'lsa — «Hozir» belgisi va soni) va
-// «Sababli arizalar» (kutilayotganlar soni). Faqat huquqi bor sinfda (sinf rahbari: `attendance.earlyExit` /
-// `attendance.correct`); bosilsa — E20 / E24 ro'yxati (ustiga ochiladi: «Orqaga» — shu sinf varag'i). Katta shriftda
-// kartalar ustma-ust.
+// Sinf varag'idagi (E17) navbat kartalari: «Erta ketish» (kutilayotgan so'rov bo'lsa — «Hozir» belgisi va soni),
+// «Ziddiyatlar» (hal qilinmaganlar bo'lsa — «Hozir» va soni) va «Sababli arizalar» (kutilayotganlar soni). Faqat huquqi
+// bor sinfda (sinf rahbari: `attendance.earlyExit` / `attendance.correct`); bosilsa — E20 / E23·c / E24 ro'yxati (ustiga
+// ochiladi: «Orqaga» — shu sinf varag'i). Kartalar ikki ustunda (kanvasdagi 2 × 2 to'r); katta shriftda ustma-ust.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/attendance/application/absence_notices_controller.dart';
+import 'package:farzandim_teacher/features/attendance/application/conflicts_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/early_exits_controller.dart';
 import 'package:farzandim_teacher/features/attendance/domain/teacher_class.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart';
@@ -22,45 +23,11 @@ class ClassQueueTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final exits = classes.canDecideEarlyExits(item);
-    final notices = classes.canCorrect(item);
-    if (!exits && !notices) return const SizedBox.shrink();
-    final pendingExits = exits ? ref.watch(earlyExitsControllerProvider).valueOrNull?.pendingFor(item.id).length : null;
-    final pendingNotices = notices
-        ? ref
-              .watch(absenceNoticesControllerProvider)
-              .valueOrNull
-              ?.pending
-              .where((notice) => notice.classId == item.id)
-              .length
-        : null;
+    final corrections = classes.canCorrect(item);
+    if (!exits && !corrections) return const SizedBox.shrink();
     final tiles = [
-      if (exits)
-        _QueueTile(
-          key: const Key('class.exits'),
-          icon: GIcons.doorOpen,
-          hue: GHue.rose,
-          title: 'Erta ketish',
-          detail: switch (pendingExits) {
-            null => "Bugungi so'rovlar",
-            0 => "So'rov yo'q",
-            final count => "$count so'rov",
-          },
-          urgent: (pendingExits ?? 0) > 0,
-          onTap: () => context.push(AppRoutes.earlyExits),
-        ),
-      if (notices)
-        _QueueTile(
-          key: const Key('class.notices'),
-          icon: GIcons.sealCheck,
-          hue: GHue.sky,
-          title: 'Sababli arizalar',
-          detail: switch (pendingNotices) {
-            null => 'Ota-onalardan',
-            0 => "Yangi ariza yo'q",
-            final count => '$count kutilmoqda',
-          },
-          onTap: () => context.push(AppRoutes.absenceNotices),
-        ),
+      if (exits) _exitsTile(context, ref),
+      if (corrections) ...[_conflictsTile(context, ref), _noticesTile(context, ref)],
     ];
     if (tiles.length == 1 || usesLargeText(context)) {
       return Column(
@@ -70,13 +37,78 @@ class ClassQueueTiles extends ConsumerWidget {
         ],
       );
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Juft-juft; toq qolgani — yarim kenglikda (to'r buzilmaydi).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: tiles.first),
-        const SizedBox(width: 10),
-        Expanded(child: tiles.last),
+        for (var index = 0; index < tiles.length; index += 2) ...[
+          if (index > 0) const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: tiles[index]),
+              const SizedBox(width: 10),
+              Expanded(child: index + 1 < tiles.length ? tiles[index + 1] : const SizedBox.shrink()),
+            ],
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _exitsTile(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(earlyExitsControllerProvider).valueOrNull?.pendingFor(item.id).length;
+    return _QueueTile(
+      key: const Key('class.exits'),
+      icon: GIcons.doorOpen,
+      hue: GHue.rose,
+      title: 'Erta ketish',
+      detail: switch (pending) {
+        null => "Bugungi so'rovlar",
+        0 => "So'rov yo'q",
+        final count => "$count so'rov",
+      },
+      urgent: (pending ?? 0) > 0,
+      onTap: () => context.push(AppRoutes.earlyExits),
+    );
+  }
+
+  /// Ziddiyat pushi shoshilinch (NOW): «Darsda yo'q» 15 daqiqada ota-onaga boradi — ochig'i bo'lsa «Hozir».
+  Widget _conflictsTile(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(conflictsControllerProvider).valueOrNull?.forClass(item.id).length;
+    return _QueueTile(
+      key: const Key('class.conflicts'),
+      icon: GIcons.warningCircle,
+      hue: GHue.orange,
+      title: 'Ziddiyatlar',
+      detail: switch (open) {
+        null => 'Davomatda',
+        0 => "Ziddiyat yo'q",
+        final count => '$count\u00A0ta hal qilinmagan',
+      },
+      urgent: (open ?? 0) > 0,
+      onTap: () => context.push(AppRoutes.conflicts),
+    );
+  }
+
+  Widget _noticesTile(BuildContext context, WidgetRef ref) {
+    final pending = ref
+        .watch(absenceNoticesControllerProvider)
+        .valueOrNull
+        ?.pending
+        .where((notice) => notice.classId == item.id)
+        .length;
+    return _QueueTile(
+      key: const Key('class.notices'),
+      icon: GIcons.sealCheck,
+      hue: GHue.sky,
+      title: 'Sababli arizalar',
+      detail: switch (pending) {
+        null => 'Ota-onalardan',
+        0 => "Yangi ariza yo'q",
+        final count => '$count kutilmoqda',
+      },
+      onTap: () => context.push(AppRoutes.absenceNotices),
     );
   }
 }

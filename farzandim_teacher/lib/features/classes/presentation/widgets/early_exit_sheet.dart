@@ -11,7 +11,6 @@ import 'package:farzandim_teacher/features/attendance/application/early_exits_co
 import 'package:farzandim_teacher/features/attendance/common/action_result.dart';
 import 'package:farzandim_teacher/features/attendance/domain/early_exit.dart';
 import 'package:farzandim_teacher/features/classes/presentation/early_exit_texts.dart';
-import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/request_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,18 +84,24 @@ class _EarlyExitSheetState extends ConsumerState<EarlyExitSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Header(item: item),
+        SheetStudentHeader(
+          icon: GIcons.doorOpen,
+          hue: GHue.rose,
+          eyebrow: ["Erta ketish so'rovi", if (item.className.isNotEmpty) item.className].join(' · '),
+          name: item.studentName,
+          nameKey: const Key('exit.name'),
+        ),
         const SizedBox(height: 8),
-        _InfoRow(
+        SheetInfoRow(
           icon: GIcons.clock,
           label: 'Ketish vaqti',
           value: item.time,
           trailing: item.isPending ? earlyExitChip(item, now) : null,
         ),
         const Divider(height: 1, thickness: 1, color: GColors.divider),
-        _InfoRow(icon: GIcons.user, label: 'Olib ketadi', value: item.pickupBy.isEmpty ? '—' : item.pickupBy),
+        SheetInfoRow(icon: GIcons.user, label: 'Olib ketadi', value: item.pickupBy.isEmpty ? '—' : item.pickupBy),
         const Divider(height: 1, thickness: 1, color: GColors.divider),
-        _InfoRow(icon: GIcons.chatCircleText, label: 'Sabab', value: item.reason.isEmpty ? '—' : item.reason),
+        SheetInfoRow(icon: GIcons.chatCircleText, label: 'Sabab', value: item.reason.isEmpty ? '—' : item.reason),
         if (!item.isPending) ...[
           const SizedBox(height: 12),
           GNote(
@@ -178,89 +183,4 @@ class _EarlyExitSheetState extends ConsumerState<EarlyExitSheet> {
     size: GButtonSize.second,
     onPressed: () => Navigator.of(context).pop(),
   );
-}
-
-/// «ERTA KETISH SO'ROVI · 6-B» va o'quvchi ismi. Katta shriftda plitasiz va ixchamroq shriftda — uzun ism to'liq
-/// kenglikda, so'z o'rtasidan uzilmaydi (keng Unbounded 2× da bitta so'zni ham sig'dirmaydi).
-class _Header extends StatelessWidget {
-  const _Header({required this.item});
-
-  final EarlyExit item;
-
-  @override
-  Widget build(BuildContext context) {
-    final large = usesLargeText(context);
-    final lines = large ? 2 : 1;
-    final eyebrow = ["Erta ketish so'rovi", if (item.className.isNotEmpty) item.className].join(' · ');
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          eyebrow.toUpperCase(),
-          style: GText.label.copyWith(color: GHue.rose.icon),
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 4),
-        WordSafeText(
-          item.studentName,
-          key: const Key('exit.name'),
-          style: large ? GText.h3 : GText.h2,
-          maxLines: lines,
-        ),
-      ],
-    );
-    if (large) return text;
-    return Row(
-      children: [
-        const GTile(icon: GIcons.doorOpen, hue: GHue.rose),
-        const SizedBox(width: 14),
-        Expanded(child: text),
-      ],
-    );
-  }
-}
-
-/// Varaq qatori (`.li`): ikon, izoh va qiymat; o'ngda (katta shriftda — ostida) belgi.
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.value, this.trailing});
-
-  final GIconData icon;
-  final String label;
-  final String value;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final large = usesLargeText(context);
-    final trailing = this.trailing;
-    return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              GIcon(icon, size: 20, color: GColors.textFaint),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label, style: GText.caption),
-                    const SizedBox(height: 2),
-                    Text(value, style: GText.itemTitle),
-                    if (large && trailing != null) ...[const SizedBox(height: 6), trailing],
-                  ],
-                ),
-              ),
-              if (!large && trailing != null) ...[const SizedBox(width: 10), trailing],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

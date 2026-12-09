@@ -59,11 +59,68 @@ void main() {
     expect(pushRoute(notice('x' * 65)), '/classes/absence-notices');
   });
 
-  test("hali ulanmagan toifalar, noma'lum tur va buzuq ma'lumot — manzil yo'q", () {
-    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'PARENT_MESSAGE', 'threadId': 't-1'}), isNull);
+  test("ATTENDANCE_CONFLICT («Darsda yo'q» ham) va STEPPED_OUT — ziddiyat varag'i; id yo'q yoki buzuq — ro'yxat", () {
+    for (final kind in ['ATTENDANCE_CONFLICT', 'STEPPED_OUT']) {
+      Map<String, Object?> conflict(Object? id) => {
+        'type': 'STAFF_PUSH',
+        'kind': kind,
+        'conflictId': ?id,
+        'classId': 'c-6b',
+        'count': '1',
+      };
+
+      expect(pushRoute(conflict(_uuid)), '/classes/conflicts/$_uuid', reason: kind);
+      expect(pushRoute(conflict(null)), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('')), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict(7)), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('../profile')), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('x' * 65)), '/classes/conflicts', reason: kind);
+    }
+  });
+
+  test("PARENT_MESSAGE — suhbat sahifasi; id yo'q yoki buzuq — «Xabarlar»", () {
+    Map<String, Object?> message(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'PARENT_MESSAGE',
+      'threadId': ?id,
+      'classId': 'c-6b',
+      'count': '3',
+    };
+
+    expect(pushRoute(message(_uuid)), '/messages/thread/$_uuid');
+    expect(pushRoute(message(null)), '/messages');
+    expect(pushRoute(message('t 1')), '/messages');
+    expect(pushRoute(message(['t-1'])), '/messages');
+  });
+
+  test("HOMEWORK_SUBMITTED — «Uy ishi» (server id bermaydi; begona maydon e'tiborsiz)", () {
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'classId': 'c-6b', 'count': '12'}),
+      '/homework',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'count': '1'}), '/homework');
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'assignmentId': '../x'}), '/homework');
+  });
+
+  test('ANNOUNCEMENT, THREAD_ESCALATED (direktorga) va STAFF_DIGEST — bildirishnomalar lentasi', () {
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT', 'announcementId': _uuid, 'count': '1'}),
+      '/notifications',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT'}), '/notifications');
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED', 'threadId': _uuid, 'count': '1'}),
+      '/notifications',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED'}), '/notifications');
+    expect(pushRoute({'type': 'STAFF_DIGEST'}), '/notifications');
+  });
+
+  test("noma'lum tur, tozalash xabari va buzuq ma'lumot — manzil yo'q", () {
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'SOMETHING_NEW', 'classId': 'c-6b'}), isNull);
-    expect(pushRoute({'type': 'STAFF_DIGEST'}), isNull);
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 42}), isNull);
     expect(pushRoute({'type': 'STAFF_SESSION_WIPE', 'sessionId': 'sid-1'}), isNull);
+    expect(pushRoute({'type': 'school_attendance', 'kind': 'NOT_IN_CLASS'}), isNull);
     expect(pushRoute({'kind': 'ROLLCALL', 'classId': 'c-6b'}), isNull);
     expect(pushRoute({'type': 'STAFF_PUSH', 'classId': 'c-6b'}), isNull);
     expect(pushRoute({'type': 7, 'kind': 'ROLLCALL', 'classId': 'c-6b'}), isNull);
