@@ -49,7 +49,7 @@ export function TwoFactorSection() {
   );
 }
 
-function EnableFlow({ onDone, lead }: { onDone: () => void; lead: boolean }) {
+export function EnableFlow({ onDone, lead }: { onDone: () => void; lead: boolean }) {
   const { t } = useI18n();
   const copy = useCopy();
   const [setup, setSetup] = useState<TotpSetup | null>(null);

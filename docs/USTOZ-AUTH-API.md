@@ -6,6 +6,19 @@ tanasida** oladi va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_sto
 Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login, parol va 2FA
 (`POST /auth/mobile/login`).
 
+## Panelda 2FA majburiy (Q13)
+
+Egasi qarori (2026-12-09): direktor va admin uchun panelda (WEB) ikki bosqichli himoya majburiy. Telefonga ta'sir qilmaydi —
+rahbar sessiyasi u yerda allaqachon faqat 2FA bilan ochiladi.
+
+- 2FA yoqmagan direktor / admin panelga kiradi, lekin 2FA yoqilmaguncha faqat `GET /auth/me`, `POST /auth/password`,
+  `POST /auth/2fa/setup`, `POST /auth/2fa/enable` va chiqish ishlaydi; qolgan barcha so'rovlar — `403 TOTP_SETUP_REQUIRED`.
+  Vaqtinchalik parolda avval parol almashtiriladi (`PASSWORD_CHANGE_REQUIRED`), keyin 2FA.
+- `/me` da `totpSetupRequired: true` — panel majburiy «2FA ni yoqing» ekranini ko'rsatadi. Yoqilgach to'siq darhol yo'qoladi.
+- Majburiy rolda 2FA ni o'zi o'chirib bo'lmaydi: `POST /auth/2fa/disable` — `403 TOTP_REQUIRED` (yo'qotilgan telefon —
+  parolni tiklash orqali).
+- Demo do'kon tekshiruvchilari — ozod. Muhitda `SCHOOL_WEB_TOTP_REQUIRED=false` — siyosat o'chiriladi (faqat test muhiti).
+
 ## Sozlama va versiya (U09)
 
 - **`GET /mobile/config?platform=android|ios&version=1.0.0`** — tokensiz. Ilova uni har ishga tushishda chaqiradi.

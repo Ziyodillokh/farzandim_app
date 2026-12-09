@@ -24,6 +24,13 @@ describe('errorKey', () => {
     expect(errorKey(new ServiceError('CONFLICT', 'x', 'REQUEST_CLOSED'))).toBe('errors.CONFLICT');
   });
 
+  it("Q13: 2FA majburiy — to'siq va o'chirishni rad etish aniq xabar bilan (uz va ru)", () => {
+    expect(errorKey(new ServiceError('FORBIDDEN', 'Enable two-factor authentication', 'TOTP_SETUP_REQUIRED'))).toBe('errors.detail.TOTP_SETUP_REQUIRED');
+    expect(errorKey(new ServiceError('FORBIDDEN', 'x', 'TOTP_REQUIRED'))).toBe('errors.detail.TOTP_REQUIRED');
+    expect(translate('uz', 'errors.detail.TOTP_REQUIRED')).toMatch(/2FA majburiy/);
+    expect(translate('ru', 'errors.detail.TOTP_REQUIRED')).toMatch(/2FA обязательна/);
+  });
+
   it('K1/K2 kodlari (STUDENT_ARCHIVED, REQUEST_STALE, STUDENT_LINKED_ELSEWHERE, ALREADY_ENROLLED): aniq matn, ikkala tilda', () => {
     for (const detail of ['STUDENT_ARCHIVED', 'REQUEST_STALE', 'STUDENT_LINKED_ELSEWHERE', 'ALREADY_ENROLLED']) {
       const key = errorKey(new ServiceError('CONFLICT', 'x', detail));

@@ -16,6 +16,8 @@ export type HttpMe = {
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /** Q13: direktor / admin 2FA ni yoqmaguncha faqat 2FA yoqish ekrani (server ham boshqa so'rovlarni 403 qiladi). Eski backend — yo'q. */
+  totpSetupRequired?: boolean;
 };
 
 export type LoginInput = { school: string; username: string; password: string; totp?: string };
