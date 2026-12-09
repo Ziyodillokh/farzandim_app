@@ -29,6 +29,21 @@ export async function lastMessages(db: Db, threadIds: readonly string[]): Promis
   return new Map(rows.map((m) => [m.threadId, m]));
 }
 
+/**
+ * Xodim ro'yxati qatoridagi mavzu (TZ U13): ota-onaning mavzu ko'rsatgan eng so'nggi xabari (keyingi xabarlarda mavzu
+ * ixtiyoriy). Yo'q bo'lsa — kalit Map'da yo'q.
+ */
+export async function lastParentTopics(db: Db, threadIds: readonly string[]): Promise<Map<string, string>> {
+  if (threadIds.length === 0) return new Map();
+  const rows = await db.schoolParentMessage.findMany({
+    where: { threadId: { in: [...threadIds] }, author: 'PARENT', topic: { not: null } },
+    orderBy: [{ threadId: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['threadId'],
+    select: { threadId: true, topic: true },
+  });
+  return new Map(rows.flatMap((m) => (m.topic ? [[m.threadId, m.topic] as const] : [])));
+}
+
 /** Yozishma xabarlari (eng yangi `THREAD_MESSAGES_LIMIT` tasi, eskisi oldin). */
 export async function threadMessages(db: Db, threadId: string): Promise<SchoolParentMessage[]> {
   const rows = await db.schoolParentMessage.findMany({

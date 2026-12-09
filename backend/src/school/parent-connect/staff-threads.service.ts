@@ -18,7 +18,16 @@ import { replyPush } from './parent-connect.labels';
 import { staffListQuerySchema, staffReplySchema, staffStatusSchema } from './parent-connect.schemas';
 import { AttendanceClock } from '../attendance/attendance-time';
 import { seenVisibleFrom } from '../staff-notify/notify-policy.service';
-import { lastMessages, messageView, otherAuthors, parentVisibleStaffRead, previewOf, studentLabel, threadMessages } from './parent-thread-views';
+import {
+  lastMessages,
+  lastParentTopics,
+  messageView,
+  otherAuthors,
+  parentVisibleStaffRead,
+  previewOf,
+  studentLabel,
+  threadMessages,
+} from './parent-thread-views';
 
 export const threadInclude = {
   guardian: { select: { id: true, fullName: true, relation: true, userId: true, linkStatus: true } },
@@ -66,8 +75,12 @@ export class StaffThreadsService {
       }),
       this.summary(actor),
     ]);
-    const last = await lastMessages(this.prisma, rows.map((r) => r.id));
-    const items = rows.map((t) => ({ ...this.view(t), preview: previewOf(this.crypto, last.get(t.id)) }));
+    const ids = rows.map((r) => r.id);
+    const [last, topics] = await Promise.all([lastMessages(this.prisma, ids), lastParentTopics(this.prisma, ids)]);
+    const items = rows.map((t) => {
+      const preview = previewOf(this.crypto, last.get(t.id));
+      return { ...this.view(t), preview: preview && { ...preview, topic: topics.get(t.id) ?? null } };
+    });
     return { ...paginate(items, total, { page: query.page, limit: query.limit }), counts };
   }
 

@@ -425,6 +425,11 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
     yuklamasidan bir ma'noli topilgan).
   - `queue` — `{ unreadThreads, toReview, earlyExitsToDecide }`; ruxsati yo'q son — `null` (ilova bo'limni ko'rsatmaydi).
   - `dataIssues[]` — `{ kind: ASSIGNMENT_WITHOUT_LESSONS, classId, className, subject }`: dars yuklamasi bor, jadvalda darsi yo'q.
+- `GET /me/teaching` → `{ primaryHomework, items: [{ classId, className, grade, subjects, homeroom, anySubject }] }` — uy ishi
+  formasi uchun (U20): faqat bugun faol dars yuklamasi va rahbarlik sinflari, sinf tartibida; `subjects` — yuklamadagi fanlar
+  (takrorsiz). `anySubject: true` — istalgan fan beriladi (rahbarlik sinfi, fani belgilanmagan yoki `PRIMARY` yuklama —
+  serverdagi tekshiruv bilan bir xil). `primaryHomework: false` bo'lsa ilova 1–4-sinfda «Berish»ni ko'rsatmaydi
+  (`403 PRIMARY_HOMEWORK_OFF` baribir qaytadi).
 - `POST /me/data-issue` → `200 { sent: true }`. Tana: `{ kind, classId?, note? }`, `kind` — `LESSON_MISSING`,
   `ASSIGNMENT_WITHOUT_LESSONS` (ikkalasida `classId` majburiy) yoki `OTHER` (izoh majburiy, sinf ixtiyoriy); `note` ≤ 280
   belgi; `classId` — o'z sinflaridan biri (aks holda `403`). Direktor va admin lentasiga `TEACHER_DATA_ISSUE`; bir kunda shu
@@ -480,7 +485,8 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
 ## Ota-onalar xabarlari va «Rahbariyatga bildirish» (U15, U16, U55)
 
 - Telefonda ham panel yo'llari, faqat **o'z suhbatlari** (adresat — xodimning o'zi; direktor ham boshqalarnikini
-  ko'rmaydi): `GET /parent-threads?status=OPEN|RESOLVED|ALL&search=&page=` (`items`, `counts: { unread, open }`),
+  ko'rmaydi): `GET /parent-threads?status=OPEN|RESOLVED|ALL&search=&page=` (`items`, `counts: { unread, open }`; qatorda
+  `preview: { author, text, at, topic }`, `topic` — ota-onaning mavzu ko'rsatgan eng so'nggi xabari mavzusi yoki `null`),
   `GET /parent-threads/summary`, `GET /parent-threads/:id`, `POST /parent-threads/:id/messages` (`{ body, clientMessageId? }`
   — takror yuborish ikkinchi xabar yaratmaydi), `POST /parent-threads/:id/read`, `POST /parent-threads/:id/status`
   (`{ status: 'OPEN' | 'RESOLVED' }`).
