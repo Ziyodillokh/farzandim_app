@@ -58,6 +58,21 @@ describe('prepareDemoPhotos («Namuna maktabi» ish rasmlari)', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'));
   });
 
+  it("yarmida uzilsa: yuklanganlar qoladi, qolgan topshiriq rasmsiz, ogohlantirishda qaysi ish", async () => {
+    const { objects, store } = memoryStore();
+    const upload: DemoPhotoStore['upload'] = (key, body, type) =>
+      key.includes(english) ? Promise.reject(new Error('disk full')) : store.upload(key, body, type);
+    const warn = jest.fn();
+
+    const photos = await prepareDemoPhotos(plan, { upload }, warn);
+
+    expect(objects.size).toBe(2);
+    expect(photos.length).toBeGreaterThan(0);
+    const mathSubmissions = new Set(plan.submissions.filter((s) => s.assignmentId === math).map((s) => s.id));
+    expect(photos.every((p) => mathSubmissions.has(p.submissionId))).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('eng-9a'));
+  });
+
   it("ombor osilib qolsa: muddat tugaydi, ogohlantirish, rasm yo'q", async () => {
     const warn = jest.fn();
     const hanging: DemoPhotoStore = { upload: () => new Promise<void>(() => undefined) };

@@ -123,6 +123,30 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       expect(await t.prisma.schoolClass.count({ where: { schoolId: school.id } })).toBe(0);
     });
 
+    it('sinf rahbarlari haqiqiy tizim invariantida: faol HOMEROOM; saqlangan qatordagi eski rol ham tuzatiladi', async () => {
+      await demo.reset();
+      await t.prisma.schoolStaff.update({ where: { id: demoId('staff:rahimova') }, data: { role: 'TEACHER', active: false } });
+
+      await demo.reset();
+
+      const classes = await t.prisma.schoolClass.findMany({
+        where: { schoolId: demoId('school') },
+        select: { name: true, homeroom: { select: { role: true, active: true } } },
+      });
+      expect(classes).toHaveLength(4);
+      for (const c of classes) expect(c.homeroom).toEqual({ role: 'HOMEROOM', active: true });
+    });
+
+    it("boshqa maktab xodimlarining «o'qildi» belgilariga tegmaydi", async () => {
+      const { school } = await createSchool(t.prisma, 'real-school');
+      const staff = await createStaff(t.prisma, school.id, 'TEACHER', 'ustoz', []);
+      await t.prisma.schoolNotificationRead.create({ data: { staffId: staff.id, key: 'x@2026-12-01T00:00:00.000Z' } });
+
+      await demo.reset();
+
+      expect(await t.prisma.schoolNotificationRead.count({ where: { staffId: staff.id } })).toBe(1);
+    });
+
     it('parol muhitda yo\'q — tekshiruvchi hisobida parol yo\'q, kirib bo\'lmaydi', async () => {
       await demo.reset();
       jest.spyOn(settings, 'reviewerPassword').mockReturnValue(undefined);
@@ -285,6 +309,28 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       expect(photo.headers['content-type']).toBe('image/png');
       expect(sniffImage(photo.rawPayload)?.contentType).toBe('image/png');
       expect(photo.rawPayload.length).toBeLessThanOrEqual(200 * 1024);
+
+      const english = await t.prisma.schoolHomeworkSubmission.findMany({
+        where: { assignmentId: demoHomeworkId('eng-9a') },
+        select: { photos: { select: { position: true, contentType: true } } },
+      });
+      expect(english.length).toBeGreaterThan(0);
+      for (const s of english) expect(s.photos).toEqual([{ position: 0, contentType: 'image/png' }]);
+    });
+
+    it('tekshiruvchi — sinf rahbari: davomat belgilaydi, fan o\'qituvchisi sifatida uy ishi beradi', async () => {
+      const me = (await get(await token('app-review'), '/auth/me')).json() as { staff: { role: string }; permissions: string[] };
+      expect(me.staff.role).toBe('HOMEROOM');
+      expect(me.permissions).toEqual(expect.arrayContaining(['attendance.mark', 'attendance.correct', 'learning.assign', 'inbox.parents']));
+    });
+
+    it('shifrlash xato bersa: tiklash muvaffaqiyatli, yozishmalarsiz', async () => {
+      jest.spyOn(SchoolCryptoService.prototype, 'encrypt').mockImplementation(() => {
+        throw new Error('bad key');
+      });
+      const result = await demo.reset();
+      expect(result).toMatchObject({ threads: 0 });
+      expect(await counts(result.schoolId)).toMatchObject({ threads: 0, messages: 0, notifications: 3 });
     });
 
     it("MinIO ishlamasa: tiklash muvaffaqiyatli, ishlar rasmsiz, yozishmalar va e'lonlar bor", async () => {

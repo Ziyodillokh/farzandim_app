@@ -112,12 +112,12 @@ const STAFF: readonly (Omit<DemoStaff, 'id' | 'phone' | 'username' | 'storeRevie
   { key: 'director', fullName: 'Akmal Yusupov', position: 'Direktor', role: 'DIRECTOR' },
   { key: 'deputy', fullName: 'Dilnoza Karimova', position: "Direktor o'rinbosari", role: 'ADMIN' },
   { key: 'psych', fullName: 'Sevara Aliyeva', position: 'Psixolog', role: 'PSYCHOLOGIST' },
-  { key: 'tosheva', fullName: 'Malika Tosheva', position: "Ona tili va adabiyot o'qituvchisi", role: 'TEACHER' },
-  { key: 'rahimova', fullName: 'Nigora Rahimova', position: "Matematika o'qituvchisi", role: 'TEACHER', username: 'app-review' },
-  { key: 'ergashev', fullName: 'Jasur Ergashev', position: "Ingliz tili o'qituvchisi", role: 'TEACHER', username: 'play-review' },
+  { key: 'tosheva', fullName: 'Malika Tosheva', position: "Ona tili va adabiyot o'qituvchisi", role: 'HOMEROOM' },
+  { key: 'rahimova', fullName: 'Nigora Rahimova', position: "Matematika o'qituvchisi", role: 'HOMEROOM', username: 'app-review' },
+  { key: 'ergashev', fullName: 'Jasur Ergashev', position: "Ingliz tili o'qituvchisi", role: 'HOMEROOM', username: 'play-review' },
   { key: 'nazarov', fullName: 'Bekzod Nazarov', position: "Fizika o'qituvchisi", role: 'TEACHER' },
   { key: 'saidova', fullName: 'Gulnora Saidova', position: "Tarix o'qituvchisi", role: 'TEACHER' },
-  { key: 'xolmatova', fullName: 'Zarina Xolmatova', position: "Biologiya o'qituvchisi", role: 'TEACHER' },
+  { key: 'xolmatova', fullName: 'Zarina Xolmatova', position: "Biologiya o'qituvchisi", role: 'HOMEROOM' },
   { key: 'rasulov', fullName: 'Otabek Rasulov', position: "Jismoniy tarbiya o'qituvchisi", role: 'TEACHER' },
 ];
 

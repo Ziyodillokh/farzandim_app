@@ -15,12 +15,13 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { hashStaffPassword } from '../auth/school-auth.service';
-import { buildDemoInbox, DemoInbox } from './demo-inbox.data';
+import { buildDemoInbox, DemoInbox, DemoMessage } from './demo-inbox.data';
 import { DemoPhotoStore, prepareDemoPhotos } from './demo-photos';
 import { demoPurgeOrder, delegateName } from './demo-purge';
 import { buildDemoSchool, DEMO_SCHOOL_CODE, DemoSchoolPlan } from './demo-school.data';
 
 type Tx = Prisma.TransactionClient;
+type SealedMessage = Omit<DemoMessage, 'body'> & { bodyEnc: string };
 
 export interface DemoResetOptions {
   /** Toshkent kuni (YYYY-MM-DD). */
@@ -52,7 +53,7 @@ export async function resetDemoSchool(prisma: PrismaClient, options: DemoResetOp
   const reviewerHash = await reviewerPasswordHash(prisma, plan, options.reviewerPassword);
   const photos = await prepareDemoPhotos(plan, options.photoStore, warn);
   const inbox = buildDemoInbox(plan, options.today);
-  if (!options.encrypt) warn('demo school: SCHOOL_DATA_KEY is not set — parent threads are skipped');
+  const sealed = sealMessages(inbox.messages, options.encrypt, warn);
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended('demo-school-reset', 0))`;
@@ -69,24 +70,40 @@ export async function resetDemoSchool(prisma: PrismaClient, options: DemoResetOp
     await resetShift(tx, plan);
     await insertContent(tx, plan);
     await tx.schoolHomeworkPhoto.createMany({ data: photos });
-    const threads = await insertInbox(tx, plan, inbox, options.encrypt);
+    const threads = await insertInbox(tx, plan, inbox, sealed);
     return { schoolId: plan.school.id, created: !existing, photos: photos.length, threads };
   }, TX_OPTIONS);
 }
 
+/** Xabarlar tranzaksiyadan OLDIN shifrlanadi: kalit yo'q yoki shifrlash xato bersa — ogohlantirish, yozishmalarsiz. */
+function sealMessages(
+  messages: readonly DemoMessage[],
+  encrypt: DemoResetOptions['encrypt'],
+  warn: (message: string) => void,
+): SealedMessage[] | null {
+  if (!encrypt) {
+    warn('demo school: SCHOOL_DATA_KEY is not set — parent threads are skipped');
+    return null;
+  }
+  try {
+    return messages.map(({ body, ...m }) => ({ ...m, bodyEnc: encrypt(body) }));
+  } catch (error) {
+    warn(`demo school: parent messages not encrypted (${error instanceof Error ? error.message : String(error)}) — parent threads are skipped`);
+    return null;
+  }
+}
+
 /**
- * Yozishmalar (shifr kaliti bo'lsa), e'lonlar va «o'qildi» belgilari. Xodimlar saqlanadi, shuning uchun ularning eski
+ * Yozishmalar (shifrlangan bo'lsa), e'lonlar va «o'qildi» belgilari. Xodimlar saqlanadi, shuning uchun ularning eski
  * belgilari (kecha tekshiruvchi o'qigan bildirishnomalar) o'chiriladi — har kuni bir xil holat: bittasi o'qilmagan.
  */
-async function insertInbox(tx: Tx, plan: DemoSchoolPlan, inbox: DemoInbox, encrypt: DemoResetOptions['encrypt']): Promise<number> {
+async function insertInbox(tx: Tx, plan: DemoSchoolPlan, inbox: DemoInbox, sealed: SealedMessage[] | null): Promise<number> {
   await tx.schoolNotificationRead.deleteMany({ where: { staffId: { in: plan.staff.map((s) => s.id) } } });
   await tx.schoolNotificationRead.createMany({ data: inbox.reads });
   await tx.schoolStaffNotification.createMany({ data: inbox.notifications.map((n) => ({ ...n, schoolId: plan.school.id })) });
-  if (!encrypt) return 0;
+  if (!sealed) return 0;
   await tx.schoolParentThread.createMany({ data: inbox.threads.map((t) => ({ ...t, schoolId: plan.school.id })) });
-  await tx.schoolParentMessage.createMany({
-    data: inbox.messages.map(({ body, ...m }) => ({ ...m, bodyEnc: encrypt(body) })),
-  });
+  await tx.schoolParentMessage.createMany({ data: sealed });
   return inbox.threads.length;
 }
 
