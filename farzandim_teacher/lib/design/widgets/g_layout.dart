@@ -598,7 +598,13 @@ class GSection extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(title.toUpperCase(), style: GText.label),
+                // Ehtiyot chorasi: katta shriftda ham ko'pi bilan 2 qator.
+                child: Text(
+                  title.toUpperCase(),
+                  style: GText.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             ?trailing,

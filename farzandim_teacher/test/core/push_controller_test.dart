@@ -1,29 +1,12 @@
-import 'dart:async';
-
 import 'package:farzandim_teacher/core/env/app_env.dart';
 import 'package:farzandim_teacher/core/push/firebase_config.dart';
 import 'package:farzandim_teacher/core/push/push_controller.dart';
-import 'package:farzandim_teacher/core/push/push_transport.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fake_core.dart';
-
-class FakeTransport implements PushTransport {
-  String? current = 'fcm-1';
-  final refreshes = StreamController<String>.broadcast();
-  final messages = StreamController<Map<String, Object?>>.broadcast();
-
-  @override
-  Future<String?> token() async => current;
-
-  @override
-  Stream<String> get onTokenRefresh => refreshes.stream;
-
-  @override
-  Stream<Map<String, Object?>> get onMessage => messages.stream;
-}
+import '../support/fake_push.dart';
 
 void main() {
   late FakeServer server;
@@ -31,6 +14,7 @@ void main() {
   late FakeTransport transport;
   late ParvozCore core;
   late PushController push;
+  late List<PushOpen> opened;
 
   setUp(() {
     server = FakeServer()
@@ -40,7 +24,8 @@ void main() {
     store = MemoryStore();
     transport = FakeTransport();
     core = fakeCore(server, store: store);
-    push = PushController(core: core, transport: transport);
+    opened = [];
+    push = PushController(core: core, transport: transport, onOpened: opened.add);
     addTearDown(push.dispose);
   });
 
@@ -87,6 +72,51 @@ void main() {
     transport.messages.add({'type': PushTypes.sessionWipe, 'sessionId': 'sid-1'});
     await pumpEventQueue();
     expect(store.value, isNull);
+  });
+
+  group('bosilgan bildirishnoma', () {
+    const rollCall = {'type': 'STAFF_PUSH', 'kind': 'ROLLCALL', 'classId': 'c-6b', 'step': 'START', 'count': '1'};
+
+    test('ilova fonda edi — xabar ochish uchun beriladi', () async {
+      push.start(signedIn: false);
+
+      transport.opened.add(rollCall);
+      await pumpEventQueue();
+
+      expect(opened.single.type, 'STAFF_PUSH');
+      expect(opened.single.data['classId'], 'c-6b');
+    });
+
+    test('ilovani yopiq holatdan ochgan bildirishnoma — ishga tushishda bir marta', () async {
+      transport.initial = rollCall;
+
+      push.start(signedIn: true);
+      await pumpEventQueue();
+
+      expect(opened, hasLength(1));
+      expect(opened.single.data['kind'], 'ROLLCALL');
+    });
+
+    test("oldingi planda kelgan xabar ekranni ochmaydi; turi yo'q xabar e'tiborsiz", () async {
+      push.start(signedIn: false);
+
+      transport.messages.add(rollCall);
+      transport.opened.add(const {'kind': 'ROLLCALL'});
+      await pumpEventQueue();
+
+      expect(opened, isEmpty);
+    });
+
+    test('bosilgan tozalash xabari ham joriy sessiyani tozalaydi, ochilmaydi', () async {
+      store.value = const StoredSession(sessionId: 'sid-1', refreshToken: 'sid-1.s');
+      push.start(signedIn: false);
+
+      transport.opened.add({'type': PushTypes.sessionWipe, 'sessionId': 'sid-1'});
+      await pumpEventQueue();
+
+      expect(store.value, isNull);
+      expect(opened, isEmpty);
+    });
   });
 
   test("Firebase sozlamasi: faqat Android, faqat o'z flavor'iniki va to'liq bo'lsa", () {

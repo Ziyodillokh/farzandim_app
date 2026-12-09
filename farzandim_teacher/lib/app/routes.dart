@@ -26,4 +26,7 @@ abstract final class AppRoutes {
 
   /// Sinfning bugungi davomati (E18): `/classes/:classId/attendance`.
   static String classAttendance(String classId) => '${classPage(classId)}/attendance';
+
+  /// 1-dars yo'qlamasi (E23): `/classes/:classId/rollcall` — push bosilganda ham shu yerga ochiladi.
+  static String rollCall(String classId) => '${classPage(classId)}/rollcall';
 }

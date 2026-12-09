@@ -1,8 +1,12 @@
 // Ilova ildizi: router, qulf qatlami (TZ U04) va hayot sikli (oldingi planga qaytganda sessiya qoldiqlari va majburiy
-// yangilash tekshiriladi; fonda 5 daqiqadan ko'p turgan bo'lsa — qulf).
+// yangilash tekshiriladi; fonda 5 daqiqadan ko'p turgan bo'lsa — qulf). Bosilgan push manzili (`push_taps.dart`) shu
+// yerda ochiladi — faqat ulangan, to'siqsiz, qulfi ochiq ilovada; shartlardan biri o'zgarsa qayta tekshiriladi.
 // Mavzu — «Tungi shisha» (`design/`, dizayn kanvasi kit.css bilan bir xil).
 
+import 'dart:async';
+
 import 'package:farzandim_teacher/app/app_gate.dart';
+import 'package:farzandim_teacher/app/push_taps.dart';
 import 'package:farzandim_teacher/app/router.dart';
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
 import 'package:farzandim_teacher/design/theme.dart';
@@ -19,20 +23,56 @@ class UstozApp extends ConsumerStatefulWidget {
 
 class _UstozAppState extends ConsumerState<UstozApp> {
   late final AppLifecycleListener _lifecycle;
+  late final PushTaps _pushTaps;
 
   @override
   void initState() {
     super.initState();
     final gate = ref.read(appGateProvider.notifier);
     final lock = ref.read(lockControllerProvider.notifier);
-    _lifecycle = AppLifecycleListener(onResume: gate.refresh, onHide: lock.onHidden, onShow: lock.onShown);
-    WidgetsBinding.instance.addPostFrameCallback((_) => gate.refresh());
+    _pushTaps = ref.read(pushTapsProvider)..pending.addListener(_schedulePushTarget);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(gate.refresh());
+        _schedulePushTarget();
+      },
+      onHide: lock.onHidden,
+      onShow: lock.onShown,
+    );
+    ref
+      ..listenManual(appGateProvider, (previous, next) {
+        // Xodim chiqdi (yoki chiqarildi) — eski push manzili keyingi ulanishda ochilmasin.
+        if ((previous?.signedIn ?? false) && !next.signedIn) _pushTaps.clear();
+        _schedulePushTarget();
+      })
+      ..listenManual(lockControllerProvider.select((state) => state.status), (_, _) => _schedulePushTarget());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(gate.refresh());
+      _schedulePushTarget();
+    });
   }
 
   @override
   void dispose() {
+    _pushTaps.pending.removeListener(_schedulePushTarget);
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// Holat o'zgarishi xabarlari qurilish paytida ham kelishi mumkin — navigatsiya keyinroq (mikrotopshiriqda).
+  void _schedulePushTarget() => scheduleMicrotask(_openPushTarget);
+
+  void _openPushTarget() {
+    final target = _pushTaps.pending.value;
+    if (!mounted || target == null) return;
+    final ready = canOpenPushTarget(
+      gate: ref.read(appGateProvider),
+      lock: ref.read(lockControllerProvider).status,
+      lifecycle: WidgetsBinding.instance.lifecycleState,
+    );
+    if (!ready) return;
+    _pushTaps.clear();
+    ref.read(routerProvider).go(target);
   }
 
   @override

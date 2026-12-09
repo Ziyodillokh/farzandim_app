@@ -16,6 +16,9 @@ abstract final class AttendanceErrorName {
   static const rollCallNotOpen = 'ROLLCALL_NOT_OPEN';
   static const rollCallClosed = 'ROLLCALL_CLOSED';
   static const rollCallTaken = 'ROLLCALL_TAKEN';
+
+  /// `403` — yo'qlamani endi boshqa xodim oladi (o'rinbosar tayinlandi yoki oluvchi almashdi; P29c).
+  static const rollCallTaker = 'rollCall.taker';
 }
 
 /// [failure] — shu HTTP holati va shu nomdagi server xatosi (`code` yoki `message` da).

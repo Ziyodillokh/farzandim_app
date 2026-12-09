@@ -8,6 +8,7 @@ import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/app_wipe.dart';
 import 'package:farzandim_teacher/app/first_launch.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/push_taps.dart';
 import 'package:farzandim_teacher/app/startup_failure.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
@@ -62,10 +63,12 @@ Future<Widget> _buildApp(AppEnv env) async {
   final resumeAllowed = firstLaunch != FirstLaunch.purgeIncomplete;
   final signedIn = resumeAllowed && await _restore(core);
   final lockBoot = signedIn ? await _readLock(lockStore) : LockBoot.missing;
-  await _startPush(env, core, signedIn: signedIn);
+  final pushTaps = PushTaps();
+  await _startPush(env, core, signedIn: signedIn, taps: pushTaps);
   return ProviderScope(
     overrides: [
       parvozCoreProvider.overrideWithValue(core),
+      pushTapsProvider.overrideWithValue(pushTaps),
       appEnvProvider.overrideWithValue(env),
       initialSignedInProvider.overrideWithValue(signedIn),
       sessionResumeAllowedProvider.overrideWithValue(resumeAllowed),
@@ -88,14 +91,15 @@ Future<FirstLaunch> _firstLaunch(ParvozCore core) async {
 }
 
 /// Push (TZ P17): faqat Firebase sozlamasi berilgan build'da (hozircha Android). Xato — push o'chiq, ilova ishlayveradi.
-Future<void> _startPush(AppEnv env, ParvozCore core, {required bool signedIn}) async {
+/// Bosilgan bildirishnoma manzili [taps] ga — ilova uni qulf ochilgach ochadi.
+Future<void> _startPush(AppEnv env, ParvozCore core, {required bool signedIn, required PushTaps taps}) async {
   final options = UstozFirebaseConfig.current(env.flavor, defaultTargetPlatform);
   if (options == null) return;
   try {
     // «Qayta urinish» (StartupFailureApp) bootstrap'ni qayta chaqiradi — Firebase ikkinchi marta ishga tushirilmaydi.
     if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: options);
     FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
-    PushController(core: core, transport: FcmTransport()).start(signedIn: signedIn);
+    PushController(core: core, transport: FcmTransport(), onOpened: taps.open).start(signedIn: signedIn);
   } on Object catch (error, stackTrace) {
     _log('push disabled: ${error.runtimeType}', stackTrace);
   }

@@ -308,11 +308,21 @@ class GAvatar extends StatelessWidget {
         image: image != null ? DecorationImage(image: image!, fit: BoxFit.cover) : null,
       ),
       alignment: Alignment.center,
+      // Bosh harflar o'lchami qat'iy doirada: hech qachon ikki qatorga bo'linmaydi va toshmaydi —
+      // katta shriftda sig'guncha kichrayadi (oddiy o'lchamda ko'rinish o'zgarmaydi).
       child: image != null
           ? null
-          : Text(
-              initials,
-              style: GText.display(size * .36).copyWith(color: hue.icon),
+          : Padding(
+              padding: EdgeInsets.all(size * .14),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  initials,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: GText.display(size * .36).copyWith(color: hue.icon),
+                ),
+              ),
             ),
     );
   }

@@ -10,7 +10,9 @@ import 'package:farzandim_teacher/features/attendance/application/attendance_pro
 import 'package:farzandim_teacher/features/attendance/application/class_day_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/early_exits_controller.dart';
 import 'package:farzandim_teacher/features/attendance/common/tashkent_time.dart';
+import 'package:farzandim_teacher/features/attendance/domain/roll_call.dart';
 import 'package:farzandim_teacher/features/attendance/domain/teacher_class.dart';
+import 'package:farzandim_teacher/features/attendance/presentation/roll_call_labels.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_texts.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart';
 import 'package:flutter/material.dart';
@@ -29,34 +31,45 @@ class ClassesPage extends ConsumerWidget {
     return GScreen(
       onRefresh: refresh,
       top: const GTopBar(title: 'Sinflarim'),
-      children: switch (classes) {
-        AsyncData(:final value) when value.classes.isEmpty => const [
-          GNote(
-            key: Key('classes.empty'),
-            text: 'Sizga hali sinf yoki dars yuklamasi biriktirilmagan. Rahbaringizga murojaat qiling.',
-          ),
-        ],
-        AsyncData(:final value) => [
-          if (value.canViewAttendance) _StaleNote(classes: value, onRefresh: refresh),
-          for (final item in value.classes) _ClassCard(item: item, classes: value),
-          if (value.canViewAttendance) const _RingHint(),
-        ],
-        AsyncError(:final error) when !classes.isLoading => [
-          GNote(
-            key: const Key('classes.error'),
-            kind: GNoteKind.warn,
-            text: error is ApiFailure ? failureText(error) : "Sinflarni yuklab bo'lmadi. Qayta urinib ko'ring.",
-          ),
-          GButton(key: const Key('classes.retry'), label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: refresh),
-        ],
-        _ => const [ClassLoading()],
-      },
+      children: [
+        // Ochiq 1-dars yo'qlamalari (E23) — push o'tkazib yuborilsa ham shu yerdan ochiladi (o'rinbosar sinfi ham).
+        const _OpenRollCalls(),
+        ...switch (classes) {
+          AsyncData(:final value) when value.classes.isEmpty => const [
+            GNote(
+              key: Key('classes.empty'),
+              text: 'Sizga hali sinf yoki dars yuklamasi biriktirilmagan. Rahbaringizga murojaat qiling.',
+            ),
+          ],
+          AsyncData(:final value) => [
+            if (value.canViewAttendance) _StaleNote(classes: value, onRefresh: refresh),
+            for (final item in value.classes) _ClassCard(item: item, classes: value),
+            if (value.canViewAttendance) const _RingHint(),
+          ],
+          AsyncError(:final error) when !classes.isLoading => [
+            GNote(
+              key: const Key('classes.error'),
+              kind: GNoteKind.warn,
+              text: error is ApiFailure ? failureText(error) : "Sinflarni yuklab bo'lmadi. Qayta urinib ko'ring.",
+            ),
+            GButton(
+              key: const Key('classes.retry'),
+              label: 'Qayta urinish',
+              kind: GButtonKind.ghost,
+              onPressed: refresh,
+            ),
+          ],
+          _ => const [ClassLoading()],
+        },
+      ],
     );
   }
 
   /// Sinflar, har sinf kuni va erta ketishlar qayta o'qiladi. Xatolar ekranning o'zida ko'rinadi.
   static Future<void> _refresh(WidgetRef ref) async {
-    ref.invalidate(teacherClassesProvider);
+    ref
+      ..invalidate(rollCallBoardProvider)
+      ..invalidate(teacherClassesProvider);
     final TeacherClasses classes;
     try {
       classes = await ref.read(teacherClassesProvider.future);
@@ -219,4 +232,71 @@ class _RingHint extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Men oladigan ochiq yo'qlamalar: har biri — «6-B · 1-dars yo'qlamasi», «17 daq · eshikdan 3 kirmagan». Xato yoki
+/// yo'qlama yo'q bo'lsa — hech narsa (asosiy ro'yxatga xalaqit bermaydi).
+class _OpenRollCalls extends ConsumerWidget {
+  const _OpenRollCalls();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(rollCallBoardProvider).valueOrNull?.open ?? const <RollCall>[];
+    if (open.isEmpty) return const SizedBox.shrink();
+    final now = ref.watch(attendanceClockProvider)();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final item in open)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _RollCallCard(item: item, minutesLeft: item.minutesLeft(now)),
+          ),
+      ],
+    );
+  }
+}
+
+class _RollCallCard extends StatelessWidget {
+  const _RollCallCard({required this.item, required this.minutesLeft});
+
+  final RollCall item;
+  final int minutesLeft;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = item.notEntered.length;
+    final detail = item.doorData ? 'Eshikdan $missing kirmagan' : "Eshik ma'lumoti yo'q";
+    return GPressable(
+      key: Key('classes.rollcall.${item.classId}'),
+      semanticLabel: "${item.className}, 1-dars yo'qlamasi, ${minutesLeftLabel(minutesLeft)}",
+      pressedScale: .985,
+      onTap: () => context.go(AppRoutes.rollCall(item.classId)),
+      child: GGlass(
+        child: Row(
+          children: [
+            const GTile(icon: GIcons.listChecks, hue: GHue.orange),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "${item.className} · 1-dars yo'qlamasi",
+                    style: GText.itemTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(detail, style: GText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            GChip(label: minutesLeftLabel(minutesLeft), icon: GIcons.clockCountdown, kind: GChipKind.warn),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -1,6 +1,8 @@
 // Xodim pushi (TZ P17): FCM tokeni joriy sessiyaga yoziladi — ulanishda, ishga tushishda va token almashganda; oldingi
 // planda kelgan xabar `parvoz_core` marshrutiga uzatiladi (tozalash xabari faqat joriy sessiyaga tegishli bo'lsa
-// bajariladi). Ilova yopiq yoki fonda bo'lganda kelgan xabarlar — `background.dart`.
+// bajariladi) — ekran almashmaydi. Bosilgan bildirishnoma (ilova fonda yoki yopiq edi) ham shu marshrutdan o'tadi va
+// ochiladigan xabar [PushController.onOpened] ga beriladi (manzil va qulfni kutish — `app/push_taps.dart`). Ilova
+// yopiq yoki fonda bo'lganda kelgan xabarlar — `background.dart`.
 
 import 'dart:async';
 
@@ -9,12 +11,15 @@ import 'package:flutter/foundation.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class PushController {
-  PushController({required ParvozCore core, required PushTransport transport, this.language = 'uz'})
+  PushController({required ParvozCore core, required PushTransport transport, this.onOpened, this.language = 'uz'})
     : _core = core,
       _transport = transport;
 
   final ParvozCore _core;
   final PushTransport _transport;
+
+  /// Bosilgan bildirishnoma ilova ochishi kerak bo'lgan xabar bo'lsa.
+  final void Function(PushOpen push)? onOpened;
 
   /// Push matnlari tili (server xodimga saqlaydi).
   final String language;
@@ -30,8 +35,10 @@ class PushController {
         }),
       )
       ..add(_transport.onTokenRefresh.listen((_) => unawaited(register())))
-      ..add(_transport.onMessage.listen((data) => unawaited(_handle(data))));
+      ..add(_transport.onMessage.listen((data) => unawaited(_handle(data))))
+      ..add(_transport.onOpened.listen((data) => unawaited(_open(data))));
     if (signedIn) unawaited(register());
+    unawaited(_openInitial());
   }
 
   /// Tokenni joriy sessiyaga yozadi. Sessiya yoki tarmoq yo'q — keyingi imkoniyatda (ishga tushish, token almashishi).
@@ -51,6 +58,27 @@ class PushController {
       await _core.push.handle(data);
     } on Object catch (error) {
       debugPrint('ustoz: push not handled — ${error.runtimeType}');
+    }
+  }
+
+  /// Ilovani yopiq holatdan ochgan bildirishnoma.
+  Future<void> _openInitial() async {
+    final Map<String, Object?>? data;
+    try {
+      data = await _transport.initialOpened();
+    } on Object catch (error) {
+      debugPrint('ustoz: initial push not read — ${error.runtimeType}');
+      return;
+    }
+    if (data != null) await _open(data);
+  }
+
+  Future<void> _open(Map<String, Object?> data) async {
+    try {
+      final outcome = await _core.push.handle(data);
+      if (outcome is PushOpen) onOpened?.call(outcome);
+    } on Object catch (error) {
+      debugPrint('ustoz: push tap not handled — ${error.runtimeType}');
     }
   }
 

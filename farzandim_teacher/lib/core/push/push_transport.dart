@@ -11,8 +11,14 @@ abstract interface class PushTransport {
   /// Token almashganda (ilova qayta o'rnatilgan, Firebase yangilagan).
   Stream<String> get onTokenRefresh;
 
-  /// Ilova oldingi planda ochiq turganda kelgan xabarlar (`data`).
+  /// Ilova oldingi planda ochiq turganda kelgan xabarlar (`data`) — ekran o'zi almashmaydi.
   Stream<Map<String, Object?>> get onMessage;
+
+  /// Ilova fonda turganda bildirishnoma bosildi (`data`).
+  Stream<Map<String, Object?>> get onOpened;
+
+  /// Ilovani yopiq holatdan ochgan bildirishnoma (`data`); bunday bo'lmasa — `null`. Bir marta o'qiladi.
+  Future<Map<String, Object?>?> initialOpened();
 }
 
 class FcmTransport implements PushTransport {
@@ -29,4 +35,14 @@ class FcmTransport implements PushTransport {
   @override
   Stream<Map<String, Object?>> get onMessage =>
       FirebaseMessaging.onMessage.map((message) => Map<String, Object?>.of(message.data));
+
+  @override
+  Stream<Map<String, Object?>> get onOpened =>
+      FirebaseMessaging.onMessageOpenedApp.map((message) => Map<String, Object?>.of(message.data));
+
+  @override
+  Future<Map<String, Object?>?> initialOpened() async {
+    final message = await _messaging.getInitialMessage();
+    return message == null ? null : Map<String, Object?>.of(message.data);
+  }
 }
