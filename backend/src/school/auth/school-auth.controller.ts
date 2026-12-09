@@ -17,7 +17,7 @@ import { EnvConfig } from '../../common/config/env.schema';
 import { SCHOOL_LOGIN_LIMIT, SCHOOL_REFRESH_IP_LIMIT, SCHOOL_REFRESH_LIMIT } from '../../common/throttle/throttle.config';
 import { SchoolRefreshThrottlerGuard } from './school-staff-throttler.guard';
 import { SkipIdempotency } from '../common/idempotency/school-idempotency.interceptor';
-import { Actor, AllowTempPassword, MobileAllowed, SchoolAuth } from './decorators';
+import { Actor, AllowTempPassword, MobileAllowed, SchoolAuth, StepUp } from './decorators';
 import { SchoolActor } from './school-actor';
 import { IssuedSession, SchoolAuthService } from './school-auth.service';
 import { SCHOOL_REFRESH_COOKIE, SCHOOL_REFRESH_TTL_MS } from './school-tokens.service';
@@ -93,6 +93,8 @@ export class SchoolAuthController {
   @Post('deletion-request')
   @SchoolAuth()
   @MobileAllowed()
+  // Ilovada parol so'ralmaydi — o'rniga qayta tasdiq imzosi (TZ U62); panelda joriy parol (o'zgarmagan).
+  @StepUp()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Hisobni o\'chirish so\'rovi (TZ U08): darhol faolsiz, 30 kundan keyin anonimlashtiriladi' })
   requestDeletion(@Actor() actor: SchoolActor, @Body() body: unknown) {

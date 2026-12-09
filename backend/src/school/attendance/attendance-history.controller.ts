@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions, StepUp } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { AttendanceEarlyExitService } from './attendance-early-exit.service';
 import { AttendanceReportsService } from './attendance-reports.service';
@@ -29,9 +29,13 @@ export class AttendanceHistoryController {
     return this.earlyExits.create(actor, body);
   }
 
-  /** Qaror: `{ approve, confirm?, rejectReason? }` — ilovada tasdiq va rad etish sababi shart (TZ U32). */
+  /**
+   * Qaror: `{ approve, confirm?, rejectReason? }`. Ilovada tasdiq — PIN / biometrikadan keyingi qayta tasdiq imzosi
+   * (`@StepUp()`, TZ U32, U62) va rad etish sababi shart; `confirm` eski ilovalar uchun qabul qilinadi, lekin yetmaydi.
+   */
   @Post('early-exits/:id/decision')
   @MobileAllowed()
+  @StepUp()
   @SchoolPermissions('attendance.earlyExit')
   @HttpCode(HttpStatus.OK)
   decideEarlyExit(@Actor() actor: SchoolActor, @Param('id') id: string, @Body() body: unknown) {

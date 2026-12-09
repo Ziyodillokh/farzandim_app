@@ -18,13 +18,13 @@ import { compareLeaderClasses, firstLessonEndMinute, isRollcallLate } from './le
 /** «Kim yo'q»: kelmagan, sababli, erta ketgan va hali belgilanmagan (`null`). */
 const MISSING: ReadonlySet<AttendanceStatus | null> = new Set<AttendanceStatus | null>(['ABSENT', 'EXCUSED', 'LEFT_EARLY', null]);
 
+/** Sinf qatori — sinf rahbarining ismisiz: kechikkan yo'qlama sinf darajasida («Ustoz kafolati»). */
 export interface LeaderClassRow {
   classId: string;
   className: string;
   grade: number;
   letter: string;
   shiftName: string;
-  homeroomName: string | null;
   counts: DayCounts;
   /** Hech kim belgilanmagan bo'lsa — `null` (0% emas). */
   rate: number | null;
@@ -60,7 +60,6 @@ export class LeaderAttendanceService {
           grade: r.grade,
           letter: cls.letter,
           shiftName: r.shiftName,
-          homeroomName: r.homeroomName,
           counts: r.counts,
           rate: decided > 0 ? r.rate : null,
           rollcallLate: isRollcallLate(r.counts, minute, firstLessonEndMinute(cls.shift), hhmmToMinutes(cls.shift.end)),

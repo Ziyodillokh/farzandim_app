@@ -27,6 +27,29 @@ describe('mobil javob himoyasi (TZ P06)', () => {
     expect(findNeverOnMobileKey({ passwordHash: null })).toBe('passwordHash');
   });
 
+  it('qurilma va push kalitlari, avtorizatsiya sarlavhasi, JWT, API kaliti — aniq taqiqlangan', () => {
+    for (const key of ['pushToken', 'fcmToken', 'devicePublicKey', 'authorization', 'jwt', 'apiKey', 'push_token', 'API-KEY']) {
+      expect(findNeverOnMobileKey({ session: { [key]: 'x' } })).toBe(key);
+    }
+    expect(findNeverOnMobileKey({ devicePublicKey: null })).toBe('devicePublicKey');
+  });
+
+  it("«token» bo'lakli kalit — faqat bo'sh bo'lmagan matn qiymatda; son / bayroq / bo'sh — o'tadi", () => {
+    expect(findNeverOnMobileKey({ setupToken: 'abc' })).toBe('setupToken');
+    expect(findNeverOnMobileKey({ items: [{ token: 'abc' }] })).toBe('token');
+    expect(findNeverOnMobileKey({ tokenVersion: 3, hasPushToken: true, resetToken: '', nextToken: null })).toBeNull();
+  });
+
+  it("qiymat ichidagi S3 imzoli havola (X-Amz-Signature) — istalgan kalit va massivda bloklanadi", () => {
+    const presigned = 'https://s3.example.uz/bucket/a.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc123';
+    expect(findNeverOnMobileKey({ photo: { url: presigned } })).toBe('url');
+    expect(findNeverOnMobileKey({ urls: [presigned] })).toBe('<signed-url>');
+    expect(findNeverOnMobileKey({ url: presigned.toLowerCase() })).toBe('url');
+    expect(findNeverOnMobileKey({ note: 'X-Amz-Signature haqida matn', url: 'https://parvoz.uz/a.jpg' })).toBeNull();
+    // Ota-ona xabari yoki uy ishi matnida shu qator uchrasa ham — havola emas, javob to'silmaydi.
+    expect(findNeverOnMobileKey({ text: 'nusxa: ?X-Amz-Signature=abc' })).toBeNull();
+  });
+
   it('mijoz ko\'radigan shakl: toJSON kuzatiladi; ikkilik ma\'lumot va oqim kalitsiz', () => {
     const hidden = { toJSON: () => ({ passwordHash: 'h' }) };
     expect(findNeverOnMobileKey({ item: hidden })).toBe('passwordHash');

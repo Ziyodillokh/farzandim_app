@@ -4,7 +4,7 @@
 
 import { findNeverOnMobileKey } from '../../src/school/auth/mobile-response.interceptor';
 import { resetDb } from './db';
-import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
+import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, staffCall, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
 import { RECEIPT_BYTES, seedVerification, stubReceiptObject } from './school-leader-fixtures';
@@ -101,6 +101,48 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
     });
   });
 
+  describe('Audit — «Ustoz kafolati» (U61)', () => {
+    type Entry = { id: string; action: string; module: string; actorName: string };
+
+    it("xodim amali — ismsiz, rol bilan; rahbar va tizim — ism bilan; ?actorId, ?search va ?sortBy=actor ta'sirsiz; AUTH yozuvlari yo'q", async () => {
+      const staffName = async (id: string) => (await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id } })).fullName;
+      const homeroomName = await staffName(w.homeroom.staffId);
+      const directorName = await staffName(w.director.staffId);
+      const exit = await staffCall(t, w.homeroom, 'POST', '/early-exits', { studentId: w.vali, time: '11:30', reason: 'Shifokor', pickupBy: 'Onasi' });
+      expect(exit.statusCode).toBe(201);
+      const base = { schoolId: w.schoolId, summary: 'Amal' };
+      await t.prisma.schoolAuditLog.createMany({
+        data: [
+          { ...base, actorId: w.homeroom.staffId, actorName: homeroomName, module: 'AUTH', action: 'auth.login', summary: `${homeroomName} kirdi` },
+          { ...base, actorId: w.teacher.staffId, actorName: await staffName(w.teacher.staffId), module: 'LEARNING', action: 'assignment.create' },
+          { ...base, actorId: w.director.staffId, actorName: directorName, module: 'STAFF', action: 'staff.update' },
+          { ...base, actorId: null, actorName: 'Tizim', channel: 'SYSTEM', module: 'ATTENDANCE', action: 'attendance.autoAbsent' },
+          { ...base, actorId: '00000000-0000-4000-8000-000000000000', actorName: "O'chirilgan Xodim", module: 'ATTENDANCE', action: 'attendance.mark' },
+        ],
+      });
+
+      const log = (await get(admin, '/leader/audit?limit=100')).json() as { items: Entry[]; pagination: { total: number } };
+      const byAction = new Map(log.items.map((i) => [i.action, i.actorName]));
+      expect(byAction.get('earlyExit.create')).toBe('Sinf rahbari');
+      expect(byAction.get('assignment.create')).toBe("O'qituvchi");
+      expect(byAction.get('staff.update')).toBe(directorName);
+      expect(byAction.get('attendance.autoAbsent')).toBe('Tizim');
+      expect(byAction.get('attendance.mark')).toBe('Xodim');
+      expect(log.items.filter((i) => i.module === 'AUTH')).toEqual([]);
+      expect((await get(admin, '/leader/audit?module=AUTH')).json().items).toEqual([]);
+      expect(JSON.stringify(log)).not.toContain(homeroomName);
+      for (const item of log.items) expect(item).not.toHaveProperty('actorId');
+
+      // Bitta o'qituvchining amallarini ajratib bo'lmaydi: filtr / qidiruv / ism bo'yicha tartib e'tiborsiz.
+      const ids = log.items.map((i) => i.id);
+      for (const query of [`actorId=${w.homeroom.staffId}`, `search=${encodeURIComponent(homeroomName)}`, 'sortBy=actor']) {
+        const res = await get(admin, `/leader/audit?limit=100&${query}`);
+        expect(`${query} ${res.statusCode}`).toBe(`${query} 200`);
+        expect(res.json().items.map((i: Entry) => i.id)).toEqual(ids);
+      }
+    });
+  });
+
   describe('Hisobotlar (U61)', () => {
     it("davrlar: hafta (ISO), oy, o'quv choragi; standart — joriy hafta", async () => {
       await t.prisma.school.update({ where: { id: w.schoolId }, data: { quarters: [{ no: 1, start: '2026-09-02', end: '2026-10-31' }] } });
@@ -114,7 +156,8 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
 
     it("kayfiyat faqat umumiy (kesim va murojaatlar soni yo'q); e'tibor talab sinflar ro'yxati bor", async () => {
       const report = (await get(admin, '/leader/reports?period=MONTH')).json();
-      expect(report.care).toEqual({ surveys: 0, invited: 0, respondents: 0, participation: 0, wellbeing: null });
+      // 10 dan kam javob — ko'rsatkich ham, ishtirok sonlari ham yo'q (so'rovnomalar soni qoladi).
+      expect(report.care).toEqual({ surveys: 0, invited: null, respondents: null, participation: null, wellbeing: null });
       expect(report.attentionClasses).toEqual(expect.any(Array));
       expect(report).not.toHaveProperty('generatedBy');
       expect(findNeverOnMobileKey(report)).toBeNull();

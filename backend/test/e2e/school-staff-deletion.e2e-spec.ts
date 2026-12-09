@@ -6,13 +6,13 @@ import { STAFF_SESSION_WIPE } from '../../src/school/mobile/staff-push.service';
 import { FORMER_STAFF_NAME, StaffDeletionService } from '../../src/school/staff/staff-deletion.service';
 import { resetDb } from './db';
 import { createSchool, createStaff, login, LoggedIn, PASSWORD } from './school-fixtures';
-import { deviceBody, newDevice, signedRefresh } from './school-mobile-fixtures';
+import { deviceBody, newDevice, signedRefresh, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 const DAY_MS = 24 * 3_600_000;
 const PHONE = '+998901234567';
 const EMAIL = 'nigora@example.uz';
-/** Panel (WEB) so'rovi — joriy parol bilan; ilova (MOBILE) — parolsiz. */
+/** Panel (WEB) so'rovi — joriy parol bilan; ilova (MOBILE) — parolsiz, qayta tasdiq imzosi bilan (TZ U62). */
 const WEB_REQUEST = { confirm: true, password: PASSWORD };
 
 describe('Xodim hisobini o\'chirish so\'rovi (U08)', () => {
@@ -95,7 +95,13 @@ describe('Xodim hisobini o\'chirish so\'rovi (U08)', () => {
     const p = await phone(staff.id);
     t.fcm.reset();
 
-    const res = await call('POST', p.accessToken, '/auth/deletion-request', { confirm: true });
+    // Imzosiz (o'g'irlangan token yolg'iz o'zi) — 403, hisob o'zgarmaydi.
+    const unsigned = await call('POST', p.accessToken, '/auth/deletion-request', { confirm: true });
+    expect(unsigned.json()).toMatchObject({ statusCode: 403, code: 'STEP_UP_REQUIRED' });
+    expect(await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staff.id } })).toMatchObject({ active: true, deletionRequestedAt: null });
+
+    const stepUp = stepUpHeader(p.device, p.sessionId, 'POST', '/api/school/auth/deletion-request');
+    const res = await call('POST', p.accessToken, '/auth/deletion-request', { confirm: true }, { 'x-step-up': stepUp });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { requestedAt: string; anonymizeAfter: string };
     expect(Date.parse(body.anonymizeAfter) - Date.parse(body.requestedAt)).toBe(30 * DAY_MS);

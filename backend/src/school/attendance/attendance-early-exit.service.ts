@@ -108,15 +108,13 @@ export class AttendanceEarlyExitService {
 
   /**
    * Tasdiqlash: bugungi yozuv "erta ketdi" bo'ladi; qaror ota-onaga yuboriladi (rad etish sababi bilan). Ilovada qaror
-   * PIN / biometrika bilan tasdiqlangan (`confirm`) va rad etish — tayyor sabab bilan (TZ U32).
+   * PIN / biometrikadan keyingi qayta tasdiq imzosi bilan (`@StepUp()`, kontrollerda — TZ U32, U62) va rad etish — tayyor
+   * sabab bilan. `confirm` maydoni eski ilovalar uchun qabul qilinadi, tasdiq — imzoning o'zi.
    */
   async decide(actor: SchoolActor, id: string, input: unknown) {
     assertCan(actor, 'attendance.earlyExit');
-    const { approve, confirm, rejectReason: reason } = parseOrThrow(decisionSchema, input);
-    if (actor.channel === 'MOBILE') {
-      if (confirm !== true) throw invalid('confirm: errors.form.required');
-      if (!approve && !reason) throw invalid('rejectReason: errors.form.required');
-    }
+    const { approve, rejectReason: reason } = parseOrThrow(decisionSchema, input);
+    if (actor.channel === 'MOBILE' && !approve && !reason) throw invalid('rejectReason: errors.form.required');
     const rejectReason = approve ? null : (reason ?? null);
     const now = this.clock.now();
     const today = tashkentDay(now);

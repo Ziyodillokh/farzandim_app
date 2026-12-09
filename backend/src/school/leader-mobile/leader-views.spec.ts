@@ -5,6 +5,7 @@ import {
   ATTENTION_LIMIT,
   attentionClasses,
   LEADER_CARE_MIN_RESPONDENTS,
+  leaderAuditActorName,
   leaderCare,
   toLeaderAuditEntry,
   toLeaderPaymentRow,
@@ -45,13 +46,13 @@ describe('leaderCare — kayfiyat faqat umumiy, < 10 javob — yashiriladi', () 
   it('guruhlar (kesim) va murojaatlar telefonga chiqmaydi', () => {
     expect(leaderCare(care)).toEqual({ surveys: 2, invited: 40, respondents: 12, participation: 30, wellbeing: 3.6 });
   });
-  it(`${LEADER_CARE_MIN_RESPONDENTS} dan kam javob — wellbeing null`, () => {
-    expect(leaderCare({ ...care, respondents: 9, wellbeingRespondents: 9 })).toMatchObject({ respondents: 9, wellbeing: null });
+  it(`${LEADER_CARE_MIN_RESPONDENTS} dan kam javob — wellbeing va ishtirok sonlari null (kichik sinfda kim javob bergani taxmin qilinmasin), so'rovnomalar soni qoladi`, () => {
+    expect(leaderCare({ ...care, respondents: 9, wellbeingRespondents: 9 })).toEqual({ surveys: 2, invited: null, respondents: null, participation: null, wellbeing: null });
     expect(leaderCare(null)).toBeNull();
   });
 
   it("chegara — ko'rsatkich olingan so'rovnoma javoblari bo'yicha (davrdagi jami emas): 6 + 5 = 11, lekin ko'rsatkich 6 talikdan — null", () => {
-    expect(leaderCare({ ...care, respondents: 11, wellbeingRespondents: 6 })).toMatchObject({ respondents: 11, wellbeing: null });
+    expect(leaderCare({ ...care, respondents: 11, wellbeingRespondents: 6 })).toEqual({ surveys: 2, invited: null, respondents: null, participation: null, wellbeing: null });
   });
 });
 
@@ -88,15 +89,29 @@ describe("mobil DTO'lar — tarix, kalit, oldin/keyin yo'q", () => {
     expect(JSON.stringify(view)).not.toMatch(/receipts\/|receiptType|paymentReminderId/);
   });
 
-  it('audit yozuvi — kanal bilan, oldin/keyin va sessiyasiz', () => {
-    const entry = toLeaderAuditEntry({
-      id: 'a1', schoolId: 's', at: new Date('2026-12-07T10:00:00Z'), actorId: 'st', actorName: 'Akmal Yusupov', module: 'PAYMENTS',
-      action: 'verification.answer', entityId: 'v1', summary: 'Javob berildi', params: { name: 'Feruza' },
-      before: { phone: '+998 90 111 22 33' }, after: { phone: '+998 90 111 22 33' }, ip: '1.2.3.4', channel: 'MOBILE', sessionId: 'sess',
-    });
-    expect(entry).toEqual({
+  const auditRow = (over: object = {}) => ({
+    id: 'a1', schoolId: 's', at: new Date('2026-12-07T10:00:00Z'), actorId: 'st', actorName: 'Akmal Yusupov', module: 'PAYMENTS',
+    action: 'verification.answer', entityId: 'v1', summary: 'Javob berildi', params: { name: 'Feruza' },
+    before: { phone: '+998 90 111 22 33' }, after: { phone: '+998 90 111 22 33' }, ip: '1.2.3.4', channel: 'MOBILE' as const, sessionId: 'sess',
+    ...over,
+  });
+
+  it('audit yozuvi — kanal bilan, oldin/keyin, sessiya va actorId siz; ism — berilgan ko\'rinish', () => {
+    expect(toLeaderAuditEntry(auditRow(), 'Akmal Yusupov')).toEqual({
       id: 'a1', at: '2026-12-07T10:00:00.000Z', actorName: 'Akmal Yusupov', module: 'PAYMENTS', action: 'verification.answer',
       summary: 'Javob berildi', params: { name: 'Feruza' }, channel: 'MOBILE',
     });
+    expect(toLeaderAuditEntry(auditRow(), 'Sinf rahbari')).toMatchObject({ actorName: 'Sinf rahbari' });
+  });
+
+  it("«Ustoz kafolati»: rahbar va tizim — ism bilan; boshqa xodim — faqat roli; o'chirilgan / noma'lum — «Xodim»", () => {
+    const row = auditRow();
+    expect(leaderAuditActorName(row, 'DIRECTOR')).toBe('Akmal Yusupov');
+    expect(leaderAuditActorName(row, 'ADMIN')).toBe('Akmal Yusupov');
+    expect(leaderAuditActorName(auditRow({ actorId: null, actorName: 'Tizim' }), undefined)).toBe('Tizim');
+    expect(
+      (['TEACHER', 'HOMEROOM', 'DUTY', 'ACCOUNTANT', 'PSYCHOLOGIST'] as const).map((role) => leaderAuditActorName(row, role)),
+    ).toEqual(["O'qituvchi", 'Sinf rahbari', 'Navbatchi', 'Buxgalter', 'Psixolog']);
+    expect(leaderAuditActorName(row, undefined)).toBe('Xodim');
   });
 });

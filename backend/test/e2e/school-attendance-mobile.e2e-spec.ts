@@ -1,16 +1,19 @@
 // «Parvoz Ustoz» (MOBILE sessiya) — davomat (TZ P21a: U29, U30, U32): «Kutilmoqda» yuqorida, `expectedStatus` bilan
 // belgilash (oraliqda karta tegilsa — 409), tuzatish faqat bugun + oldingi 3 o'quv kuni, erta ketish qarori PIN /
-// biometrika tasdig'i va tayyor rad etish sababi bilan; telefonda erta ketishlar — faqat bugungi, faqat rahbar sinfi.
+// biometrikadan keyingi qayta tasdiq imzosi (U62) va tayyor rad etish sababi bilan; telefonda erta ketishlar — faqat
+// bugungi, faqat rahbar sinfi.
 
 import { AttendanceArrivalService } from '../../src/school/attendance/attendance-arrival.service';
 import { resetDb } from './db';
 import { at, consumerCall, DAY, mobileSessionFor, seedWorld, Session, setNow, staffCall, World } from './school-attendance-fixtures';
+import { Device, newDevice, signedReq } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 describe('School attendance — Parvoz Ustoz ilovasi (P21a)', () => {
   let t: TestApp;
   let w: World;
   let phone: Session;
+  let device: Device;
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -21,7 +24,8 @@ describe('School attendance — Parvoz Ustoz ilovasi (P21a)', () => {
     t.fcm.reset();
     w = await seedWorld(t);
     setNow(t, at(DAY, '08:05'));
-    phone = await mobileSessionFor(t, w.homeroom.staffId);
+    device = newDevice();
+    phone = await mobileSessionFor(t, w.homeroom.staffId, { devicePublicKey: device.publicKey });
   });
 
   afterAll(() => t.close());
@@ -127,19 +131,22 @@ describe('School attendance — Parvoz Ustoz ilovasi (P21a)', () => {
   describe('erta ketish (U32)', () => {
     const exitInput = (studentId: string) => ({ studentId, time: '11:30', reason: 'Shifokor qabuli', pickupBy: 'Onasi' });
     const parentRequest = async () => (await consumerCall(t, w.parent.token, 'POST', '/parent/school/early-exits', exitInput(w.vali))).json().id as string;
+    /** Telefondagi qaror — qayta tasdiq imzosi bilan (ilova PIN / biometrikadan keyin imzolaydi). */
+    const decide = (id: string, body: object) => signedReq(t, phone, device, 'POST', `/api/school/attendance/early-exits/${id}/decision`, body);
 
-    it('telefonda qaror: PIN / biometrika tasdig\'isiz — 400; rad etish tayyor sabab bilan, sabab ota-onaga boradi', async () => {
+    it('telefonda qaror: qayta tasdiq imzosisiz — 403 STEP_UP_REQUIRED (`confirm: true` yetmaydi); rad etish tayyor sabab bilan, sabab ota-onaga boradi', async () => {
       const id = await parentRequest();
       const list = (await staffCall(t, phone, 'GET', '/early-exits')).json();
       expect(list).toEqual([expect.objectContaining({ id, status: 'PENDING', studentName: 'Aliyev Vali', className: '7-A', rejectReason: null })]);
 
-      const unconfirmed = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: true });
-      expect(unconfirmed.json()).toMatchObject({ code: 'VALIDATION', message: 'confirm: errors.form.required' });
-      const noReason = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: false, confirm: true });
+      const unsigned = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: true, confirm: true });
+      expect(unsigned.json()).toMatchObject({ statusCode: 403, code: 'STEP_UP_REQUIRED' });
+      expect(await t.prisma.schoolEarlyExit.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'PENDING' });
+      const noReason = await decide(id, { approve: false, confirm: true });
       expect(noReason.json()).toMatchObject({ code: 'VALIDATION', message: 'rejectReason: errors.form.required' });
       expect(await t.prisma.schoolEarlyExit.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'PENDING' });
 
-      const rejected = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: false, confirm: true, rejectReason: 'CALL_SCHOOL' });
+      const rejected = await decide(id, { approve: false, confirm: true, rejectReason: 'CALL_SCHOOL' });
       expect(rejected.statusCode).toBe(200);
       expect(rejected.json()).toMatchObject({ status: 'REJECTED', rejectReason: 'CALL_SCHOOL', decidedByStaffId: w.homeroom.staffId });
       expect(t.fcm.pushesTo(w.parent.userId)).toEqual([
@@ -149,13 +156,13 @@ describe('School attendance — Parvoz Ustoz ilovasi (P21a)', () => {
       expect(mine).toEqual([expect.objectContaining({ id, status: 'REJECTED', rejectReason: 'CALL_SCHOOL' })]);
 
       // Panelda (yoki boshqa telefonda) allaqachon hal qilingan — 409.
-      const again = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: true, confirm: true });
+      const again = await decide(id, { approve: true, confirm: true });
       expect(again.json()).toMatchObject({ code: 'CONFLICT', message: 'REJECTED' });
     });
 
-    it('telefonda tasdiqlash; panel qarori avvalgidek (tasdiqsiz, sababsiz rad etish mumkin)', async () => {
+    it('telefonda tasdiqlash — imzo tasdiqning o\'zi (`confirm` ixtiyoriy); panel qarori avvalgidek (tasdiqsiz, sababsiz rad etish mumkin)', async () => {
       const id = await parentRequest();
-      const approved = await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: true, confirm: true });
+      const approved = await decide(id, { approve: true });
       expect(approved.json()).toMatchObject({ status: 'APPROVED', rejectReason: null });
 
       const other = (await staffCall(t, w.homeroom, 'POST', '/early-exits', exitInput(w.malika))).json().id;
@@ -181,10 +188,34 @@ describe('School attendance — Parvoz Ustoz ilovasi (P21a)', () => {
       const old = await t.prisma.schoolEarlyExit.create({
         data: { schoolId: w.schoolId, studentId: w.vali, classId: w.classA, date: '2026-10-19', time: '12:00', reason: 'Kecha', pickupBy: 'Otasi' },
       });
-      const res = await staffCall(t, phone, 'POST', `/early-exits/${old.id}/decision`, { approve: true, confirm: true });
+      const res = await decide(old.id, { approve: true, confirm: true });
       expect(res.json()).toMatchObject({ code: 'FORBIDDEN', message: 'MOBILE_DATE_LIMIT' });
       expect(t.fcm.pushesTo(w.parent.userId)).toEqual([]);
       expect((await staffCall(t, w.homeroom, 'POST', `/early-exits/${old.id}/decision`, { approve: true })).json()).toMatchObject({ status: 'APPROVED' });
+    });
+
+    it("tasdiqlangan erta ketish: fan o'qituvchisi telefonidagi sinf ro'yxatida tuzatish sababi va kim tuzatgani yo'q; sinf rahbarida — bor", async () => {
+      await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.teacher.staffId, classId: w.classA, subject: 'MATH', startsOn: '2000-01-01' } });
+      await cardArrival(w.vali);
+      const id = await parentRequest();
+      expect((await decide(id, { approve: true })).json()).toMatchObject({ status: 'APPROVED' });
+
+      type Row = { studentId: string; record: { status: string; corrections: Array<Record<string, unknown>> } | null };
+      const valiOf = async (s: Session) => {
+        const res = await staffCall(t, s, 'GET', `/classes/${w.classA}/today`);
+        expect(res.statusCode).toBe(200);
+        return (res.json().rows as Row[]).find((r) => r.studentId === w.vali)!.record!;
+      };
+      const teacherView = await valiOf(await mobileSessionFor(t, w.teacher.staffId));
+      expect(teacherView.status).toBe('LEFT_EARLY');
+      expect(teacherView.corrections).toEqual([{ at: expect.any(String), from: 'PRESENT', to: 'LEFT_EARLY' }]);
+
+      const homeroomView = await valiOf(phone);
+      expect(homeroomView.corrections).toEqual([
+        expect.objectContaining({ from: 'PRESENT', to: 'LEFT_EARLY', byStaffId: w.homeroom.staffId, reason: expect.stringContaining('Shifokor qabuli') }),
+      ]);
+      // Panel o'zgarmagan.
+      expect((await valiOf(w.teacher)).corrections[0]).toHaveProperty('reason');
     });
 
     it('fan o\'qituvchisi telefonda erta ketishlarni ko\'rmaydi (sinf rahbari ishi)', async () => {

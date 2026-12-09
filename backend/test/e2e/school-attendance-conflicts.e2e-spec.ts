@@ -11,12 +11,14 @@ import { AttendanceMovementService } from '../../src/school/attendance/attendanc
 import { StaffPushQueueService } from '../../src/school/staff-notify/staff-push-queue.service';
 import { resetDb } from './db';
 import { at, consumerCall, DAY, mobileSessionFor, seedWorld, Session, setNow, staffCall, World } from './school-attendance-fixtures';
+import { Device, newDevice, signedReq } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 describe('School attendance — ziddiyatlar, pushlar, eskalatsiya (P21b)', () => {
   let t: TestApp;
   let w: World;
   let phone: Session;
+  let device: Device;
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -27,7 +29,8 @@ describe('School attendance — ziddiyatlar, pushlar, eskalatsiya (P21b)', () =>
     t.fcm.reset();
     w = await seedWorld(t);
     setNow(t, at(DAY, '08:05'));
-    phone = await mobileSessionFor(t, w.homeroom.staffId);
+    device = newDevice();
+    phone = await mobileSessionFor(t, w.homeroom.staffId, { devicePublicKey: device.publicKey });
   });
 
   afterAll(() => t.close());
@@ -205,7 +208,8 @@ describe('School attendance — ziddiyatlar, pushlar, eskalatsiya (P21b)', () =>
 
     it('hal qilingan yoki boshqa kunning so\'rovi ko\'tarilmaydi; sinf rahbari o\'zi yaratgan so\'rov — o\'ziga push yo\'q', async () => {
       const id = (await request('11:30')).json().id;
-      await staffCall(t, phone, 'POST', `/early-exits/${id}/decision`, { approve: true, confirm: true });
+      const decided = await signedReq(t, phone, device, 'POST', `/api/school/attendance/early-exits/${id}/decision`, { approve: true });
+      expect(decided.statusCode).toBe(200);
       await t.prisma.schoolEarlyExit.create({
         data: { schoolId: w.schoolId, studentId: w.malika, classId: w.classA, date: '2026-10-19', time: '11:30', reason: 'Kecha', pickupBy: 'Otasi' },
       });

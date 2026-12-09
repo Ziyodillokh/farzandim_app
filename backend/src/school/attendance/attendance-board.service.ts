@@ -116,6 +116,10 @@ export class AttendanceBoardService {
         })
       : [];
     const recordOf = new Map(records.map((r) => [r.studentId, r]));
+    // Telefonda tuzatish sababi (oilaning sababi) va kim tuzatgani — faqat tuzatish huquqi bor sinfda; fan o'qituvchisi
+    // (faqat `attendance.view`) holatni ko'radi, sababni emas. Panel o'zgarmagan.
+    const correctAllowed = allowedClassIds(actor, 'attendance.correct');
+    const correctionDetails = actor.channel !== 'MOBILE' || correctAllowed === null || correctAllowed.includes(classId);
     // «Kutilmoqda» (bugun hali yozuv yo'q) — ilovada ro'yxat boshida (TZ U29); ichida ism tartibi saqlanadi.
     const waitingFirst = (id: string) => (order === 'waiting' && !recordOf.has(id) ? 0 : 1);
     const rows = students
@@ -130,7 +134,7 @@ export class AttendanceBoardService {
           classId: s.classId ?? '',
           className: cls.name,
           device: s.device,
-          record: record ? toRecordView(record) : null,
+          record: record ? toRecordView(record, { correctionDetails }) : null,
         };
       });
     return { date: day, className: cls.name, shiftName: cls.shift.name, schoolDay, rows };

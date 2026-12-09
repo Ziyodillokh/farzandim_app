@@ -8,8 +8,9 @@ import type { SchoolActor } from './school-actor';
 
 /**
  * Telefonga hech qachon: sirlar, xeshlar, tokenlar, parollar, karta / kiosk kalitlari, karta chip UID'i (nusxa yasashga
- * yetadi), taklif kodlari, saqlash kalitlari, tug'ilgan sana. Solishtirish registr va ajratgichlardan qat'i nazar
- * (`cardKey` = `card_key` = `CARDKEY`).
+ * yetadi), taklif kodlari, saqlash kalitlari, tug'ilgan sana, push tokenlari va qurilma kaliti. Solishtirish registr va
+ * ajratgichlardan qat'i nazar (`cardKey` = `card_key` = `CARDKEY`). Telefon tokenlarni faqat `/auth/mobile/login|refresh|
+ * activate` dan oladi — ular sessiyasiz (`schoolActor` yo'q), shuning uchun bu himoya ularga tegmaydi.
  */
 const NEVER_ON_MOBILE_KEYS = [
   'cardKey',
@@ -32,12 +33,27 @@ const NEVER_ON_MOBILE_KEYS = [
   'inviteCode',
   'receiptKey',
   'birthDate',
+  'pushToken',
+  'fcmToken',
+  'devicePublicKey',
+  'authorization',
+  'jwt',
+  'apiKey',
 ];
 /**
  * Shu bo'laklardan birini o'z ichiga olgan kalit ham — qiymati bo'sh bo'lmagan MATN bo'lsa (sirlar — matn):
  * `clientSecret: '…'` bloklanadi, `mustChangePassword: true` (bayroq) esa yo'q.
  */
-const NEVER_ON_MOBILE_PARTS = ['secret', 'password', 'otpauth'];
+const NEVER_ON_MOBILE_PARTS = ['secret', 'password', 'otpauth', 'token'];
+
+/**
+ * Qiymatdagi S3 / MinIO imzoli havola — saqlash ombori telefonga hech qachon to'g'ridan-to'g'ri ochilmaydi (rasm — backend
+ * proksisi orqali). `?exp=&sig=` li o'z proksi havolalarimiz (uy ishi rasmlari) bu yerda TEKSHIRILMAYDI — ular telefonda
+ * qonuniy.
+ */
+// Faqat havola ko'rinishidagi qiymat (oddiy matnda shu so'z uchrasa — javob to'silmaydi).
+const SIGNED_URL_PATTERN = /^https?:\/\/\S*[?&]x-amz-signature=/i;
+const isSignedStorageUrl = (value: unknown) => typeof value === 'string' && SIGNED_URL_PATTERN.test(value);
 
 const normalizeKey = (key: string) => key.toLowerCase().replace(/[_-]/g, '');
 const FORBIDDEN = new Set(NEVER_ON_MOBILE_KEYS.map(normalizeKey));
@@ -65,14 +81,15 @@ function isOpaque(node: object): boolean {
 }
 
 /**
- * Javobdagi birinchi taqiqlangan kalit (yo'q bo'lsa — null). Mijoz ko'radigan shaklda tekshiriladi (`toJSON`); iterativ —
- * chuqur tuzilmada stek to'lmaydi.
+ * Javobdagi birinchi taqiqlangan kalit (yo'q bo'lsa — null); imzoli havola qiymati — o'sha kalit (massivda —
+ * `<signed-url>`). Mijoz ko'radigan shaklda tekshiriladi (`toJSON`); iterativ — chuqur tuzilmada stek to'lmaydi.
  */
 export function findNeverOnMobileKey(value: unknown): string | null {
   const stack: unknown[] = [value];
   let visited = 0;
   while (stack.length > 0) {
     let node = stack.pop();
+    if (isSignedStorageUrl(node)) return '<signed-url>';
     if (node === null || typeof node !== 'object') continue;
     if (++visited > MAX_NODES) return '<too-large>';
     if (isOpaque(node)) continue;
@@ -86,7 +103,7 @@ export function findNeverOnMobileKey(value: unknown): string | null {
       continue;
     }
     for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
-      if (isNeverOnMobileKey(key, child)) return key;
+      if (isNeverOnMobileKey(key, child) || isSignedStorageUrl(child)) return key;
       stack.push(child);
     }
   }

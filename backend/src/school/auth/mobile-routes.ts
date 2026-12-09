@@ -20,7 +20,7 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   // Push tokeni joriy sessiyaga (TZ P17).
   { route: 'PUT /api/school/auth/mobile/push-token', access: 'self' },
   // Hisobni o'chirish so'rovi (TZ U08; do'kon talabi — ilova ichidan).
-  { route: 'POST /api/school/auth/deletion-request', access: 'self' },
+  { route: 'POST /api/school/auth/deletion-request', access: 'self', stepUp: true },
   // «Bugun» va «Administratsiyaga xabar» (TZ U10, U11): faqat o'z darslari, navbati va xabari.
   { route: 'GET /api/school/me/today', access: 'self' },
   { route: 'POST /api/school/me/data-issue', access: 'self' },
@@ -39,13 +39,14 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/learning/assignments/:id/submissions', access: 'self' },
   { route: 'POST /api/school/learning/submissions/:id/review', access: 'self' },
   // Davomat (TZ P21, U29–U32): sinf ro'yxati, belgilash (`expectedStatus`), tuzatish (bugun + 3 o'quv kuni), erta
-  // ketish (ro'yxat — faqat bugungi va rahbar sinfi; qaror — PIN / biometrika tasdig'i va rad etish sababi bilan).
+  // ketish (ro'yxat — faqat bugungi va rahbar sinfi; qaror — PIN / biometrikadan keyingi qayta tasdiq imzosi va rad etish
+  // sababi bilan).
   { route: 'GET /api/school/attendance/classes/:id/today', access: 'permission' },
   { route: 'POST /api/school/attendance/mark', access: 'permission' },
   { route: 'POST /api/school/attendance/corrections', access: 'permission' },
   { route: 'GET /api/school/attendance/early-exits', access: 'permission' },
   { route: 'POST /api/school/attendance/early-exits', access: 'permission' },
-  { route: 'POST /api/school/attendance/early-exits/:id/decision', access: 'permission' },
+  { route: 'POST /api/school/attendance/early-exits/:id/decision', access: 'permission', stepUp: true },
   // «Sababli» arizalar (TZ U35): sinf rahbari sinfi — ro'yxat, qaror (tasdiq 1 bosishda, rad etish sabab bilan),
   // «ma'lumotnoma ko'rildi».
   { route: 'GET /api/school/attendance/absence-notices', access: 'permission' },
@@ -93,7 +94,7 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'POST /api/school/leader/staff/:id/suspend', access: 'leader', stepUp: true },
   { route: 'POST /api/school/leader/staff/:id/resume', access: 'leader', stepUp: true },
   { route: 'POST /api/school/staff/:id/mobile-revoke', access: 'leader', stepUp: true },
-  { route: 'POST /api/school/staff/:id/app-code', access: 'leader' },
+  { route: 'POST /api/school/staff/:id/app-code', access: 'leader', stepUp: true },
   // E'lonlar (U56): butun maktab / sinflar (vasiylarga — tanaffusda) yoki xodimlarga; «Shoshilinch» — faqat direktor.
   { route: 'GET /api/school/leader/announcements', access: 'leader' },
   { route: 'POST /api/school/leader/announcements', access: 'leader', stepUp: true },
