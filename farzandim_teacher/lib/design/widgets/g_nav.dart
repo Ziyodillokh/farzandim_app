@@ -149,10 +149,17 @@ class GTabBar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            item.label,
-            maxLines: 1,
-            style: GText.tab.copyWith(color: color),
+          // Katta shriftda yozuv kesilmaydi va ikkiga bo'linmaydi — tab kengligi va 72px balandlikka sig'guncha kichrayadi.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                softWrap: false,
+                style: GText.tab.copyWith(color: color),
+              ),
+            ),
           ),
         ],
       ),

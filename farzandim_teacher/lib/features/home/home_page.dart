@@ -75,8 +75,9 @@ class HomePage extends ConsumerWidget {
   }
 }
 
+// Vaqt oralig'i (U+2060 — so'z bog'lovchi) bir qatorda qoladi: «08:30–» / «09:15» bo'lib bo'linmaydi.
 String _lessonMeta(TodayLesson lesson) =>
-    '${lesson.periodNo}-dars · ${lesson.start}–${lesson.end}${lesson.room == null ? '' : ' · ${lesson.room}'}';
+    '${lesson.periodNo}-dars · ${lesson.start}\u2060–\u2060${lesson.end}${lesson.room == null ? '' : ' · ${lesson.room}'}';
 
 class _Header extends StatelessWidget {
   const _Header({required this.me, required this.hasUnread});
@@ -110,7 +111,8 @@ class _Header extends StatelessWidget {
                   first.isEmpty ? 'Xush kelibsiz' : 'Xush kelibsiz, $first',
                   key: const Key('home.greeting'),
                   style: GText.h3,
-                  maxLines: 1,
+                  // Egasi qoidasi: ism kesilmaydi — katta shriftda ikki qatorgacha.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -247,7 +249,15 @@ class _LessonRow extends StatelessWidget {
       LessonState.later => (null, GChipKind.neutral),
     };
     return GListItem(
-      leading: SizedBox(width: 48, child: Text(lesson.start, style: GText.display(14))),
+      // Vaqt «08 / :3 / 0» bo'lib bo'linmasin: katta shriftda ustunga sig'guncha kichrayadi.
+      leading: SizedBox(
+        width: 48,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(lesson.start, maxLines: 1, softWrap: false, style: GText.display(14)),
+        ),
+      ),
       title: '${lesson.className} · ${lesson.subject}',
       subtitle: _lessonMeta(lesson),
       trailing: chip == null ? null : GChip(label: chip, kind: kind),
