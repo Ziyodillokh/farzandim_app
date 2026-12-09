@@ -2,6 +2,7 @@
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/router.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,4 +50,12 @@ Future<void> goTo(WidgetTester tester, String location) async {
   ProviderScope.containerOf(tester.element(find.byType(UstozApp))).read(routerProvider).go(location);
   await tester.pumpAndSettle();
   await settleRequests(tester);
+}
+
+/// Varaqdagi tugmani bosish: avval ko'rinadigan joyga suriladi (varaq aylanadi; CI shriftlarida tugma ekran ostida qoladi).
+Future<void> tapKey(WidgetTester tester, String key) async {
+  final finder = find.byKey(Key(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
 }

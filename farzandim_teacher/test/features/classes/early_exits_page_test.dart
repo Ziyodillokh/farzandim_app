@@ -115,7 +115,7 @@ void main() {
     await openList(tester);
     await openSheet(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('exit.approve')));
+    await tapKey(tester, 'exit.approve');
     await settleRequests(tester);
     expect(_prompt, findsOneWidget);
     expect(find.text('Erta ketish qarorini PIN kod bilan tasdiqlang'), findsOneWidget);
@@ -137,7 +137,7 @@ void main() {
     await openList(tester);
     await openSheet(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('exit.approve')));
+    await tapKey(tester, 'exit.approve');
     await settleRequests(tester);
     await tester.tap(find.byKey(const Key('pinConfirm.close')));
     await settleRequests(tester);
@@ -161,20 +161,20 @@ void main() {
     await openList(tester);
     await openSheet(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('exit.reject')));
+    await tapKey(tester, 'exit.reject');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('exit.reason.pickupUnverified')), findsOneWidget);
     expect(find.byKey(const Key('exit.reason.timeUnsuitable')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('exit.rejectSend')));
+    await tapKey(tester, 'exit.rejectSend');
     await settleRequests(tester);
     expect(_prompt, findsNothing);
     expect(server.count('POST', exitDecisionPath('e1')), 0);
 
-    await tester.tap(find.byKey(const Key('exit.reason.callSchool')));
+    await tapKey(tester, 'exit.reason.callSchool');
     await tester.pumpAndSettle();
     expect(find.textContaining("Iltimos, sinf rahbari bilan bog'laning."), findsWidgets);
-    await tester.tap(find.byKey(const Key('exit.rejectSend')));
+    await tapKey(tester, 'exit.rejectSend');
     await settleRequests(tester);
     await enterPin(tester, testPin);
     await settleRequests(tester);
@@ -194,7 +194,7 @@ void main() {
       ..on('POST', exitDecisionPath('e1'), () => alreadyHandled('APPROVED'));
     await openSheet(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('exit.approve')));
+    await tapKey(tester, 'exit.approve');
     await settleRequests(tester);
     await enterPin(tester, testPin);
     await settleRequests(tester);
@@ -206,7 +206,7 @@ void main() {
     expect(find.byKey(const Key('exit.approve')), findsNothing);
     expect(find.byKey(const Key('exit.close')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('exit.close')));
+    await tapKey(tester, 'exit.close');
     await tester.pumpAndSettle();
     expect(_in('exits.decided', 'exits.item.e1'), findsOneWidget);
   });
@@ -220,7 +220,7 @@ void main() {
     await openList(tester);
     await openSheet(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('exit.approve')));
+    await tapKey(tester, 'exit.approve');
     await settleRequests(tester);
     await enterPin(tester, testPin);
     await settleRequests(tester);

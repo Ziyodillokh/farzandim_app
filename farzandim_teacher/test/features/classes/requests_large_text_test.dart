@@ -114,7 +114,7 @@ void main() {
 
       await tester.ensureVisible(find.byKey(const Key('exit.reject')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('exit.reject')));
+      await tapKey(tester, 'exit.reject');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('exit.reason.pickupUnverified')));
       await tester.pumpAndSettle();
@@ -139,7 +139,7 @@ void main() {
       expect(find.byKey(const Key('notice.name')), findsOneWidget);
       await _checkWholeScreen(tester);
 
-      await tester.tap(find.byKey(const Key('notice.reject')));
+      await tapKey(tester, 'notice.reject');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('noticeReject.reason')), findsOneWidget);
       await _checkSheet(tester, top: 'noticeReject.name', bottom: 'noticeReject.cancel');

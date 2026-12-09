@@ -116,7 +116,7 @@ void main() {
     server.on('POST', noticeDecisionPath('n1'), () => (status: 200, body: noticeJson('n1', status: 'CONFIRMED')));
     await openNotice(tester, 'n1');
 
-    await tester.tap(find.byKey(const Key('notice.approve')));
+    await tapKey(tester, 'notice.approve');
     await settleRequests(tester);
 
     expect(find.byType(PinConfirmPage, skipOffstage: false), findsNothing);
@@ -130,17 +130,17 @@ void main() {
     server.on('POST', noticeDecisionPath('n1'), () => (status: 200, body: noticeJson('n1', status: 'REJECTED')));
     await openNotice(tester, 'n1');
 
-    await tester.tap(find.byKey(const Key('notice.reject')));
+    await tapKey(tester, 'notice.reject');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('noticeReject.reason')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('noticeReject.send')));
+    await tapKey(tester, 'noticeReject.send');
     await settleRequests(tester);
     expect(find.text('Sababni yozing.'), findsOneWidget);
     expect(server.count('POST', noticeDecisionPath('n1')), 0);
 
     await tester.enterText(find.byKey(const Key('noticeReject.reason')), "  Ma'lumotnoma keltiring  ");
-    await tester.tap(find.byKey(const Key('noticeReject.send')));
+    await tapKey(tester, 'noticeReject.send');
     await settleRequests(tester);
 
     expect(server.lastBody('POST', noticeDecisionPath('n1')), {
@@ -162,7 +162,7 @@ void main() {
     expect(_certificate(tester).value, isFalse);
     expect(find.text("Qog'oz ma'lumotnomani ko'rganingizda belgilang"), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('notice.certificate')));
+    await tapKey(tester, 'notice.certificate');
     await settleRequests(tester);
 
     expect(server.count('POST', certificatePath('n1')), 1);
@@ -187,7 +187,7 @@ void main() {
     await tester.tap(find.byKey(const Key('notices.item.n1')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('notice.certificate')));
+    await tapKey(tester, 'notice.certificate');
     await settleRequests(tester);
 
     expect(server.count('POST', certificatePath('n1')), 1);
@@ -203,7 +203,7 @@ void main() {
       ..on('GET', noticesPath, () => (status: 200, body: noticesBody(n1Status: 'CONFIRMED')))
       ..on('POST', noticeDecisionPath('n1'), () => alreadyHandled('CONFIRMED'));
 
-    await tester.tap(find.byKey(const Key('notice.approve')));
+    await tapKey(tester, 'notice.approve');
     await settleRequests(tester);
 
     expect(find.text(noticeStaleText), findsOneWidget);
