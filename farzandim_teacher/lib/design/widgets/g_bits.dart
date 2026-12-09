@@ -89,9 +89,10 @@ class GChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Balandlik — eng kamida 26: katta shriftda belgi matn bilan birga o'sadi (matn qirqilmaydi).
     return Container(
-      height: 26,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: const BoxConstraints(minHeight: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: kind.fill,
         borderRadius: BorderRadius.circular(GRadius.chip),
