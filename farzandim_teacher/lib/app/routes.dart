@@ -20,4 +20,10 @@ abstract final class AppRoutes {
     path: '${submissions(assignmentId)}/review',
     queryParameters: studentId == null ? null : {'student': studentId},
   ).toString();
+
+  /// Sinf varag'i (E17): `/classes/:classId`.
+  static String classPage(String classId) => '$classes/${Uri.encodeComponent(classId)}';
+
+  /// Sinfning bugungi davomati (E18): `/classes/:classId/attendance`.
+  static String classAttendance(String classId) => '${classPage(classId)}/attendance';
 }

@@ -3,6 +3,8 @@
 
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
@@ -102,7 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch(AppRoutes.classes, (_) => const ClassesPage()),
+          _branch(AppRoutes.classes, (_) => const ClassesPage(), routes: [_classRoute(rootKey)]),
         ],
       ),
       GoRoute(path: AppRoutes.notifications, builder: (context, state) => const NotificationsPage()),
@@ -123,6 +125,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// «Sinflarim» ichi: sinf varag'i (E17) — tab ichida (menyu ko'rinadi, kanvasdagidek); bugungi davomat (E18) — ish
+/// ekrani, menyu ustida to'liq ekran (boshqa ichki sahifalar kabi).
+GoRoute _classRoute(GlobalKey<NavigatorState> rootKey) => GoRoute(
+  path: ':classId',
+  builder: (context, state) => ClassPage(classId: state.pathParameters['classId']!),
+  routes: [
+    GoRoute(
+      path: 'attendance',
+      parentNavigatorKey: rootKey,
+      builder: (context, state) => ClassAttendancePage(classId: state.pathParameters['classId']!),
+    ),
+  ],
+);
 
 StatefulShellBranch _branch(
   String path,
