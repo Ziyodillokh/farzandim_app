@@ -131,7 +131,7 @@ void main() {
       expect(find.textContaining('Yana 9 ta urinish qoldi'), findsOneWidget);
       expect(lockStore.record?.failures, 1);
 
-      await tester.tap(find.byType(CloseButton));
+      await tester.tap(find.byKey(const Key('pinConfirm.close')));
       await tester.pumpAndSettle();
       expect(server.count('POST', _deletionPath), 0);
       expect(find.byType(ProfilePage), findsOneWidget);

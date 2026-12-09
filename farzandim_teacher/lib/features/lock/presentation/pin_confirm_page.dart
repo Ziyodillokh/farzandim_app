@@ -2,6 +2,7 @@
 // tayanadi; PIN almashtirish). Urinishlar qulf ekrani bilan bitta hisoblagichda — bu yerda PIN topib bo'lmaydi.
 
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_pad.dart';
 import 'package:flutter/material.dart';
@@ -50,38 +51,36 @@ class _PinConfirmPageState extends ConsumerState<PinConfirmPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final biometrics = ref.watch(lockControllerProvider.select((state) => state.biometrics));
     return Scaffold(
-      appBar: AppBar(title: const Text('PIN kodni kiriting')),
-      body: SafeArea(
-        child: Center(
+      backgroundColor: GColors.bg,
+      body: GScreen.fill(
+        top: GTopBar(
+          title: 'PIN kodni kiriting',
+          leading: GIconButton(
+            key: const Key('pinConfirm.close'),
+            icon: GIcons.x,
+            label: 'Yopish',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ),
+        body: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(widget.reason, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-                SizedBox(
-                  height: 48,
-                  child: _message == null
-                      ? null
-                      : Center(
-                          child: Text(
-                            _message!,
-                            key: const Key('pinConfirm.message'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: theme.colorScheme.error),
-                          ),
-                        ),
+                Text(widget.reason, style: GText.h3, textAlign: TextAlign.center),
+                PinMessage(text: _message, messageKey: const Key('pinConfirm.message')),
+                PinPad(
+                  onCompleted: _check,
+                  leading: biometrics
+                      ? BiometricKey(
+                          key: const Key('pinConfirm.biometric'),
+                          label: 'Barmoq izi yoki yuz bilan tasdiqlash',
+                          onTap: _biometric,
+                        )
+                      : null,
                 ),
-                PinPad(onCompleted: _check),
-                if (ref.watch(lockControllerProvider.select((state) => state.biometrics)))
-                  TextButton.icon(
-                    key: const Key('pinConfirm.biometric'),
-                    onPressed: _biometric,
-                    icon: const Icon(Icons.fingerprint),
-                    label: const Text('Barmoq izi yoki yuz bilan tasdiqlash'),
-                  ),
               ],
             ),
           ),

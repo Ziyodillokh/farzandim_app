@@ -4,6 +4,7 @@
 // ma'lumoti ko'rinmasin (qulf esa 5 daqiqadan keyin).
 
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/lock/presentation/biometric_offer_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
@@ -83,21 +84,18 @@ class _PrivacyCover extends StatelessWidget {
   const _PrivacyCover();
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ColoredBox(
-      key: const Key('lock.privacy'),
-      color: theme.colorScheme.surface,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.lock_outline, size: 40, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text('Parvoz Employees', style: theme.textTheme.titleLarge),
-          ],
-        ),
+  Widget build(BuildContext context) => ColoredBox(
+    key: const Key('lock.privacy'),
+    color: GColors.bg,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GTile(icon: GIcons.lockSimple, size: 64),
+          const SizedBox(height: 16),
+          Text('Parvoz Employees', style: GText.h3),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

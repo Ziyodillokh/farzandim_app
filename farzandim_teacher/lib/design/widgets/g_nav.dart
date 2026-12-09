@@ -171,6 +171,9 @@ Future<T?> showGSheet<T>(
     // Tab ildizidan ochilganda ham suzuvchi menyu ustida chiqsin.
     useRootNavigator: true,
     isScrollControlled: true,
+    // Klaviatura ochilib varaq to'la balandlikka cho'zilsa ham holat qatori (soat) ostiga kirmasin; pastki chekinish
+    // `_GSheet` ning o'zida.
+    useSafeArea: true,
     isDismissible: dismissible,
     enableDrag: dismissible,
     backgroundColor: Colors.transparent,
