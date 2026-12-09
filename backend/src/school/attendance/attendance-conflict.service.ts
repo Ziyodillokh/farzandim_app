@@ -41,6 +41,7 @@ const DEFAULT_REASON: Record<SchoolAttendanceConflictKind, (time: string) => str
   EXCUSED_ARRIVAL: (time) => `Ziddiyat: «Sababli», lekin ${time} da keldi`,
   ABSENT_ARRIVAL: (time) => `Ziddiyat: «Kelmadi», lekin ${time} da keldi`,
   STEPPED_OUT: (time) => `Ziddiyat: ${time} da maktabdan chiqib ketdi`,
+  NOT_IN_CLASS: (time) => `Ziddiyat: maktabga kirgan, lekin ${time} dagi 1-dars yo'qlamasida darsda yo'q`,
 };
 
 export function toConflictView(c: SchoolAttendanceConflict) {

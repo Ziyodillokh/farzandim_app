@@ -52,6 +52,10 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/attendance/absence-notices', access: 'permission' },
   { route: 'POST /api/school/attendance/absence-notices/:id/decision', access: 'permission' },
   { route: 'POST /api/school/attendance/absence-notices/:id/certificate', access: 'permission' },
+  // 1-dars yo'qlamasi (TZ U37–U40): faqat o'zi oladigan yo'qlamalar — darsga bog'langan o'qituvchi yoki sinf rahbari
+  // (servis tekshiradi, boshqa xodimga 403).
+  { route: 'GET /api/school/attendance/roll-calls/current', access: 'self' },
+  { route: 'POST /api/school/attendance/roll-calls', access: 'self' },
   // Ziddiyatlar navbati (TZ U31): bugungi ochiqlar va 1–2 bosishda hal qilish — sinf rahbari sinfi.
   { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
   { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },

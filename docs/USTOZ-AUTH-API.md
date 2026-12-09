@@ -521,6 +521,26 @@ o'qituvchisi, navbatchi — `403`):
 Server ichida: `AbsenceNoticesService.covering(schoolId, date, studentIds?)` — shu kunni qamragan faol arizalar
 (P29 yo'qlamasi «Sababli» ni oldindan belgilaydi).
 
+## 1-dars yo'qlamasi (U37–U39)
+
+- Maktab rejimi (`GET /settings/attendance` → `{ absenceMode, rollCallWindowMinutes, absenceModeChangedAt }`): `AUTO` —
+  yo'qlama yo'q («kelmadi» eshik ma'lumotidan); `SHADOW` — yo'qlama faqat qayd etiladi (o'lchov); `ROLLCALL` — natija
+  davomatga yoziladi va «kelmadi» darhol ketadi.
+- `GET /attendance/roll-calls/current` → `{ absenceMode, rollCallWindowMinutes, items }`. `items` — men oladigan
+  yo'qlamalar: oyna ochiq (`OPEN`) yoki bugun tasdiqlangan (`CONFIRMED`). Har birida `classId`, `className`, `periodNo`,
+  `lessonStart`, `closesAt`, `doorData` (sinfda bugun kimdir eshikdan kirganmi) va `students: [{ id, name, entered,
+  recordStatus, outcome }]` — `outcome` standart (eshikdan) yoki tasdiqlangan natija: `IN_CLASS`, `LATE`, `ABSENT`,
+  `NOT_IN_CLASS`, `EXCUSED`. AUTO rejimida `items: []`.
+- Oluvchi — 1-darsning o'qituvchisi (dars jadvalidagi bog'lanish yoki dars yuklamasi); aniqlanmasa (bo'lingan guruh,
+  bog'lanmagan dars) — sinf rahbari. Boshqa xodim — `403`.
+- `POST /attendance/roll-calls` — `{ classId, marks: [{ studentId, mark }] }`, faqat istisnolar. Belgilar: kirmaganga
+  `IN_CLASS` / `LATE` / `ABSENT`, kirganga `IN_CLASS` / `NOT_IN_CLASS` (boshqasi — `400`); «Sababli» o'zgarmaydi. `201` —
+  yo'qlama ko'rinishi. Xatolar (`409`): `ROLLCALL_OFF` (AUTO), `ROLLCALL_NOT_OPEN`, `ROLLCALL_CLOSED`, `ROLLCALL_TAKEN`
+  (bugun tasdiqlangan).
+- «Tasdiqlash · N kelmadi» dan keyingi 10 soniyalik «ortga qaytarish» — ilovada: so'rov 10 soniya kechiktirib yuboriladi.
+- `NOT_IN_CLASS` — davomat ziddiyati (`kind: 'NOT_IN_CLASS'`, `GET /attendance/conflicts`, `.../resolve`), sinf rahbariga
+  push darhol.
+
 ## Qayta tasdiq (U62)
 
 Sezgir amallarda ilova avval barmoq izi yoki PIN so'raydi, keyin so'rovni **qurilma kaliti** bilan imzolaydi (refresh

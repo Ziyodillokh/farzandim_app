@@ -41,6 +41,8 @@ import { StaffCardReservationsService } from './staff-card-reservations.service'
 import { StaffCardsService } from './staff-cards.service';
 import { StaffDaysService } from './staff-days.service';
 import { StaffTimeController } from './staff-time.controller';
+import { RollCallController } from './roll-call.controller';
+import { RollCallService } from './roll-call.service';
 
 @Module({
   imports: [SchoolCoreModule, FcmModule, SchoolModeModule, StaffNotifyModule],
@@ -54,6 +56,7 @@ import { StaffTimeController } from './staff-time.controller';
     AbsenceNoticeParentController,
     CardsController,
     StaffTimeController,
+    RollCallController,
   ],
   providers: [
     AttendanceClock,
@@ -68,6 +71,7 @@ import { StaffTimeController } from './staff-time.controller';
     AttendanceEarlyExitPushService,
     AttendanceEscalationCron,
     AttendanceConflictService,
+    RollCallService,
     AttendanceReportsService,
     AttendanceChildService,
     AttendanceChildHistoryService,
