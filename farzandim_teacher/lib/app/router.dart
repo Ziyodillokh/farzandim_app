@@ -4,9 +4,12 @@
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/features/attendance/presentation/roll_call_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/absence_notice_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/absence_notices_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/early_exits_page.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/homework_page.dart';
@@ -109,6 +112,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             AppRoutes.classes,
             (_) => const ClassesPage(),
             routes: [
+              // Navbatlar (E20, E24) — `:classId` dan OLDIN (go_router tartib bilan tanlaydi: aks holda «early-exits»
+              // sinf id'si deb olinardi). Menyu ustida, to'liq ekran; sinf varag'idan ustiga ochiladi (orqaga — unga),
+              // push / «Bugun» dan — orqaga «Sinflarim» (ariza — ro'yxatga).
+              ..._queueRoutes(rootKey),
               // 1-dars yo'qlamasi (E23) — «Sinflarim» ning bevosita bolasi: orqaga — sinflar ro'yxatiga (o'rinbosarning
               // sinfi ro'yxatda bo'lmasligi mumkin). Push bosilganda ham shu yerga; menyu ustida, to'liq ekran.
               GoRoute(
@@ -139,6 +146,32 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Erta ketish (E20: ro'yxat; push — ro'yxat va so'rov varag'i) va «Sababli» arizalar (E24: ro'yxat → ariza).
+List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
+  GoRoute(
+    path: 'early-exits',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => const EarlyExitsPage(),
+  ),
+  GoRoute(
+    path: 'early-exits/:exitId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => EarlyExitsPage(openId: state.pathParameters['exitId']),
+  ),
+  GoRoute(
+    path: 'absence-notices',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => const AbsenceNoticesPage(),
+    routes: [
+      GoRoute(
+        path: ':noticeId',
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => AbsenceNoticePage(noticeId: state.pathParameters['noticeId']!),
+      ),
+    ],
+  ),
+];
 
 /// «Sinflarim» ichi: sinf varag'i (E17) — tab ichida (menyu ko'rinadi, kanvasdagidek); bugungi davomat (E18) — ish
 /// ekrani, menyu ustida to'liq ekran (boshqa ichki sahifalar kabi).

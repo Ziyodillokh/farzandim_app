@@ -195,7 +195,13 @@ class _QueueRow extends StatelessWidget {
           route: AppRoutes.homework,
         ),
       if (queue.earlyExitsToDecide case final count?)
-        (key: 'home.queue.exits', label: 'Erta ketish', count: count, icon: GIcons.doorOpen, route: AppRoutes.classes),
+        (
+          key: 'home.queue.exits',
+          label: 'Erta ketish',
+          count: count,
+          icon: GIcons.doorOpen,
+          route: AppRoutes.earlyExits,
+        ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Row(
