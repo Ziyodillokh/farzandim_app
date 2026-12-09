@@ -1,5 +1,6 @@
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/status/status_page.dart';
@@ -40,7 +41,7 @@ void main() {
   }
 
   String codeField(WidgetTester tester) =>
-      tester.widget<TextField>(find.byKey(const Key('connect.code'))).controller!.text;
+      tester.widget<GTextField>(find.byKey(const Key('connect.code'))).controller!.text;
 
   testWidgets('ulanmagan → kod → bosh sahifa (ism) → «Chiqish» → yana ulanish ekrani', (tester) async {
     final server = FakeServer()
