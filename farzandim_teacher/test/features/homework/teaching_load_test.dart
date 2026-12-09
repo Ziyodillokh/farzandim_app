@@ -17,7 +17,12 @@ void main() {
     });
 
     test('one class — its own subjects in catalog order', () {
-      expect(subjectOptions([_class('7-A', ['PHYSICS', 'MATH'])]), ['MATH', 'PHYSICS']);
+      expect(
+        subjectOptions([
+          _class('7-A', ['PHYSICS', 'MATH']),
+        ]),
+        ['MATH', 'PHYSICS'],
+      );
     });
 
     test('several classes — only subjects allowed in every one', () {

@@ -7,6 +7,9 @@ import 'package:farzandim_teacher/features/classes/presentation/classes_page.dar
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/homework_page.dart';
+import 'package:farzandim_teacher/features/homework/presentation/new_homework_page.dart';
+import 'package:farzandim_teacher/features/homework/presentation/review_page.dart';
+import 'package:farzandim_teacher/features/homework/presentation/submissions_page.dart';
 import 'package:farzandim_teacher/features/login/presentation/login_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/thread_page.dart';
@@ -72,7 +75,33 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch(AppRoutes.homework, (_) => const HomeworkPage()),
+          _branch(
+            AppRoutes.homework,
+            (_) => const HomeworkPage(),
+            routes: [
+              // `new` — `:id` dan oldin (aks holda «new» topshiriq id'si deb olinadi).
+              GoRoute(
+                path: 'new',
+                parentNavigatorKey: rootKey,
+                builder: (context, state) => const NewHomeworkPage(),
+              ),
+              GoRoute(
+                path: ':id',
+                parentNavigatorKey: rootKey,
+                builder: (context, state) => SubmissionsPage(assignmentId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'review',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => ReviewPage(
+                      assignmentId: state.pathParameters['id']!,
+                      studentId: state.uri.queryParameters['student'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch(AppRoutes.classes, (_) => const ClassesPage()),
         ],
       ),
