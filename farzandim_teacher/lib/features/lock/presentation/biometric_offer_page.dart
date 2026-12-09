@@ -1,8 +1,10 @@
 // PIN o'rnatilgandan keyin (TZ U04): telefonda kuchli biometriya bo'lsa — ilovani barmoq izi / yuz bilan ochishni
-// yoqish taklifi. Majburiy emas; keyin Profilda yoqish mumkin. Vaqtinchalik ko'rinish — dizayn G1 dan keyin.
+// yoqish taklifi. Majburiy emas; keyin Profilda yoqish mumkin. Ko'rinish — E31 andozasi ([StatusView]).
 
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
+import 'package:farzandim_teacher/features/status/status_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,49 +29,25 @@ class _BiometricOfferPageState extends ConsumerState<BiometricOfferPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(Icons.fingerprint, size: 56, color: theme.colorScheme.primary),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Ilovani barmoq izi yoki yuz bilan ochasizmi?',
-                    style: theme.textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "PIN kod baribir qoladi. Telefonga yangi barmoq izi yoki yuz qo'shilsa, ilova yana PIN so'raydi.",
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('biometricOffer.enable'),
-                    onPressed: _busy ? null : _enable,
-                    child: const Text('Yoqish'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    key: const Key('biometricOffer.skip'),
-                    onPressed: _busy ? null : ref.read(lockControllerProvider.notifier).skipBiometricOffer,
-                    child: const Text('Keyinroq'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => StatusView(
+    icon: GIcons.fingerprint,
+    hue: GHue.blue,
+    title: 'Ilovani barmoq izi yoki yuz bilan ochasizmi?',
+    message: "PIN kod baribir qoladi. Telefonga yangi barmoq izi yoki yuz qo'shilsa, ilova yana PIN so'raydi.",
+    actions: [
+      GButton(
+        key: const Key('biometricOffer.enable'),
+        label: 'Yoqish',
+        icon: GIcons.fingerprint,
+        onPressed: _busy ? null : _enable,
       ),
-    );
-  }
+      GButton(
+        key: const Key('biometricOffer.skip'),
+        label: 'Keyinroq',
+        kind: GButtonKind.ghost,
+        size: GButtonSize.second,
+        onPressed: _busy ? null : ref.read(lockControllerProvider.notifier).skipBiometricOffer,
+      ),
+    ],
+  );
 }
