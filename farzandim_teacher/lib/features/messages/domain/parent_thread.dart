@@ -4,9 +4,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
+/// Xodim javobining eng ko'p uzunligi (server `STAFF_REPLY_MAX`).
+const staffReplyMax = 2000;
+
 enum ThreadStatus {
   open('OPEN'),
-  resolved('RESOLVED');
+  resolved('RESOLVED')
+  ;
 
   const ThreadStatus(this.wire);
 
@@ -20,7 +24,8 @@ enum ThreadStatus {
 enum ThreadFilter {
   open('OPEN'),
   resolved('RESOLVED'),
-  all('ALL');
+  all('ALL')
+  ;
 
   const ThreadFilter(this.wire);
 
@@ -29,7 +34,8 @@ enum ThreadFilter {
 
 enum MessageAuthor {
   parent('PARENT'),
-  staff('STAFF');
+  staff('STAFF')
+  ;
 
   const MessageAuthor(this.wire);
 
@@ -44,7 +50,8 @@ enum GuardianRelation {
   mother('MOTHER'),
   father('FATHER'),
   grandparent('GRANDPARENT'),
-  other('OTHER');
+  other('OTHER')
+  ;
 
   const GuardianRelation(this.wire);
 
@@ -70,7 +77,8 @@ enum ParentTopic {
   problem('PROBLEM'),
   thanks('THANKS'),
   extraLesson('EXTRA_LESSON'),
-  other('OTHER');
+  other('OTHER')
+  ;
 
   const ParentTopic(this.wire);
 
@@ -171,6 +179,21 @@ final class ParentThread {
 
   bool get isEscalated => escalatedAt != null;
   bool get isOpen => status == ThreadStatus.open;
+
+  /// O'qildi deb belgilangan nusxa.
+  ParentThread markedRead() => ParentThread(
+    id: id,
+    status: status,
+    guardianName: guardianName,
+    relation: relation,
+    studentName: studentName,
+    className: className,
+    lastAuthor: lastAuthor,
+    lastMessageAt: lastMessageAt,
+    unread: 0,
+    escalatedAt: escalatedAt,
+    preview: preview,
+  );
 }
 
 @immutable
@@ -222,6 +245,9 @@ final class ThreadDetail {
   final ParentThread thread;
   final DateTime? parentReadAt;
   final List<ThreadMessage> messages;
+
+  ThreadDetail markedRead() =>
+      ThreadDetail(thread: thread.markedRead(), messages: messages, parentReadAt: parentReadAt);
 }
 
 @immutable

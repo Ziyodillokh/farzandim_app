@@ -67,7 +67,16 @@ void main() {
     });
 
     test('a malformed row is a ProtocolFailure, not a silent null', () async {
-      server.on('GET', threadsPath, () => (status: 200, body: pageJson([{'id': 't1'}])));
+      server.on(
+        'GET',
+        threadsPath,
+        () => (
+          status: 200,
+          body: pageJson([
+            {'id': 't1'},
+          ]),
+        ),
+      );
 
       expect(repository.list(), throwsA(isA<ProtocolFailure>()));
     });
@@ -110,7 +119,16 @@ void main() {
     server.on(
       'POST',
       '$threadsPath/t1/messages',
-      () => (status: 201, body: detailJson('t1', messages: [messageJson('m1'), messageJson('m2', author: 'STAFF')])),
+      () => (
+        status: 201,
+        body: detailJson(
+          't1',
+          messages: [
+            messageJson('m1'),
+            messageJson('m2', author: 'STAFF'),
+          ],
+        ),
+      ),
     );
 
     final detail = await repository.reply('t1', '  Rahmat  ', clientMessageId: 'cmid-123456');
@@ -120,7 +138,11 @@ void main() {
   });
 
   test('markRead returns the server read time', () async {
-    server.on('POST', '$threadsPath/t1/read', () => (status: 200, body: {'id': 't1', 'readAt': '2026-12-09T05:05:00.000Z'}));
+    server.on(
+      'POST',
+      '$threadsPath/t1/read',
+      () => (status: 200, body: {'id': 't1', 'readAt': '2026-12-09T05:05:00.000Z'}),
+    );
 
     expect(await repository.markRead('t1'), DateTime.utc(2026, 12, 9, 5, 5));
   });
@@ -128,7 +150,11 @@ void main() {
   test('setStatus and escalate post to their routes and return the thread', () async {
     server
       ..on('POST', '$threadsPath/t1/status', () => (status: 200, body: detailJson('t1', status: 'RESOLVED')))
-      ..on('POST', '$threadsPath/t1/escalate', () => (status: 200, body: detailJson('t1', escalatedAt: '2026-12-09T05:00:00.000Z')));
+      ..on(
+        'POST',
+        '$threadsPath/t1/escalate',
+        () => (status: 200, body: detailJson('t1', escalatedAt: '2026-12-09T05:00:00.000Z')),
+      );
 
     final resolved = await repository.setStatus('t1', ThreadStatus.resolved);
     final escalated = await repository.escalate('t1');

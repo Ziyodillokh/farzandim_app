@@ -22,7 +22,12 @@ void main() {
       server.on(
         'GET',
         '$learningPath/my-assignments',
-        () => (status: 200, body: assignmentsPageJson([assignmentJson('a1', classNames: ['7-A', '7-B'])], total: 21)),
+        () => (
+          status: 200,
+          body: assignmentsPageJson([
+            assignmentJson('a1', classNames: ['7-A', '7-B']),
+          ], total: 21),
+        ),
       );
 
       final page = await repository.mine(pendingReview: true);
@@ -42,7 +47,11 @@ void main() {
     });
 
     test('without the filter it sends only the page', () async {
-      server.on('GET', '$learningPath/my-assignments', () => (status: 200, body: assignmentsPageJson([], page: 2, total: 20)));
+      server.on(
+        'GET',
+        '$learningPath/my-assignments',
+        () => (status: 200, body: assignmentsPageJson([], page: 2, total: 20)),
+      );
 
       final page = await repository.mine(page: 2);
 
@@ -109,7 +118,10 @@ void main() {
 
     await repository.update('a1', AssignmentPatch(dueDate: DateTime(2026, 12, 15), clearEstimatedMinutes: true));
 
-    expect(server.lastBody('PATCH', '$learningPath/assignments/a1'), {'dueDate': '2026-12-15', 'estimatedMinutes': null});
+    expect(server.lastBody('PATCH', '$learningPath/assignments/a1'), {
+      'dueDate': '2026-12-15',
+      'estimatedMinutes': null,
+    });
   });
 
   test('delete removes the assignment', () async {
@@ -140,7 +152,11 @@ void main() {
 
   group('review', () {
     test('accept sends no note', () async {
-      server.on('POST', '$learningPath/submissions/sub1/review', () => (status: 200, body: submissionJson('sub1', status: 'ACCEPTED')));
+      server.on(
+        'POST',
+        '$learningPath/submissions/sub1/review',
+        () => (status: 200, body: submissionJson('sub1', status: 'ACCEPTED')),
+      );
 
       final result = await repository.review('sub1', ReviewDecision.accept());
 
@@ -157,7 +173,10 @@ void main() {
 
       final result = await repository.review('sub1', ReviewDecision.returned('  Toʻliq emas '));
 
-      expect(server.lastBody('POST', '$learningPath/submissions/sub1/review'), {'status': 'RETURNED', 'note': 'Toʻliq emas'});
+      expect(server.lastBody('POST', '$learningPath/submissions/sub1/review'), {
+        'status': 'RETURNED',
+        'note': 'Toʻliq emas',
+      });
       expect(result.reviewNote, 'Toʻliq emas');
     });
 

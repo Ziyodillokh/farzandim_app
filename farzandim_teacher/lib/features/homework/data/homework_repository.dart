@@ -16,7 +16,10 @@ class HomeworkRepository {
 
   /// Eng yangisi birinchi, 20 tadan. [pendingReview] — tekshirilmagan ishi borlari.
   Future<AssignmentPage> mine({int page = 1, bool pendingReview = false}) async {
-    final data = await _api.get('$_base/my-assignments', query: {'page': page, if (pendingReview) 'pendingReview': 'true'});
+    final data = await _api.get(
+      '$_base/my-assignments',
+      query: {'page': page, if (pendingReview) 'pendingReview': 'true'},
+    );
     return AssignmentPage.fromJson(jsonObject(data, 'my-assignments'));
   }
 

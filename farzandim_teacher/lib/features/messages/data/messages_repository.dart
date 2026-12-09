@@ -30,12 +30,14 @@ class MessagesRepository {
   }
 
   /// Menyu nishoni.
-  Future<ThreadCounts> summary() async => ThreadCounts.fromJson(jsonObject(await _api.get('$_base/summary'), 'summary'));
+  Future<ThreadCounts> summary() async =>
+      ThreadCounts.fromJson(jsonObject(await _api.get('$_base/summary'), 'summary'));
 
   Future<ThreadDetail> thread(String id) async => _detail(await _api.get(_path(id)));
 
-  Future<ThreadDetail> reply(String id, String body, {required String clientMessageId}) async =>
-      _detail(await _api.post('${_path(id)}/messages', data: {'body': body.trim(), 'clientMessageId': clientMessageId}));
+  Future<ThreadDetail> reply(String id, String body, {required String clientMessageId}) async => _detail(
+    await _api.post('${_path(id)}/messages', data: {'body': body.trim(), 'clientMessageId': clientMessageId}),
+  );
 
   /// O'qildi; server vaqtini qaytaradi (sokin soatlarda ota-ona «ko'rildi»ni keyinroq ko'radi — TZ U17).
   Future<DateTime> markRead(String id) async =>

@@ -7,7 +7,8 @@ import 'package:parvoz_core/parvoz_core.dart';
 enum SubmissionStatus {
   submitted('SUBMITTED'),
   accepted('ACCEPTED'),
-  returned('RETURNED');
+  returned('RETURNED')
+  ;
 
   const SubmissionStatus(this.wire);
 
@@ -197,7 +198,9 @@ final class ReviewDecision {
   factory ReviewDecision.returned(String reason) {
     final note = reason.trim();
     if (note.isEmpty) throw ArgumentError.value(reason, 'reason', 'Qaytarish sababi majburiy');
-    if (note.length > reviewNoteMax) throw ArgumentError.value(reason, 'reason', 'Sabab $reviewNoteMax belgidan oshmasin');
+    if (note.length > reviewNoteMax) {
+      throw ArgumentError.value(reason, 'reason', 'Sabab $reviewNoteMax belgidan oshmasin');
+    }
     return ReviewDecision._(SubmissionStatus.returned, note);
   }
 

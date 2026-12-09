@@ -43,7 +43,10 @@ final class SubmissionCounts {
 
   @override
   bool operator ==(Object other) =>
-      other is SubmissionCounts && other.submitted == submitted && other.accepted == accepted && other.returned == returned;
+      other is SubmissionCounts &&
+      other.submitted == submitted &&
+      other.accepted == accepted &&
+      other.returned == returned;
 
   @override
   int get hashCode => Object.hash(submitted, accepted, returned);
@@ -161,7 +164,13 @@ CreatedAssignment createdAssignmentFromJson(Map<String, Object?> json) => (
 /// Tahrir (TZ U21): faqat berilgan maydonlar yuboriladi; [clearEstimatedMinutes] — vaqtni olib tashlash.
 @immutable
 final class AssignmentPatch {
-  const AssignmentPatch({this.title, this.note, this.dueDate, this.estimatedMinutes, this.clearEstimatedMinutes = false});
+  const AssignmentPatch({
+    this.title,
+    this.note,
+    this.dueDate,
+    this.estimatedMinutes,
+    this.clearEstimatedMinutes = false,
+  });
 
   final String? title;
   final String? note;

@@ -36,8 +36,18 @@ void main() {
     });
 
     test('stringList accepts only a list of strings', () {
-      expect(<String, Object?>{'s': ['7-A', '7-B']}.stringList('s'), ['7-A', '7-B']);
-      expect(() => <String, Object?>{'s': ['7-A', 1]}.stringList('s'), throwsA(isA<ProtocolFailure>()));
+      expect(
+        <String, Object?>{
+          's': ['7-A', '7-B'],
+        }.stringList('s'),
+        ['7-A', '7-B'],
+      );
+      expect(
+        () => <String, Object?>{
+          's': ['7-A', 1],
+        }.stringList('s'),
+        throwsA(isA<ProtocolFailure>()),
+      );
     });
   });
 
