@@ -14,6 +14,7 @@ export const STAFF_PUSH_KINDS = [
   'ANNOUNCEMENT',
   'THREAD_ESCALATED',
   'ABSENCE_NOTICE',
+  'ROLLCALL',
 ] as const;
 export type StaffPushKind = (typeof STAFF_PUSH_KINDS)[number];
 
@@ -34,6 +35,8 @@ const LABELS: Record<StaffPushKind, Record<NotifLang, string>> = {
   THREAD_ESCALATED: { uz: 'Rahbariyatga bildirilgan suhbat', ru: 'Переписка передана руководству', en: 'Conversation shared with leadership' },
   // Ota-ona «Sababli» ariza yubordi (TZ U35) — sinf rahbariga, NOW (dars boshlanishidan oldin ko'rsin).
   ABSENCE_NOTICE: { uz: '«Sababli» ariza', ru: 'Заявление об уважительной причине', en: 'Absence notice' },
+  // 1-dars yo'qlamasi (TZ U37, NOW): dars boshida oluvchiga, +10 da eslatma; tasdiqlansa yoki oyna yopilsa — navbatdan olinadi.
+  ROLLCALL: { uz: '1-dars yo‘qlamasi', ru: 'Перекличка на 1-м уроке', en: 'First-lesson roll call' },
 };
 
 const DIGEST_TITLE: Record<NotifLang, string> = { uz: 'Ertalabki yig‘ma', ru: 'Утренняя сводка', en: 'Morning digest' };

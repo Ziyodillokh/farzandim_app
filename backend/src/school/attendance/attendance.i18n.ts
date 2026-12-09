@@ -13,7 +13,8 @@ export type AttendancePushKey =
   | 'absent'
   | 'leftEarly'
   | 'earlyExitApproved'
-  | 'earlyExitRejected';
+  | 'earlyExitRejected'
+  | 'notInClass';
 
 type Text = Record<NotifLang, string>;
 
@@ -80,6 +81,15 @@ const TEXTS: Record<AttendancePushKey, { title: Text; body: Text }> = {
       uz: '{name} uchun erta ketish tasdiqlandi ({time}).',
       ru: '{name}: ранний уход разрешён ({time}).',
       en: 'Early leave for {name} was approved ({time}).',
+    },
+  },
+  // TZ Q03: «darsda yo'q» ziddiyati 15 daqiqada hal bo'lmadi; `{time}` — maktabga kirgan payti.
+  notInClass: {
+    title: { uz: '1-darsda yo\'q', ru: 'Нет на 1-м уроке', en: 'Not in the first lesson' },
+    body: {
+      uz: '{name} {time} da maktabga kirgan, 1-darsda yo\'q. Sinf rahbari aniqlamoqda.',
+      ru: '{name} пришёл(ла) в школу в {time}, но нет на 1-м уроке. Классный руководитель выясняет.',
+      en: '{name} entered school at {time} but is not in the first lesson. The homeroom teacher is checking.',
     },
   },
   earlyExitRejected: {

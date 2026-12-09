@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Brain, Megaphone, CalendarX2, DoorOpen, LogIn as ReturnedIcon, FilePenLine, HeartPulse, KeyRound, Link2, LogOut, MessageCircleMore, MessageSquareHeart, Receipt, Send, ShieldAlert, Siren, Trash2, UserCheck, UserMinus, type LucideIcon } from 'lucide-react';
+import { Bell, Brain, Megaphone, CalendarX2, DoorOpen, LogIn as ReturnedIcon, FilePenLine, HeartPulse, KeyRound, Link2, LogOut, MessageCircleMore, MessageSquareHeart, Receipt, Send, ShieldAlert, Siren, Trash2, UserCheck, UserMinus, UserRoundX, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import type { NotificationItem, NotificationKind, NotificationTone } from '@/data/contracts';
@@ -25,6 +25,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   PARENT_MESSAGE: MessageCircleMore,
   STUDENT_STEPPED_OUT: DoorOpen,
   STUDENT_RETURNED: ReturnedIcon,
+  STUDENT_NOT_IN_CLASS: UserRoundX,
   STAFF_DELETION_REQUEST: UserMinus,
   TEACHER_DATA_ISSUE: CalendarX2,
   STAFF_ANNOUNCEMENT: Megaphone,

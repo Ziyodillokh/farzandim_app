@@ -86,6 +86,7 @@ export function generateSeed(seed: number, now: Date): Tables {
     staffCardReservations: [],
     staffDays: [],
     teachingAssignments,
+    substitutions: [],
     sim: { date: '', processedUntilMinute: -1 },
   };
 }

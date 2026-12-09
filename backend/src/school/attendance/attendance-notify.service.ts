@@ -134,6 +134,37 @@ export class AttendanceNotifyService {
     }
   }
 
+  /**
+   * «Darsda yo'q» (TZ Q03): 1-dars yo'qlamasidagi ziddiyat 15 daqiqada hal bo'lmadi — har ota-onaga bitta push
+   * (`time` — maktabga kirgan payti). Takrorni chaqiruvchi to'sadi (`parentNotifiedAt`). `SENT` — kamida bittasiga
+   * yetkazildi; `NONE` — oluvchi yo'q (ilovada ota-ona yoki telefon yo'q); `FAILED` — yuborib bo'lmadi (chaqiruvchi qayta
+   * urinadi).
+   */
+  async notifyNotInClass(notice: { studentId: string; date: string; time: string }): Promise<'SENT' | 'NONE' | 'FAILED'> {
+    try {
+      const name = await this.firstName(notice.studentId);
+      if (name === null) return 'NONE';
+      const data = { type: 'school_attendance', kind: 'NOT_IN_CLASS', studentId: notice.studentId, date: notice.date };
+      let delivered = 0;
+      let failed = 0;
+      for (const target of await this.targets(notice.studentId)) {
+        try {
+          const text = attendancePushText(await this.fcm.getUserLang(target.userId), 'notInClass', { name, time: notice.time });
+          const result = await this.fcm.sendPushToUser(target.userId, { ...text, data });
+          if (result.sent > 0) delivered += 1;
+          else if (result.failed > 0) failed += 1;
+        } catch (err) {
+          failed += 1;
+          this.logger.warn(`«darsda yo'q» push xatosi: ${String(err)}`);
+        }
+      }
+      return delivered > 0 ? 'SENT' : failed > 0 ? 'FAILED' : 'NONE';
+    } catch (err) {
+      this.logger.warn(`«darsda yo'q» xabari yuborilmadi: ${String(err)}`);
+      return 'FAILED';
+    }
+  }
+
   /** Erta ketish qarori — so'rov PENDING holatidan faqat bir marta chiqadi, shuning uchun bir push. */
   async notifyDecision(notice: DecisionNotice): Promise<number> {
     try {

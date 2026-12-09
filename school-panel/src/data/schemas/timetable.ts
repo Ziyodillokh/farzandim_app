@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { msg } from './common';
+import { isCalendarDate, msg } from './common';
 
 /** Ma'lum fanlar (kichik harfli kalitlar) — backend shartnomasi. Boshqa fan — erkin matn. */
 export const TIMETABLE_SUBJECT_KEYS = [
@@ -61,3 +61,25 @@ export const lessonTeacherInputSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('AUTO') }),
   z.object({ mode: z.literal('PINNED'), staffId: z.string().trim().min(1, msg.required).max(64, msg.tooLong).nullable() }),
 ]);
+
+/** O'rinbosarni bugundan shuncha kun oldinga tayinlash mumkin (backend `SUBSTITUTION_DAYS_AHEAD`). */
+export const SUBSTITUTION_DAYS_AHEAD = 60;
+
+const idField = z.string({ required_error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong);
+
+/**
+ * `POST /school/timetable/substitutions` tanasi (backend `substitutionInputSchema`): sinfning shu kundagi `periodNo`-darsini
+ * `staffId` o'tadi. Sana oralig'i, o'quv kuni va jadvaldagi dars — servisda tekshiriladi.
+ */
+export const substitutionInputSchema = z.object({
+  classId: idField,
+  date: z.string({ required_error: msg.required }).trim().min(1, msg.required).refine(isCalendarDate, msg.date),
+  periodNo: z
+    .number({ required_error: msg.required, invalid_type_error: msg.required })
+    .int(msg.required)
+    .min(1, msg.required)
+    .max(TIMETABLE_MAX_PERIOD_NO, msg.required),
+  staffId: idField,
+});
+
+export type SubstitutionParsed = z.output<typeof substitutionInputSchema>;

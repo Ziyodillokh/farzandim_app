@@ -1,10 +1,10 @@
 // Bildirishnomalar markazi: saqlangan signallar (xavfsizlik, test yakunlandi)
 // + jadvallardan hisoblanadigan ochiq holatlar (erta ketish, to'lov
-// tekshiruvi, Bola ovozi, yuborilgan xabar, favqulodda rejim). Id'lar
+// tekshiruvi, Bola ovozi, yuborilgan xabar, favqulodda rejim, «darsda yo'q»). Id'lar
 // barqaror — "o'qildi" holati qayta hisoblashda ham saqlanadi.
 
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, SchoolStaffRole } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { SchoolPermission } from '../auth/permissions';
@@ -15,6 +15,7 @@ import { CARE_TOPIC_LABELS } from '../care/care-labels';
 import { topicLabel } from '../parent-connect/parent-connect.labels';
 import { audienceTouchesScope, loadRoster, toAudience } from '../comms/comms-roster';
 import { RETURNED_KIND, STEPPED_OUT_KIND } from '../attendance/attendance-movement.service';
+import { AttendanceClock } from '../attendance/attendance-time';
 import { GUARDIAN_REVIEW_KIND, LINK_CORRECTION_KIND, LINK_REQUESTS_HREF, LINK_REVIEW_KIND } from '../students/link-notification-ids';
 import { emergencyLive } from '../school-mode/school-mode-store';
 import { TEACHER_DATA_ISSUE_KIND } from '../me/me.schemas';
@@ -34,6 +35,11 @@ export const LINK_FEED_PER_KIND = 10;
 const LINK_KINDS: ReadonlySet<string> = new Set([LINK_REVIEW_KIND, LINK_CORRECTION_KIND, GUARDIAN_REVIEW_KIND]);
 /** Harakat bildirishnomasi bosilganda — bugungi davomat. */
 const ATTENDANCE_HREF = '/attendance';
+/**
+ * «Darsda yo'q» (TZ U39) — navbatchi, sinf rahbari va rahbariyat lentasida (ochiq ziddiyat bor ekan). Fan o'qituvchisiga
+ * emas: bolani sinf rahbari va navbatchi aniqlaydi.
+ */
+const NOT_IN_CLASS_ROLES: ReadonlySet<SchoolStaffRole> = new Set(['ADMIN', 'DIRECTOR', 'DUTY', 'HOMEROOM']);
 const MESSAGE_WINDOW_MS = 3 * 24 * 3_600_000;
 const SUBJECT_MAX = 90;
 const STORED_LIMIT = 200;
@@ -65,6 +71,7 @@ export type NotificationKind =
   | 'PARENT_MESSAGE'
   | 'STUDENT_STEPPED_OUT'
   | 'STUDENT_RETURNED'
+  | 'STUDENT_NOT_IN_CLASS'
   | 'STAFF_DELETION_REQUEST'
   | 'TEACHER_DATA_ISSUE'
   | 'STAFF_ANNOUNCEMENT';
@@ -97,6 +104,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationItem['tone
   PARENT_MESSAGE: 'info',
   STUDENT_STEPPED_OUT: 'warning',
   STUDENT_RETURNED: 'success',
+  STUDENT_NOT_IN_CLASS: 'warning',
   STAFF_DELETION_REQUEST: 'warning',
   TEACHER_DATA_ISSUE: 'warning',
   STAFF_ANNOUNCEMENT: 'info',
@@ -123,7 +131,10 @@ const item = (kind: NotificationKind, id: string, at: Date, rest: Partial<Notifi
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: AttendanceClock,
+  ) {}
 
   /**
    * Rol va doiraga mos lenta: eng yangilari birinchi, ko'pi bilan 30 ta; har birida `read` (TZ U44 — panel va ilova uchun
@@ -176,6 +187,7 @@ export class NotificationsService {
       this.messages(actor, now),
       this.emergency(actor),
       this.parentMessages(actor),
+      this.notInClass(actor),
     ]);
     // Bir xil id: saqlangan (nishonlangan) bildirishnoma hisoblanganidan ustun — `groups` tartibida birinchi.
     const unique = new Map<string, NotificationItem>();
@@ -338,6 +350,33 @@ export class NotificationsService {
         params: { name: students.get(e.studentId) ?? '—', className: (e.classId && classes.get(e.classId)) || '', time: e.time },
         subject: showReason(e.classId) ? plain(e.reason) : null,
         href: '/attendance/early-exit',
+      }),
+    );
+  }
+
+  /**
+   * «Darsda yo'q» (TZ U39): bugungi ochiq ziddiyat — eshikdan kirgan, lekin 1-dars yo'qlamasida darsda yo'q. Hal bo'lsa,
+   * lentadan tushadi. Kun — davomat soati bo'yicha.
+   */
+  private async notInClass(actor: SchoolActor): Promise<NotificationItem[]> {
+    if (!NOT_IN_CLASS_ROLES.has(actor.role) || !actorCan(actor, 'attendance.view')) return [];
+    const rows = await this.prisma.schoolAttendanceConflict.findMany({
+      where: {
+        schoolId: actor.schoolId,
+        date: tashkentDay(this.clock.now()),
+        kind: 'NOT_IN_CLASS',
+        status: 'OPEN',
+        ...classScopeWhere(actor, 'attendance.view'),
+      },
+      orderBy: { at: 'desc' },
+      take: FEED_LIMIT,
+    });
+    if (rows.length === 0) return [];
+    const [students, classes] = await this.names(actor.schoolId, rows.map((c) => c.studentId));
+    return rows.map((c) =>
+      item('STUDENT_NOT_IN_CLASS', `nic:${c.id}`, c.at, {
+        params: { studentName: students.get(c.studentId) ?? '—', className: (c.classId && classes.get(c.classId)) || '', time: c.time },
+        href: ATTENDANCE_HREF,
       }),
     );
   }

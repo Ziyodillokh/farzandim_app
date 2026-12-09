@@ -47,6 +47,7 @@ export const NOTIFICATION_TONES: Record<NotificationKind, NotificationTone> = {
   PARENT_MESSAGE: 'info',
   STUDENT_STEPPED_OUT: 'warning',
   STUDENT_RETURNED: 'success',
+  STUDENT_NOT_IN_CLASS: 'warning',
   STAFF_DELETION_REQUEST: 'warning',
   TEACHER_DATA_ISSUE: 'warning',
   STAFF_ANNOUNCEMENT: 'info',
