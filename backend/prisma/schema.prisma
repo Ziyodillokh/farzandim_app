@@ -2187,6 +2187,7 @@ model School {
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
   rollCalls           SchoolRollCall[]
+  substitutions       SchoolSubstitution[]
   shifts              SchoolShift[]
   holidays            SchoolHoliday[]
   classes             SchoolClass[]
@@ -2293,6 +2294,7 @@ model SchoolClass {
   teachingAssignments SchoolTeachingAssignment[]
   students         SchoolStudent[]
   timetableLessons SchoolTimetableLesson[]
+  substitutions    SchoolSubstitution[]
 
   @@unique([schoolId, name])
   @@index([schoolId, grade])
@@ -2345,6 +2347,7 @@ model SchoolStaff {
   homeroomOf    SchoolClass[]        @relation("ClassHomeroom")
   teachingAssignments SchoolTeachingAssignment[]
   timetableLessons    SchoolTimetableLesson[] @relation("TimetableLessonTeacher")
+  substitutions       SchoolSubstitution[]
   parentThreads SchoolParentThread[]
   sessions      SchoolStaffSession[]
   cards         SchoolStaffCard[]
@@ -2904,12 +2907,15 @@ model SchoolAttendanceConflict {
   /// Bo'sh — tizim yopgan (o'quvchi qaytib kirdi).
   resolvedByStaffId String?                             @map("resolved_by_staff_id")
   resolvedAt        DateTime?                           @map("resolved_at")
+  /// «Darsda yo'q» (TZ Q03): 15 daqiqada hal bo'lmagani uchun ota-onaga xabar ketgan payt (bir marta).
+  parentNotifiedAt  DateTime?                           @map("parent_notified_at")
 
   school  School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student SchoolStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, date, status])
   @@index([studentId, date])
+  @@index([date, status])
   @@map("school_attendance_conflicts")
 }
 
@@ -2974,6 +2980,27 @@ model SchoolRollCallMark {
   @@id([rollCallId, studentId])
   @@index([studentId])
   @@map("school_roll_call_marks")
+}
+
+/// Dars o'rinbosari (TZ U37, P29c): shu kuni sinfning shu darsini boshqa xodim o'tadi — 1-dars yo'qlamasini ham u oladi
+/// (o'rinbosar → darsning o'qituvchisi → sinf rahbari). Panelda `timetable.manage`.
+model SchoolSubstitution {
+  id        String   @id @default(uuid())
+  schoolId  String   @map("school_id")
+  classId   String   @map("class_id")
+  date      String
+  periodNo  Int      @map("period_no")
+  staffId   String   @map("staff_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, date, periodNo])
+  @@index([schoolId, date])
+  @@index([staffId, date])
+  @@map("school_substitutions")
 }
 
 enum SchoolAttendanceConflictStatus {

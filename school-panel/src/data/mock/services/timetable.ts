@@ -16,6 +16,7 @@ import { getTables, transact } from '../db';
 import { normalizeText, resolveLessonTeacher, type TeachingCandidate } from '../lesson-teacher';
 import type { Tables } from '../tables';
 import { isTeachingActive } from '../teaching';
+import { substitutionMethods } from './timetable-substitutions';
 
 /**
  * Sinf dars jadvali. Ko'rish — `classes.view` (sinf rahbari/o'qituvchi: faqat o'z sinfi),
@@ -23,6 +24,7 @@ import { isTeachingActive } from '../teaching';
  * `PUT` haftani to'liq almashtiradi; kun/davr noto'g'ri yoki takror bo'lsa — VALIDATION.
  * Darsning o'qituvchisi (TZ P16, backend bilan bir xil): o'qishda faol dars yuklamalaridan aniqlanadi; `teaching.manage`
  * egasi qo'lda bog'laydi (`pinTeacher`) — bog'lanish haftalik saqlashda shu katakda (fan o'zgarmasa) qoladi.
+ * Dars o'rinbosarlari (TZ U37) — `timetable-substitutions.ts`.
  */
 
 /** Mock darsining id'si — sinf va katakdan (backend'da — qator id'si). */
@@ -160,4 +162,6 @@ export const timetableService = {
       return lessonView(ref.classId, updated, candidates);
     });
   },
+
+  ...substitutionMethods,
 };

@@ -32,6 +32,13 @@ export const errors = {
     alreadyLeadership: 'Siz rahbariyatsiz — bu suhbatni bildirish shart emas, u allaqachon sizda',
     clientMessageIdTaken: 'Xabarni yuborib bo\'lmadi: takroriy yuborish aniqlandi. Sahifani yangilab, qayta yozing',
   },
+  /** Dars o'rinbosari (TZ U37): backend `maydon: errors.substitution.*`. */
+  substitution: {
+    outOfRange: 'Sana bugundan 60 kungacha boʻlishi kerak',
+    notSchoolDay: 'Bu kuni dars yoʻq (dam olish yoki bayram)',
+    noLesson: 'Jadvalda bu kuni bunday dars yoʻq',
+    staff: 'Bu xodim oʻrinbosar boʻla olmaydi',
+  },
   storageFull: 'Brauzer xotirasi to\'ldi — o\'zgarishlar faqat shu sessiyada saqlanadi',
   form: {
     required: 'Majburiy maydon',

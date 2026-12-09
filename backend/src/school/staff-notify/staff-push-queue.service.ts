@@ -73,4 +73,23 @@ export class StaffPushQueueService {
     });
     return count;
   }
+
+  /**
+   * Maktabdagi shu toifaning hali yuborilmagan elementlaridan faqat `keep` dagilari qoladi (xodim + kalit) — qolgani
+   * eskirgan (masalan yo'qlama oynasi yopildi, tasdiqlandi yoki oluvchi almashdi). Olib tashlanganlar soni.
+   */
+  async retainOnly(
+    input: { schoolId: string; kind: StaffPushKind; keep: ReadonlyArray<{ staffId: string; dedupeKey: string }> },
+    db: Db = this.prisma,
+  ): Promise<number> {
+    const { count } = await db.schoolStaffPushQueue.deleteMany({
+      where: {
+        schoolId: input.schoolId,
+        kind: input.kind,
+        status: { in: ['PENDING', 'HELD'] },
+        ...(input.keep.length > 0 && { NOT: input.keep.map((k) => ({ staffId: k.staffId, dedupeKey: k.dedupeKey })) }),
+      },
+    });
+    return count;
+  }
 }

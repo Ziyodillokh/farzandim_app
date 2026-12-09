@@ -2,6 +2,7 @@
 
 import { LearningSubject } from '@prisma/client';
 import { z } from 'zod';
+import { isDayKey } from '../../common/time/tashkent';
 import { msg } from '../common/school-zod';
 
 export const TIMETABLE_MAX_WEEKDAY = 6;
@@ -60,3 +61,15 @@ export const timetableDayQuerySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, msg.date)
     .optional(),
 });
+
+const idSchema = z.string({ error: msg.required }).trim().min(1, msg.required).max(64, msg.tooLong);
+
+/** Dars o'rinbosari (TZ U37, P29c): sinfning shu kundagi `periodNo`-darsini `staffId` o'tadi. */
+export const substitutionInputSchema = z.object({
+  classId: idSchema,
+  date: z.string({ error: msg.required }).refine(isDayKey, msg.date),
+  periodNo: z.number({ error: msg.required }).int(timetableMsg.period).min(1, timetableMsg.period).max(30, timetableMsg.period),
+  staffId: idSchema,
+});
+
+export const substitutionQuerySchema = z.object({ classId: idSchema.optional() });

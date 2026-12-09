@@ -128,6 +128,19 @@ export type MockTeachingAssignment = {
 };
 
 /**
+ * Dars o'rinbosari (mock, backend `school_substitutions`, TZ U37): sinf × sana × dars raqami — bitta o'rinbosar. O'tgan kunlarniki
+ * saqlanadi (yo'qlamani kim olganini tushuntiradi).
+ */
+export type MockSubstitution = {
+  id: string;
+  classId: string;
+  date: string;
+  periodNo: number;
+  staffId: string;
+  createdAt: string;
+};
+
+/**
  * Mock bazadagi barcha jadvallar. Yangi jadval qo'shilsa — `db.ts` dagi yumshoq
  * migratsiya (MIGRATIONS) orqali (SCHEMA_VERSION oshirilsa foydalanuvchi ma'lumoti o'chadi).
  */
@@ -196,6 +209,8 @@ export type Tables = {
   staffSim?: { date: string };
   /** Dars yuklamasi (TZ P14) — fan o'qituvchisi sinf doirasi shu jadvaldan (`staff-scope.ts`). */
   teachingAssignments: MockTeachingAssignment[];
+  /** Dars o'rinbosarlari (TZ U37). Eski saqlangan bazada yo'q — bo'sh ro'yxat deb o'qiladi. */
+  substitutions?: MockSubstitution[];
   /** Simulyator holati: qaysi sana va qaysi daqiqagacha qayta ishlangan. */
   sim: { date: string; processedUntilMinute: number };
 };

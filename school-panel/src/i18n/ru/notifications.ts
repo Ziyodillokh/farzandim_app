@@ -32,6 +32,7 @@ export const notifications: DeepString<typeof uz> = {
     PARENT_MESSAGE: 'Новое сообщение от родителя: {name} ({className})',
     STUDENT_STEPPED_OUT: '{studentName} ({className}) вышел(ла) из школы во время уроков — {time}',
     STUDENT_RETURNED: '{studentName} ({className}) вернулся(лась) в школу — {time}',
+    STUDENT_NOT_IN_CLASS: '{studentName} ({className}) пришёл(ла) в школу, но отсутствует на 1-м уроке — {time}',
     STAFF_DELETION_REQUEST: '{name} просит удалить учётную запись — данные будут удалены через 30 дней',
     TEACHER_DATA_ISSUE: '{name}{where}: {issue}',
 
@@ -60,6 +61,7 @@ export const notifications: DeepString<typeof uz> = {
     PARENT_MESSAGE: 'Родитель',
     STUDENT_STEPPED_OUT: 'Вышел',
     STUDENT_RETURNED: 'Вернулся',
+    STUDENT_NOT_IN_CLASS: 'Нет на уроке',
     STAFF_DELETION_REQUEST: 'Сотрудник',
     TEACHER_DATA_ISSUE: 'Расписание',
     STAFF_ANNOUNCEMENT: 'Объявление',

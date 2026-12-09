@@ -240,6 +240,8 @@ export const audit = {
     learning_review_returned: '{student}: «{title}» ishi qaytarildi',
     timetable_save: '{class} dars jadvali yangilandi ({count} ta dars)',
     timetable_teacher: '{name}: {periodNo}-dars oʻqituvchisi oʻzgartirildi',
+    timetable_substitute: '{name}: {date}, {periodNo}-dars — oʻrinbosar {staffName}',
+    timetable_substituteRemove: '{name}: {date}, {periodNo}-dars — oʻrinbosar olib tashlandi ({staffName})',
     teaching_assign: 'Dars yuklamasi berildi: {staff} — {className}, {subject}',
     teaching_update: 'Dars yuklamasi tahrirlandi: {staff} — {className}, {subject}',
     teaching_end: 'Dars yuklamasi yakunlandi: {staff} — {className}, {subject} (oxirgi kun {endsOn})',

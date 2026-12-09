@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../../common/decorators';
 import { ConsumerJwtAuthGuard, RolesGuard } from '../../common/guards';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
 import { Actor, SchoolAuth } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
+import { SubstitutionsService } from './substitutions.service';
 import { TimetableChildService } from './timetable-child.service';
 import { TimetableService } from './timetable.service';
 
@@ -31,6 +32,32 @@ export class TimetableController {
   @ApiOperation({ summary: "Darsning o'qituvchisi: qo'lda bog'lash yoki avtomatik tanlovga qaytarish (teaching.manage)" })
   pinTeacher(@Actor() actor: SchoolActor, @Param('lessonId') lessonId: string, @Body() body: unknown) {
     return this.timetable.pinTeacher(actor, lessonId, body);
+  }
+}
+
+/** Dars o'rinbosarlari (TZ U37, P29c): 1-dars yo'qlamasini o'rinbosar oladi. Panel, `timetable.manage`. */
+@ApiTags('School - Timetable')
+@SchoolAuth()
+@Controller('school/timetable/substitutions')
+export class SubstitutionsController {
+  constructor(private readonly substitutions: SubstitutionsService) {}
+
+  @Get()
+  @ApiOperation({ summary: "Bugundan boshlab tayinlangan o'rinbosarlar (?classId) va tanlov uchun xodimlar" })
+  list(@Actor() actor: SchoolActor, @Query() query: Record<string, unknown>) {
+    return this.substitutions.list(actor, query);
+  }
+
+  @Post()
+  @ApiOperation({ summary: "O'rinbosar tayinlash: { classId, date, periodNo, staffId } (jurnalda)" })
+  create(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.substitutions.create(actor, body);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: "O'rinbosarni olib tashlash (o'tgan kunniki — 409; jurnalda)" })
+  remove(@Actor() actor: SchoolActor, @Param('id') id: string) {
+    return this.substitutions.remove(actor, id);
   }
 }
 

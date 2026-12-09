@@ -107,9 +107,10 @@ export class RollCallService {
     const now = this.clock.now();
     const day = tashkentDay(now);
     const minute = tashkentMinute(now);
-    // Oluvchi har doim shu sinflardan birida: darsning o'qituvchisi faol dars yuklamasidan (P16 da yuklamasiz qo'lda
-    // bog'lash eskirgan hisoblanadi), aks holda — sinf rahbari.
-    const classIds = [...new Set([...actor.homeroomClassIds, ...actor.teachingClassIds])];
+    // Oluvchi har doim shu sinflardan birida: bugungi o'rinbosarlik (P29c), darsning o'qituvchisi faol dars yuklamasidan
+    // (P16 da yuklamasiz qo'lda bog'lash eskirgan hisoblanadi), aks holda — sinf rahbari.
+    const substituting = await this.prisma.schoolSubstitution.findMany({ where: { schoolId: actor.schoolId, staffId: actor.staffId, date: day }, select: { classId: true } });
+    const classIds = [...new Set([...actor.homeroomClassIds, ...actor.teachingClassIds, ...substituting.map((s) => s.classId)])];
     const lessons = (await firstLessonsOf(this.prisma, actor.schoolId, classIds, day)).filter((l) => l.takerId === actor.staffId);
     const taken = await this.prisma.schoolRollCall.findMany({ where: { classId: { in: lessons.map((l) => l.classId) }, date: day } });
     const takenBy = new Map(taken.map((r) => [r.classId, r]));

@@ -1,4 +1,4 @@
-import type { Id } from './common';
+import type { Id, IsoDate } from './common';
 import type { BellPeriod } from './school';
 import type { SubjectKey } from './teaching';
 
@@ -51,3 +51,27 @@ export type TimetableStoredLesson = TimetableLesson & { teacherStaffId?: Id | nu
 
 /** Mock baza yozuvi: sinfning haftalik jadvali. */
 export type TimetableRecord = { classId: Id; lessons: TimetableStoredLesson[] };
+
+/**
+ * Dars o'rinbosari (TZ U37, P29c): sinfning `date` kungi `periodNo`-darsini `staffId` o'tadi; 1-dars bo'lsa, yo'qlamani ham u
+ * oladi. `subject` — saqlangan jadvaldagi fan (dars keyin olib tashlangan bo'lsa — `null`).
+ */
+export type SubstitutionView = {
+  id: Id;
+  classId: Id;
+  className: string;
+  date: IsoDate;
+  periodNo: number;
+  subject: string | null;
+  staffId: Id;
+  staffName: string;
+};
+
+/** O'rinbosar tanlovi: faol o'qituvchi, sinf rahbari, rahbariyat yoki navbatchi (psixolog va buxgalter — yo'q), ism bo'yicha. */
+export type SubstitutionStaffOption = { staffId: Id; fullName: string };
+
+/** `GET /school/timetable/substitutions?classId` (`timetable.manage`): bugundan boshlab, doiradagi sinflar (max 300). */
+export type SubstitutionList = { items: SubstitutionView[]; staff: SubstitutionStaffOption[] };
+
+/** `POST /school/timetable/substitutions` tanasi. */
+export type SubstitutionInput = { classId: Id; date: IsoDate; periodNo: number; staffId: Id };

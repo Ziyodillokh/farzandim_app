@@ -4,7 +4,8 @@ import { CalendarDays, Eye, TriangleAlert, UserRoundX } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { useCan } from '@/auth/use-session';
+import { ROLES } from '@/auth/permissions';
+import { useCan, useSession } from '@/auth/use-session';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
@@ -34,16 +35,21 @@ import { type TeacherCell, teacherCells, unresolvedCount } from '../lib/lesson-t
 import { useTimetableDraft } from '../use-timetable-draft';
 import { CellEditorDialog, type CellTarget } from './cell-editor-dialog';
 import { CopyDayDialog } from './copy-day-dialog';
+import { SubstitutionsSection } from './substitutions-section';
 import { TimetableGrid } from './timetable-grid';
 import { TimetableToolbar } from './timetable-toolbar';
 
 const NO_ERRORS: Readonly<Record<string, CellErrorKind>> = {};
 const NO_TEACHERS: Readonly<Record<string, TeacherCell>> = {};
 
-/** Sinf dars jadvali: ko'rish (`classes.view`), tahrirlash (`timetable.manage`), darsning o'qituvchisi (`teaching.manage`). */
+/**
+ * Sinf dars jadvali: ko'rish (`classes.view`), tahrirlash (`timetable.manage`), darsning o'qituvchisi (`teaching.manage`),
+ * dars o'rinbosarlari (`timetable.manage` shu sinf uchun: rahbariyat — har sinf, sinf rahbari — faqat o'z sinfi).
+ */
 export function TimetablePage() {
   const { t } = useI18n();
   const can = useCan();
+  const session = useSession();
   const canManage = can('timetable.manage');
   const canPin = can('teaching.manage');
   const classes = useTimetableClasses();
@@ -63,7 +69,11 @@ export function TimetablePage() {
   const periods = useMemo(() => lessonPeriods(timetable.data?.shift.periods ?? []), [timetable.data]);
   const periodNos = useMemo(() => periods.map((p) => p.no), [periods]);
   const orphans = useMemo(() => (timetable.data ? orphanLessons(timetable.data.lessons, timetable.data.shift.periods).length : 0), [timetable.data]);
-  const className = classes.data?.find((c) => c.id === classId)?.name ?? '';
+  const selectedClass = classes.data?.find((c) => c.id === classId);
+  const className = selectedClass?.name ?? '';
+  const canSubstitute = Boolean(
+    canManage && session && selectedClass && (ROLES[session.role].scope === 'SCHOOL' || selectedClass.homeroomStaffId === session.staffId),
+  );
   const teacherMap = useMemo(() => (timetable.data ? teacherCells(timetable.data.lessons, draft.draft) : NO_TEACHERS), [timetable.data, draft.draft]);
   const unresolved = useMemo(() => (timetable.data ? unresolvedCount(timetable.data.lessons, timetable.data.shift.periods) : 0), [timetable.data]);
   const classTeachers = timetable.data?.teachers ?? [];
@@ -202,6 +212,10 @@ export function TimetablePage() {
           <TimetableGrid periods={periods} grid={draft.draft} teachers={teacherMap} errors={fieldErrors} readOnly={!canManage} className={className} onEdit={(weekday, period) => setEditing({ weekday, period })} />
         )}
       </Card>
+
+      {canSubstitute && classId && timetable.data && (
+        <SubstitutionsSection key={classId} classId={classId} className={className} lessons={timetable.data.lessons} />
+      )}
 
       {editing && (
         <CellEditorDialog

@@ -3,12 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/data/api';
-import type { LessonTeacherInput, TimetableLesson } from '@/data/contracts';
+import type { LessonTeacherInput, SubstitutionInput, TimetableLesson } from '@/data/contracts';
 
 export const timetableKeys = {
   all: ['timetable'] as const,
   classes: ['timetable', 'classes'] as const,
   detail: (classId: string) => ['timetable', 'class', classId] as const,
+  substitutionsAll: ['timetable', 'substitutions'] as const,
+  substitutions: (classId: string) => ['timetable', 'substitutions', classId] as const,
 };
 
 /** Sinf tanlagich uchun doiradagi sinflar (sinf rahbari — faqat o'z sinfi, servisda cheklangan). */
@@ -42,5 +44,34 @@ export function usePinLessonTeacher() {
   return useMutation({
     mutationFn: ({ lessonId, input }: { lessonId: string; input: LessonTeacherInput }) => api.timetable.pinTeacher(lessonId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: timetableKeys.all }),
+  });
+}
+
+/** Sinfning bugundan boshlab o'rinbosarlari va o'rinbosar tanlovi (`timetable.manage`, faqat doiradagi sinf uchun yoqiladi). */
+export function useSubstitutions(classId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: timetableKeys.substitutions(classId ?? ''),
+    queryFn: () => api.timetable.substitutions(classId ?? undefined),
+    enabled: enabled && Boolean(classId),
+  });
+}
+
+/**
+ * O'rinbosar tayinlash / olib tashlash — muvaffaqiyatda faqat o'rinbosarlar ro'yxati yangilanadi (jadval qoralamasi tegilmaydi).
+ * Xatolar (maydon xatolari, 409) chaqiruvchida qayta ishlanadi.
+ */
+export function useAddSubstitution() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SubstitutionInput) => api.timetable.addSubstitution(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: timetableKeys.substitutionsAll }),
+  });
+}
+
+export function useRemoveSubstitution() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.timetable.removeSubstitution(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: timetableKeys.substitutionsAll }),
   });
 }

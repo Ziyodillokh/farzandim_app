@@ -56,7 +56,12 @@ export type NotificationKind =
   | 'PARENT_MESSAGE'
   /** Dars vaqtida karta bilan maktabdan chiqdi / qaytdi (params: studentName, className, time). */
   | 'STUDENT_STEPPED_OUT'
-  | 'STUDENT_RETURNED';
+  | 'STUDENT_RETURNED'
+  /**
+   * «Darsda yo'q» (TZ P29c): o'quvchi maktabga kirgan, lekin 1-dars yo'qlamasida yo'q — ochiq ziddiyat, hal bo'lganda lentadan
+   * yo'qoladi. params: studentName, className, time; href `/attendance`.
+   */
+  | 'STUDENT_NOT_IN_CLASS';
 export type NotificationTone = 'destructive' | 'warning' | 'info' | 'success';
 export type NotificationItem = {
   id: string;

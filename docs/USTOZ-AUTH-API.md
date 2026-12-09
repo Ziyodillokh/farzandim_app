@@ -560,6 +560,28 @@ Server ichida: `AbsenceNoticesService.covering(schoolId, date, studentIds?)` —
 - U40: ROLLCALL'da «kelmadi» cron'i tasdiqlanmagan sinfni oyna yopilguncha kutadi — max(oyna oxiri, cron vaqti); keyin
   eshik ma'lumoti bo'yicha. SHADOW — AUTO kabi.
 
+### Pushlar, o'rinbosarlar, «darsda yo'q» (U37, U39, Q03 — P29c)
+
+- Push `ROLLCALL` (NOW; Android kanali `ustoz_rollcall` — ilova uni yaratishi kerak; `data: { type: 'STAFF_PUSH', kind: 'ROLLCALL',
+  classId, step: 'START' | 'REMINDER', count }`):
+  SHADOW / ROLLCALL rejimida oluvchiga 1-dars boshida, yo'qlama olinmasa — +10 da eslatma (sarlavha «1-dars yo'qlamasi»,
+  matn — sinf nomi). Tasdiqlansa, oyna yopilsa yoki oluvchi almashsa — hali yuborilmagani bekor qilinadi. Push bosilganda
+  ilova `GET /attendance/roll-calls/current` ni ochadi.
+- Oluvchi tartibi: panelda tayinlangan o'rinbosar → darsning o'qituvchisi → sinf rahbari. O'rinbosarning `current`
+  ro'yxatida o'sha kuni u o'tadigan sinf ham bor (sinf uning yuklamasida bo'lmasa ham).
+- O'rinbosarlar — faqat panel (`timetable.manage`; sinf rahbari — o'z sinfi):
+  `GET /timetable/substitutions?classId=` → `{ items: [{ id, classId, className, date, periodNo, subject, staffId,
+  staffName }], staff: [{ staffId, fullName }] }` (bugundan boshlab); `POST /timetable/substitutions`
+  `{ classId, date, periodNo, staffId }` → `201`; `DELETE /timetable/substitutions/:id` (jurnalda). Xatolar: `400`
+  `date: errors.substitution.outOfRange` (bugundan +60 kungacha), `date: errors.substitution.notSchoolDay`,
+  `periodNo: errors.substitution.noLesson` (jadvalda shu kuni bunday dars yo'q), `staffId: errors.substitution.staff`
+  (faol o'qituvchi, sinf rahbari, rahbariyat yoki navbatchi); `409` — darsda o'rinbosar bor yoki o'tgan kunnikini o'chirish.
+- «Darsda yo'q» (`NOT_IN_CLASS` ziddiyati): sinf rahbariga push darhol (`ATTENDANCE_CONFLICT`); navbatchi, sinf rahbari va
+  rahbariyat lentasida (`GET /notifications/feed`) `kind: 'STUDENT_NOT_IN_CLASS'`, `params: { studentName, className, time }`
+  — ziddiyat ochiq ekan (hal bo'lsa tushadi; fan o'qituvchisida yo'q). 15 daqiqada hal bo'lmasa — ota-onaga bir marta
+  (Parents: `data: { type: 'school_attendance', kind: 'NOT_IN_CLASS', studentId, date }`; matn: «Vali 07:52 da maktabga
+  kirgan, 1-darsda yo'q. Sinf rahbari aniqlamoqda.» — vaqt maktabga kirgan payti).
+
 ## Qayta tasdiq (U62)
 
 Sezgir amallarda ilova avval barmoq izi yoki PIN so'raydi, keyin so'rovni **qurilma kaliti** bilan imzolaydi (refresh

@@ -41,7 +41,9 @@ import { StaffCardReservationsService } from './staff-card-reservations.service'
 import { StaffCardsService } from './staff-cards.service';
 import { StaffDaysService } from './staff-days.service';
 import { StaffTimeController } from './staff-time.controller';
+import { NotInClassParentCron } from './not-in-class.cron';
 import { RollCallController } from './roll-call.controller';
+import { RollCallPushCron } from './roll-call-push.cron';
 import { RollCallService } from './roll-call.service';
 
 @Module({
@@ -72,6 +74,8 @@ import { RollCallService } from './roll-call.service';
     AttendanceEscalationCron,
     AttendanceConflictService,
     RollCallService,
+    RollCallPushCron,
+    NotInClassParentCron,
     AttendanceReportsService,
     AttendanceChildService,
     AttendanceChildHistoryService,
