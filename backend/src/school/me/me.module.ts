@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AttendanceModule } from '../attendance/attendance.module';
 import { SchoolCoreModule } from '../school-core.module';
+import { MeTeachingService } from './me-teaching.service';
 import { MeTodayService } from './me-today.service';
 import { MeController } from './me.controller';
 
@@ -8,6 +9,6 @@ import { MeController } from './me.controller';
 @Module({
   imports: [SchoolCoreModule, AttendanceModule],
   controllers: [MeController],
-  providers: [MeTodayService],
+  providers: [MeTodayService, MeTeachingService],
 })
 export class MeModule {}

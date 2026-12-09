@@ -122,6 +122,21 @@ describe('School parent connect', () => {
     expect(directorFeed.some((n) => n.kind === 'PARENT_MESSAGE')).toBe(false);
   });
 
+  it("TZ U13: the staff list row shows the topic of the parent's latest message that has one", async () => {
+    const thread = (await start(homeroomId)).json();
+    const topic = async () => (await call(homeroom, 'GET', '/parent-threads')).json().items[0].preview.topic;
+    expect(await topic()).toBe('ABSENCE');
+
+    await call(homeroom, 'POST', `/parent-threads/${thread.id}/messages`, { body: 'Rahmat, belgilab qoʻydim.' });
+    expect(await topic()).toBe('ABSENCE');
+
+    await parentApi(mother.token, 'POST', `/threads/${thread.id}/messages`, { body: '3-misol tushunarsiz', topic: 'HOMEWORK' });
+    expect(await topic()).toBe('HOMEWORK');
+
+    await parentApi(mother.token, 'POST', `/threads/${thread.id}/messages`, { body: 'Yana bir savol' });
+    expect(await topic()).toBe('HOMEWORK');
+  });
+
   it('round-trips a reply with a push, unread counters and read receipts', async () => {
     const thread = (await start(homeroomId)).json();
     await call(homeroom, 'POST', `/parent-threads/${thread.id}/read`);
