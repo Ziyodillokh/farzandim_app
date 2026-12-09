@@ -12,6 +12,9 @@ typedef Reply = ({int status, Object? body});
 class FakeServer implements HttpClientAdapter {
   FakeServer() {
     on('GET', '/school/mobile/config', () => (status: 200, body: config()));
+    on('GET', '/school/auth/me', () => (status: 200, body: me()));
+    on('GET', '/school/me/today', () => (status: 200, body: today()));
+    on('GET', '/school/notifications/feed', () => (status: 200, body: <Object?>[]));
   }
 
   /// `METHOD /path` — `/api` siz.
@@ -54,9 +57,30 @@ class FakeServer implements HttpClientAdapter {
   };
 
   static Map<String, Object?> me({String name = 'Rahimova Nigora'}) => {
-    'staff': {'fullName': name},
-    'school': {'name': '24-maktab'},
+    'staff': {'id': 'staff-1', 'fullName': name, 'role': 'TEACHER'},
+    'school': {'name': '24-maktab', 'code': 'MK24'},
     'scope': 'OWN_CLASS',
+    'permissions': <String>[],
+    'shells': ['TEACHER'],
+  };
+
+  /// `GET /school/me/today` — bitta hozirgi dars, navbatda 2 ta javobsiz xabar.
+  static Map<String, Object?> today() => {
+    'date': '2026-12-09',
+    'dayOff': null,
+    'lessons': [
+      {
+        'classId': 'class-1',
+        'className': '5-A',
+        'subject': 'Matematika',
+        'room': '204',
+        'periodNo': 2,
+        'start': '09:00',
+        'end': '09:45',
+        'state': 'NOW',
+      },
+    ],
+    'queue': {'unreadThreads': 2, 'toReview': 0, 'earlyExitsToDecide': null},
   };
 
   static Reply error(int status, String code) => (status: status, body: {'statusCode': status, 'code': code});

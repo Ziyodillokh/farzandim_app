@@ -1,5 +1,7 @@
 package com.farzandim.teacher
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -11,5 +13,32 @@ class MainActivity : FlutterFragmentActivity() {
         // Ilovalar ro'yxatidagi (recents) rasmda o'quvchi ma'lumoti ko'rinmasin — qulf faqat 5 daqiqadan keyin chiqadi
         // (TZ U04). Skrinshot taqiqlanmaydi. Android 12 va undan eskisida — Flutter'dagi yopqich (LockGate).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+        createPushChannels()
+    }
+
+    /**
+     * Push toifalari kanallari (TZ U43): server `ustoz_<toifa>` kanaliga yuboradi (`staff-push.i18n.ts`), o'qituvchi
+     * telefon sozlamasida toifani alohida o'chira oladi. Kanal yo'q bo'lsa FCM umumiy kanalga tushiradi — shuning uchun
+     * yangi toifa qo'shilganda shu ro'yxatga ham qo'shiladi. Qayta yaratish zararsiz (nom yangilanadi, sozlama saqlanadi).
+     */
+    private fun createPushChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val high = NotificationManager.IMPORTANCE_HIGH
+        val normal = NotificationManager.IMPORTANCE_DEFAULT
+        val channels = listOf(
+            Triple("ustoz_rollcall", "Yo'qlama", high),
+            Triple("ustoz_parent_message", "Ota-onadan xabar", high),
+            Triple("ustoz_early_exit", "Erta ketish so'rovi", high),
+            Triple("ustoz_absence_notice", "«Sababli» ariza", high),
+            Triple("ustoz_stepped_out", "Dars vaqtida maktabdan chiqish", high),
+            Triple("ustoz_attendance_conflict", "Davomatda nomuvofiqlik", normal),
+            Triple("ustoz_homework_submitted", "Tekshirish uchun uy ishi", normal),
+            Triple("ustoz_announcement", "Maktab e'loni", normal),
+            Triple("ustoz_thread_escalated", "Rahbariyatga bildirilgan suhbat", normal),
+            Triple("ustoz_digest", "Ertalabki yig'ma", NotificationManager.IMPORTANCE_LOW),
+        )
+        getSystemService(NotificationManager::class.java)?.createNotificationChannels(
+            channels.map { (id, name, importance) -> NotificationChannel(id, name, importance) },
+        )
     }
 }

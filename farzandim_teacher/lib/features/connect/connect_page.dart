@@ -65,7 +65,7 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Parvoz Ustoz', style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
+                  Text('Parvoz Employees', style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   if (note != null) ...[
                     Text(note, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),

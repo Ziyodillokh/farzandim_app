@@ -33,7 +33,7 @@ final class DeviceSession {
 
   final String id;
 
-  /// `true` — «Parvoz Ustoz» ilovasi; `false` — Maktab paneli (brauzer).
+  /// `true` — «Parvoz Employees» ilovasi; `false` — Maktab paneli (brauzer).
   final bool isMobile;
   final String title;
   final DateTime lastUsedAt;

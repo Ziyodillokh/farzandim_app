@@ -46,11 +46,11 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Ustoz Dev")
+            resValue("string", "app_name", "Employees Dev")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Parvoz Ustoz")
+            resValue("string", "app_name", "Parvoz Employees")
         }
     }
 

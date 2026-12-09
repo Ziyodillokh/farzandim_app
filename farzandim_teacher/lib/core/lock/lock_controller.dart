@@ -90,7 +90,7 @@ final lockControllerProvider = NotifierProvider<LockController, AppLockState>(Lo
 class LockController extends Notifier<AppLockState> {
   static const backgroundTimeout = Duration(minutes: 5);
   static const biometricText = BiometricPromptText(
-    title: 'Parvoz Ustoz',
+    title: 'Parvoz Employees',
     subtitle: 'Ilovani ochish',
     cancel: 'PIN kod',
   );

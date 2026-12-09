@@ -1,84 +1,256 @@
-// Bosh sahifa — vaqtinchalik: kim ulangani va «Chiqish». «Bugun» (E06) va boshqa bo'limlar 3-bosqichda (P26).
+// «Bugun» (TZ U10, E06): hozirgi / keyingi dars, qaror kutayotgan ishlar (javobsiz xabarlar, tekshirish, erta ketish) va
+// kunning darslari. Avatar — profil, qo'ng'iroqcha — bildirishnomalar. Pastga tortsa — yangilanadi.
 
-import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
+import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/home/data/today_repository.dart';
+import 'package:farzandim_teacher/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
-
-/// Bosh sahifadagi qisqa ma'lumot.
-typedef StaffSummary = ({String name, String school});
-
-/// `/auth/me` dan xodim va maktab nomi (telefonda doim `OWN_CLASS`).
-final AutoDisposeFutureProvider<StaffSummary> meProvider = FutureProvider.autoDispose<StaffSummary>((ref) async {
-  final me = _object(await ref.watch(parvozCoreProvider).api.get('/school/auth/me'));
-  return (name: '${_object(me['staff'])['fullName'] ?? ''}', school: '${_object(me['school'])['name'] ?? ''}');
-});
-
-Map<Object?, Object?> _object(Object? value) => value is Map ? value : const <Object?, Object?>{};
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(meProvider);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Parvoz Ustoz'),
-        actions: [
-          IconButton(
-            key: const Key('home.profile'),
-            tooltip: 'Profil',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.push(AppRoutes.profile),
+    final me = ref.watch(staffMeProvider);
+    final today = ref.watch(todayProvider);
+    final hasUnread = ref.watch(hasUnreadNotificationsProvider);
+    // Xato bo'lsa — ekranning o'zida ko'rinadi (bu yerda tashqariga otilmaydi).
+    Future<void> refresh() async {
+      ref
+        ..invalidate(staffMeProvider)
+        ..invalidate(todayProvider)
+        ..invalidate(notificationsProvider);
+      try {
+        await ref.read(todayProvider.future);
+      } on ApiFailure {
+        return;
+      }
+    }
+
+    return GScreen(
+      onRefresh: refresh,
+      top: _Header(me: me.valueOrNull, hasUnread: hasUnread),
+      children: switch (today) {
+        AsyncData(:final value) => _content(value),
+        // Qayta urinish paytida — xato emas, kutish belgisi.
+        AsyncError(:final error) when !today.isLoading => [
+          GNote(
+            key: const Key('home.error'),
+            kind: GNoteKind.warn,
+            text: error is ApiFailure ? failureText(error) : "Ma'lumotni yuklab bo'lmadi. Qayta urinib ko'ring.",
+          ),
+          GButton(key: const Key('home.retry'), label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: refresh),
+        ],
+        _ => const [
+          Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator()),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
+      },
+    );
+  }
+
+  List<Widget> _content(TodayView view) {
+    final focus = view.focus;
+    return [
+      if (view.dayOff)
+        GNote(text: view.dayOffName == null ? 'Bugun dam olish kuni.' : 'Bugun bayram: ${view.dayOffName}.'),
+      if (focus != null) _FocusCard(lesson: focus),
+      _QueueRow(queue: view.queue),
+      if (view.lessons.isNotEmpty)
+        GSection(
+          title: 'Bugungi darslar',
+          child: GList(children: [for (final lesson in view.lessons) _LessonRow(lesson: lesson)]),
+        )
+      else if (!view.dayOff)
+        const GNote(kind: GNoteKind.plain, text: "Bugun jadvalda sizning darsingiz yo'q."),
+    ];
+  }
+}
+
+String _lessonMeta(TodayLesson lesson) =>
+    '${lesson.periodNo}-dars · ${lesson.start}–${lesson.end}${lesson.room == null ? '' : ' · ${lesson.room}'}';
+
+class _Header extends StatelessWidget {
+  const _Header({required this.me, required this.hasUnread});
+
+  final StaffMe? me;
+  final bool hasUnread;
+
+  @override
+  Widget build(BuildContext context) {
+    // «Familiya Ism Otasining ismi» — salomlashuvda ism.
+    final parts = (me?.fullName ?? '').split(' ').where((p) => p.isNotEmpty).toList();
+    final first = parts.length > 1 ? parts[1] : (parts.firstOrNull ?? '');
+    final initials = parts.take(2).map((p) => p.characters.first).join();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(GSpace.screenH, 8, GSpace.screenH, 4),
+      child: Row(
+        children: [
+          GPressable(
+            key: const Key('home.profile'),
+            semanticLabel: 'Profil',
+            onTap: () => context.push(AppRoutes.profile),
+            child: GAvatar(initials: initials.isEmpty ? '•' : initials),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                switch (me) {
-                  AsyncData(:final value) => Column(
-                    children: [
-                      Text(value.name, key: const Key('home.name'), style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 4),
-                      Text(value.school, style: theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                  AsyncError(:final error) => Column(
-                    children: [
-                      Text(
-                        error is ApiFailure ? failureText(error) : "Xatolik yuz berdi. Qayta urinib ko'ring.",
-                        textAlign: TextAlign.center,
-                      ),
-                      TextButton(
-                        key: const Key('home.retry'),
-                        onPressed: () => ref.invalidate(meProvider),
-                        child: const Text('Qayta urinish'),
-                      ),
-                    ],
-                  ),
-                  _ => const CircularProgressIndicator(),
-                },
-                const SizedBox(height: 32),
-                OutlinedButton(
-                  key: const Key('home.signOut'),
-                  onPressed: ref.read(parvozCoreProvider).session.signOut,
-                  child: const Text('Chiqish'),
+                Text(me?.schoolName ?? '', style: GText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  first.isEmpty ? 'Xush kelibsiz' : 'Xush kelibsiz, $first',
+                  key: const Key('home.greeting'),
+                  style: GText.h3,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-        ),
+          GIconButton(
+            key: const Key('home.notifications'),
+            icon: GIcons.bell,
+            label: hasUnread ? "Bildirishnomalar, o'qilmagani bor" : 'Bildirishnomalar',
+            badge: hasUnread,
+            onPressed: () => context.push(AppRoutes.notifications),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _FocusCard extends StatelessWidget {
+  const _FocusCard({required this.lesson});
+
+  final TodayLesson lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = lesson.state == LessonState.now;
+    return GGlass(
+      key: const Key('home.focus'),
+      kind: GGlassKind.feat,
+      child: Row(
+        children: [
+          GTile(icon: now ? GIcons.playCircle : GIcons.clock, hue: now ? GHue.green : GHue.blue),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(now ? 'Hozir darsda' : 'Keyingi dars', style: GText.label),
+                const SizedBox(height: 4),
+                Text(
+                  '${lesson.className} · ${lesson.subject}',
+                  style: GText.h3,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(_lessonMeta(lesson), style: GText.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef _QueueItem = ({String key, String label, int count, GIconData icon, String route});
+
+class _QueueRow extends StatelessWidget {
+  const _QueueRow({required this.queue});
+
+  final TodayQueue queue;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <_QueueItem>[
+      if (queue.unreadThreads case final count?)
+        (
+          key: 'home.queue.messages',
+          label: 'Xabarlar',
+          count: count,
+          icon: GIcons.chatsCircle,
+          route: AppRoutes.messages,
+        ),
+      if (queue.toReview case final count?)
+        (
+          key: 'home.queue.review',
+          label: 'Tekshirish',
+          count: count,
+          icon: GIcons.clipboardText,
+          route: AppRoutes.homework,
+        ),
+      if (queue.earlyExitsToDecide case final count?)
+        (key: 'home.queue.exits', label: 'Erta ketish', count: count, icon: GIcons.doorOpen, route: AppRoutes.classes),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Row(
+      children: [
+        for (final (index, item) in items.indexed) ...[
+          if (index > 0) const SizedBox(width: 10),
+          Expanded(child: _QueueTile(item: item)),
+        ],
+      ],
+    );
+  }
+}
+
+class _QueueTile extends StatelessWidget {
+  const _QueueTile({required this.item});
+
+  final _QueueItem item;
+
+  @override
+  Widget build(BuildContext context) => GPressable(
+    key: Key(item.key),
+    semanticLabel: '${item.label}: ${item.count}',
+    onTap: () => context.go(item.route),
+    child: GGlass(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GTile(icon: item.icon, size: 36, hue: item.count > 0 ? GHue.blue : GHue.slate),
+          const SizedBox(height: 12),
+          Text('${item.count}', style: GText.display(26)),
+          const SizedBox(height: 4),
+          Text(item.label, style: GText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+    ),
+  );
+}
+
+class _LessonRow extends StatelessWidget {
+  const _LessonRow({required this.lesson});
+
+  final TodayLesson lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    final (chip, kind) = switch (lesson.state) {
+      LessonState.now => ('Hozir', GChipKind.ok),
+      LessonState.next => ('Keyingi', GChipKind.info),
+      LessonState.done => ("O'tdi", GChipKind.neutral),
+      LessonState.later => (null, GChipKind.neutral),
+    };
+    return GListItem(
+      leading: SizedBox(width: 48, child: Text(lesson.start, style: GText.display(14))),
+      title: '${lesson.className} · ${lesson.subject}',
+      subtitle: _lessonMeta(lesson),
+      trailing: chip == null ? null : GChip(label: chip, kind: kind),
+      showChevron: false,
     );
   }
 }

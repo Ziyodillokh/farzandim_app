@@ -94,7 +94,7 @@ class _PrivacyCover extends StatelessWidget {
           children: [
             Icon(Icons.lock_outline, size: 40, color: theme.colorScheme.primary),
             const SizedBox(height: 12),
-            Text('Parvoz Ustoz', style: theme.textTheme.titleLarge),
+            Text('Parvoz Employees', style: theme.textTheme.titleLarge),
           ],
         ),
       ),

@@ -84,7 +84,7 @@ void main() {
     await enterPin(tester, testPin);
 
     expect(find.byType(LockScreen), findsNothing);
-    expect(find.text('Rahimova Nigora'), findsOneWidget);
+    expect(find.text('Xush kelibsiz, Nigora'), findsOneWidget);
   });
 
   testWidgets("xato PIN — qolgan urinishlar; hisoblagich omborda, to'g'ri PIN uni nolga qaytaradi", (tester) async {
