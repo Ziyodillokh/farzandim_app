@@ -11,4 +11,13 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const blocked = '/blocked';
   static const update = '/update';
+
+  /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
+  static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
+  static const newHomework = '$homework/new';
+  static String submissions(String assignmentId) => '$homework/${Uri.encodeComponent(assignmentId)}';
+  static String review(String assignmentId, {String? studentId}) => Uri(
+    path: '${submissions(assignmentId)}/review',
+    queryParameters: studentId == null ? null : {'student': studentId},
+  ).toString();
 }

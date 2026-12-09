@@ -9,6 +9,7 @@ import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/homework_page.dart';
 import 'package:farzandim_teacher/features/login/presentation/login_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
+import 'package:farzandim_teacher/features/messages/presentation/thread_page.dart';
 import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
 import 'package:farzandim_teacher/features/profile/presentation/profile_page.dart';
 import 'package:farzandim_teacher/features/shell/staff_shell.dart';
@@ -49,7 +50,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(appGateProvider, (_, next) => gate.value = next)
     ..onDispose(gate.dispose);
+  // Tab ichidagi ichki sahifalar (suhbat, uy ishi formasi, tekshirish) shu navigatorda — menyu ustida, to'liq ekran.
+  final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final router = GoRouter(
+    navigatorKey: rootKey,
     refreshListenable: gate,
     redirect: (context, state) => gateRedirect(gate.value, state.uri),
     routes: [
@@ -57,7 +61,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => StaffShell(navigationShell: shell),
         branches: [
           _branch(AppRoutes.home, (_) => const HomePage()),
-          _branch(AppRoutes.messages, (_) => const MessagesPage()),
+          _branch(
+            AppRoutes.messages,
+            (_) => const MessagesPage(),
+            routes: [
+              GoRoute(
+                path: 'thread/:id',
+                parentNavigatorKey: rootKey,
+                builder: (context, state) => ThreadPage(threadId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
           _branch(AppRoutes.homework, (_) => const HomeworkPage()),
           _branch(AppRoutes.classes, (_) => const ClassesPage()),
         ],
@@ -81,6 +95,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-StatefulShellBranch _branch(String path, Widget Function(BuildContext context) page) => StatefulShellBranch(
-  routes: [GoRoute(path: path, builder: (context, state) => page(context))],
+StatefulShellBranch _branch(
+  String path,
+  Widget Function(BuildContext context) page, {
+  List<RouteBase> routes = const [],
+}) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (context, state) => page(context), routes: routes)],
 );
