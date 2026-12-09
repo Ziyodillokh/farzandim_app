@@ -91,6 +91,8 @@ void main() {
       await tapVisible(tester, const Key('profile.revoke.sid-web'));
 
       expect(server.count('DELETE', '$_sessionsPath/sid-web'), 1);
+      // Javob oxirgi kadrdan keyin kelishi mumkin — ro'yxatni qayta so'rash keyingi kadrda.
+      await tester.pumpAndSettle();
       expect(server.count('GET', _sessionsPath), 2);
       expect(find.text('Brauzer'), findsNothing);
       expect(store.value, isNotNull);
@@ -172,6 +174,8 @@ void main() {
       await tapVisible(tester, const Key('profile.revoke.sid-web'));
 
       expect(find.byType(SnackBar), findsOneWidget);
+      // Javob oxirgi kadrdan keyin kelishi mumkin — ro'yxatni qayta so'rash keyingi kadrda.
+      await tester.pumpAndSettle();
       expect(server.count('GET', _sessionsPath), 2);
     });
 

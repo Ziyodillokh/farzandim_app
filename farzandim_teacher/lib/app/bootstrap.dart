@@ -23,11 +23,14 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> bootstrap(AppEnv env) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Shriftlar ilova ichida (`assets/google_fonts`) — tarmoqdan yuklanmaydi (internetsiz ham, maxfiylik uchun ham).
+  GoogleFonts.config.allowRuntimeFetching = false;
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     _log('flutter error: ${details.exception.runtimeType}', details.stack);

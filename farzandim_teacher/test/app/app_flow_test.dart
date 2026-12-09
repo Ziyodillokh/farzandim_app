@@ -59,10 +59,13 @@ void main() {
     await tester.tap(find.byKey(const Key('connect.submit')));
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text('Rahimova Nigora'), findsOneWidget);
+    expect(find.text('Xush kelibsiz, Nigora'), findsOneWidget);
     expect(store.value?.sessionId, 'sid-1');
 
-    await tester.tap(find.byKey(const Key('home.signOut')));
+    await tester.tap(find.byKey(const Key('home.profile')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('profile.signOut')));
+    await tester.tap(find.byKey(const Key('profile.signOut')));
     await tester.pumpAndSettle();
     expect(find.byType(ConnectPage), findsOneWidget);
     expect(server.count('DELETE', '/school/auth/sessions/sid-1'), 1);

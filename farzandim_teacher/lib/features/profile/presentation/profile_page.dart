@@ -182,7 +182,9 @@ class _SessionTileState extends ConsumerState<_SessionTile> {
       contentPadding: EdgeInsets.zero,
       leading: Icon(session.isMobile ? Icons.smartphone : Icons.computer),
       title: Text(session.title),
-      subtitle: Text('${session.isMobile ? '«Parvoz Ustoz» ilovasi' : 'Maktab paneli'} · ${_when(session.lastUsedAt)}'),
+      subtitle: Text(
+        '${session.isMobile ? '«Parvoz Employees» ilovasi' : 'Maktab paneli'} · ${_when(session.lastUsedAt)}',
+      ),
       trailing: session.isCurrent
           ? const Text('Shu telefon')
           : TextButton(

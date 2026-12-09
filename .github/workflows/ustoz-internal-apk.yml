@@ -1,7 +1,7 @@
-name: Ustoz ichki APK
+name: Parvoz Employees ichki APK
 
 # ─────────────────────────────────────────────────────────────────────────────
-# «Parvoz Ustoz» ichki sinov APK'si (TZ P27): `main` ga har birlashtirishdan
+# «Parvoz Employees» (o'qituvchi ilovasi) ichki sinov APK'si (TZ P27): `main` ga har birlashtirishdan
 # keyin (yoki qo'lda) dev flavor (`com.farzandim.teacher.dev`, haqiqiy server)
 # yig'iladi va Actions sahifasida yuklab olish uchun qo'yiladi (30 kun).
 #
@@ -93,12 +93,12 @@ jobs:
           certs="$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-dev-release.apk)"
           echo "$certs" | grep -q 'CN=Parvoz Ustoz Internal' || { echo "::error::APK ichki kalit bilan imzolanmagan"; exit 1; }
           mv build/app/outputs/flutter-apk/app-dev-release.apk \
-            "build/app/outputs/flutter-apk/Parvoz-Ustoz-ichki-${{ github.run_number }}.apk"
+            "build/app/outputs/flutter-apk/Parvoz-Employees-ichki-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Parvoz-Ustoz-ichki-${{ github.run_number }}
-          path: farzandim_teacher/build/app/outputs/flutter-apk/Parvoz-Ustoz-ichki-${{ github.run_number }}.apk
+          name: Parvoz-Employees-ichki-${{ github.run_number }}
+          path: farzandim_teacher/build/app/outputs/flutter-apk/Parvoz-Employees-ichki-${{ github.run_number }}.apk
           retention-days: 30
           if-no-files-found: error
 

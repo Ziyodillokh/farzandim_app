@@ -1,14 +1,19 @@
-// Yo'nalishlar: darvoza holati (ulanganmi, to'siq, yangilash) yagona `redirect` da hal qilinadi (TZ: rol bo'yicha qobiq
-// keyingi bosqichlarda shu yerga qo'shiladi).
+// Yo'nalishlar: darvoza holati (ulanganmi, to'siq, yangilash) yagona `redirect` da hal qilinadi. Ichkarida — o'qituvchi
+// qobig'i (4 tab, har biri o'z navigatsiya steki bilan); profil va bildirishnomalar tablar ustidan ochiladi.
 
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
 import 'package:farzandim_teacher/features/connect/connect_page.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
+import 'package:farzandim_teacher/features/homework/presentation/homework_page.dart';
 import 'package:farzandim_teacher/features/login/presentation/login_page.dart';
+import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
+import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
 import 'package:farzandim_teacher/features/profile/presentation/profile_page.dart';
+import 'package:farzandim_teacher/features/shell/staff_shell.dart';
 import 'package:farzandim_teacher/features/status/status_page.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -48,7 +53,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: gate,
     redirect: (context, state) => gateRedirect(gate.value, state.uri),
     routes: [
-      GoRoute(path: AppRoutes.home, builder: (context, state) => const HomePage()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => StaffShell(navigationShell: shell),
+        branches: [
+          _branch(AppRoutes.home, (_) => const HomePage()),
+          _branch(AppRoutes.messages, (_) => const MessagesPage()),
+          _branch(AppRoutes.homework, (_) => const HomeworkPage()),
+          _branch(AppRoutes.classes, (_) => const ClassesPage()),
+        ],
+      ),
+      GoRoute(path: AppRoutes.notifications, builder: (context, state) => const NotificationsPage()),
       GoRoute(
         path: AppRoutes.connect,
         // Har yangi QR kodi — yangi holat (oldingi kiritilgan matn bilan aralashmasin).
@@ -66,3 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+StatefulShellBranch _branch(String path, Widget Function(BuildContext context) page) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (context, state) => page(context))],
+);

@@ -1,5 +1,5 @@
 name: farzandim_teacher
-description: "Parvoz Ustoz — o'qituvchi ilovasi"
+description: "Parvoz Employees — maktab xodimlari ilovasi (o'qituvchi, rahbar)"
 publish_to: none
 
 # Server `X-App-Version` / `device.appVersion` ni faqat `1.0.0` yoki `1.0.0+27` shaklida qabul qiladi.
@@ -19,6 +19,8 @@ dependencies:
   flutter_riverpod: ^2.6.1
   flutter_secure_storage: ^11.2.0
   go_router: ^14.6.2
+  # Shriftlar ilova ichida (assets/google_fonts) — tarmoqdan yuklanmaydi (bootstrap: allowRuntimeFetching = false).
+  google_fonts: ^6.2.1
   package_info_plus: ^10.2.2
   parvoz_core:
     path: ../packages/parvoz_core
@@ -34,3 +36,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/google_fonts/
