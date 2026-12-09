@@ -112,6 +112,18 @@ Map<String, Object?> _exit(String id, {required String status, required String t
   'decidedByName': null,
 };
 
+/// «Bugun»: hozirgi dars — boshqa o'qituvchining o'rniga (`substitute: true`).
+Map<String, Object?> _substituteToday({required String classId}) {
+  final today = FakeServer.today();
+  final lesson = (today['lessons']! as List<Object?>).single! as Map<String, Object?>;
+  return {
+    ...today,
+    'lessons': [
+      {...lesson, 'classId': classId, 'substitute': true},
+    ],
+  };
+}
+
 void main() {
   late FakeServer server;
 
@@ -224,6 +236,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ClassPage), findsOneWidget);
+    });
+
+    testWidgets("o'rinbosarlik darsi boshqa sinfda — «O'rinbosar» belgisi, sinf varag'i yo'q", (tester) async {
+      server.on('GET', '/school/me/today', () => (status: 200, body: _substituteToday(classId: 'class-9')));
+      await pumpHome(tester);
+
+      expect(find.text("2-dars · 09:00\u2060–\u206009:45 · 204 · o'rinbosar"), findsWidgets);
+      await openSheet(tester);
+
+      expect(find.byKey(const Key('lessonSheet.substitute')), findsOneWidget);
+      expect(find.byKey(const Key('lessonSheet.classPage')), findsNothing);
+      expect(find.byKey(const Key('lessonSheet.homework')), findsNothing);
+    });
+
+    testWidgets("o'z sinfida o'rinbosar — belgi bor, «Ro'yxat» qoladi", (tester) async {
+      server
+        ..on('GET', '/school/auth/me', () => (status: 200, body: _me()))
+        ..on('GET', '/school/me/today', () => (status: 200, body: _substituteToday(classId: 'class-1')));
+      await pumpHome(tester);
+      await openSheet(tester);
+
+      expect(find.byKey(const Key('lessonSheet.substitute')), findsOneWidget);
+      expect(find.byKey(const Key('lessonSheet.classPage')), findsOneWidget);
     });
 
     testWidgets("shu darsning yo'qlamasi ochiq — «Yo'qlama» ko'rinadi va yo'qlamaga olib boradi", (tester) async {

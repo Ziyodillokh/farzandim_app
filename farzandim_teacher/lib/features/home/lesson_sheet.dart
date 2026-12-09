@@ -50,6 +50,27 @@ class LessonSheet extends ConsumerWidget {
     final now = ref.watch(attendanceClockProvider)();
     final counts = day?.counts;
     final total = counts?.total ?? 0;
+    // O'rinbosarlik darsi boshqa sinfda bo'lsa — uning varag'i o'qituvchiga yopiq.
+    final showsClassPage = !lesson.substitute || teacherClass != null;
+    final actions = <Widget>[
+      if (canAssign)
+        _ActionTile(
+          key: const Key('lessonSheet.homework'),
+          icon: GIcons.clipboardText,
+          hue: GHue.teal,
+          title: 'Uy ishi berish',
+          subtitle: 'Sinf va fan tayyor',
+          onTap: () => _push(context, AppRoutes.newHomeworkFor(classId: lesson.classId, lessonSubject: lesson.subject)),
+        ),
+      if (showsClassPage)
+        _ActionTile(
+          key: const Key('lessonSheet.classPage'),
+          icon: GIcons.users,
+          title: "Ro'yxat",
+          subtitle: total > 0 ? "$total o'quvchi" : "Sinf varag'i",
+          onTap: () => _go(context, AppRoutes.classPage(lesson.classId)),
+        ),
+    ];
 
     return Column(
       key: const Key('lessonSheet'),
@@ -64,6 +85,13 @@ class LessonSheet extends ConsumerWidget {
           children: [
             GChip(icon: GIcons.clock, label: '${lesson.start}⁠–⁠${lesson.end}'),
             if (lesson.room case final room?) GChip(icon: GIcons.mapPin, label: room),
+            if (lesson.substitute)
+              const GChip(
+                key: Key('lessonSheet.substitute'),
+                icon: GIcons.userSwitch,
+                kind: GChipKind.warn,
+                label: "O'rinbosar",
+              ),
             if (counts != null && total > 0)
               GChip(
                 key: const Key('lessonSheet.inside'),
@@ -78,38 +106,18 @@ class LessonSheet extends ConsumerWidget {
           _RollCallTile(rollCall: rollCall, now: now, onTap: () => _go(context, AppRoutes.rollCall(lesson.classId))),
           const SizedBox(height: 10),
         ],
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (canAssign) ...[
-                Expanded(
-                  child: _ActionTile(
-                    key: const Key('lessonSheet.homework'),
-                    icon: GIcons.clipboardText,
-                    hue: GHue.teal,
-                    title: 'Uy ishi berish',
-                    subtitle: 'Sinf va fan tayyor',
-                    onTap: () => _push(
-                      context,
-                      AppRoutes.newHomeworkFor(classId: lesson.classId, lessonSubject: lesson.subject),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
+        if (actions.isNotEmpty)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, action) in actions.indexed) ...[
+                  if (index > 0) const SizedBox(width: 10),
+                  Expanded(child: action),
+                ],
               ],
-              Expanded(
-                child: _ActionTile(
-                  key: const Key('lessonSheet.classPage'),
-                  icon: GIcons.users,
-                  title: "Ro'yxat",
-                  subtitle: total > 0 ? "$total o'quvchi" : "Sinf varag'i",
-                  onTap: () => _go(context, AppRoutes.classPage(lesson.classId)),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
         for (final exit in exits) ...[const SizedBox(height: 10), _ExitRow(exit: exit)],
       ],
     );

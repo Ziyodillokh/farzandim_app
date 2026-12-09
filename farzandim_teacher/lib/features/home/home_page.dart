@@ -78,8 +78,13 @@ class HomePage extends ConsumerWidget {
 }
 
 // Vaqt oralig'i (U+2060 — so'z bog'lovchi) bir qatorda qoladi: «08:30–» / «09:15» bo'lib bo'linmaydi.
-String _lessonMeta(TodayLesson lesson) =>
-    '${lesson.periodNo}-dars · ${lesson.start}\u2060–\u2060${lesson.end}${lesson.room == null ? '' : ' · ${lesson.room}'}';
+// Boshqa o'qituvchining o'rniga o'tiladigan dars — oxirida «o'rinbosar».
+String _lessonMeta(TodayLesson lesson) => [
+  '${lesson.periodNo}-dars',
+  '${lesson.start}\u2060–\u2060${lesson.end}',
+  ?lesson.room,
+  if (lesson.substitute) "o'rinbosar",
+].join(' · ');
 
 class _Header extends StatelessWidget {
   const _Header({required this.me, required this.hasUnread});
