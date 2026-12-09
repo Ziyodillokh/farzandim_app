@@ -46,6 +46,11 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/attendance/early-exits', access: 'permission' },
   { route: 'POST /api/school/attendance/early-exits', access: 'permission' },
   { route: 'POST /api/school/attendance/early-exits/:id/decision', access: 'permission' },
+  // «Sababli» arizalar (TZ U35): sinf rahbari sinfi — ro'yxat, qaror (tasdiq 1 bosishda, rad etish sabab bilan),
+  // «ma'lumotnoma ko'rildi».
+  { route: 'GET /api/school/attendance/absence-notices', access: 'permission' },
+  { route: 'POST /api/school/attendance/absence-notices/:id/decision', access: 'permission' },
+  { route: 'POST /api/school/attendance/absence-notices/:id/certificate', access: 'permission' },
   // Ziddiyatlar navbati (TZ U31): bugungi ochiqlar va 1–2 bosishda hal qilish — sinf rahbari sinfi.
   { route: 'GET /api/school/attendance/conflicts', access: 'permission' },
   { route: 'POST /api/school/attendance/conflicts/:id/resolve', access: 'permission' },

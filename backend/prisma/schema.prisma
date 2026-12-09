@@ -2189,6 +2189,7 @@ model School {
   attendance          SchoolAttendance[]
   events              SchoolAttendanceEvent[]
   earlyExits          SchoolEarlyExit[]
+  absenceNotices      SchoolAbsenceNotice[]
   attendanceConflicts SchoolAttendanceConflict[]
   parentNotices       SchoolParentNotice[]
   studentNotes        SchoolStudentNote[]
@@ -2574,6 +2575,7 @@ model SchoolStudent {
   guardians           SchoolStudentGuardian[]
   attendance          SchoolAttendance[]
   attendanceConflicts SchoolAttendanceConflict[]
+  absenceNotices      SchoolAbsenceNotice[]
   notes               SchoolStudentNote[]
   announcementReads   SchoolAnnouncementStudentRead[]
   homeworkSubmissions SchoolHomeworkSubmission[]
@@ -2827,6 +2829,55 @@ enum EarlyExitRejectReason {
   CALL_SCHOOL
   IMPORTANT_LESSON
   TIME_UNSUITABLE
+}
+
+/// «Sababli» ariza sababi (TZ U35): ota-ona tanlaydi.
+enum AbsenceNoticeReason {
+  ILLNESS
+  FAMILY
+  OTHER
+}
+
+/// «Sababli» ariza holati: PENDING va CONFIRMED — faol (shu kunlarga «kelmadi» ketmaydi).
+enum AbsenceNoticeStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+/// «Sababli» ariza (TZ U35): ota-ona o'quv kunlari oralig'iga (3 orqaga — 7 oldinga) yuboradi, sinf rahbari tasdiqlaydi yoki
+/// sabab bilan rad etadi. Tasdiq qamragan o'quv kunlari davomatda EXCUSED. Rasm olinmaydi — faqat «ma'lumotnoma ko'rildi».
+model SchoolAbsenceNotice {
+  id                       String              @id @default(uuid())
+  schoolId                 String              @map("school_id")
+  studentId                String              @map("student_id")
+  /// Yuborilgan paytdagi sinf (o'quvchi boshqa sinfga o'tsa ham ariza tarixi saqlanadi).
+  classId                  String?             @map("class_id")
+  fromDate                 String              @map("from_date")
+  toDate                   String              @map("to_date")
+  reason                   AbsenceNoticeReason
+  /// Ota-ona izohi (≤ 300) — xodimlardan faqat sinf rahbari ko'radi.
+  note                     String?
+  status                   AbsenceNoticeStatus @default(PENDING)
+  submittedAt              DateTime            @default(now()) @map("submitted_at")
+  submittedByUserId        String?             @map("submitted_by_user_id")
+  submittedByGuardianId    String?             @map("submitted_by_guardian_id")
+  decidedAt                DateTime?           @map("decided_at")
+  decidedByStaffId         String?             @map("decided_by_staff_id")
+  /// Qaror qilgan xodim o'sha paytda sinf rahbari edimi (ota-ona tarixida «Sinf rahbari …» yoki «Maktab …»).
+  decidedByHomeroom        Boolean?            @map("decided_by_homeroom")
+  rejectReason             String?             @map("reject_reason")
+  certificateSeenAt        DateTime?           @map("certificate_seen_at")
+  certificateSeenByStaffId String?             @map("certificate_seen_by_staff_id")
+
+  school  School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student SchoolStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, status])
+  @@index([studentId, fromDate])
+  /// «Sababli» kunlarni davomatga yozish cron'i: bugunni qamragan tasdiqlanganlar.
+  @@index([status, toDate])
+  @@map("school_absence_notices")
 }
 
 /// Davomat ziddiyati (TZ U31): sinf rahbari ilovada 1–2 bosishda hal qiladi.

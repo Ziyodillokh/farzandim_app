@@ -214,6 +214,13 @@ ekranlari baribir G1 ni kutadi). Tartib: P16 → P18 → P19 / P20 / P21; P23 al
 
 Qabul: SHADOW o'lchovi — 1 000 o'quvchi-kunga ≤ 1 soxta «kelmadi» (G4); AT-U35, AT-U39, AT-U40.
 
+Egasi qarorlari (2026-12-09): Q02 — SHADOW → ROLLCALL, yo'qlama oynasi 20 daqiqa (maktab 15–30); Q03 — maktabga kirgan,
+lekin darsda yo'q bola — 15 daqiqadan keyin ota-onaga; Q13 — direktor va admin uchun vebda 2FA majburiy.
+
+| PR | Ish | Holat |
+| --- | --- | --- |
+| P30 | «Sababli» (U35): `SchoolAbsenceNotice` — ota-ona yuboradi (kasallik / oilaviy / boshqa; o'quv kunlari 3 orqaga … 7 oldinga; izoh ≤ 300 — xodimlardan faqat sinf rahbariga; rasm yo'q), `GET/POST /api/parent/school/absence-notices` (holat tarixi); xodim — `GET /attendance/absence-notices`, `POST …/:id/decision` (tasdiq 1 bosishda, rad etish sabab bilan), `POST …/:id/certificate` («ma'lumotnoma ko'rildi»): `attendance.correct` (sinf rahbari, admin), telefonda ham (AT-S4); faol ariza «kelmadi» ni to'xtatadi (cron nomzodlari filtri va yetkazilmaganni qayta yuborish), tasdiq — qamralgan o'quv kunlari `EXCUSED` (bugungacha darhol, keyingilari o'sha kuni cron bilan; `ABSENT` — tuzatish tarixi bilan); push: sinf rahbariga `ABSENCE_NOTICE` (NOW), ota-onaga qaror; `covering()` — P29 uchun; AT-U35 e2e | tekshiruvda |
+
 ### 5-bosqich — «Rahbar» va reliz
 
 - Server: direktor/admin uchun mobil yo'llar (U52–U62) — majburiy 2FA, bitta telefon, sezgir amallarda biometrik tasdiq.

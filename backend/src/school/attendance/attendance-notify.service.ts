@@ -12,6 +12,7 @@ import { isUniqueViolation } from './attendance-lookups';
 import { NotifLang } from '../../common/i18n/notification-i18n';
 import { addDays } from '../../common/time/tashkent';
 import { PAYMENT_NOTICE_DAYS, paymentDueLine } from '../comms/payment-due';
+import { coveringWhere } from './absence-notice-dates';
 import { tashkentHhmm } from './attendance-time';
 import { AttendancePushKey, attendancePushText, earlyExitRejectText } from './attendance.i18n';
 
@@ -20,7 +21,7 @@ interface PaymentDue {
   nextDate: string;
 }
 
-interface ParentTarget {
+export interface ParentTarget {
   guardianId: string;
   userId: string;
 }
@@ -176,6 +177,8 @@ export class AttendanceNotifyService {
           this.firstName(row.studentId),
         ]);
         if (!guardian?.userId || name === null) continue;
+        // «Sababli» ariza yuborilgan — hali yetkazilmagan «kelmadi» endi ketmaydi (TZ U35).
+        if (row.kind === 'ABSENT' && (await this.excusedOn(row.studentId, row.date))) continue;
         const key: AttendancePushKey = row.kind === 'LEFT' ? 'left' : row.kind === 'ABSENT' ? 'absent' : record?.status === 'LATE' ? 'late' : 'arrived';
         const time = (row.kind === 'LEFT' ? record?.outAt : record?.inAt) ?? tashkentHhmm(row.at);
         const data = { type: 'school_attendance', kind: row.kind, studentId: row.studentId, date: row.date };
@@ -190,7 +193,13 @@ export class AttendanceNotifyService {
     return delivered;
   }
 
-  private async targets(studentId: string): Promise<ParentTarget[]> {
+  /** Shu kunni qamragan faol «Sababli» ariza bormi. */
+  private async excusedOn(studentId: string, date: string): Promise<boolean> {
+    return (await this.prisma.schoolAbsenceNotice.count({ where: { studentId, ...coveringWhere(date) } })) > 0;
+  }
+
+  /** O'quvchining ilovaga ulangan ota-onalari (har biri — guardian yozuvi va foydalanuvchi). */
+  async targets(studentId: string): Promise<ParentTarget[]> {
     const links = await this.prisma.schoolStudentGuardian.findMany({
       where: { studentId, guardian: { userId: { not: null }, linkStatus: 'LINKED' } },
       select: { guardian: { select: { id: true, userId: true } } },
