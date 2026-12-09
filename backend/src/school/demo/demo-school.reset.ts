@@ -4,13 +4,19 @@
 // 2) maktabning `schoolId` li barcha jadvallari tozalanadi — xodimlar, ularning sessiyalari va smenadan tashqari
 //    (tekshiruvchi kechasi tizimdan chiqib qolmasin);
 // 3) rejadan tashqari xodimlar o'chiriladi, rejadagilar asl holatiga qaytadi (qulf, 2FA, sozlamalar tozalanadi);
-// 4) sinflar, dars yuklamasi, dars jadvali, o'quvchilar, vasiylar, uy ishlari qayta yoziladi.
+// 4) sinflar, dars yuklamasi, dars jadvali, o'quvchilar, vasiylar, uy ishlari (daftar rasmlari bilan) qayta yoziladi;
+// 5) tekshiruvchilar uchun ota-ona yozishmalari, direktor e'lonlari va ularning «o'qildi» holati qayta yoziladi
+//    (`school_notification_reads` da `schoolId` yo'q — xodimlar saqlangani uchun alohida tozalanadi).
+// Daftar rasmlari tranzaksiyadan OLDIN MinIO'ga yuklanadi; yuklanmasa yoki shifr kaliti yo'q bo'lsa — ogohlantirish,
+// o'sha qism tushib qoladi, tiklash davom etadi.
 // Haqiqiy (isDemo=false) maktab shu kodni egallagan bo'lsa — hech narsaga tegmaydi, xato.
 
 import { Prisma, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { hashStaffPassword } from '../auth/school-auth.service';
+import { buildDemoInbox, DemoInbox } from './demo-inbox.data';
+import { DemoPhotoStore, prepareDemoPhotos } from './demo-photos';
 import { demoPurgeOrder, delegateName } from './demo-purge';
 import { buildDemoSchool, DEMO_SCHOOL_CODE, DemoSchoolPlan } from './demo-school.data';
 
@@ -21,11 +27,20 @@ export interface DemoResetOptions {
   today: string;
   /** Tekshiruvchilar paroli (muhitdan); yo'q — hisoblar parolsiz. */
   reviewerPassword?: string;
+  /** Ota-ona xabari matnini shifrlash (`SchoolCryptoService.encrypt`); yo'q — yozishmalar qo'yilmaydi. */
+  encrypt?: (plain: string) => string;
+  /** Daftar rasmlari ombori (MinIO); yo'q yoki ishlamasa — ishlar rasmsiz. */
+  photoStore?: DemoPhotoStore;
+  /** Tiklashni to'xtatmaydigan muammolar (rasm yuklanmadi, kalit yo'q). */
+  warn?: (message: string) => void;
 }
 
 export interface DemoResetResult {
   schoolId: string;
   created: boolean;
+  /** Qo'yilgan ish rasmlari va ota-ona yozishmalari soni. */
+  photos: number;
+  threads: number;
 }
 
 const TX_OPTIONS = { timeout: 60_000, maxWait: 10_000 } as const;
@@ -33,7 +48,11 @@ const STALE_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function resetDemoSchool(prisma: PrismaClient, options: DemoResetOptions): Promise<DemoResetResult> {
   const plan = buildDemoSchool(options.today);
+  const warn = options.warn ?? (() => undefined);
   const reviewerHash = await reviewerPasswordHash(prisma, plan, options.reviewerPassword);
+  const photos = await prepareDemoPhotos(plan, options.photoStore, warn);
+  const inbox = buildDemoInbox(plan, options.today);
+  if (!options.encrypt) warn('demo school: SCHOOL_DATA_KEY is not set — parent threads are skipped');
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended('demo-school-reset', 0))`;
@@ -49,8 +68,26 @@ export async function resetDemoSchool(prisma: PrismaClient, options: DemoResetOp
     await resetStaff(tx, plan, reviewerHash);
     await resetShift(tx, plan);
     await insertContent(tx, plan);
-    return { schoolId: plan.school.id, created: !existing };
+    await tx.schoolHomeworkPhoto.createMany({ data: photos });
+    const threads = await insertInbox(tx, plan, inbox, options.encrypt);
+    return { schoolId: plan.school.id, created: !existing, photos: photos.length, threads };
   }, TX_OPTIONS);
+}
+
+/**
+ * Yozishmalar (shifr kaliti bo'lsa), e'lonlar va «o'qildi» belgilari. Xodimlar saqlanadi, shuning uchun ularning eski
+ * belgilari (kecha tekshiruvchi o'qigan bildirishnomalar) o'chiriladi — har kuni bir xil holat: bittasi o'qilmagan.
+ */
+async function insertInbox(tx: Tx, plan: DemoSchoolPlan, inbox: DemoInbox, encrypt: DemoResetOptions['encrypt']): Promise<number> {
+  await tx.schoolNotificationRead.deleteMany({ where: { staffId: { in: plan.staff.map((s) => s.id) } } });
+  await tx.schoolNotificationRead.createMany({ data: inbox.reads });
+  await tx.schoolStaffNotification.createMany({ data: inbox.notifications.map((n) => ({ ...n, schoolId: plan.school.id })) });
+  if (!encrypt) return 0;
+  await tx.schoolParentThread.createMany({ data: inbox.threads.map((t) => ({ ...t, schoolId: plan.school.id })) });
+  await tx.schoolParentMessage.createMany({
+    data: inbox.messages.map(({ body, ...m }) => ({ ...m, bodyEnc: encrypt(body) })),
+  });
+  return inbox.threads.length;
 }
 
 /** Saqlangan xesh shu parolga mos bo'lsa — o'zi (har kecha qayta xeshlanmaydi). */

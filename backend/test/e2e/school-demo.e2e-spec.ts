@@ -1,14 +1,18 @@
 // TZ P23 (U05): «Namuna maktabi» — demo maktab seed'i va har tungi tiklash (takror ishlaganda zarar qilmaydi), do'kon
-// tekshiruvchilari hisoblari (bitta telefon qoidasidan ozod, faqat demo maktabda), maktablararo ro'yxatda belgi.
+// tekshiruvchilari hisoblari (bitta telefon qoidasidan ozod, faqat demo maktabda), maktablararo ro'yxatda belgi;
+// tekshiruvchi har tabda kontent ko'radi: ota-ona yozishmalari, bildirishnomalar, daftar rasmli ishlar.
 
 import * as speakeasy from 'speakeasy';
 import { SchoolTotpService } from '../../src/school/auth/school-totp.service';
+import { SchoolCryptoService } from '../../src/school/common/school-crypto.service';
 import { DemoSchoolService } from '../../src/school/demo/demo-school.service';
 import { DemoSchoolSettings } from '../../src/school/demo/demo-school.settings';
-import { DEMO_SCHOOL_CODE } from '../../src/school/demo/demo-school.data';
+import { DEMO_SCHOOL_CODE, demoHomeworkId } from '../../src/school/demo/demo-school.data';
 import { demoId } from '../../src/school/demo/demo-ids';
+import { sniffImage } from '../../src/school/homework/homework-image';
 import { resetDb } from './db';
 import { createModerator } from './factories';
+import { memoryStorage } from './school-child-fixtures';
 import { createSchool, createStaff, PASSWORD } from './school-fixtures';
 import { Device, deviceBody, newDevice, signedRefresh } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
@@ -19,6 +23,7 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
   let t: TestApp;
   let demo: DemoSchoolService;
   let settings: DemoSchoolSettings;
+  const storage = memoryStorage();
 
   const post = (url: string, payload?: object) => t.app.inject({ method: 'POST', url: `/api/school${url}`, payload });
   const get = (token: string, url: string) => t.app.inject({ method: 'GET', url: `/api/school${url}`, headers: { authorization: `Bearer ${token}` } });
@@ -35,10 +40,14 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
     homework: await t.prisma.schoolLearningAssignment.count({ where: { schoolId } }),
     submissions: await t.prisma.schoolHomeworkSubmission.count({ where: { student: { schoolId } } }),
     notes: await t.prisma.schoolStudentNote.count({ where: { schoolId } }),
+    photos: await t.prisma.schoolHomeworkPhoto.count({ where: { submission: { student: { schoolId } } } }),
+    threads: await t.prisma.schoolParentThread.count({ where: { schoolId } }),
+    messages: await t.prisma.schoolParentMessage.count({ where: { thread: { schoolId } } }),
+    notifications: await t.prisma.schoolStaffNotification.count({ where: { schoolId } }),
   });
 
   beforeAll(async () => {
-    t = await createTestApp();
+    t = await createTestApp({ storage });
     demo = t.app.get(DemoSchoolService);
     settings = t.app.get(DemoSchoolSettings);
   });
@@ -58,8 +67,10 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       expect(school).toMatchObject({ id: demoId('school'), isDemo: true, name: 'Namuna maktabi', status: 'ACTIVE', ustozEnabled: true });
       const before = await counts(school.id);
       expect(before).toMatchObject({ classes: 4, staff: 10, students: 48, assignments: 24, lessons: 144, homework: 6, notes: 0 });
+      expect(before).toMatchObject({ threads: 6, messages: 13, notifications: 3 });
       expect(before.submissions).toBeGreaterThan(0);
-      expect(first).toMatchObject({ schoolId: school.id, created: true });
+      expect(before.photos).toBeGreaterThan(0);
+      expect(first).toMatchObject({ schoolId: school.id, created: true, photos: before.photos, threads: 6 });
       expect(await t.prisma.schoolLearningAssignment.count({ where: { schoolId: school.id, subjectKey: null } })).toBe(0);
 
       const second = await demo.reset();
@@ -206,6 +217,89 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       await t.prisma.schoolStaff.update({ where: { id: staff.id }, data: { totpLastStep: null } });
       expect((await login(newDevice(), code())).statusCode).toBe(200);
       expect(await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: first.json().sessionId } })).toMatchObject({ revokedAt: expect.any(Date) });
+    });
+  });
+
+  describe('tekshiruvchi kontenti: xabarlar, bildirishnomalar, ish rasmlari', () => {
+    type Thread = { id: string; status: string; unread: number; lastAuthor: string; preview: { text: string; topic: string | null } | null };
+    type FeedItem = { id: string; kind: string; at: string; read: boolean };
+
+    const token = async (username: string) => (await reviewerLogin(username, newDevice())).json().accessToken as string;
+    const threads = async (tk: string) => (await get(tk, '/parent-threads?status=ALL')).json().items as Thread[];
+    const feed = async (tk: string) => (await get(tk, '/notifications/feed')).json() as FeedItem[];
+    const unreadAnnouncements = (items: FeedItem[]) => items.filter((n) => n.kind === 'STAFF_ANNOUNCEMENT' && !n.read);
+
+    beforeEach(() => demo.reset());
+
+    it.each(['app-review', 'play-review'])('%s: 3 yozishma (o\'qilmagan, javob berilgan, hal qilingan), matn ochiladi, mavzu bor', async (username) => {
+      const tk = await token(username);
+
+      const items = await threads(tk);
+      expect(items).toHaveLength(3);
+      expect(items.filter((x) => x.status === 'OPEN' && x.unread > 0)).toHaveLength(1);
+      expect(items.filter((x) => x.status === 'OPEN' && x.unread === 0 && x.lastAuthor === 'STAFF')).toHaveLength(1);
+      expect(items.filter((x) => x.status === 'RESOLVED')).toHaveLength(1);
+      for (const x of items) {
+        expect(x.preview?.topic).toEqual(expect.any(String));
+        expect(x.preview?.text).toMatch(/[a-z]/i);
+        expect(x.preview?.text.startsWith('v1.')).toBe(false);
+      }
+      expect((await get(tk, '/parent-threads/summary')).json()).toEqual({ unread: 1, open: 2 });
+
+      const detail = (await get(tk, `/parent-threads/${items[0]!.id}`)).json() as { messages: { body: string }[] };
+      expect(detail.messages.length).toBeGreaterThanOrEqual(1);
+      expect(detail.messages.every((m) => m.body.length > 0 && !m.body.includes('{child}'))).toBe(true);
+    });
+
+    it("lenta: ota-ona xabari va 3 e'lon, bittasi o'qilmagan; o'qilganlik ertasi tiklashda qaytadi", async () => {
+      const tk = await token('app-review');
+      const before = await feed(tk);
+      expect(before.filter((n) => n.kind === 'PARENT_MESSAGE' && !n.read)).toHaveLength(1);
+      expect(before.filter((n) => n.kind === 'STAFF_ANNOUNCEMENT')).toHaveLength(3);
+      expect(unreadAnnouncements(before)).toHaveLength(1);
+
+      const unread = (await threads(tk)).find((x) => x.unread > 0)!;
+      const authPost = (url: string) => t.app.inject({ method: 'POST', url: `/api/school${url}`, headers: { authorization: `Bearer ${tk}` } });
+      expect((await authPost(`/parent-threads/${unread.id}/read`)).statusCode).toBe(200);
+      expect((await authPost('/notifications/read-all')).statusCode).toBe(200);
+      expect(unreadAnnouncements(await feed(tk))).toHaveLength(0);
+      expect((await get(tk, '/parent-threads/summary')).json().unread).toBe(0);
+
+      await demo.reset();
+      expect(unreadAnnouncements(await feed(tk))).toHaveLength(1);
+      expect((await get(tk, '/parent-threads/summary')).json()).toEqual({ unread: 1, open: 2 });
+    });
+
+    it('ish rasmlari: tekshirish ekranida imzolangan havola, proksi daftar sahifasini (PNG) beradi', async () => {
+      const tk = await token('app-review');
+      const res = await get(tk, `/learning/assignments/${demoHomeworkId('math-6b')}/submissions`);
+      expect(res.statusCode).toBe(200);
+      type Row = { submission: { photos: { url: string }[] } | null };
+      const submitted = (res.json().students as Row[]).filter((s) => s.submission);
+      expect(submitted.length).toBeGreaterThan(0);
+      expect(submitted.every((s) => s.submission!.photos.length === 2)).toBe(true);
+
+      const url = new URL(submitted[0]!.submission!.photos[0]!.url);
+      const photo = await t.app.inject({ method: 'GET', url: url.pathname + url.search });
+      expect(photo.statusCode).toBe(200);
+      expect(photo.headers['content-type']).toBe('image/png');
+      expect(sniffImage(photo.rawPayload)?.contentType).toBe('image/png');
+      expect(photo.rawPayload.length).toBeLessThanOrEqual(200 * 1024);
+    });
+
+    it("MinIO ishlamasa: tiklash muvaffaqiyatli, ishlar rasmsiz, yozishmalar va e'lonlar bor", async () => {
+      jest.spyOn(storage, 'upload').mockRejectedValue(new Error('connect ECONNREFUSED'));
+      const result = await demo.reset();
+      expect(result).toMatchObject({ photos: 0, threads: 6 });
+      expect(await counts(result.schoolId)).toMatchObject({ photos: 0, threads: 6, notifications: 3 });
+    });
+
+    it("SCHOOL_DATA_KEY yo'q: yozishmalarsiz, qolgani joyida", async () => {
+      jest.spyOn(SchoolCryptoService.prototype, 'isConfigured').mockReturnValue(false);
+      const result = await demo.reset();
+      expect(result.threads).toBe(0);
+      expect(await counts(result.schoolId)).toMatchObject({ threads: 0, messages: 0, notifications: 3 });
+      expect(result.photos).toBeGreaterThan(0);
     });
   });
 

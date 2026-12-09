@@ -161,11 +161,14 @@ function fakePhone(n: number): string {
   return `+998 00 ${s.slice(0, 3)} ${s.slice(3, 5)} ${s.slice(5, 7)}`;
 }
 
-function addDays(day: string, days: number): string {
+export function addDays(day: string, days: number): string {
   const d = new Date(`${day}T00:00:00.000Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Uy ishi identifikatori (`HOMEWORK` kaliti bo'yicha) — daftar rasmlari shu orqali ishga bog'lanadi. */
+export const demoHomeworkId = (key: string) => demoId(`homework:${key}`);
 
 /** O'quv yili avgustdan almashadi (`defaultAcademicYear` bilan bir xil qoida). */
 function schoolYearStart(today: string): number {
@@ -274,7 +277,7 @@ export function buildDemoSchool(today: string): DemoSchoolPlan {
 
   const classId = (name: string) => classes.find((c) => c.name === name)!.id;
   const homework = HOMEWORK.map((h) => ({
-    id: demoId(`homework:${h.key}`),
+    id: demoHomeworkId(h.key),
     classIds: [classId(h.className)],
     materialKind: 'WRITTEN' as const,
     materialId: 'written' as const,
