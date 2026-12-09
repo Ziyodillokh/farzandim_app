@@ -22,6 +22,9 @@ class FakeServer implements HttpClientAdapter {
 
   /// So'rov tanalari (`calls` bilan bir xil tartibda).
   final bodies = <Object?>[];
+
+  /// So'rov query parametrlari (`calls` bilan bir xil tartibda).
+  final queries = <Map<String, Object?>>[];
   final _routes = <String, FutureOr<Reply> Function()>{};
 
   /// Javob kechiktirilishi mumkin (`Completer`) — so'rov ketayotgan paytdagi holatni tekshirish uchun.
@@ -95,6 +98,7 @@ class FakeServer implements HttpClientAdapter {
     final call = '${options.method} ${options.uri.path.replaceFirst(RegExp('^/api'), '')}';
     calls.add(call);
     bodies.add(options.data);
+    queries.add(Map.unmodifiable(options.uri.queryParameters));
     final reply = await _routes[call]?.call() ?? (status: 404, body: {'statusCode': 404});
     return ResponseBody.fromString(
       reply.body == null ? '' : jsonEncode(reply.body),

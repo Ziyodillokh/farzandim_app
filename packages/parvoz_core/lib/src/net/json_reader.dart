@@ -32,4 +32,32 @@ extension JsonRead on Map<String, Object?> {
     if (value is num && value == value.truncate()) return value.toInt();
     throw ProtocolFailure('$key: int expected');
   }
+
+  /// `null` yoki yo'q — `null`; boshqa tur — [ProtocolFailure].
+  int? optionalInt(String key) => this[key] == null ? null : requireInt(key);
+
+  /// ISO 8601 vaqt (`2026-12-09T05:00:00.000Z`) yoki kun (`2026-12-09`).
+  DateTime requireDateTime(String key) {
+    final value = this[key];
+    final parsed = value is String ? DateTime.tryParse(value) : null;
+    if (parsed != null) return parsed;
+    throw ProtocolFailure('$key: date-time expected');
+  }
+
+  DateTime? optionalDateTime(String key) => this[key] == null ? null : requireDateTime(key);
+
+  Map<String, Object?> requireObject(String key) => jsonObject(this[key], key);
+
+  /// Har elementi JSON ob'ekti bo'lgan ro'yxat; [item] uni modelga o'giradi.
+  List<T> requireList<T>(String key, T Function(Map<String, Object?> item) item) {
+    final value = this[key];
+    if (value is! List) throw ProtocolFailure('$key: list expected');
+    return List.unmodifiable([for (final element in value) item(jsonObject(element, key))]);
+  }
+
+  List<String> stringList(String key) {
+    final value = this[key];
+    if (value is List && value.every((element) => element is String)) return List.unmodifiable(value.cast<String>());
+    throw ProtocolFailure('$key: string list expected');
+  }
 }

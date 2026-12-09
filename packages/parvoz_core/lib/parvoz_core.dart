@@ -3,6 +3,7 @@
 library;
 
 export 'src/auth/auth_api.dart' show AuthGrant, LoginCredentials;
+export 'src/auth/nonce.dart' show randomToken;
 export 'src/auth/session_manager.dart';
 export 'src/auth/session_store.dart';
 export 'src/auth/staff_me.dart';
@@ -15,6 +16,7 @@ export 'src/device/device_key.dart';
 export 'src/net/api_client.dart';
 export 'src/net/api_failure.dart';
 export 'src/net/http.dart' show ApiConfig, RequestFlags;
+export 'src/net/json_reader.dart';
 export 'src/parvoz_core_client.dart';
 export 'src/push/push_router.dart';
 export 'src/wipe/wipe_coordinator.dart';
