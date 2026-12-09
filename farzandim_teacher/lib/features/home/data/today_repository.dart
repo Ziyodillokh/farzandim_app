@@ -17,6 +17,7 @@ class TodayLesson {
     required this.end,
     required this.state,
     this.room,
+    this.substitute = false,
   });
 
   factory TodayLesson.fromJson(Map<String, Object?> json) => TodayLesson(
@@ -33,6 +34,7 @@ class TodayLesson {
       'NEXT' => LessonState.next,
       _ => LessonState.later,
     },
+    substitute: json['substitute'] == true,
   );
 
   final String classId;
@@ -43,6 +45,9 @@ class TodayLesson {
   final String start;
   final String end;
   final LessonState state;
+
+  /// Bugun boshqa o'qituvchining o'rniga (panelda tayinlangan o'rinbosarlik) — sinf o'ziniki bo'lmasligi mumkin.
+  final bool substitute;
 }
 
 /// Qaror kutayotgan ishlar; `null` — ruxsat yo'q (bo'lim ko'rsatilmaydi).
