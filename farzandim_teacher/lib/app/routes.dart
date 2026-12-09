@@ -15,6 +15,10 @@ abstract final class AppRoutes {
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';
+
+  /// «Dars varag'i» dan (E07): sinf va jadvaldagi fan matni oldindan beriladi.
+  static String newHomeworkFor({required String classId, required String lessonSubject}) =>
+      Uri(path: newHomework, queryParameters: {'class': classId, 'subject': lessonSubject}).toString();
   static String submissions(String assignmentId) => '$homework/${Uri.encodeComponent(assignmentId)}';
   static String review(String assignmentId, {String? studentId}) => Uri(
     path: '${submissions(assignmentId)}/review',
