@@ -27,7 +27,12 @@ const _pickableDays = 12;
 enum _Due { nextLesson, tomorrow, other }
 
 class NewHomeworkPage extends ConsumerStatefulWidget {
-  const NewHomeworkPage({super.key});
+  /// [initialClassId] va [lessonSubject] — «Dars varag'i» dan (E07): o'sha sinf tanlangan, fan jadvaldagi matnga
+  /// aniq mos kelsa — u ham. Sinf yuklamada bo'lmasa — forma bo'sh ochiladi.
+  const NewHomeworkPage({super.key, this.initialClassId, this.lessonSubject});
+
+  final String? initialClassId;
+  final String? lessonSubject;
 
   @override
   ConsumerState<NewHomeworkPage> createState() => _NewHomeworkPageState();
@@ -42,6 +47,7 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
   DateTime? _otherDay;
   bool _saving = false;
   String? _error;
+  bool _preselected = false;
 
   @override
   void initState() {
@@ -68,6 +74,19 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
     _Due.tomorrow => _plusDays(_today(), 1),
     _Due.other => _otherDay,
   };
+
+  /// Yuklama birinchi kelganda bir marta: darsdan ochilgan bo'lsa — sinf va (aniq mos kelsa) fan. Keyin o'qituvchi
+  /// tanlovi o'zgarmaydi (yuklama yangilansa ham).
+  void _preselect(TeachingLoad load) {
+    if (_preselected) return;
+    _preselected = true;
+    final item = load.assignable.where((c) => c.classId == widget.initialClassId).firstOrNull;
+    if (item == null) return;
+    _classIds.add(item.classId);
+    final options = subjectOptions([item]);
+    _subject =
+        subjectFromLessonText(widget.lessonSubject ?? '', options) ?? (options.length == 1 ? options.single : null);
+  }
 
   bool get _valid =>
       _classIds.isNotEmpty &&
@@ -191,6 +210,8 @@ class _NewHomeworkPageState extends ConsumerState<NewHomeworkPage> {
   }
 
   Widget _form(TeachingLoad load, Widget back) {
+    // Bir martalik boshlang'ich tanlov — shu qurishda o'qiladigan maydonlardan oldin (setState kerak emas).
+    _preselect(load);
     final classes = load.assignable;
     final selected = classes.where((c) => _classIds.contains(c.classId)).toList();
     final subjects = subjectOptions(selected);

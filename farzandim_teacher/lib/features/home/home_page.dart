@@ -1,11 +1,13 @@
 // «Bugun» (TZ U10, E06): hozirgi / keyingi dars, qaror kutayotgan ishlar (javobsiz xabarlar, tekshirish, erta ketish) va
-// kunning darslari. Avatar — profil, qo'ng'iroqcha — bildirishnomalar. Pastga tortsa — yangilanadi.
+// kunning darslari; darsni bosganda — «Dars varag'i» (E07). Avatar — profil, qo'ng'iroqcha — bildirishnomalar. Pastga
+// tortsa — yangilanadi.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/core/text/person_name.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
+import 'package:farzandim_teacher/features/home/lesson_sheet.dart';
 import 'package:farzandim_teacher/features/notifications/data/notifications_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,30 +141,36 @@ class _FocusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = lesson.state == LessonState.now;
-    return GGlass(
+    return GPressable(
       key: const Key('home.focus'),
-      kind: GGlassKind.feat,
-      child: Row(
-        children: [
-          GTile(icon: now ? GIcons.playCircle : GIcons.clock, hue: now ? GHue.green : GHue.blue),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(now ? 'Hozir darsda' : 'Keyingi dars', style: GText.label),
-                const SizedBox(height: 4),
-                Text(
-                  '${lesson.className} · ${lesson.subject}',
-                  style: GText.h3,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(_lessonMeta(lesson), style: GText.caption),
-              ],
+      semanticLabel: "${now ? 'Hozir darsda' : 'Keyingi dars'}: ${lesson.className} · ${lesson.subject}",
+      onTap: () => showLessonSheet(context, lesson),
+      child: GGlass(
+        kind: GGlassKind.feat,
+        child: Row(
+          children: [
+            GTile(icon: now ? GIcons.playCircle : GIcons.clock, hue: now ? GHue.green : GHue.blue),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(now ? 'Hozir darsda' : 'Keyingi dars', style: GText.label),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${lesson.className} · ${lesson.subject}',
+                    style: GText.h3,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(_lessonMeta(lesson), style: GText.caption),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            const GIcon(GIcons.caretRight, size: 18, color: GColors.textMuted),
+          ],
+        ),
       ),
     );
   }
@@ -262,6 +270,7 @@ class _LessonRow extends StatelessWidget {
       subtitle: _lessonMeta(lesson),
       trailing: chip == null ? null : GChip(label: chip, kind: kind),
       showChevron: false,
+      onTap: () => showLessonSheet(context, lesson),
     );
   }
 }

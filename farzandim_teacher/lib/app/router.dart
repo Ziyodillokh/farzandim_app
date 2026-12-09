@@ -86,7 +86,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'new',
                 parentNavigatorKey: rootKey,
-                builder: (context, state) => const NewHomeworkPage(),
+                builder: (context, state) => NewHomeworkPage(
+                  initialClassId: state.uri.queryParameters['class'],
+                  lessonSubject: state.uri.queryParameters['subject'],
+                ),
               ),
               GoRoute(
                 path: ':id',
