@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/features/homework/application/homework_actions.dart';
 import 'package:farzandim_teacher/features/homework/application/my_assignments_controller.dart';
@@ -153,6 +155,23 @@ void main() {
       await container.read(submissionSheetProvider('a1').future);
 
       expect(loads, 2);
+      sub.close();
+    });
+
+    test('a review answer after the sheet was reloaded meanwhile returns the next work from the fresh sheet', () async {
+      final answer = Completer<Reply>();
+      server
+        ..on('GET', sheetPath, () => (status: 200, body: sheetJson()))
+        ..on('POST', '$learningPath/submissions/sub1/review', () => answer.future);
+      final sub = container.listen(submissionSheetProvider('a1'), (_, _) {});
+      await container.read(submissionSheetProvider('a1').future);
+
+      final reviewing = container.read(submissionSheetProvider('a1').notifier).review('st1', ReviewDecision.accept());
+      await pumpEventQueue();
+      container.invalidate(submissionSheetProvider('a1'));
+      answer.complete((status: 200, body: submissionJson('sub1', status: 'ACCEPTED')));
+
+      expect((await reviewing)?.studentId, 'st3');
       sub.close();
     });
 

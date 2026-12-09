@@ -32,7 +32,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
   final _scroll = ScrollController();
   bool _markedRead = false;
   bool _busy = false;
-  int _shownCount = 0;
+  String _shownSignature = '';
 
   ConversationController get _controller => ref.read(conversationProvider(widget.threadId).notifier);
 
@@ -49,6 +49,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     if (_markedRead) return;
     _markedRead = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       try {
         await _controller.markRead();
       } on ApiFailure {
@@ -57,18 +58,28 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     });
   }
 
-  /// Yangi xabar qo'shilsa — pastga (yozishma oxiri ko'rinsin).
-  void _scrollToEndOnGrowth(int count) {
-    if (count == _shownCount) return;
-    _shownCount = count;
+  /// Yozishma o'zgarsa (yangi xabar, yuborilgan javob, holat izohi) — pastga, oxiri ko'rinsin.
+  void _scrollToEndOnChange(ConversationState state) {
+    final messages = state.detail.messages;
+    final signature =
+        '${messages.length}|${messages.lastOrNull?.id}|${state.outgoing.length}|${state.detail.thread.status.wire}';
+    if (signature == _shownSignature) return;
+    _shownSignature = signature;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
 
+  /// Matn maydondan faqat yuborishga qabul qilingach o'chiriladi (uzun matn — maydonda qoladi).
   Future<void> _send() async {
-    final text = _reply.text;
-    if (text.trim().isEmpty) return;
+    final text = _reply.text.trim();
+    if (text.isEmpty) return;
+    if (text.length > staffReplyMax) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Javob $staffReplyMax belgidan oshmasin.')),
+      );
+      return;
+    }
     _reply.clear();
     await _controller.send(text);
   }
@@ -105,12 +116,12 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     final value = conversation.valueOrNull;
     if (value != null) {
       _markReadOnce();
-      _scrollToEndOnGrowth(value.detail.messages.length + value.outgoing.length);
+      _scrollToEndOnChange(value);
     }
     return Scaffold(
       backgroundColor: GColors.bg,
       body: switch (conversation) {
-        AsyncValue(:final value?) => _conversation(value, role),
+        AsyncValue(valueOrNull: final value?) => _conversation(value, role),
         AsyncError(:final error) when !conversation.isLoading => _failed(error),
         _ => GScreen(
           top: GTopBar(title: 'Suhbat', leading: _backButton()),
@@ -307,40 +318,44 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = message.author == MessageAuthor.staff;
     final byName = message.byName;
-    return GBubble(
-      key: Key('thread.message.${message.id}'),
-      mine: mine,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (mine && byName != null) ...[
-            Text(
-              byName,
-              style: GText.onest(12, weight: FontWeight.w600, color: GColors.link),
-            ),
-            const SizedBox(height: 2),
-          ],
-          Text(message.body),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(clockText(message.createdAt), style: GText.meta),
-              if (mine) ...[
-                const SizedBox(width: 4),
-                Semantics(
-                  label: message.seen ? "O'qildi" : 'Yuborildi',
-                  child: GIcon(
-                    message.seen ? GIcons.checks : GIcons.check,
-                    size: 15,
-                    color: message.seen ? GColors.sky : GColors.textMuted,
-                  ),
-                ),
-              ],
+    // Kim yozgani ekran o'quvchiga ham aytilsin (ko'zda — chap / o'ng va rang).
+    return Semantics(
+      label: mine ? (byName ?? 'Siz') : 'Ota-ona',
+      child: GBubble(
+        key: Key('thread.message.${message.id}'),
+        mine: mine,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (mine && byName != null) ...[
+              Text(
+                byName,
+                style: GText.onest(12, weight: FontWeight.w600, color: GColors.link),
+              ),
+              const SizedBox(height: 2),
             ],
-          ),
-        ],
+            Text(message.body),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(clockText(message.createdAt), style: GText.meta),
+                if (mine) ...[
+                  const SizedBox(width: 4),
+                  Semantics(
+                    label: message.seen ? "O'qildi" : 'Yuborildi',
+                    child: GIcon(
+                      message.seen ? GIcons.checks : GIcons.check,
+                      size: 15,
+                      color: message.seen ? GColors.sky : GColors.textMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -390,10 +405,10 @@ class _OutgoingBubble extends StatelessWidget {
       ),
     );
     if (!failed) return bubble;
+    // Nom — pufakchadagi matnning o'zi («Yuborilmadi · qayta urinish uchun bosing» bilan).
     return GPressable(
       key: Key('thread.retry.${message.clientMessageId}'),
       onTap: onRetry,
-      semanticLabel: 'Qayta yuborish',
       child: bubble,
     );
   }
@@ -410,7 +425,7 @@ class _Composer extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       SizedBox(
-        height: 40,
+        height: GSpace.minTap,
         child: ListView.separated(
           key: const Key('thread.quick'),
           scrollDirection: Axis.horizontal,
@@ -422,7 +437,7 @@ class _Composer extends StatelessWidget {
             onTap: () => controller
               ..text = quickReplies[index]
               ..selection = TextSelection.collapsed(offset: quickReplies[index].length),
-            child: GChip(label: quickReplies[index]),
+            child: Center(child: GChip(label: quickReplies[index])),
           ),
         ),
       ),

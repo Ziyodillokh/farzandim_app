@@ -43,21 +43,30 @@ final class ThreadListState {
 
 class ThreadListController extends AutoDisposeFamilyAsyncNotifier<ThreadListState, ThreadQuery> {
   MessagesRepository get _repository => ref.read(messagesRepositoryProvider);
+  bool _disposed = false;
 
   @override
-  Future<ThreadListState> build(ThreadQuery arg) async =>
-      ThreadListState.first(await ref.watch(messagesRepositoryProvider).list(filter: arg.filter, search: arg.term));
+  Future<ThreadListState> build(ThreadQuery arg) async {
+    ref.onDispose(() => _disposed = true);
+    _disposed = false;
+    return ThreadListState.first(
+      await ref.watch(messagesRepositoryProvider).list(filter: arg.filter, search: arg.term),
+    );
+  }
 
-  /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga (ekran xabar ko'rsatadi).
+  /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga (ekran xabar ko'rsatadi). Shu orada
+  /// ro'yxat yangilangan yoki ekran yopilgan bo'lsa — kech kelgan sahifa tashlab yuboriladi.
   Future<void> loadMore() async {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.isLoadingMore) return;
-    state = AsyncData(current.loading());
+    final loading = current.loading();
+    state = AsyncData(loading);
+    bool stillShown() => !_disposed && state is AsyncData && identical(state.value, loading);
     try {
       final next = await _repository.list(filter: arg.filter, search: arg.term, page: current.page + 1);
-      state = AsyncData(current.append(next));
+      if (stillShown()) state = AsyncData(current.append(next));
     } on Object {
-      state = AsyncData(current.settled());
+      if (stillShown()) state = AsyncData(current.settled());
       rethrow;
     }
   }

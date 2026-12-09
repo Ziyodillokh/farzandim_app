@@ -114,6 +114,24 @@ void main() {
 
       expect(find.text('Karimova Dilnoza'), findsOneWidget);
     });
+
+    testWidgets("«Yana ko'rsatish» keyingi sahifani qo'shadi", (tester) async {
+      var calls = 0;
+      server.on('GET', threadsPath, () {
+        calls++;
+        return calls == 1
+            ? (status: 200, body: pageJson(threads, totalPages: 2))
+            : (status: 200, body: pageJson([threadJson('t2')], page: 2, totalPages: 2));
+      });
+      await openMessages(tester);
+
+      await tester.tap(find.byKey(const Key('messages.more')));
+      await tester.pumpAndSettle();
+
+      expect(server.queries[server.calls.lastIndexOf('GET $threadsPath')]['page'], '2');
+      expect(find.byKey(const Key('messages.thread.t2')), findsOneWidget);
+      expect(find.byKey(const Key('messages.more')), findsNothing);
+    });
   });
 
   group('Suhbat', () {
@@ -211,6 +229,34 @@ void main() {
       expect(server.count('POST', '$threadsPath/t1/escalate'), 1);
       expect(find.byKey(const Key('thread.escalated')), findsOneWidget);
       expect(find.byKey(const Key('thread.escalate')), findsNothing);
+    });
+
+    testWidgets("holatni saqlab bo'lmasa — xabar, suhbat ochiq qoladi", (tester) async {
+      server.on('POST', '$threadsPath/t1/status', () => FakeServer.error(500, 'X'));
+      await openThread(tester);
+
+      await tester.tap(find.byKey(const Key('thread.status')));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Xatolik yuz berdi. Qayta urinib ko'ring."), findsOneWidget);
+      expect(find.byKey(const Key('thread.resolvedNote')), findsNothing);
+      expect(find.byKey(const Key('thread.escalate')), findsOneWidget);
+    });
+
+    testWidgets("suhbatni ochib bo'lmasa — xato va «Qayta urinish»", (tester) async {
+      server.on('GET', '$threadsPath/t1', () => FakeServer.error(500, 'X'));
+      await openThread(tester);
+
+      expect(find.byKey(const Key('thread.error')), findsOneWidget);
+      server.on('GET', '$threadsPath/t1', () => (status: 200, body: detail));
+      await tester.tap(find.text('Qayta urinish'));
+      await tester.pumpAndSettle();
+      // Ochilgach o'qildi yuboriladi (ekranni o'zgartirmaydi) — Dio taymeri tugasin.
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('thread.title')), findsOneWidget);
+      expect(server.count('POST', '$threadsPath/t1/read'), 1);
     });
 
     testWidgets("direktorga «Bildirish» ko'rsatilmaydi", (tester) async {

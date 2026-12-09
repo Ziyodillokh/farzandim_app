@@ -104,6 +104,33 @@ void main() {
       expect(state.isLoadingMore, isFalse);
       sub.close();
     });
+
+    test('a loadMore answer is dropped when the list was refreshed meanwhile', () async {
+      final second = Completer<Reply>();
+      var calls = 0;
+      server.on('GET', threadsPath, () {
+        calls++;
+        return switch (calls) {
+          1 => (status: 200, body: pageJson([threadJson('t1')], totalPages: 2)),
+          2 => second.future,
+          _ => (status: 200, body: pageJson([threadJson('t9')])),
+        };
+      });
+      final sub = listen(openQuery);
+      await container.read(threadListProvider(openQuery).future);
+
+      final more = container.read(threadListProvider(openQuery).notifier).loadMore();
+      await pumpEventQueue();
+      container.invalidate(threadListProvider(openQuery));
+      await container.read(threadListProvider(openQuery).future);
+      second.complete((status: 200, body: pageJson([threadJson('t2')], page: 2, totalPages: 2)));
+      await more;
+
+      final state = container.read(threadListProvider(openQuery)).requireValue;
+      expect(state.items.map((t) => t.id), ['t9']);
+      expect(state.isLoadingMore, isFalse);
+      sub.close();
+    });
   });
 
   group('ConversationController', () {
@@ -246,6 +273,81 @@ void main() {
       await expectLater(controller().escalate(), throwsA(isA<RequestFailure>()));
       expect(current().detail.thread.isEscalated, isFalse);
       sub.close();
+    });
+
+    test('leaving mid-send keeps the reply: a failed one is still there when the thread is reopened', () async {
+      final reply = Completer<Reply>();
+      server
+        ..on('GET', '$threadsPath/t1', () => (status: 200, body: detailJson('t1')))
+        ..on('POST', '$threadsPath/t1/messages', () => reply.future);
+      final sub = listen();
+      await container.read(conversationProvider('t1').future);
+      final notifier = controller();
+
+      final sending = notifier.send('Ertaga gaplashamiz');
+      await pumpEventQueue();
+      sub.close();
+      await pumpEventQueue();
+      reply.complete(FakeServer.error(503, 'UNAVAILABLE'));
+      await sending;
+
+      final again = listen();
+      final state = await container.read(conversationProvider('t1').future);
+      expect(state.outgoing.single.body, 'Ertaga gaplashamiz');
+      expect(state.outgoing.single.state, OutgoingState.failed);
+      again.close();
+    });
+
+    test('an older reply answer arriving last does not hide a newer message', () async {
+      final first = Completer<Reply>();
+      final second = Completer<Reply>();
+      var calls = 0;
+      server
+        ..on('GET', '$threadsPath/t1', () => (status: 200, body: detailJson('t1')))
+        ..on('POST', '$threadsPath/t1/messages', () => ++calls == 1 ? first.future : second.future);
+      final sub = listen();
+      await container.read(conversationProvider('t1').future);
+      Map<String, Object?> staff(String id, String at) =>
+          messageJson(id, author: 'STAFF', body: id, topic: null, createdAt: at);
+
+      final a = controller().send('A');
+      final b = controller().send('B');
+      await pumpEventQueue();
+      second.complete((
+        status: 201,
+        body: detailJson(
+          't1',
+          messages: [messageJson('m1'), staff('A', '2026-12-09T05:00:00.000Z'), staff('B', '2026-12-09T05:00:01.000Z')],
+        ),
+      ));
+      await b;
+      first.complete((
+        status: 201,
+        body: detailJson('t1', messages: [messageJson('m1'), staff('A', '2026-12-09T05:00:00.000Z')]),
+      ));
+      await a;
+
+      expect(current().detail.messages.map((m) => m.id), ['m1', 'A', 'B']);
+      expect(current().outgoing, isEmpty);
+      sub.close();
+    });
+
+    test('a status answer after the thread was closed is ignored without an error', () async {
+      final answer = Completer<Reply>();
+      server
+        ..on('GET', '$threadsPath/t1', () => (status: 200, body: detailJson('t1')))
+        ..on('POST', '$threadsPath/t1/status', () => answer.future);
+      final sub = listen();
+      await container.read(conversationProvider('t1').future);
+      final notifier = controller();
+
+      final resolving = notifier.setStatus(ThreadStatus.resolved);
+      await pumpEventQueue();
+      sub.close();
+      await pumpEventQueue();
+      answer.complete((status: 200, body: detailJson('t1', status: 'RESOLVED')));
+
+      await expectLater(resolving, completes);
     });
   });
 }

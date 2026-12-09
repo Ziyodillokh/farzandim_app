@@ -8,22 +8,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class SubmissionSheetController extends AutoDisposeFamilyAsyncNotifier<SubmissionSheet, String> {
-  @override
-  Future<SubmissionSheet> build(String arg) => ref.watch(homeworkRepositoryProvider).submissions(arg);
+  bool _disposed = false;
 
-  /// [studentId] ning ishini baholaydi va keyingi tekshirilmagan ishni qaytaradi (`null` — hammasi tekshirildi).
+  @override
+  Future<SubmissionSheet> build(String arg) {
+    ref.onDispose(() => _disposed = true);
+    _disposed = false;
+    return ref.watch(homeworkRepositoryProvider).submissions(arg);
+  }
+
+  /// [studentId] ning ishini baholaydi va keyingi tekshirilmagan ishni qaytaradi (`null` — hammasi tekshirildi yoki
+  /// ekran yopildi). Shu orada varaq qayta yuklangan bo'lsa — keyingi ish yangi varaqdan.
   Future<StudentWork?> review(String studentId, ReviewDecision decision) async {
-    final sheet = state.requireValue;
+    final sheet = state.valueOrNull ?? await future;
     final submission = sheet.students.where((s) => s.studentId == studentId).firstOrNull?.submission;
     if (submission == null) throw StateError("Bu o'quvchi ish topshirmagan: $studentId");
     try {
       final reviewed = await ref.read(homeworkRepositoryProvider).review(submission.id, decision);
-      final next = state.requireValue.withReviewed(reviewed);
-      state = AsyncData(next);
+      if (_disposed) return null;
       ref.invalidate(myAssignmentsFamily);
-      return next.nextToReview(afterStudentId: studentId);
+      if (state case AsyncData(:final value)) {
+        final next = value.withReviewed(reviewed);
+        state = AsyncData(next);
+        return next.nextToReview(afterStudentId: studentId);
+      }
+      return (await future).nextToReview(afterStudentId: studentId);
     } on ApiFailure catch (failure) {
-      if (isResubmitted(failure)) ref.invalidateSelf();
+      if (isResubmitted(failure) && !_disposed) ref.invalidateSelf();
       rethrow;
     }
   }

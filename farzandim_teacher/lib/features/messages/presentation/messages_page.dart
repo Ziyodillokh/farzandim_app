@@ -31,6 +31,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   bool _searching = false;
   Timer? _debounce;
 
+  /// «Ochiq · N»: ro'yxat qayta yuklanayotganda ham oxirgi ma'lum son.
+  int? _openCount;
+
   ThreadQuery get _query => ThreadQuery(_filter, search: _search);
 
   @override
@@ -58,14 +61,15 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
     });
   }
 
-  /// Xato bo'lsa — ro'yxatning o'zida ko'rinadi.
+  /// Eski qatorlar ko'rinib turadi; yangilab bo'lmasa — xabar (ro'yxat bo'sh bo'lsa xato ro'yxatning o'zida).
   Future<void> _refresh() async {
     final query = _query;
+    final messenger = ScaffoldMessenger.of(context);
     ref.invalidate(threadListProvider(query));
     try {
       await ref.read(threadListProvider(query).future);
-    } on ApiFailure {
-      return;
+    } on ApiFailure catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(failureText(error))));
     }
   }
 
@@ -81,7 +85,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(threadListProvider(_query));
-    final openCount = list.valueOrNull?.counts.open;
+    final openCount = _openCount = list.valueOrNull?.counts.open ?? _openCount;
     return GScreen(
       onRefresh: _refresh,
       top: GTopBar(
@@ -122,11 +126,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
     );
   }
 
+  /// Qayta yuklanayotganda (qator ochilgandan keyin, tortib yangilash) eski qatorlar ko'rinib turadi.
   List<Widget> _body(AsyncValue<ThreadListState> list) => switch (list) {
-    AsyncData(:final value) when value.items.isEmpty => [
+    AsyncValue(valueOrNull: final value?) when value.items.isEmpty => [
       GNote(key: const Key('messages.empty'), text: _emptyText()),
     ],
-    AsyncData(:final value) => [
+    AsyncValue(valueOrNull: final value?) => [
       GList(
         children: [
           for (final thread in value.items)

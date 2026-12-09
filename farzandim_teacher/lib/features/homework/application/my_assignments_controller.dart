@@ -41,20 +41,28 @@ final class AssignmentListState {
 }
 
 class MyAssignmentsController extends AutoDisposeFamilyAsyncNotifier<AssignmentListState, bool> {
-  @override
-  Future<AssignmentListState> build(bool arg) async =>
-      AssignmentListState.first(await ref.watch(homeworkRepositoryProvider).mine(pendingReview: arg));
+  bool _disposed = false;
 
-  /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga.
+  @override
+  Future<AssignmentListState> build(bool arg) async {
+    ref.onDispose(() => _disposed = true);
+    _disposed = false;
+    return AssignmentListState.first(await ref.watch(homeworkRepositoryProvider).mine(pendingReview: arg));
+  }
+
+  /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga. Shu orada ro'yxat yangilangan yoki
+  /// ekran yopilgan bo'lsa — kech kelgan sahifa tashlab yuboriladi.
   Future<void> loadMore() async {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.isLoadingMore) return;
-    state = AsyncData(current.loading());
+    final loading = current.loading();
+    state = AsyncData(loading);
+    bool stillShown() => !_disposed && state is AsyncData && identical(state.value, loading);
     try {
       final next = await ref.read(homeworkRepositoryProvider).mine(page: current.page + 1, pendingReview: arg);
-      state = AsyncData(current.append(next));
+      if (stillShown()) state = AsyncData(current.append(next));
     } on Object {
-      state = AsyncData(current.settled());
+      if (stillShown()) state = AsyncData(current.settled());
       rethrow;
     }
   }

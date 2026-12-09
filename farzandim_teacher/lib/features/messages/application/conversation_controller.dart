@@ -48,40 +48,59 @@ final class ConversationState {
 class ConversationController extends AutoDisposeFamilyAsyncNotifier<ConversationState, String> {
   MessagesRepository get _repository => ref.read(messagesRepositoryProvider);
 
-  ConversationState get _current => state.requireValue;
+  /// Yuborilayotgan yoki yuborilmagan javob bor ekan suhbat xotirada qoladi — ekran yopilsa ham javob yo'qolmaydi.
+  KeepAliveLink? _outgoingHold;
+  bool _disposed = false;
+
+  /// Ekran yopilgan (provayder yo'q) yoki qayta yuklanayotgan bo'lsa `null` — kech kelgan javob e'tiborsiz qoladi.
+  ConversationState? get _live => _disposed ? null : state.valueOrNull;
 
   @override
-  Future<ConversationState> build(String arg) async =>
-      ConversationState(detail: await ref.watch(messagesRepositoryProvider).thread(arg));
+  Future<ConversationState> build(String arg) async {
+    ref.onDispose(() {
+      _disposed = true;
+      _outgoingHold = null;
+    });
+    _disposed = false;
+    final detail = await ref.watch(messagesRepositoryProvider).thread(arg);
+    // Qayta yuklansa ham yuborilayotgan / yuborilmagan pufakchalar qoladi (qayta qurishda ushlab turish ham tushadi).
+    final outgoing = state.valueOrNull?.outgoing ?? const <OutgoingMessage>[];
+    if (outgoing.isNotEmpty) _outgoingHold = ref.keepAlive();
+    return ConversationState(detail: detail, outgoing: outgoing);
+  }
 
   /// Ekran ochilganda: o'qilmagan bo'lsa — o'qildi (ota-ona «ko'rildi»ni ko'radi, sokin soatda — keyinroq).
   Future<void> markRead() async {
-    if (_current.detail.thread.unread == 0) return;
+    if ((_live?.detail.thread.unread ?? 0) == 0) return;
     await _repository.markRead(arg);
-    state = AsyncData(_current.withDetail(_current.detail.markedRead()));
+    final current = _live;
+    if (current == null) return;
+    state = AsyncData(current.withDetail(current.detail.markedRead()));
     _refreshLists();
   }
 
   /// Bo'sh matn yuborilmaydi; [staffReplyMax] dan uzuni — dasturchi xatosi (maydon cheklaydi).
   Future<void> send(String text) async {
     final body = text.trim();
-    if (body.isEmpty) return;
+    final current = _live;
+    if (body.isEmpty || current == null) return;
     if (body.length > staffReplyMax) throw ArgumentError.value(body.length, 'text', 'max $staffReplyMax');
     final message = OutgoingMessage(
       clientMessageId: MessagesRepository.newClientMessageId(),
       body: body,
       state: OutgoingState.sending,
     );
-    state = AsyncData(_current.withOutgoing([..._current.outgoing, message]));
+    _setOutgoing(current.withOutgoing([...current.outgoing, message]));
     await _deliver(message);
   }
 
   /// Yuborilmagan javobni qayta yuborish — o'sha `clientMessageId` bilan (server takrorni tanib oladi).
   Future<void> retry(String clientMessageId) async {
-    final message = _current.outgoing.where((m) => m.clientMessageId == clientMessageId).firstOrNull;
-    if (message == null || message.state != OutgoingState.failed) return;
+    final current = _live;
+    final message = current?.outgoing.where((m) => m.clientMessageId == clientMessageId).firstOrNull;
+    if (current == null || message == null || message.state != OutgoingState.failed) return;
     final sending = message.sending();
-    state = AsyncData(_current.replacing(clientMessageId, sending));
+    _setOutgoing(current.replacing(clientMessageId, sending));
     await _deliver(sending);
   }
 
@@ -89,10 +108,14 @@ class ConversationController extends AutoDisposeFamilyAsyncNotifier<Conversation
   Future<void> _deliver(OutgoingMessage message) async {
     try {
       final detail = await _repository.reply(arg, message.body, clientMessageId: message.clientMessageId);
-      state = AsyncData(_current.replacing(message.clientMessageId, null).withDetail(detail));
+      final current = _live;
+      if (current == null) return;
+      _setOutgoing(current.replacing(message.clientMessageId, null).withDetail(_newest(detail, current.detail)));
       _refreshLists();
     } on ApiFailure catch (failure) {
-      state = AsyncData(_current.replacing(message.clientMessageId, message.failed(failure)));
+      final current = _live;
+      if (current == null) return;
+      _setOutgoing(current.replacing(message.clientMessageId, message.failed(failure)));
     }
   }
 
@@ -104,11 +127,34 @@ class ConversationController extends AutoDisposeFamilyAsyncNotifier<Conversation
 
   Future<void> _replace(Future<ThreadDetail> Function() action) async {
     final detail = await action();
-    state = AsyncData(_current.withDetail(detail));
+    final current = _live;
+    if (current == null) return;
+    state = AsyncData(current.withDetail(_newest(detail, current.detail)));
     _refreshLists();
   }
 
+  /// Holat va pufakchalar; javob kutilayotgan yoki yuborilmagan bo'lsa — suhbat xotirada ushlab turiladi.
+  void _setOutgoing(ConversationState next) {
+    state = AsyncData(next);
+    if (next.outgoing.isEmpty) {
+      _outgoingHold?.close();
+      _outgoingHold = null;
+    } else {
+      _outgoingHold ??= ref.keepAlive();
+    }
+  }
+
+  /// Bir vaqtda ketgan so'rovlarning eskisi oxirida kelsa, yangiroq xabarlar yo'qolmasin: holat serverdan, xabarlar —
+  /// eng oxirgisi yangiroq bo'lgan ro'yxatdan.
+  static ThreadDetail _newest(ThreadDetail incoming, ThreadDetail current) {
+    final incomingLast = incoming.messages.lastOrNull?.createdAt;
+    final currentLast = current.messages.lastOrNull?.createdAt;
+    if (incomingLast == null || currentLast == null || !incomingLast.isBefore(currentLast)) return incoming;
+    return ThreadDetail(thread: incoming.thread, messages: current.messages, parentReadAt: incoming.parentReadAt);
+  }
+
   void _refreshLists() {
+    if (_disposed) return;
     ref
       ..invalidate(threadListProvider)
       ..invalidate(threadSummaryProvider);

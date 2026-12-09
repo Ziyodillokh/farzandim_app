@@ -116,7 +116,7 @@ final class AssignmentPage {
   final int pageSize;
   final int total;
 
-  bool get hasMore => page * pageSize < total;
+  bool get hasMore => pageSize > 0 && page * pageSize < total;
 }
 
 /// Yangi yozma uy ishi. [subjectKey] — o'qituvchining shu sinfdagi dars yuklamasidan; [dueDate] berilmasa — server shu
