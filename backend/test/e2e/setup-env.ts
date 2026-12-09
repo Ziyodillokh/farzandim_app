@@ -19,6 +19,8 @@ const required: Record<string, string> = {
   MINIO_PUBLIC_URL: 'http://127.0.0.1:9',
   CORS_ORIGINS: 'http://localhost',
   SCHOOL_DATA_KEY: Buffer.alloc(32, 7).toString('base64'),
+  // Q13 majburiy 2FA umumiy e2e'larda o'chiq (direktor 2FA siz); o'z spec'i (`school-web-totp-required`) yoqadi.
+  SCHOOL_WEB_TOTP_REQUIRED: 'false',
 };
 
 import { existsSync } from 'node:fs';

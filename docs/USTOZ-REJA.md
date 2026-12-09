@@ -224,6 +224,12 @@ oldin). Server qismi ekranlar dizayn tasdig'ini kutmasdan.
 
 Server rejasi:
 
+Q13 bajarildi (`feat/ustoz-q13-web-2fa`): panelda 2FA yoqmagan direktor / admin kiradi, lekin faqat `/me`, parol
+almashtirish va 2FA yoqish ochiq (qolgani `403 TOTP_SETUP_REQUIRED`, `/me` da `totpSetupRequired`), panelda majburiy
+«2FA ni yoqing» ekrani; majburiy rolda 2FA ni o'zi o'chira olmaydi (`403 TOTP_REQUIRED`). Telefonga ta'sir yo'q. **Prod
+ta'siri:** 2FA siz direktor va adminlar keyingi kirishda (yoki keyingi so'rovda) yoqishga majbur bo'ladi — hammaga, maktab
+bayrog'isiz; pilot maktablarga cheklash kerak bo'lsa — egasi qarori. Muhitda `SCHOOL_WEB_TOTP_REQUIRED=false` — o'chiradi.
+
 | PR | Ish | Holat |
 | --- | --- | --- |
 | P29a | 1-dars yo'qlamasi (U37–U39): maktab sozlamasi `GET/PUT /settings/attendance` (`absenceMode` AUTO / SHADOW / ROLLCALL, oyna 15–30, jurnalda); `GET /attendance/roll-calls/current` va `POST /attendance/roll-calls` — oluvchi 1-darsning o'qituvchisi (P16), aniqlanmasa sinf rahbari; ro'yxat eshik ma'lumotidan oldindan to'ldiriladi, faqat istisnolar; U39 jadvali (ROLLCALL: kirmagan — kelmadi darhol, «Darsda» — PRESENT kartasiz, «Kechikdi» — LATE, kirgan + «Darsda yo'q» — `NOT_IN_CLASS` ziddiyati sinf rahbariga NOW; SHADOW: faqat qayd); «Sababli» va mavjud yozuvlar ustidan yozilmaydi (yagona istisno — cron yozgan «kelmadi»: «Darsda» / «Kechikdi» uni tuzatadi, tarixda); 10 soniyalik qaytarish — ilovada. U40: ROLLCALL'da «kelmadi» cron'i tasdiqlanmagan sinfni oyna yopilguncha kutadi — max(oyna oxiri, cron vaqti); SHADOW — AUTO kabi | tekshiruvda |

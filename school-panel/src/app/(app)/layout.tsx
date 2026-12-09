@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AuthGuard, HttpSessionGate, HydrationGate, RouteGuard } from '@/auth/guards';
 import { AppShell } from '@/components/layout/app-shell';
 import { ForcePasswordChange } from '@/features/auth/components/force-password-change';
+import { ForceTwoFactorSetup } from '@/features/auth/components/force-two-factor-setup';
 import { BrandFromUrl } from '@/features/engine/brand-from-url';
 import { DemoEngine } from '@/features/engine/demo-engine';
 import { DemoPanel } from '@/features/engine/demo-panel';
@@ -17,9 +18,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <HttpSessionGate>
           <AuthGuard>
             <ForcePasswordChange>
-              <AppShell>
-                <RouteGuard>{children}</RouteGuard>
-              </AppShell>
+              <ForceTwoFactorSetup>
+                <AppShell>
+                  <RouteGuard>{children}</RouteGuard>
+                </AppShell>
+              </ForceTwoFactorSetup>
             </ForcePasswordChange>
           </AuthGuard>
         </HttpSessionGate>

@@ -5,7 +5,7 @@
 // vaqtincha bloklash, parol almashtirish, 2FA.
 // ─────────────────────────────────────────────────────────────────────
 
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { SchoolSessionChannel, SchoolStaff, SchoolStaffSession } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as speakeasy from 'speakeasy';
@@ -21,6 +21,7 @@ import { actorCan, SchoolActor } from './school-actor';
 import { loginSchema, SchoolCredentialsService, STAFF_BCRYPT_ROUNDS } from './school-credentials.service';
 import { scopeOf, staffClassesOf, staffClassesSelect, StaffClassView, staffScopeSelect } from './staff-scope';
 import { SchoolTotpService } from './school-totp.service';
+import { WebTotpPolicy } from './web-totp.policy';
 import { StaffPushService } from '../mobile/staff-push.service';
 import {
   SCHOOL_ACCESS_TTL_SECONDS,
@@ -70,6 +71,8 @@ export interface SchoolMe {
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /** Q13: panelda direktor / admin 2FA ni yoqmaguncha faqat 2FA yoqish ekrani (boshqa so'rovlar — 403 TOTP_SETUP_REQUIRED). */
+  totpSetupRequired: boolean;
   /**
    * Faqat telefonda (TZ U52): ilova ochadigan qobiqlar — `TEACHER` (dars yuklamasi yoki rahbarlik bor), `LEADER` (rahbar
    * sessiyasi). Ikkalasi bo'lsa — rejim almashtirgich. Vakolat o'zgarsa keyingi `/me` da yangilanadi.
@@ -96,6 +99,7 @@ export class SchoolAuthService {
     private readonly totp: SchoolTotpService,
     private readonly credentials: SchoolCredentialsService,
     private readonly push: StaffPushService,
+    private readonly webTotp: WebTotpPolicy,
   ) {}
 
   async login(input: unknown, meta: SessionMeta): Promise<IssuedSession> {
@@ -217,7 +221,15 @@ export class SchoolAuthService {
   }
 
   async disableTotp(actor: SchoolActor, password: unknown): Promise<void> {
-    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({ where: { id: actor.staffId } });
+    const staff = await this.prisma.schoolStaff.findUniqueOrThrow({
+      where: { id: actor.staffId },
+      include: { school: { select: { isDemo: true } } },
+    });
+    // Q13: direktor / admin uchun 2FA majburiy — o'zi o'chira olmaydi. Yo'qotilgan telefon: direktor — operator
+    // «parolni tiklash + 2FA ni tozalash» (admin-web); admin — direktor panel hisobini olib, qayta beradi.
+    if (this.webTotp.roleRequires({ role: staff.role, reviewer: isStoreReviewer(staff) })) {
+      throw new ForbiddenException({ code: 'TOTP_REQUIRED', message: 'Two-factor authentication is required for this role' });
+    }
     if (
       typeof password !== 'string' ||
       !staff.passwordHash ||
@@ -357,6 +369,10 @@ export class SchoolAuthService {
       permissions: role.permissions.filter((p) => actorCan(probe, p)),
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,
+      totpSetupRequired: this.webTotp.setupRequired(
+        { role: staff.role, totpEnabled: staff.totpEnabled, reviewer: isStoreReviewer({ storeReviewer: staff.storeReviewer, school: { isDemo } }) },
+        channel,
+      ),
       ...(mobile && { shells: [...(teacherShell ? (['TEACHER'] as const) : []), ...(leader ? (['LEADER'] as const) : [])] }),
     };
   }

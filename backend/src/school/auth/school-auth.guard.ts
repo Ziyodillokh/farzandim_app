@@ -20,6 +20,7 @@ import {
   SCHOOL_PERMISSIONS_KEY,
   SCHOOL_ROLES,
   SCHOOL_TEMP_PASSWORD_OK_KEY,
+  SCHOOL_TOTP_SETUP_OK_KEY,
   SchoolPermission,
 } from './permissions';
 import { appDisabled } from '../mobile/mobile-errors';
@@ -27,6 +28,7 @@ import { APP_VERSION_HEADER, MobileVersionPolicy } from '../mobile/mobile-versio
 import { actorCan, mobileDenial, SchoolActor } from './school-actor';
 import { SchoolTokensService } from './school-tokens.service';
 import { scopeOf, staffScopeSelect } from './staff-scope';
+import { WebTotpPolicy } from './web-totp.policy';
 
 @Injectable()
 export class SchoolAuthGuard implements CanActivate {
@@ -35,6 +37,7 @@ export class SchoolAuthGuard implements CanActivate {
     private readonly tokens: SchoolTokensService,
     private readonly reflector: Reflector,
     private readonly versions: MobileVersionPolicy,
+    private readonly webTotp: WebTotpPolicy,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -64,6 +67,7 @@ export class SchoolAuthGuard implements CanActivate {
             role: true,
             active: true,
             mustChangePassword: true,
+            totpEnabled: true,
             tokenVersion: true,
             ...staffScopeSelect(),
             storeReviewer: true,
@@ -130,6 +134,16 @@ export class SchoolAuthGuard implements CanActivate {
     ]);
     if (staff.mustChangePassword && !tempOk && !mobile) {
       throw new ForbiddenException({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'Password change required' });
+    }
+
+    // Q13: panelda direktor / admin — 2FA yoqilmaguncha faqat `/me`, parol va 2FA yoqish (`@AllowTotpSetup`).
+    const totpSetupOk = this.reflector.getAllAndOverride<boolean | undefined>(SCHOOL_TOTP_SETUP_OK_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    const totpFacts = { role: staff.role, totpEnabled: staff.totpEnabled, reviewer: isStoreReviewer(staff) };
+    if (!totpSetupOk && this.webTotp.setupRequired(totpFacts, session.channel)) {
+      throw new ForbiddenException({ code: 'TOTP_SETUP_REQUIRED', message: 'Enable two-factor authentication' });
     }
 
     const required = this.reflector.getAllAndOverride<SchoolPermission[] | undefined>(

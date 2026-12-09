@@ -7,6 +7,8 @@ import { SchoolStaffRole } from '@prisma/client';
 /** `@SchoolPermissions(...)` metama'lumot kaliti. */
 /** Vaqtinchalik parol bilan ham ochiq yo'llar (`/me`, parol almashtirish). */
 export const SCHOOL_TEMP_PASSWORD_OK_KEY = 'school:tempPasswordOk';
+/** Q13: 2FA hali yoqilmagan direktor / admin ham chaqira oladigan yo'l (`/me`, parol, 2FA yoqish). */
+export const SCHOOL_TOTP_SETUP_OK_KEY = 'school:totpSetupOk';
 export const SCHOOL_PERMISSIONS_KEY = 'school:permissions';
 /** `@MobileAllowed()` metama'lumot kaliti: MOBILE sessiya faqat shu belgili yo'llarga kiradi (TZ P06). */
 export const SCHOOL_MOBILE_ALLOWED_KEY = 'school:mobileAllowed';

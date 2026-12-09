@@ -1,0 +1,87 @@
+// Q13 (egasi qarori 2026-12-09): direktor va admin uchun panelda 2FA pilotdan oldin majburiy. 2FA yoqmagan rahbar
+// panelga kiradi, lekin faqat `/me`, parol almashtirish va 2FA yoqish yo'llari ochiq — qolgani 403 TOTP_SETUP_REQUIRED;
+// yoqilgach to'siq darhol yo'qoladi. Telefon (rahbar — allaqachon faqat 2FA bilan) va boshqa rollar o'zgarmaydi.
+
+import * as speakeasy from 'speakeasy';
+import { WebTotpPolicy } from '../../src/school/auth/web-totp.policy';
+import { resetDb } from './db';
+import { createSchool, createStaff, login, LoggedIn } from './school-fixtures';
+import { createTestApp, TestApp } from './test-app';
+
+describe('Q13: panelda direktor va admin uchun 2FA majburiy', () => {
+  let t: TestApp;
+  let schoolId: string;
+
+  const call = (s: LoggedIn, method: 'GET' | 'POST', url: string, payload?: object) =>
+    t.app.inject({ method, url: `/api/school${url}`, headers: { authorization: `Bearer ${s.token}` }, ...(payload && { payload }) });
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb(t.prisma);
+    jest.restoreAllMocks();
+    // Test muhitida umumiy o'chirilgan (boshqa e2e'lar 2FA siz direktor bilan ishlaydi) — bu yerda yoqiladi.
+    jest.spyOn(t.app.get(WebTotpPolicy), 'enabled').mockReturnValue(true);
+    ({ school: { id: schoolId } } = await createSchool(t.prisma));
+  });
+
+  afterAll(() => t.close());
+
+  /** Panel 2FA oqimi: sir → joriy kod bilan yoqish. */
+  async function enable(s: LoggedIn): Promise<void> {
+    const setup = await call(s, 'POST', '/auth/2fa/setup');
+    expect(setup.statusCode).toBe(200);
+    const code = speakeasy.totp({ secret: setup.json().secret, encoding: 'base32' });
+    expect((await call(s, 'POST', '/auth/2fa/enable', { code })).statusCode).toBe(204);
+  }
+
+  it('2FA siz direktor: faqat /me va 2FA yoqish; boshqasi — 403 TOTP_SETUP_REQUIRED; yoqilgach — darhol ochiq', async () => {
+    const director = await login(t.app, 'direktor');
+    const me = await call(director, 'GET', '/auth/me');
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toMatchObject({ totpEnabled: false, totpSetupRequired: true });
+
+    const blocked = await call(director, 'GET', '/staff');
+    expect(blocked.statusCode).toBe(403);
+    expect(blocked.json()).toMatchObject({ code: 'TOTP_SETUP_REQUIRED' });
+
+    await enable(director);
+    expect((await call(director, 'GET', '/staff')).statusCode).toBe(200);
+    expect((await call(director, 'GET', '/auth/me')).json()).toMatchObject({ totpEnabled: true, totpSetupRequired: false });
+  });
+
+  it("admin ham; sinf rahbari — to'siqsiz", async () => {
+    await createStaff(t.prisma, schoolId, 'ADMIN', 'admin');
+    const admin = await login(t.app, 'admin');
+    expect((await call(admin, 'GET', '/classes')).json()).toMatchObject({ code: 'TOTP_SETUP_REQUIRED' });
+
+    await createStaff(t.prisma, schoolId, 'HOMEROOM', 'rahbar');
+    const homeroom = await login(t.app, 'rahbar');
+    expect((await call(homeroom, 'GET', '/auth/me')).json()).toMatchObject({ totpSetupRequired: false });
+    expect((await call(homeroom, 'GET', '/classes')).statusCode).toBe(200);
+  });
+
+  it('vaqtinchalik parol — avval parol almashtiriladi (PASSWORD_CHANGE_REQUIRED), keyin 2FA', async () => {
+    const director = await login(t.app, 'direktor');
+    await t.prisma.schoolStaff.updateMany({ where: { schoolId, role: 'DIRECTOR' }, data: { mustChangePassword: true } });
+    expect((await call(director, 'POST', '/auth/2fa/setup')).json()).toMatchObject({ code: 'PASSWORD_CHANGE_REQUIRED' });
+  });
+
+  it("majburiy rolda 2FA ni o'chirib bo'lmaydi — 403 TOTP_REQUIRED", async () => {
+    const director = await login(t.app, 'direktor');
+    await enable(director);
+    const res = await call(director, 'POST', '/auth/2fa/disable', { password: 'Parvoz-School-2026' });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ code: 'TOTP_REQUIRED' });
+    expect(await t.prisma.schoolStaff.count({ where: { schoolId, role: 'DIRECTOR', totpEnabled: true } })).toBe(1);
+  });
+
+  it("siyosat o'chiq (muhit) — avvalgidek, to'siq yo'q", async () => {
+    jest.spyOn(t.app.get(WebTotpPolicy), 'enabled').mockReturnValue(false);
+    const director = await login(t.app, 'direktor');
+    expect((await call(director, 'GET', '/auth/me')).json()).toMatchObject({ totpSetupRequired: false });
+    expect((await call(director, 'GET', '/staff')).statusCode).toBe(200);
+  });
+});

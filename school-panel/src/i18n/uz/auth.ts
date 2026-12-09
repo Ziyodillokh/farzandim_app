@@ -37,6 +37,10 @@ export const auth = {
   },
   forbiddenLinks: 'Sizga ochiq bo\'limlar',
   forbiddenBack: 'Bosh sahifaga qaytish',
+  twoFactorRequired: {
+    title: 'Ikki bosqichli himoyani yoqing',
+    text: 'Direktor va administrator hisoblari uchun ikki bosqichli himoya (2FA) majburiy. Telefoningizdagi autentifikator ilovasi bilan QR kodni skanerlang va 6 xonali kodni kiriting — shundan keyin panel ochiladi.',
+  },
   changePassword: {
     title: 'Parolni almashtiring',
     text: 'Siz vaqtinchalik parol bilan kirdingiz. Davom etish uchun o\'zingizning yangi parolingizni o\'rnating.',

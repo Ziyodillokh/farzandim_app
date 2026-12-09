@@ -10,7 +10,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { STAFF_REQUEST_LIMIT, STAFF_WRITE_LIMIT } from '../../common/throttle/throttle.config';
 import { SchoolIdempotencyInterceptor } from '../common/idempotency/school-idempotency.interceptor';
-import { MobileRouteKind, SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SchoolPermission } from './permissions';
+import { MobileRouteKind, SCHOOL_MOBILE_ALLOWED_KEY, SCHOOL_PERMISSIONS_KEY, SCHOOL_TEMP_PASSWORD_OK_KEY, SCHOOL_TOTP_SETUP_OK_KEY, SchoolPermission } from './permissions';
 import type { SchoolActor } from './school-actor';
 import { SchoolMobileResponseInterceptor } from './mobile-response.interceptor';
 import { SchoolAuthGuard } from './school-auth.guard';
@@ -48,6 +48,9 @@ export const MobileAllowed = (kind: MobileRouteKind = 'any') => SetMetadata(SCHO
 
 /** Vaqtinchalik parol bilan ham ishlaydigan yo'l (qolganlari parol almashtirilguncha 403). */
 export const AllowTempPassword = () => SetMetadata(SCHOOL_TEMP_PASSWORD_OK_KEY, true);
+
+/** Q13: 2FA hali yoqilmagan direktor / admin ham chaqira oladi (`WebTotpPolicy`). */
+export const AllowTotpSetup = () => SetMetadata(SCHOOL_TOTP_SETUP_OK_KEY, true);
 
 export const Actor = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): SchoolActor =>
