@@ -29,7 +29,12 @@ void main() {
                 't1',
                 unread: 2,
                 escalatedAt: '2026-12-08T10:00:00.000Z',
-                preview: {'author': 'PARENT', 'text': 'Aziza bugun…', 'at': '2026-12-09T04:58:00.000Z'},
+                preview: {
+                  'author': 'STAFF',
+                  'text': 'Aziza bugun…',
+                  'at': '2026-12-09T04:58:00.000Z',
+                  'topic': 'EARLY_PICKUP',
+                },
               ),
             ],
             page: 2,
@@ -52,8 +57,24 @@ void main() {
       expect(thread.className, '6-B');
       expect(thread.unread, 2);
       expect(thread.isEscalated, isTrue);
-      expect(thread.preview?.author, MessageAuthor.parent);
+      expect(thread.preview?.author, MessageAuthor.staff);
       expect(thread.preview?.text, 'Aziza bugun…');
+      expect(thread.preview?.topic, ParentTopic.earlyPickup);
+    });
+
+    test('a preview without a topic (older server or none given) has a null topic', () async {
+      server.on(
+        'GET',
+        threadsPath,
+        () => (
+          status: 200,
+          body: pageJson([
+            threadJson('t1', preview: {'author': 'PARENT', 'text': 'Salom', 'at': '2026-12-09T04:58:00.000Z'}),
+          ]),
+        ),
+      );
+
+      expect((await repository.list()).items.single.preview?.topic, isNull);
     });
 
     test('omits an empty search and defaults to open threads on page 1', () async {

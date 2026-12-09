@@ -4,6 +4,7 @@
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/features/homework/domain/assignment.dart';
 import 'package:farzandim_teacher/features/homework/domain/submission.dart';
+import 'package:farzandim_teacher/features/homework/domain/teaching_load.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
@@ -45,9 +46,17 @@ class HomeworkRepository {
     ),
   );
 
+  /// Uy ishi formasi uchun sinflar va fanlar; 1–4-sinfda «Berish» — faqat maktab yoqqanda.
+  Future<TeachingLoad> teaching() async =>
+      TeachingLoad.fromJson(jsonObject(await _api.get('/school/me/teaching'), 'teaching'));
+
   static String _assignment(String id) => '$_base/assignments/${Uri.encodeComponent(id)}';
 }
 
 final homeworkRepositoryProvider = Provider<HomeworkRepository>(
   (ref) => HomeworkRepository(ref.watch(parvozCoreProvider).api),
+);
+
+final AutoDisposeFutureProvider<TeachingLoad> teachingLoadProvider = FutureProvider.autoDispose<TeachingLoad>(
+  (ref) => ref.watch(homeworkRepositoryProvider).teaching(),
 );

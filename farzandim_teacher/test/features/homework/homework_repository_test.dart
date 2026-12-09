@@ -150,6 +150,88 @@ void main() {
     expect(sheet.students.last.submission, isNull);
   });
 
+  group('teaching', () {
+    test('parses my classes with subjects; grades 1–4 are assignable only when the school allows it', () async {
+      server.on(
+        'GET',
+        '/school/me/teaching',
+        () => (
+          status: 200,
+          body: {
+            'primaryHomework': false,
+            'items': [
+              {
+                'classId': 'c-2a',
+                'className': '2-A',
+                'grade': 2,
+                'subjects': ['PRIMARY'],
+                'homeroom': true,
+                'anySubject': true,
+              },
+              {
+                'classId': 'c-7a',
+                'className': '7-A',
+                'grade': 7,
+                'subjects': ['MATH', 'PHYSICS'],
+                'homeroom': false,
+                'anySubject': false,
+              },
+            ],
+          },
+        ),
+      );
+
+      final load = await repository.teaching();
+
+      expect(load.primaryHomework, isFalse);
+      expect(load.items.map((c) => [c.className, c.grade, c.subjects, c.homeroom, c.anySubject]), [
+        [
+          '2-A',
+          2,
+          ['PRIMARY'],
+          true,
+          true,
+        ],
+        [
+          '7-A',
+          7,
+          ['MATH', 'PHYSICS'],
+          false,
+          false,
+        ],
+      ]);
+      expect(load.assignable.map((c) => c.classId), ['c-7a']);
+      expect(load.canAssign('c-2a'), isFalse);
+      expect(load.canAssign('c-7a'), isTrue);
+      expect(load.canAssign('unknown'), isFalse);
+    });
+
+    test('with primary homework on, every class is assignable', () async {
+      server.on(
+        'GET',
+        '/school/me/teaching',
+        () => (
+          status: 200,
+          body: {
+            'primaryHomework': true,
+            'items': [
+              {
+                'classId': 'c-2a',
+                'className': '2-A',
+                'grade': 2,
+                'subjects': <String>[],
+                'homeroom': true,
+                'anySubject': true,
+              },
+            ],
+          },
+        ),
+      );
+
+      expect((await repository.teaching()).canAssign('c-2a'), isTrue);
+    });
+  });
+
   group('review', () {
     test('accept sends no note', () async {
       server.on(

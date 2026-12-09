@@ -111,17 +111,21 @@ final class ThreadCounts {
 /// Ro'yxat qatoridagi oxirgi xabar (qisqartirilgan).
 @immutable
 final class ThreadPreview {
-  const ThreadPreview({required this.author, required this.text, required this.at});
+  const ThreadPreview({required this.author, required this.text, required this.at, this.topic});
 
   factory ThreadPreview.fromJson(Map<String, Object?> json) => ThreadPreview(
     author: MessageAuthor.parse(json.requireString('author')),
     text: json.optionalString('text') ?? '',
     at: json.requireDateTime('at'),
+    topic: ParentTopic.parse(json.optionalString('topic')),
   );
 
   final MessageAuthor author;
   final String text;
   final DateTime at;
+
+  /// Ota-onaning mavzu ko'rsatgan eng so'nggi xabari mavzusi (ro'yxat qatoridagi belgi); yo'q bo'lsa — `null`.
+  final ParentTopic? topic;
 }
 
 @immutable
