@@ -2,7 +2,7 @@
 // o'qituvchi faqat istisnolarni belgilaydi (U38); natija U39 jadvali bo'yicha yoziladi. «Sababli» va mavjud yozuvlar
 // (sinf rahbari tuzatishlari ham) hech qachon ustidan yozilmaydi.
 
-import { AttendanceStatus, SchoolRollCallOutcome } from '@prisma/client';
+import { AttendanceSource, AttendanceStatus, SchoolRollCallOutcome } from '@prisma/client';
 
 /** Yo'qlama oynasi (Q02): 1-dars boshidan, daqiqa. */
 export const ROLL_CALL_WINDOW = { min: 15, max: 30, default: 20 } as const;
@@ -16,6 +16,8 @@ export interface RollCallStudent {
   entered: boolean;
   /** Bugungi yozuv holati (yo'q — null). */
   recordStatus: AttendanceStatus | null;
+  /** Bugungi yozuv manbai (yo'q — null): `SYSTEM` — «kelmadi» cron'i yozgan. */
+  recordSource?: AttendanceSource | null;
 }
 
 /** «Sababli» — bugungi yozuv `EXCUSED` (P30 «Sababli» arizasi ham shu yerga qo'shiladi). */
@@ -42,15 +44,27 @@ export function finalOutcome(student: RollCallStudent, doorData: boolean, mark: 
   return mark === 'NOT_IN_CLASS' ? null : mark;
 }
 
-/** Natijaning davomatga ta'siri (ROLLCALL rejimi, U39). Bugun yozuvi bor o'quvchiga yangi yozuv yo'q. */
-export type RollCallEffect = { kind: 'CREATE'; status: AttendanceStatus } | { kind: 'CONFLICT' } | { kind: 'NONE' };
+/**
+ * Natijaning davomatga ta'siri (ROLLCALL rejimi, U39). Bugun yozuvi bor o'quvchiga yangi yozuv yo'q; yagona istisno —
+ * cron yozgan «kelmadi» (ABSENT / SYSTEM): o'qituvchi «Darsda» yoki «Kechikdi» desa, u tuzatiladi (`UPGRADE`).
+ * «Sababli», sinf rahbari tuzatishlari va boshqa qo'lda / eshikdan yozilgan yozuvlar o'zgarmaydi.
+ */
+export type RollCallEffect =
+  | { kind: 'CREATE'; status: AttendanceStatus }
+  | { kind: 'UPGRADE'; status: AttendanceStatus }
+  | { kind: 'CONFLICT' }
+  | { kind: 'NONE' };
 
 const CREATES: Partial<Record<SchoolRollCallOutcome, AttendanceStatus>> = { IN_CLASS: 'PRESENT', LATE: 'LATE', ABSENT: 'ABSENT' };
+
+export const isSystemAbsent = (s: RollCallStudent) => s.recordStatus === 'ABSENT' && s.recordSource === 'SYSTEM';
 
 export function effectOf(student: RollCallStudent, outcome: SchoolRollCallOutcome): RollCallEffect {
   if (outcome === 'NOT_IN_CLASS') return student.entered ? { kind: 'CONFLICT' } : { kind: 'NONE' };
   const status = CREATES[outcome];
-  return status && student.recordStatus === null ? { kind: 'CREATE', status } : { kind: 'NONE' };
+  if (!status) return { kind: 'NONE' };
+  if (student.recordStatus === null) return { kind: 'CREATE', status };
+  return isSystemAbsent(student) && status !== 'ABSENT' ? { kind: 'UPGRADE', status } : { kind: 'NONE' };
 }
 
 export type RollCallWindow = 'BEFORE' | 'OPEN' | 'CLOSED';

@@ -6,6 +6,10 @@
 // Mock'dan farq: bugun davomati umuman olinmagan sinf (hech kim belgilanmagan
 // yoki skanerlanmagan) o'tkazib yuboriladi — maktab bu sinfda tizimdan
 // foydalanmayotgan bo'lsa ota-onalarga noto'g'ri "kelmadi" ketmasin.
+// «Kelmadi» rejimi (TZ U40, Q02): AUTO va SHADOW — yuqoridagidek; ROLLCALL —
+// 1-dars yo'qlamasi tasdiqlanmagan sinf oyna yopilguncha kutadi, ya'ni «kelmadi»
+// max(oyna oxiri, cron vaqti) da ketadi (hozirgidan kech emas). Tasdiqlangan
+// yo'qlamadan keyin har o'quvchida yozuv bor — cron ularga tegmaydi.
 
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
@@ -14,6 +18,8 @@ import { isoWeekday, TASHKENT_TZ, tashkentDay } from '../../common/time/tashkent
 import { coveringWhere } from './absence-notice-dates';
 import { AttendanceNotifyService } from './attendance-notify.service';
 import { hhmmToMinutes, tashkentHhmm, tashkentMinute } from './attendance-time';
+import { firstLessonsOf } from './roll-call.lessons';
+import { windowState } from './roll-call.rules';
 
 /** Kechikish chegarasidan keyin "kelmadi" deb hisoblash uchun qo'shimcha daqiqalar (panel: 30). */
 export const ABSENCE_GRACE_MINUTES = 30;
@@ -52,7 +58,13 @@ export class AttendanceAbsenceCron {
     const weekday = isoWeekday(today);
     const schools = await this.prisma.school.findMany({
       where: { status: 'ACTIVE', holidays: { none: { date: today } } },
-      select: { id: true, lateAfterMinutes: true, shifts: { select: { id: true, start: true, weekdays: true } } },
+      select: {
+        id: true,
+        lateAfterMinutes: true,
+        absenceMode: true,
+        rollCallWindowMinutes: true,
+        shifts: { select: { id: true, start: true, weekdays: true } },
+      },
     });
     const total: AbsenceSweepResult = { marked: 0, notified: 0 };
     for (const school of schools) {
@@ -62,20 +74,36 @@ export class AttendanceAbsenceCron {
           minute >= hhmmToMinutes(s.start) + school.lateAfterMinutes + ABSENCE_GRACE_MINUTES,
       );
       if (due.length === 0) continue;
-      const result = await this.markSchool(school.id, due.map((s) => s.id), today, tashkentHhmm(now));
+      const shiftIds = due.map((s) => s.id);
+      const waiting = school.absenceMode === 'ROLLCALL' ? await this.rollCallWaiting(school.id, shiftIds, today, minute, school.rollCallWindowMinutes) : [];
+      const result = await this.markSchool(school.id, shiftIds, today, tashkentHhmm(now), waiting);
       total.marked += result.marked;
       total.notified += result.notified;
     }
     return total;
   }
 
-  private async markSchool(schoolId: string, shiftIds: string[], today: string, time: string): Promise<AbsenceSweepResult> {
+  /**
+   * ROLLCALL (U40): yo'qlamasi tasdiqlanmagan va oynasi hali yopilmagan sinflar — ularga hozircha «kelmadi» yo'q.
+   * Darssiz sinf (1-darsi yo'q) kutmaydi — unda yo'qlama ham yo'q.
+   */
+  private async rollCallWaiting(schoolId: string, shiftIds: string[], today: string, minute: number, windowMinutes: number): Promise<string[]> {
+    const classes = await this.prisma.schoolClass.findMany({ where: { schoolId, shiftId: { in: shiftIds } }, select: { id: true } });
+    const lessons = await firstLessonsOf(this.prisma, schoolId, classes.map((c) => c.id), today);
+    const open = lessons.filter((l) => windowState(hhmmToMinutes(l.lessonStart), windowMinutes, minute) !== 'CLOSED');
+    if (open.length === 0) return [];
+    const taken = await this.prisma.schoolRollCall.findMany({ where: { classId: { in: open.map((l) => l.classId) }, date: today }, select: { classId: true } });
+    const done = new Set(taken.map((r) => r.classId));
+    return open.filter((l) => !done.has(l.classId)).map((l) => l.classId);
+  }
+
+  private async markSchool(schoolId: string, shiftIds: string[], today: string, time: string, waiting: readonly string[] = []): Promise<AbsenceSweepResult> {
     const candidates = await this.prisma.schoolStudent.findMany({
       where: {
         schoolId,
         archived: false,
         enrolledAt: { lte: today },
-        class: { shiftId: { in: shiftIds } },
+        class: { shiftId: { in: shiftIds }, ...(waiting.length > 0 && { id: { notIn: [...waiting] } }) },
         attendance: { none: { date: today } },
         // «Sababli» ariza (kutilayotgan yoki tasdiqlangan) bugunni qamrasa — «kelmadi» yozilmaydi va ketmaydi (TZ U35).
         absenceNotices: { none: coveringWhere(today) },

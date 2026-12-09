@@ -46,6 +46,14 @@ describe('effect on the attendance record (TZ U39 table)', () => {
     expect(effectOf(entered, 'NOT_IN_CLASS')).toEqual({ kind: 'CONFLICT' });
   });
 
+  it("the cron's «kelmadi» (ABSENT / SYSTEM) is upgraded when the teacher says in class or late", () => {
+    const cron: RollCallStudent = { entered: false, recordStatus: 'ABSENT', recordSource: 'SYSTEM' };
+    expect(effectOf(cron, 'IN_CLASS')).toEqual({ kind: 'UPGRADE', status: 'PRESENT' });
+    expect(effectOf(cron, 'LATE')).toEqual({ kind: 'UPGRADE', status: 'LATE' });
+    expect(effectOf(cron, 'ABSENT')).toEqual({ kind: 'NONE' });
+    expect(effectOf({ entered: false, recordStatus: 'ABSENT', recordSource: 'MANUAL' }, 'IN_CLASS')).toEqual({ kind: 'NONE' });
+  });
+
   it('an existing record (excused, homeroom correction, manual mark) is never overwritten', () => {
     expect(effectOf(excused, 'EXCUSED')).toEqual({ kind: 'NONE' });
     expect(effectOf({ entered: false, recordStatus: 'PRESENT' }, 'ABSENT')).toEqual({ kind: 'NONE' });

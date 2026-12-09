@@ -2,11 +2,12 @@
 // o'qituvchisi, bo'lmasa sinf rahbari; ro'yxat eshik ma'lumotidan oldindan to'ldiriladi. ROLLCALL'da natija U39 jadvali
 // bo'yicha yoziladi, SHADOW'da faqat qayd etiladi, AUTO'da yo'qlama yo'q.
 
+import { AttendanceAbsenceCron } from '../../src/school/attendance/attendance-absence.cron';
 import { AttendanceArrivalService } from '../../src/school/attendance/attendance-arrival.service';
 import { resetDb } from './db';
 import { addStudent, at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
-import { createStaff } from './school-fixtures';
+import { createSchool, createStaff } from './school-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 type RollCallView = {
@@ -171,5 +172,61 @@ describe("1-dars yo'qlamasi (TZ U37–U40)", () => {
     expect(await record(w.vali)).toMatchObject({ status: 'EXCUSED' });
     expect(await record(olim)).toMatchObject({ status: 'PRESENT', source: 'MANUAL' });
     expect(t.fcm.pushesTo(w.parent.userId).some((p) => p.data?.kind === 'ABSENT')).toBe(false);
+  });
+  it('AT-U40: ROLLCALL — tasdiqlanmagan sinfga «kelmadi» max(oyna oxiri, cron vaqti) da; SHADOW — AUTO kabi', async () => {
+    // 7-A da 1-dars bugun 2-soat (08:55): oyna 09:15 gacha, cron vaqti 08:00 + 10 + 30 = 08:40.
+    await schoolReq(t, w.admin, 'PUT', `/timetable/classes/${w.classA}`, { lessons: [{ weekday: 2, periodNo: 2, subject: 'math' }] });
+    await setMode('ROLLCALL');
+    await cardArrival(w.malika, '07:55');
+    const sweep = (hhmm: string) => t.app.get(AttendanceAbsenceCron).sweep(at(DAY, hhmm));
+
+    await sweep('08:45');
+    expect(await record(w.vali)).toBeNull();
+    await sweep('09:15');
+    expect(await record(w.vali)).toMatchObject({ status: 'ABSENT', source: 'SYSTEM' });
+
+    await t.prisma.schoolAttendance.deleteMany({ where: { source: 'SYSTEM' } });
+    await setMode('SHADOW');
+    await sweep('08:45');
+    expect(await record(w.vali)).toMatchObject({ status: 'ABSENT', source: 'SYSTEM' });
+  });
+
+  it("cron yozgan «kelmadi»ni yo'qlama tuzatadi (tarix bilan, ota-onaga «keldi»); qo'lda belgilanganiga tegmaydi", async () => {
+    await setMode('ROLLCALL');
+    await t.prisma.schoolAttendance.create({ data: { schoolId: w.schoolId, date: DAY, studentId: w.vali, classId: w.classA, status: 'ABSENT', source: 'SYSTEM' } });
+    await t.prisma.schoolAttendance.create({ data: { schoolId: w.schoolId, date: DAY, studentId: olim, classId: w.classA, status: 'ABSENT', source: 'MANUAL' } });
+    expect((await confirm(teacher, [{ studentId: w.vali, mark: 'IN_CLASS' }, { studentId: olim, mark: 'IN_CLASS' }])).statusCode).toBe(201);
+
+    const vali = await t.prisma.schoolAttendance.findUniqueOrThrow({ where: { studentId_date: { studentId: w.vali, date: DAY } }, include: { corrections: true } });
+    expect(vali).toMatchObject({ status: 'PRESENT', source: 'MANUAL', corrections: [expect.objectContaining({ from: 'ABSENT', to: 'PRESENT', reason: "1-dars yo'qlamasi" })] });
+    expect(t.fcm.pushesTo(w.parent.userId).map((p) => p.data?.kind)).toContain('ARRIVED');
+    expect(await record(olim)).toMatchObject({ status: 'ABSENT', source: 'MANUAL' });
+  });
+
+  it("parallel ikki tasdiq — bittasi o'tadi, ikkinchisi 409; «Kechikdi» — LATE va ota-onaga odatdagi xabar", async () => {
+    await setMode('ROLLCALL');
+    await cardArrival(w.malika, '07:55');
+    const results = await Promise.all([confirm(teacher, [{ studentId: w.vali, mark: 'LATE' }]), confirm(teacher, [{ studentId: w.vali, mark: 'LATE' }])]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+    expect(await t.prisma.schoolRollCall.count()).toBe(1);
+    expect(await record(w.vali)).toMatchObject({ status: 'LATE', source: 'MANUAL' });
+    // Odatdagi «kechikdi» xabari (kelish turi, kechikish matni); «kelmadi» ketmaydi.
+    expect(t.fcm.pushesTo(w.parent.userId).map((p) => p.data?.kind)).toEqual(['ARRIVED']);
+  });
+
+  it("boshqa o'qituvchi — 403 (yuklamasiz qo'lda bog'lash ham oluvchi qilmaydi), boshqa maktab sinfi — 404; oyna oxirgi daqiqasi ochiq", async () => {
+    await setMode('ROLLCALL');
+    const other = await mobileSessionFor(t, w.teacher.staffId);
+    expect((await confirm(other)).statusCode).toBe(403);
+    const foreign = await createSchool(t.prisma, 'begona-maktab');
+    const shift = await t.prisma.schoolShift.findFirstOrThrow({ where: { schoolId: foreign.school.id } });
+    const cls = await t.prisma.schoolClass.create({ data: { schoolId: foreign.school.id, grade: 9, letter: 'V', name: '9-V', shiftId: shift.id } });
+    expect((await schoolReq(t, teacher, 'POST', '/attendance/roll-calls', { classId: cls.id, marks: [] })).statusCode).toBe(404);
+
+    await t.prisma.schoolTimetableLesson.updateMany({ where: { classId: w.classA, periodNo: 1 }, data: { teacherStaffId: w.teacher.staffId, teacherPinned: true } });
+    expect((await confirm(other)).statusCode).toBe(403);
+    setNow(t, at(DAY, '08:19'));
+    expect((await current(teacher)).items.map((i) => i.classId)).toEqual([w.classA]);
+    expect((await confirm(teacher)).statusCode).toBe(201);
   });
 });

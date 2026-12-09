@@ -540,6 +540,11 @@ Server ichida: `AbsenceNoticesService.covering(schoolId, date, studentIds?)` —
 - «Tasdiqlash · N kelmadi» dan keyingi 10 soniyalik «ortga qaytarish» — ilovada: so'rov 10 soniya kechiktirib yuboriladi.
 - `NOT_IN_CLASS` — davomat ziddiyati (`kind: 'NOT_IN_CLASS'`, `GET /attendance/conflicts`, `.../resolve`), sinf rahbariga
   push darhol.
+- Mavjud yozuv ustidan yozilmaydi («Sababli», sinf rahbari tuzatishi, eshikdan kirish). Yagona istisno — «kelmadi» cron'i
+  yozgan `ABSENT` (`SYSTEM`): «Darsda» / «Kechikdi» uni tuzatadi (holat tarixida «1-dars yo'qlamasi», ota-onaga odatdagi
+  xabar).
+- U40: ROLLCALL'da «kelmadi» cron'i tasdiqlanmagan sinfni oyna yopilguncha kutadi — max(oyna oxiri, cron vaqti); keyin
+  eshik ma'lumoti bo'yicha. SHADOW — AUTO kabi.
 
 ## Qayta tasdiq (U62)
 
