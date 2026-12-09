@@ -58,12 +58,14 @@ class GTile extends StatelessWidget {
 }
 
 enum GChipKind {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   ok(Color(0x1F10B981), Color(0x476EE7B7), Color(0xFFBFF3DB)),
   warn(Color(0x1FF59E0B), Color(0x47FCD34D), Color(0xFFFFE3A3)),
   info(Color(0x244F86FF), Color(0x5296B9FF), Color(0xFFD3E1FF)),
   neutral(Color(0x0FFFFFFF), Color(0x1FFFFFFF), Color(0xFFC9D3EA)),
-  sos(Color(0x24F43F5E), Color(0x66FF8CA0), Color(0xFFFFE1E7))
-  ;
+  sos(Color(0x24F43F5E), Color(0x66FF8CA0), Color(0xFFFFE1E7));
+  // dart format on
 
   const GChipKind(this.fill, this.border, this.text);
 
@@ -117,12 +119,14 @@ class GChip extends StatelessWidget {
 }
 
 enum GNoteKind {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   plain(Color(0x0AFFFFFF), Color(0x14FFFFFF), Color(0xFFA9C4FF)),
   info(Color(0x1A4F86FF), Color(0x3D96B9FF), Color(0xFFA9C4FF)),
   warn(Color(0x1AF59E0B), Color(0x3DFCD34D), Color(0xFFFFD27A)),
   ok(Color(0x1A10B981), Color(0x3D6EE7B7), Color(0xFF8BE8C0)),
-  sos(Color(0x1AF43F5E), Color(0x47FF8CA0), Color(0xFFFFA0B4))
-  ;
+  sos(Color(0x1AF43F5E), Color(0x47FF8CA0), Color(0xFFFFA0B4));
+  // dart format on
 
   const GNoteKind(this.fill, this.border, this.icon);
 

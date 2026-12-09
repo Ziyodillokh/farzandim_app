@@ -46,6 +46,8 @@ abstract final class GColors {
 
 /// Bir rangli "tile" va urg'u ranglari: fon rangi (`base`) va ikon rangi (`icon`).
 enum GHue {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
   blue(Color(0xFF4F86FF), Color(0xFFA0C0FF)),
   green(Color(0xFF10B981), Color(0xFF80E4BA)),
   orange(Color(0xFFF97316), Color(0xFFFFB88C)),
@@ -53,8 +55,8 @@ enum GHue {
   gold(Color(0xFFF59E0B), Color(0xFFFFD480)),
   teal(Color(0xFF14B8A6), Color(0xFF70E8D8)),
   sky(Color(0xFF0EA5E9), Color(0xFF92DAFF)),
-  slate(Color(0xFF94A3B8), Color(0xFFB2BED6))
-  ;
+  slate(Color(0xFF94A3B8), Color(0xFFB2BED6));
+  // dart format on
 
   const GHue(this.base, this.icon);
 
