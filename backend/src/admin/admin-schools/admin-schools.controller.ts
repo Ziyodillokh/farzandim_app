@@ -30,7 +30,7 @@ export class AdminSchoolsController {
   }
 
   @Patch(':id/ustoz')
-  @ApiOperation({ summary: '«Parvoz Ustoz» ilovasini maktab bo\'yicha yoqish / o\'chirish (kill switch)' })
+  @ApiOperation({ summary: '«Parvoz Employees» ilovasini maktab bo\'yicha yoqish / o\'chirish (kill switch)' })
   setUstoz(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @CurrentStaff() staff: AdminJwtPayload, @Req() req: FastifyRequest) {
     return this.service.setUstoz(id, body, { id: staff.sub, email: staff.email }, req);
   }
