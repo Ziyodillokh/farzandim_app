@@ -1,11 +1,15 @@
-// Rahbar «Xabarlar»i ro'yxatlari (D06): ustoz bildirgan suhbatlar (filtr bo'yicha) va e'lonlar — sahifalab yuklanadi.
+// Rahbar «Xabarlar»i ro'yxatlari (D06): ustoz bildirgan suhbatlar (filtr bo'yicha) va e'lonlar — sahifalab yuklanadi;
+// tasdiq varag'i (D09) uchun — e'lon qamrovi.
 
 import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart';
+import 'package:farzandim_teacher/features/leader/domain/announcement_reach.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:farzandim_teacher/features/messages/domain/parent_thread.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parvoz_core/parvoz_core.dart';
 
 /// Keyingi sahifa. Xato bo'lsa yuklangan qatorlar qoladi, xato chaqiruvchiga (ekran xabar ko'rsatadi). Shu orada
 /// ro'yxat yangilangan yoki ekran yopilgan bo'lsa — kech kelgan sahifa tashlab yuboriladi.
@@ -83,4 +87,19 @@ class AnnouncementListController extends AutoDisposeAsyncNotifier<LeaderPage<Ann
 final AutoDisposeAsyncNotifierProvider<AnnouncementListController, LeaderPage<Announcement>> announcementListProvider =
     AsyncNotifierProvider.autoDispose<AnnouncementListController, LeaderPage<Announcement>>(
       AnnouncementListController.new,
+    );
+
+/// Tasdiq varag'i ochilganda: e'lon kimga yetadi va qachon ketadi. Varaq yopilsa tashlanadi — keyingi ochilishda yangi
+/// hisob (tanaffus vaqti o'tib ketgan bo'lishi mumkin).
+final AutoDisposeFutureProviderFamily<AnnouncementReach, AnnouncementAudience> announcementReachProvider =
+    FutureProvider.autoDispose.family<AnnouncementReach, AnnouncementAudience>(
+      (ref, audience) async {
+        try {
+          return await ref.watch(leaderMessagesRepositoryProvider).reach(audience);
+        } on ApiFailure catch (failure) {
+          // Varaq sonlarsiz ochiladi (yuborish to'xtamaydi); sabab faqat jurnalga.
+          debugPrint('ustoz: announcement reach unavailable — ${failure.runtimeType}');
+          rethrow;
+        }
+      },
     );

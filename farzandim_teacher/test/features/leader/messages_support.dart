@@ -1,13 +1,17 @@
 // Rahbar «Xabarlar»i uchun server javoblari: soxta, lekin shakli aynan serverniki — `LeaderEscalationsService`
 // (ustozning suhbat ko'rinishi `unread`siz, `teacher` bilan) va `LeaderAnnouncementsService` (vasiy e'loni — `stats`,
-// xodim e'loni — `recipients`; `scheduledAt` — Toshkent devor soati, zonasiz).
+// xodim e'loni — `recipients`; `scheduledAt` — Toshkent devor soati, zonasiz), e'lon qamrovi (`/reach`, backend PR #120)
+// va menyu nishoni uchun `/parent-threads/summary`.
 
+import '../../support/fake_core.dart' show Reply;
 import '../attendance/support.dart';
 import '../messages/thread_fixtures.dart';
 import 'support.dart';
 
 const escalationsPath = '/school/leader/escalations';
 const announcementsPath = '/school/leader/announcements';
+const announcementReachPath = '$announcementsPath/reach';
+const threadSummaryPath = '$threadsPath/summary';
 
 String escalationPath(String id) => '$escalationsPath/$id';
 
@@ -139,8 +143,47 @@ Map<String, Object?> announcementPageJson(List<Map<String, Object?>> items, {int
   'pagination': {'page': page, 'limit': 30, 'total': items.length, 'totalPages': totalPages},
 };
 
-/// Rahbar: [role] — `DIRECTOR` yoki `ADMIN`. Ikki bildirilgan suhbat, bitta to'g'ridan-to'g'ri suhbat, ikki e'lon.
-RecordingServer leaderMessagesServer({String role = 'DIRECTOR'}) => leaderServer()
+/// Qamrov vasiylarga: 312 ota-ona (280 ilovada, 32 SMS), 540 o'quvchi; [breakAt] — tanaffus (Toshkent devor soati),
+/// `null` — darhol.
+Map<String, Object?> guardianReachJson({
+  String target = 'SCHOOL',
+  int guardians = 312,
+  int linked = 280,
+  int sms = 32,
+  int students = 540,
+  bool includeStudents = false,
+  String? breakAt = '2026-12-09T08:45',
+}) => {
+  'target': target,
+  'students': students,
+  'guardians': guardians,
+  'linked': linked,
+  'sms': sms,
+  'includeStudents': includeStudents,
+  'breakAt': breakAt,
+};
+
+/// Qamrov xodimlarga: har biriga o'z tanaffusida (`breakAt` — har doim `null`).
+Map<String, Object?> staffReachJson({int staff = 54}) => {'target': 'STAFF', 'staff': staff, 'breakAt': null};
+
+/// So'rovga qarab (server kabi): xodimlarga yoki vasiylarga, o'quvchilar bayrog'i so'rovdan.
+Reply reachReplyFor(Map<String, Object?> query) => (
+  status: 200,
+  body: query['target'] == 'STAFF'
+      ? staffReachJson()
+      : guardianReachJson(target: '${query['target']}', includeStudents: query['includeStudents'] == 'true'),
+);
+
+/// Rahbar: [role] — `DIRECTOR` yoki `ADMIN`. Ikki bildirilgan suhbat (ikkalasi ochiq), bitta to'g'ridan-to'g'ri suhbat
+/// (o'qilmagan — nishonda 1), ikki e'lon; qamrov so'rovga qarab.
+RecordingServer leaderMessagesServer({String role = 'DIRECTOR'}) {
+  final server = _leaderMessagesServer(role);
+  return server
+    ..on('GET', announcementReachPath, () => reachReplyFor(server.queries.last))
+    ..on('GET', threadSummaryPath, () => (status: 200, body: {'unread': 1, 'open': 1}));
+}
+
+RecordingServer _leaderMessagesServer(String role) => leaderServer()
   ..on('GET', mePath, () => (status: 200, body: leaderMe(['LEADER'], role: role)))
   ..on(
     'GET',

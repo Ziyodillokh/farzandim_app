@@ -15,6 +15,7 @@ void main() {
   late ParvozCore core;
   late PushController push;
   late List<PushOpen> opened;
+  late List<PushOpen> received;
 
   setUp(() {
     server = FakeServer()
@@ -25,7 +26,8 @@ void main() {
     transport = FakeTransport();
     core = fakeCore(server, store: store);
     opened = [];
-    push = PushController(core: core, transport: transport, onOpened: opened.add);
+    received = [];
+    push = PushController(core: core, transport: transport, onOpened: opened.add, onReceived: received.add);
     addTearDown(push.dispose);
   });
 
@@ -72,6 +74,19 @@ void main() {
     transport.messages.add({'type': PushTypes.sessionWipe, 'sessionId': 'sid-1'});
     await pumpEventQueue();
     expect(store.value, isNull);
+    expect(received, isEmpty, reason: 'tozalash xabari ekranlarga berilmaydi');
+  });
+
+  test('oldingi planda kelgan xabar ochiq ekranlarga beriladi (son yangilanishi uchun), ochilmaydi', () async {
+    push.start(signedIn: false);
+
+    transport.messages
+      ..add(const {'type': 'STAFF_PUSH', 'kind': 'PARENT_MESSAGE', 'threadId': 't-1'})
+      ..add(const {'kind': 'PARENT_MESSAGE'});
+    await pumpEventQueue();
+
+    expect(received.single.data['kind'], 'PARENT_MESSAGE', reason: "turi yo'q xabar e'tiborsiz");
+    expect(opened, isEmpty);
   });
 
   group('bosilgan bildirishnoma', () {

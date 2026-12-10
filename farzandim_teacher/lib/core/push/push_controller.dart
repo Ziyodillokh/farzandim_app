@@ -1,6 +1,7 @@
 // Xodim pushi (TZ P17): FCM tokeni joriy sessiyaga yoziladi — ulanishda, ishga tushishda va token almashganda; oldingi
 // planda kelgan xabar `parvoz_core` marshrutiga uzatiladi (tozalash xabari faqat joriy sessiyaga tegishli bo'lsa
-// bajariladi) — ekran almashmaydi. Bosilgan bildirishnoma (ilova fonda yoki yopiq edi) ham shu marshrutdan o'tadi va
+// bajariladi) — ekran almashmaydi, faqat [PushController.onReceived] ga beriladi (ochiq ekranlar sonini yangilaydi).
+// Bosilgan bildirishnoma (ilova fonda yoki yopiq edi) ham shu marshrutdan o'tadi va
 // ochiladigan xabar [PushController.onOpened] ga beriladi (manzil va qulfni kutish — `app/push_taps.dart`). Ilova
 // yopiq yoki fonda bo'lganda kelgan xabarlar — `background.dart`.
 
@@ -11,15 +12,23 @@ import 'package:flutter/foundation.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class PushController {
-  PushController({required ParvozCore core, required PushTransport transport, this.onOpened, this.language = 'uz'})
-    : _core = core,
-      _transport = transport;
+  PushController({
+    required ParvozCore core,
+    required PushTransport transport,
+    this.onOpened,
+    this.onReceived,
+    this.language = 'uz',
+  }) : _core = core,
+       _transport = transport;
 
   final ParvozCore _core;
   final PushTransport _transport;
 
   /// Bosilgan bildirishnoma ilova ochishi kerak bo'lgan xabar bo'lsa.
   final void Function(PushOpen push)? onOpened;
+
+  /// Ilova oldingi planda turganda kelgan xabar (tozalash xabaridan tashqari).
+  final void Function(PushOpen push)? onReceived;
 
   /// Push matnlari tili (server xodimga saqlaydi).
   final String language;
@@ -55,7 +64,8 @@ class PushController {
 
   Future<void> _handle(Map<String, Object?> data) async {
     try {
-      await _core.push.handle(data);
+      final outcome = await _core.push.handle(data);
+      if (outcome is PushOpen) onReceived?.call(outcome);
     } on Object catch (error) {
       debugPrint('ustoz: push not handled — ${error.runtimeType}');
     }

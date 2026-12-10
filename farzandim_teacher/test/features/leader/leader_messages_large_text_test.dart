@@ -1,10 +1,12 @@
 // Katta shrift (egasi qoidasi): 1×, 1.6× va 2× da rahbar «Xabarlar»i — uchala bo'lim, bildirilgan suhbat, yangi e'lon
-// va tasdiq varag'i — toshib ketish yo'q, uzun ismlar so'z o'rtasidan uzilmaydi, qisqa yorliqlar kesilmaydi.
+// va tasdiq varag'i (qamrov sonlari bilan), menyu nishoni — toshib ketish yo'q, uzun ismlar so'z o'rtasidan uzilmaydi,
+// qisqa yorliqlar kesilmaydi.
 
 import 'package:farzandim_teacher/features/leader/presentation/announce_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/escalation_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/readable_text.dart';
@@ -32,6 +34,22 @@ Map<String, Object?> _longEscalation(String id) => escalationJson(
 
 RecordingServer _longNamesServer() => leaderMessagesServer()
   ..on('GET', mePath, () => (status: 200, body: leaderMe(['LEADER'], name: _director)))
+  ..on('GET', threadSummaryPath, () => (status: 200, body: {'unread': 214, 'open': 214}))
+  ..on(
+    'GET',
+    announcementReachPath,
+    () => (
+      status: 200,
+      body: guardianReachJson(
+        target: 'CLASSES',
+        guardians: 1648,
+        linked: 1612,
+        sms: 1036,
+        students: 1540,
+        includeStudents: true,
+      ),
+    ),
+  )
   ..on(
     'GET',
     escalationsPath,
@@ -136,6 +154,20 @@ Future<void> _checkWholeScreen(WidgetTester tester, Type page) async {
   await _scrollTo(tester, page, (_) => 0);
 }
 
+/// Matn necha qatorga tushgan (o'sha kenglik va shrift bilan qayta joylab).
+int _lineCount(WidgetTester tester, Finder text) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)));
+  final painter = TextPainter(
+    text: paragraph.text,
+    textDirection: paragraph.textDirection,
+    textScaler: paragraph.textScaler,
+    maxLines: paragraph.maxLines,
+  )..layout(maxWidth: paragraph.size.width);
+  final lines = painter.computeLineMetrics().length;
+  painter.dispose();
+  return lines;
+}
+
 void _expectReadable(WidgetTester tester) {
   expectNoMidWordBreaks(tester);
   expectNoClippedText(tester);
@@ -210,6 +242,12 @@ void main() {
       await _tap(tester, AnnouncePage, 'announce.send');
       expect(find.byKey(const Key('announce.sheet')), findsOneWidget);
       expect(find.byKey(const Key('announce.sheet.urgent')), findsOneWidget);
+      // Qamrov: son va so'z bo'linmaydi, har bir qator katta shriftda ham ko'pi bilan ikki qator.
+      expect(find.text("1648\u00A0ota-ona · 1540\u00A0o'quvchi"), findsOneWidget);
+      expect(find.text('1612\u00A0ilovada, 1036\u00A0SMS'), findsOneWidget);
+      for (final key in ['announce.sheet.reach', 'announce.sheet.channels']) {
+        expect(_lineCount(tester, find.byKey(Key(key))), lessThanOrEqualTo(2), reason: key);
+      }
       _expectReadable(tester);
 
       expect(tester.takeException(), isNull);

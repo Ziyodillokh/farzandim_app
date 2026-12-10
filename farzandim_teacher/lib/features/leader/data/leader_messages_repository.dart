@@ -1,9 +1,11 @@
 // Rahbar «Xabarlar»i yo'llari (TZ U55, U56) — faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`):
 // - `/leader/escalations` — ustoz bildirgan suhbatlar, faqat direktor (admin — `403`): ro'yxat, ko'rish, javob, ✓;
-// - `/leader/announcements` — e'lonlar: ro'yxat (`messages.view`) va yuborish (qayta tasdiq bilan, TZ U62).
+// - `/leader/announcements` — e'lonlar: ro'yxat (`messages.view`), yuborishdan oldin qamrov (`/reach`, oddiy GET) va
+//   yuborish (qayta tasdiq bilan, TZ U62).
 // Rahbarga to'g'ridan-to'g'ri yozilgan suhbatlar — ustozniki bilan bir xil `/parent-threads` (`messages` moduli).
 
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/features/leader/domain/announcement_reach.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
@@ -29,6 +31,14 @@ class LeaderMessagesRepository {
     jsonObject(await _api.get(_escalations, query: {'status': filter.wire, 'page': page}), 'escalations'),
   );
 
+  /// Menyu nishoni uchun: ochiq bildirilgan suhbatlar soni (`counts.open`; bitta qator so'raladi).
+  Future<int> openEscalationCount() async {
+    final json = jsonObject(await _api.get(_escalations, query: {'status': 'OPEN', 'limit': 1}), 'escalations');
+    final open = json.requireObject('counts').requireInt('open');
+    if (open < 0) throw const ProtocolFailure('counts.open: non-negative count expected');
+    return open;
+  }
+
   Future<EscalationDetail> escalation(String id) async =>
       EscalationDetail.fromJson(jsonObject(await _api.get(_escalation(id)), 'escalation'));
 
@@ -47,6 +57,11 @@ class LeaderMessagesRepository {
 
   Future<LeaderPage<Announcement>> announcements({int page = 1}) async => announcementPage(
     jsonObject(await _api.get(_announcements, query: {'page': page, 'limit': announcementPageSize}), 'announcements'),
+  );
+
+  /// Tasdiq varag'i uchun: e'lon kimga yetadi va qachon ketadi (qayta tasdiqsiz; yuborishni to'xtatmaydi).
+  Future<AnnouncementReach> reach(AnnouncementAudience audience) async => AnnouncementReach.fromJson(
+    jsonObject(await _api.get('$_announcements/reach', query: audience.toQuery()), 'reach'),
   );
 
   /// Bitta e'lon uchun kalit: javobi kelmay qolgan e'lon shu kalit bilan qayta yuborilsa, server uni ikkinchi marta
