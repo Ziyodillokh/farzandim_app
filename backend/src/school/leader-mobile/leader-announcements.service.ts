@@ -5,6 +5,8 @@
 // - Xodimlarga — maktabning barcha faol xodimlari (yuboruvchidan tashqari): har biriga push navbati (`ANNOUNCEMENT`,
 //   sukut — NEXT_BREAK, shoshilinch — NOW; qulf ekranida faqat toifa) va lentada bitta yozuv (telefon va panel).
 // - «Shoshilinch» — faqat direktor (`403 URGENT_DIRECTOR_ONLY`), jurnalda alohida belgilanadi.
+// - Yuborishdan oldin (`reach`): necha oila (ilovada / SMS), o'quvchi yoki xodimga yetadi va tanaffusda qachon ketadi —
+//   yuborishdagi auditoriya qoidalari bilan bir xil (doiradan tashqari sinf — 403, yo'q sinf — 400).
 
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, SchoolStaffRole } from '@prisma/client';
@@ -19,7 +21,7 @@ import { listQuerySchema, paginate, parseOrThrow, requiredText } from '../common
 import { AnnouncementSendService } from '../comms/announcement-send.service';
 import { loadAnnouncementContext, toAnnouncementView, withStats } from '../comms/announcement-views';
 import { MESSAGE_BODY_MAX, MESSAGE_TITLE_MAX } from '../comms/comms.schemas';
-import { audienceNames } from '../comms/comms-roster';
+import { assertAnySend, assertAudienceAllowed, audienceNames, loadRoster, reachOf } from '../comms/comms-roster';
 import { minutesToHhmm, tashkentMinute } from '../school-mode/school-mode-time';
 import { toShiftLike } from '../school-mode/school-mode-store';
 import { StaffPushQueueService } from '../staff-notify/staff-push-queue.service';
@@ -44,6 +46,24 @@ type SendInput = z.output<typeof sendSchema>;
 
 const listSchema = listQuerySchema.pick({ page: true, limit: true });
 
+/** Query'dagi sinflar: `classIds=a,b` yoki takroriy `classIds=a&classIds=b`. */
+const classIdList = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((v) => (Array.isArray(v) ? v : (v ?? '').split(',')).map((id) => id.trim()).filter(Boolean))
+  .pipe(z.array(z.string().max(64)).max(200));
+
+const reachSchema = z
+  .object({
+    target: z.enum(ANNOUNCEMENT_TARGETS),
+    classIds: classIdList,
+    includeStudents: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => v === 'true'),
+  })
+  .strict();
+
 /** Barcha rollar — xodim e'loni lentasida rol filtri hech kimni chiqarib tashlamasin (oluvchilar `staffIds` da). */
 const ALL_ROLES = Object.values(SchoolStaffRole);
 
@@ -64,6 +84,31 @@ export class LeaderAnnouncementsService {
     const data = parseOrThrow(sendSchema, raw);
     if (data.urgent && actor.role !== 'DIRECTOR') throw urgentDenied();
     return data.target === 'STAFF' ? this.toStaff(actor, data) : this.toGuardians(actor, data);
+  }
+
+  /**
+   * Yuborishdan oldin: e'lon kimga yetadi va qachon ketadi (`breakAt` — tanaffus "YYYY-MM-DDTHH:mm", `null` — darhol;
+   * «Shoshilinch» har doim darhol). Xodimlarga — har biriga o'z tanaffusida, shuning uchun bitta vaqt yo'q (`null`).
+   */
+  async reach(actor: SchoolActor, raw: Record<string, unknown>) {
+    assertAnySend(actor);
+    const data = parseOrThrow(reachSchema, raw);
+    if (data.target === 'STAFF') {
+      assertCan(actor, 'messages.sendSchool');
+      const staff = await this.prisma.schoolStaff.count({ where: staffRecipientsWhere(actor) });
+      return { target: data.target, staff, breakAt: null };
+    }
+    const classIds = data.target === 'CLASSES' ? [...new Set(data.classIds)] : [];
+    if (data.target === 'CLASSES' && classIds.length === 0) throw invalid('audience.classIds');
+    const audience = { kind: data.target, classIds, guardianIds: [], includeStudents: data.includeStudents };
+    const roster = await loadRoster(this.prisma, actor.schoolId);
+    assertAudienceAllowed(actor, 'messages.sendClass', roster, audience);
+    return {
+      target: data.target,
+      ...reachOf(roster, audience),
+      includeStudents: data.includeStudents,
+      breakAt: await this.breakAt(actor.schoolId, audience, this.clock.now()),
+    };
   }
 
   /** Rahbar ekrani: so'nggi yuborilgan / rejalashtirilgan vasiy e'lonlari va xodim e'lonlari (qoralamalarsiz). */
@@ -165,10 +210,7 @@ export class LeaderAnnouncementsService {
   private async toStaff(actor: SchoolActor, data: SendInput) {
     assertCan(actor, 'messages.sendSchool');
     const now = this.clock.now();
-    const recipients = await this.prisma.schoolStaff.findMany({
-      where: { schoolId: actor.schoolId, active: true, anonymizedAt: null, id: { not: actor.staffId } },
-      select: { id: true },
-    });
+    const recipients = await this.prisma.schoolStaff.findMany({ where: staffRecipientsWhere(actor), select: { id: true } });
     const staffIds = recipients.map((r) => r.id);
     // Bo'sh `staffIds` lentada «rol bo'yicha hammaga» degani — oluvchisiz e'lon saqlanmaydi (keyin qo'shilgan xodim ko'rmasin).
     if (staffIds.length === 0) throw invalid('target: errors.announcements.noRecipients');
@@ -225,4 +267,9 @@ export class LeaderAnnouncementsService {
       recipients: staffIds.length,
     };
   }
+}
+
+/** Xodim e'loni oluvchilari: maktabning faol xodimlari, yuboruvchidan tashqari (yuborish va `reach` uchun bir xil). */
+function staffRecipientsWhere(actor: SchoolActor): Prisma.SchoolStaffWhereInput {
+  return { schoolId: actor.schoolId, active: true, anonymizedAt: null, id: { not: actor.staffId } };
 }

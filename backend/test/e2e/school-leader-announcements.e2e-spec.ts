@@ -165,6 +165,58 @@ describe("Rahbar telefonidan e'lonlar (R4b, TZ U56)", () => {
     });
   });
 
+  describe('yuborishdan oldin: kimga yetadi va qachon ketadi (reach)', () => {
+    const reach = (s: Session, query: string) => schoolReq(t, s, 'GET', `/leader/announcements/reach?${query}`);
+
+    it("oilalar (ilovada / SMS) va o'quvchilar — yuborilgandagi oluvchilar bilan aynan bir xil; tanaffus vaqti", async () => {
+      const all = await reach(admin, 'target=SCHOOL');
+      expect(all.statusCode).toBe(200);
+      // 08:20 — 8-B da 1-dars (08:45 gacha): vasiylarga e'lon tanaffusda ketadi.
+      expect(all.json()).toMatchObject({ target: 'SCHOOL', includeStudents: false, breakAt: '2026-10-20T08:45' });
+      const { guardians, linked, sms, students } = all.json() as Record<string, number>;
+      expect(linked).toBeGreaterThan(0);
+      expect(linked + sms).toBe(guardians);
+      expect(students).toBe(await t.prisma.schoolStudent.count({ where: { schoolId: w.schoolId, archived: false } }));
+
+      // Tanaffus smena qo'ng'irog'i bo'yicha (yuborishdagi kabi), sinf jadvali emas; takroriy va vergulli sinflar bir xil.
+      const classA = (await reach(admin, `target=CLASSES&classIds=${w.classA},${w.classA}&includeStudents=true`)).json();
+      expect(classA).toMatchObject({ target: 'CLASSES', includeStudents: true, breakAt: '2026-10-20T08:45' });
+      expect(classA.guardians).toBeLessThanOrEqual(guardians);
+      const repeated = (await reach(admin, `target=CLASSES&classIds=${w.classA}&classIds=${w.classB}`)).json();
+      expect(repeated.students).toBe(students);
+
+      setNow(t, at(DAY, '08:50'));
+      expect((await reach(admin, 'target=SCHOOL')).json().breakAt).toBeNull();
+      const sent = await send(admin, school());
+      expect(sent.json().stats.recipients).toBe(guardians);
+    });
+
+    it("xodimlarga — yuboruvchidan boshqa faol xodimlar soni; vaqt yo'q (har biriga o'z tanaffusida)", async () => {
+      const res = await reach(director, 'target=STAFF');
+      expect(res.statusCode).toBe(200);
+      const expected = await t.prisma.schoolStaff.count({
+        where: { schoolId: w.schoolId, active: true, anonymizedAt: null, id: { not: w.director.staffId } },
+      });
+      expect(res.json()).toEqual({ target: 'STAFF', staff: expected, breakAt: null });
+      expect(expected).toBeGreaterThan(0);
+    });
+
+    it("yuborish qoidalari bilan bir xil: sinf rahbari — faqat o'z sinfi; noto'g'ri so'rov — 400; hech narsa yuborilmaydi", async () => {
+      expect((await reach(w.homeroom, `target=CLASSES&classIds=${w.classA}`)).statusCode).toBe(200);
+      expect((await reach(w.homeroom, `target=CLASSES&classIds=${w.classB}`)).statusCode).toBe(403);
+      expect((await reach(w.homeroom, 'target=SCHOOL')).statusCode).toBe(403);
+      expect((await reach(w.homeroom, 'target=STAFF')).statusCode).toBe(403);
+      expect((await reach(w.teacher, 'target=SCHOOL')).statusCode).toBe(403);
+
+      expect((await reach(admin, 'target=CLASSES')).statusCode).toBe(400);
+      expect((await reach(admin, 'target=CLASSES&classIds=missing-class')).statusCode).toBe(400);
+      expect((await reach(admin, 'target=PARENTS')).statusCode).toBe(400);
+      expect((await reach(admin, 'target=SCHOOL&extra=1')).statusCode).toBe(400);
+      expect(await t.prisma.schoolAnnouncement.count()).toBe(0);
+      expect(await t.prisma.schoolStaffNotification.count({ where: { kind: 'STAFF_ANNOUNCEMENT' } })).toBe(0);
+    });
+  });
+
   it("ro'yxat: vasiy va xodim e'lonlari, yangisi birinchi; qoralamalar yo'q", async () => {
     await send(admin, school({ title: 'Birinchi' }));
     setNow(t, at(DAY, '08:50'));

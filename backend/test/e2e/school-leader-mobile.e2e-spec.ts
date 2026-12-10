@@ -138,6 +138,11 @@ const LEADER_PROBES: LeaderProbe[] = [
     verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
   },
   {
+    route: 'GET /api/school/leader/announcements/reach',
+    request: (w) => ({ method: 'GET', url: `/leader/announcements/reach?target=CLASSES&classIds=${w.classA}` }),
+    verify: (_w, body) => expect(body).toMatchObject({ target: 'CLASSES', guardians: expect.any(Number), students: expect.any(Number) }),
+  },
+  {
     route: 'POST /api/school/leader/announcements',
     stepUp: true,
     status: 201,

@@ -22,6 +22,14 @@ export class LeaderAnnouncementsController {
     return this.announcements.list(actor, query);
   }
 
+  @Get('reach')
+  @MobileAllowed('leader')
+  @SchoolPermissions('messages.sendSchool', 'messages.sendClass')
+  @ApiOperation({ summary: "Yuborishdan oldin: e'lon necha oila / o'quvchi / xodimga yetadi va tanaffusda qachon ketadi" })
+  reach(@Actor() actor: SchoolActor, @Query() query: Record<string, unknown>) {
+    return this.announcements.reach(actor, query);
+  }
+
   @Post()
   @MobileAllowed('leader')
   @StepUp()
