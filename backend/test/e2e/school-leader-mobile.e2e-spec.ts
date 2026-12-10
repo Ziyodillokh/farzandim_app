@@ -196,6 +196,15 @@ const LEADER_PROBES: LeaderProbe[] = [
     verify: (_w, body) => expect(body).toMatchObject({ active: false }),
   },
   {
+    route: 'GET /api/school/leader/students',
+    request: (w) => ({ method: 'GET', url: `/leader/students?classId=${w.classA}` }),
+    verify: (w, body) => {
+      const { items } = body as { items: Array<Record<string, unknown>> };
+      expect(items.map((s) => s.id)).toEqual([w.vali, w.malika]);
+      expect(Object.keys(items[0]!).sort()).toEqual(['classId', 'className', 'fullName', 'hasActiveCard', 'id']);
+    },
+  },
+  {
     route: 'GET /api/school/leader/students/:id',
     prepare: bekCard,
     request: (w) => ({ method: 'GET', url: `/leader/students/${w.bek}` }),
@@ -551,6 +560,37 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
       expect((await send(session, { method: 'GET', url: `/leader/students/${w.malika}` })).statusCode).toBe(404);
       const foreign = await seedWorld(t, 'begona-maktab');
       expect((await send(session, { method: 'GET', url: `/leader/students/${foreign.vali}` })).statusCode).toBe(404);
+    });
+
+    it("o'quvchilar ro'yxati: sinf yoki qidiruv, sahifa; arxiv va boshqa maktab yo'q; telefon va vasiy yo'q", async () => {
+      const { session } = await leaderPhone(w.director.staffId);
+      await bekCard(t, w);
+      const foreign = await seedWorld(t, 'begona-maktab');
+      const list = (qs: string) => send(session, { method: 'GET', url: `/leader/students?${qs}` });
+      const names = async (qs: string) => ((await list(qs)).json().items as Array<{ fullName: string }>).map((s) => s.fullName);
+
+      expect(await names(`classId=${w.classA}`)).toEqual(['Aliyev Vali', 'Karimova Malika']);
+      // Boshqa maktabda ham «Rasulov Bek» bor — faqat o'z maktabi.
+      expect((await list('search=rasul')).json().items).toEqual([
+        { id: w.bek, fullName: 'Rasulov Bek', classId: w.classB, className: '8-B', hasActiveCard: true },
+      ]);
+      // Qidiruv natijasi sinf, keyin ism tartibida.
+      expect(await names('search=OV')).toEqual(['Karimova Malika', 'Rasulov Bek']);
+      expect((await list(`classId=${w.classA}&limit=1&page=2`)).json()).toMatchObject({
+        items: [{ fullName: 'Karimova Malika', hasActiveCard: false }],
+        pagination: { page: 2, limit: 1, total: 2, totalPages: 2 },
+      });
+
+      // Sinfsiz qisqa qidiruv, ortiqcha parametr, katta sahifa — 400; yo'q yoki boshqa maktab sinfi — 404.
+      for (const qs of ['', 'search=a', `classId=${w.classA}&phone=1`, 'search=ali&limit=51']) {
+        expect((await list(qs)).statusCode).toBe(400);
+      }
+      for (const id of ['00000000-0000-0000-0000-000000000000', foreign.classA]) {
+        expect((await list(`classId=${id}`)).statusCode).toBe(404);
+      }
+
+      await t.prisma.schoolStudent.update({ where: { id: w.malika }, data: { archived: true, archivedAt: new Date() } });
+      expect(await names(`classId=${w.classA}`)).toEqual(['Aliyev Vali']);
     });
 
     it('panel (WEB) va qayta tasdiqsiz telefon yo\'llari o\'zgarmagan', async () => {
