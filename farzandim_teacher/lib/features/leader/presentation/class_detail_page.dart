@@ -1,6 +1,7 @@
 // Rahbar: sinf ichida (TZ U54, dizayn D05) — bugun kim yo'q va nima uchun (kelmagan, sababli, erta ketgan,
 // belgilanmagan), vasiyga bir bosishda qo'ng'iroq. Direktor belgilamaydi — faqat ko'radi va bog'lanadi (belgilashni sinf
-// rahbari yoki admin qiladi). Menyu ustida to'liq ekran; xabarlar shu sahifaning o'z Scaffold'ida.
+// rahbari yoki admin qiladi). Qator — o'quvchi kartasiga (D15). Menyu ustida to'liq ekran; xabarlar shu sahifaning o'z
+// Scaffold'ida.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -91,9 +92,12 @@ class LeaderClassPage extends ConsumerWidget {
           icon: GIcons.checkCircle,
           text: "Bugun hamma maktabda — kelmagan o'quvchi yo'q.",
         ),
-      if (absent.isNotEmpty) _MissingSection(keyName: 'absent', title: 'Kelmadi', students: absent),
-      if (leftEarly.isNotEmpty) _MissingSection(keyName: 'leftEarly', title: 'Erta ketdi', students: leftEarly),
-      if (pending.isNotEmpty) _MissingSection(keyName: 'pending', title: 'Belgilanmagan', students: pending),
+      if (absent.isNotEmpty)
+        _MissingSection(keyName: 'absent', title: 'Kelmadi', classId: day.classId, students: absent),
+      if (leftEarly.isNotEmpty)
+        _MissingSection(keyName: 'leftEarly', title: 'Erta ketdi', classId: day.classId, students: leftEarly),
+      if (pending.isNotEmpty)
+        _MissingSection(keyName: 'pending', title: 'Belgilanmagan', classId: day.classId, students: pending),
       const GNote(kind: GNoteKind.plain, text: 'Belgilashni sinf rahbari yoki admin qiladi.'),
     ];
   }
@@ -132,23 +136,28 @@ class _ClassHeader extends StatelessWidget {
 }
 
 class _MissingSection extends StatelessWidget {
-  const _MissingSection({required this.keyName, required this.title, required this.students});
+  const _MissingSection({required this.keyName, required this.title, required this.classId, required this.students});
 
   final String keyName;
   final String title;
+  final String classId;
   final List<MissingStudent> students;
 
   @override
   Widget build(BuildContext context) => GSection(
     key: Key('class.section.$keyName'),
     title: '$title · ${students.length}',
-    child: GList(children: [for (final student in students) _MissingRow(student: student)]),
+    child: GList(
+      children: [for (final student in students) _MissingRow(classId: classId, student: student)],
+    ),
   );
 }
 
+/// Qator — o'quvchi kartasiga (D15: karta holati, vasiylar, kartani bloklash).
 class _MissingRow extends StatelessWidget {
-  const _MissingRow({required this.student});
+  const _MissingRow({required this.classId, required this.student});
 
+  final String classId;
   final MissingStudent student;
 
   @override
@@ -164,6 +173,8 @@ class _MissingRow extends StatelessWidget {
       name: studentTitle(student),
       subtitle: missingSubtitle(student),
       status: status,
+      semanticHint: "O'quvchi kartasini ochish",
+      onTap: () => context.push(AppRoutes.leaderStudent(classId, student.studentId)),
     );
   }
 }

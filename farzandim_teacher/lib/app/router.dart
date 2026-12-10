@@ -24,7 +24,12 @@ import 'package:farzandim_teacher/features/leader/presentation/audit_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/escalation_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
-import 'package:farzandim_teacher/features/leader/presentation/leader_soon_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/emergency_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/leader_student_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/manage_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/new_staff_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/staff_detail_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/staff_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/payments_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/reports_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
@@ -209,8 +214,8 @@ List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
   ),
 ];
 
-/// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05), suhbat (D07) va yangi
-/// e'lon (D08) — menyu ustida, to'liq ekran.
+/// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05), o'quvchi kartasi (D15),
+/// suhbat (D07), yangi e'lon (D08) va «Boshqaruv» ichi (D11–D18) — menyu ustida, to'liq ekran.
 StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulShellRoute.indexedStack(
   builder: (context, state, shell) => LeaderShell(navigationShell: shell),
   branches: [
@@ -223,16 +228,36 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
           path: ':classId',
           parentNavigatorKey: rootKey,
           builder: (context, state) => LeaderClassPage(classId: state.pathParameters['classId']!),
+          routes: [
+            // O'quvchi kartasi (D15) — sinf ichidan.
+            GoRoute(
+              path: 'students/:studentId',
+              parentNavigatorKey: rootKey,
+              builder: (context, state) => LeaderStudentPage(
+                classId: state.pathParameters['classId']!,
+                studentId: state.pathParameters['studentId']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),
     _branch(AppRoutes.leaderMessages, (_) => const LeaderMessagesPage(), routes: _leaderMessageRoutes(rootKey)),
-    _branch(AppRoutes.leaderManage, (_) => const LeaderSoonPage.manage(), routes: _leaderManageRoutes(rootKey)),
+    _branch(AppRoutes.leaderManage, (_) => const ManagePage(), routes: _leaderManageRoutes(rootKey)),
   ],
 );
 
-/// Rahbar «Boshqaruv»i ichi (menyu ustida, to'liq ekran): to'lovlar (D16), hisobotlar (D17) va audit jurnali (D18).
+/// «Boshqaruv» ichi (menyu ustida, to'liq ekran): favqulodda (D11), xodimlar (D12–D14), to'lovlar (D16), hisobotlar
+/// (D17) va audit jurnali (D18). `staff/new` — `staff/:staffId` dan oldin.
 List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
+  GoRoute(path: 'emergency', parentNavigatorKey: rootKey, builder: (context, state) => const EmergencyPage()),
+  GoRoute(path: 'staff', parentNavigatorKey: rootKey, builder: (context, state) => const StaffPage()),
+  GoRoute(path: 'staff/new', parentNavigatorKey: rootKey, builder: (context, state) => const NewStaffPage()),
+  GoRoute(
+    path: 'staff/:staffId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => StaffDetailPage(staffId: state.pathParameters['staffId']!),
+  ),
   GoRoute(path: 'payments', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderPaymentsPage()),
   GoRoute(path: 'reports', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderReportsPage()),
   GoRoute(path: 'audit', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderAuditPage()),

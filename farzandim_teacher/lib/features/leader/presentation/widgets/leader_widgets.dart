@@ -8,20 +8,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
-/// Ekran holati: ma'lumot bo'lsa — [content] (yangilash xato bersa — tepada «ma'lumot 10:13 holatida»), birinchi
-/// yuklash xato bersa — tushunarli xabar va «Qayta urinish», aks holda — kutish belgisi.
+/// Ekran holati: ma'lumot bo'lsa — [content] (yangilash xato bersa — tepada «ma'lumot 10:13 holatida»; javobda vaqt
+/// bo'lmasa — [generatedAt] siz, «oxirgi ma'lumot»), birinchi yuklash xato bersa — tushunarli xabar va «Qayta urinish»,
+/// aks holda — kutish belgisi.
 List<Widget> leaderStateChildren<T>({
   required AsyncValue<T> value,
   required String keyPrefix,
-  required DateTime Function(T data) generatedAt,
   required List<Widget> Function(T data) content,
   required Future<void> Function() onRetry,
+  DateTime Function(T data)? generatedAt,
 }) {
   final data = value.valueOrNull;
   final error = value.hasError && !value.isLoading ? value.error : null;
   if (data != null) {
     return [
-      if (error != null) LeaderStaleNote(key: Key('$keyPrefix.stale'), error: error, generatedAt: generatedAt(data)),
+      if (error != null)
+        LeaderStaleNote(key: Key('$keyPrefix.stale'), error: error, generatedAt: generatedAt?.call(data)),
       ...content(data),
     ];
   }
@@ -38,20 +40,24 @@ List<Widget> leaderStateChildren<T>({
   return const [LeaderLoading()];
 }
 
-/// Yangilab bo'lmadi — oxirgi ma'lumot va uning vaqti (D03: «Internet yo'q → oxirgi ma'lumot + vaqt»).
+/// Yangilab bo'lmadi — oxirgi ma'lumot va uning vaqti (D03: «Internet yo'q → oxirgi ma'lumot + vaqt»); vaqt
+/// noma'lum bo'lsa — «oxirgi ma'lumot ko'rsatilmoqda».
 class LeaderStaleNote extends StatelessWidget {
-  const LeaderStaleNote({required this.error, required this.generatedAt, super.key});
+  const LeaderStaleNote({required this.error, super.key, this.generatedAt});
 
   final Object error;
-  final DateTime generatedAt;
+  final DateTime? generatedAt;
 
   @override
   Widget build(BuildContext context) {
     final cause = error is NetworkFailure ? "Internet yo'q" : "Yangilab bo'lmadi";
+    final at = generatedAt;
     return GNote(
       kind: GNoteKind.warn,
       icon: GIcons.wifiSlash,
-      text: "$cause — ma'lumot ${tashkentClock(generatedAt)} holatida.",
+      text: at == null
+          ? "$cause — oxirgi ma'lumot ko'rsatilmoqda."
+          : "$cause — ma'lumot ${tashkentClock(at)} holatida.",
     );
   }
 }

@@ -1,5 +1,6 @@
-// «Maktab» (TZ U53, dizayn D03): rahbar bosh sahifasi — maktabda hozir (kelganlar foizi va hisoblagichlar) va «Diqqat»
-// (eng muhim 3 ta ish, ustuvorlik tartibida). «Diqqat» bo'sh — «Hammasi joyida». Internet bo'lmasa — oxirgi ma'lumot va
+// «Maktab» (TZ U53, dizayn D03): rahbar bosh sahifasi — maktabda hozir (kelganlar foizi va hisoblagichlar), «Diqqat»
+// (eng muhim 3 ta ish, ustuvorlik tartibida) va «Tez amallar» (E'lon, Favqulodda, Xodimlar — ruxsatga qarab; dizayndagi
+// «Karta» va «Qidirish» yo'q: telefonda o'quvchi qidiruvi serverda yo'q). «Diqqat» bo'sh — «Hammasi joyida». Internet bo'lmasa — oxirgi ma'lumot va
 // uning vaqti. Avatar — ikki vakolatli xodimga rejim varag'i (D02), qolganlarga profil; qo'ng'iroqcha — bildirishnomalar.
 //
 // «Ustoz kafolati»: bandlarda o'qituvchi ismi va vaqt yo'q; kechikkan yo'qlama — faqat sinf darajasida.
@@ -12,6 +13,7 @@ import 'package:farzandim_teacher/features/classes/presentation/widgets/class_wi
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_home.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_permission.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
@@ -72,6 +74,7 @@ class SchoolPage extends ConsumerWidget {
               text: "Davomat ko'rinmaydi — bu bo'lim vakolatingizga kirmaydi.",
             ),
           _Attention(items: data.attention, classNames: classNames),
+          const _QuickActions(),
         ],
       ),
     );
@@ -273,13 +276,15 @@ class _AttentionRow extends StatelessWidget {
   final AttentionItem item;
   final Map<String, String> classNames;
 
-  /// Ochiladigan joy: yo'qlama va ziddiyat — «Davomat» (bitta sinfdagi ziddiyat — o'sha sinf). Favqulodda rejim va erta
-  /// ketish qarori ekranlari («Boshqaruv») keyingi bosqichda — hozircha band faqat xabar beradi.
+  /// Ochiladigan joy: yo'qlama va ziddiyat — «Davomat» (bitta sinfdagi ziddiyat — o'sha sinf), favqulodda rejim —
+  /// «Boshqaruv» → «Favqulodda» (qizil tasma va «Qaytarish»). Erta ketish qarori rahbar telefonida yo'q (sinf rahbari
+  /// yoki admin hal qiladi) — band faqat xabar beradi.
   String? get _target => switch (item.kind) {
     AttentionKind.rollcallLate => AppRoutes.leaderAttendance,
     AttentionKind.attendanceConflict when item.classIds.length == 1 => AppRoutes.leaderClass(item.classIds.single),
     AttentionKind.attendanceConflict => AppRoutes.leaderAttendance,
-    AttentionKind.emergency || AttentionKind.earlyExitPending => null,
+    AttentionKind.emergency => AppRoutes.leaderEmergency,
+    AttentionKind.earlyExitPending => null,
   };
 
   @override
@@ -292,6 +297,59 @@ class _AttentionRow extends StatelessWidget {
       subtitle: attentionSubtitle(item, classNames),
       // «Davomat» tabiga o'tadi (sinf varag'i — uning ustida; orqaga — sinflar ro'yxati).
       onTap: target == null ? null : () => context.go(target),
+    );
+  }
+}
+
+/// «Tez amallar» (D03): ruxsat bo'lganlari; boshqa tabdagi ekran — o'sha tab ustida ochiladi.
+class _QuickActions extends ConsumerWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(staffMeProvider).valueOrNull;
+    final actions = [
+      if (LeaderPermission.canAnnounce(me))
+        (key: 'announce', icon: GIcons.megaphoneSimple, hue: GHue.blue, label: "E'lon", to: AppRoutes.leaderAnnounce),
+      if (leaderCan(me, LeaderPermission.emergency))
+        (key: 'emergency', icon: GIcons.siren, hue: GHue.rose, label: 'Favqulodda', to: AppRoutes.leaderEmergency),
+      if (leaderCan(me, LeaderPermission.staffView))
+        (key: 'staff', icon: GIcons.usersThree, hue: GHue.teal, label: 'Xodimlar', to: AppRoutes.leaderStaff),
+    ];
+    if (actions.isEmpty) return const SizedBox.shrink();
+    return GSection(
+      title: 'Tez amallar',
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, action) in actions.indexed) ...[
+              if (index > 0) const SizedBox(width: 10),
+              Expanded(
+                child: GPressable(
+                  key: Key('school.quick.${action.key}'),
+                  semanticLabel: action.label,
+                  onTap: () => context.go(action.to),
+                  child: GGlass(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                    child: Column(
+                      children: [
+                        GTile(icon: action.icon, hue: action.hue, size: 40),
+                        const SizedBox(height: 8),
+                        // Yozuv bir qatorda: shrift kattalashsa — kichrayadi, so'z bo'linmaydi.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(action.label, maxLines: 1, style: GText.itemTitle),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

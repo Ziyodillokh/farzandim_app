@@ -30,9 +30,12 @@ const _months = [
 ];
 
 /// Toshkent soati bo'yicha: «Payshanba, 3-dekabr».
-String leaderDateLine(DateTime instant) {
+String leaderDateLine(DateTime instant) => '${weekdayName(tashkentWallClock(instant))}, ${leaderDayMonth(instant)}';
+
+/// Toshkent soati bo'yicha: «3-dekabr».
+String leaderDayMonth(DateTime instant) {
   final wall = tashkentWallClock(instant);
-  return '${weekdayName(wall)}, ${wall.day}-${_months[wall.month - 1]}';
+  return '${wall.day}-${_months[wall.month - 1]}';
 }
 
 /// «Xayrli tong» (05–11), «Xayrli kun» (11–17), «Xayrli kech».
@@ -50,6 +53,15 @@ String tashkentClock(DateTime instant) {
   final wall = tashkentWallClock(instant);
   return '${_two(wall.hour)}:${_two(wall.minute)}';
 }
+
+/// Bo'linmas bo'shliq (U+00A0): son va birlik, «·» oldi.
+const nbsp = ' ';
+
+/// « · » — nuqta oldidagi so'z bilan qoladi (U+00A0); qator faqat nuqtadan keyin bo'linadi.
+const dot = '$nbsp· ';
+
+/// «618 telefon» — son va birlik bir qatorda.
+String countOf(int count, String unit) => '$count$nbsp$unit';
 
 /// «618 / 648» — bo'linmaydi.
 String ofTotal(int part, int total) => '$part / $total';
