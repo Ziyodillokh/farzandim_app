@@ -4,7 +4,16 @@
 // Tarkib TZ demo namunasiga mos: 6-B, sinf rahbari Malika Tosheva, matematika — Nigora Rahimova, o'quvchi Aziza
 // Karimova, 1-dars 08:30.
 
-import { GuardianRelation, SchoolGender, SchoolHomeworkStatus, SchoolStaffRole, SchoolSubjectKey } from '@prisma/client';
+import {
+  GuardianRelation,
+  SchoolCardKind,
+  SchoolCardStatus,
+  SchoolGender,
+  SchoolHomeworkStatus,
+  SchoolStaffRole,
+  SchoolSubjectKey,
+} from '@prisma/client';
+import { verhoeffDigit } from '../attendance/card-number';
 import { demoId } from './demo-ids';
 
 export const DEMO_SCHOOL_CODE = 'namuna';
@@ -92,6 +101,18 @@ export interface DemoSubmission {
   reviewedByStaffId: string | null;
 }
 
+export interface DemoCard {
+  id: string;
+  studentId: string;
+  uid: string;
+  kind: SchoolCardKind;
+  number: string;
+  status: SchoolCardStatus;
+  issuedAt: Date;
+  blockedAt: Date | null;
+  blockedReason: string | null;
+}
+
 export interface DemoSchoolPlan {
   school: { id: string; code: string; name: string; shortName: string; city: string; address: string; academicYear: string };
   shift: { id: string; name: string; start: string; end: string; weekdays: number[]; periods: { no: number; start: string; end: string; kind: 'LESSON' | 'BREAK' }[] };
@@ -100,6 +121,7 @@ export interface DemoSchoolPlan {
   assignments: DemoAssignment[];
   lessons: DemoLesson[];
   students: DemoStudent[];
+  cards: DemoCard[];
   guardians: DemoGuardian[];
   studentGuardians: { studentId: string; guardianId: string }[];
   homework: DemoHomework[];
@@ -176,6 +198,33 @@ function schoolYearStart(today: string): number {
   return month >= 8 ? year : year - 1;
 }
 
+/** Kartasi hali berilmagan o'quvchilar (5-A va 7-A) — «karta yo'q» holati ham ko'rinsin. */
+const NO_CARD = new Set([7, 30]);
+/** Yo'qolib bloklangan karta (9-A) — bloklash/qayta berish oqimi ko'rinsin. */
+const BLOCKED_CARD = 41;
+
+/**
+ * Deterministik demo karta: raqam «9» + o'quvchi tartibi (8 xona) + Verhoeff — haqiqiy kartalar bilan deyarli
+ * to'qnashmaydi (yangi raqamlar `freshCardNumbers` da band raqamlarni chetlab o'tadi); UID demo UUID'dan olinadi.
+ */
+function demoCard(n: number, studentId: string, startYear: number, today: string): DemoCard | null {
+  if (NO_CARD.has(n)) return null;
+  const id = demoId(`card:${n}`);
+  const base = `9${String(n).padStart(8, '0')}`;
+  const blocked = n === BLOCKED_CARD;
+  return {
+    id,
+    studentId,
+    uid: id.replace(/-/g, '').slice(0, 14).toUpperCase(),
+    kind: 'UID',
+    number: `${base}${verhoeffDigit(base)}`,
+    status: blocked ? 'BLOCKED' : 'ACTIVE',
+    issuedAt: new Date(`${startYear}-08-01T00:00:00.000Z`),
+    blockedAt: blocked ? new Date(`${today}T03:00:00.000Z`) : null,
+    blockedReason: blocked ? "Yo'qolgan" : null,
+  };
+}
+
 // ── Qurish ───────────────────────────────────────────────────────────
 
 /** `today` — Toshkent kuni (YYYY-MM-DD). */
@@ -235,6 +284,7 @@ export function buildDemoSchool(today: string): DemoSchoolPlan {
   );
 
   const students: DemoStudent[] = [];
+  const cards: DemoCard[] = [];
   const guardians: DemoGuardian[] = [];
   const studentGuardians: { studentId: string; guardianId: string }[] = [];
   CLASSES.forEach((c, ci) => {
@@ -254,6 +304,8 @@ export function buildDemoSchool(today: string): DemoSchoolPlan {
         enrolledAt: `${startYear - c.grade + 1}-09-02`,
       };
       students.push(student);
+      const card = demoCard(n, student.id, startYear, today);
+      if (card) cards.push(card);
       const mother: DemoGuardian = {
         id: demoId(`guardian:${n}:mother`),
         fullName: `${female(surname)} ${MOTHERS[n % MOTHERS.length]}`,
@@ -335,6 +387,7 @@ export function buildDemoSchool(today: string): DemoSchoolPlan {
     assignments,
     lessons,
     students,
+    cards,
     guardians,
     studentGuardians,
     homework,

@@ -224,6 +224,7 @@ async function insertContent(tx: Tx, plan: DemoSchoolPlan): Promise<void> {
     data: plan.lessons.map(({ subjectKey: _subjectKey, ...l }) => ({ ...l, schoolId, teacherPinned: true })),
   });
   await tx.schoolStudent.createMany({ data: plan.students.map((s) => ({ ...s, schoolId })) });
+  await tx.schoolCard.createMany({ data: plan.cards.map((c) => ({ ...c, schoolId })) });
   await tx.schoolGuardian.createMany({ data: plan.guardians.map((g) => ({ ...g, schoolId })) });
   await tx.schoolStudentGuardian.createMany({ data: plan.studentGuardians });
   await tx.schoolLearningAssignment.createMany({ data: plan.homework.map((h) => ({ ...h, schoolId })) });
