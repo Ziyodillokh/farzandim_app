@@ -67,6 +67,10 @@ void main() {
     }
 
     Future<void> tapVisible(WidgetTester tester, Key key) async {
+      // Profil ro'yxati faqat ko'ringan qismini chizadi — kerak bo'lsa aylantiriladi.
+      if (find.byKey(key).evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.byKey(key), 200, scrollable: find.byType(Scrollable).first);
+      }
       await tester.ensureVisible(find.byKey(key));
       await tester.tap(find.byKey(key));
       await tester.pumpAndSettle();

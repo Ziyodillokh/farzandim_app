@@ -26,15 +26,31 @@ String profileSubtitle(StaffMe me) {
 /// «19:00–07:30».
 String quietWindowText(String from, String to) => '$from$_wj–$_wj$to';
 
-/// «Maktab: 19:00–07:30, yakshanba va bayramlar · Siz qo'shgan: 21:00–07:00».
-String quietSummary(NotifySettings settings) {
+/// Maktab sokin vaqti: «19:00–07:30, yakshanba va bayramlar».
+String schoolQuietText(NotifySettings settings) {
   final days = [if (settings.quietSunday) 'yakshanba', if (settings.quietHolidays) 'bayramlar'];
-  final school =
-      'Maktab: ${quietWindowText(settings.schoolFrom, settings.schoolTo)}'
-      '${days.isEmpty ? '' : ', ${days.join(' va ')}'}';
-  final (ownFrom, ownTo) = (settings.ownFrom, settings.ownTo);
-  return ownFrom == null || ownTo == null ? school : "$school · Siz qo'shgan: ${quietWindowText(ownFrom, ownTo)}";
+  final window = quietWindowText(settings.schoolFrom, settings.schoolTo);
+  return days.isEmpty ? window : '$window, ${days.join(' va ')}';
 }
+
+/// O'z oynasi: «21:00–07:00 · maktabnikiga qo'shiladi»; yo'q bo'lsa — shuni aytadi.
+String ownQuietText(NotifySettings settings) {
+  final (from, to) = (settings.ownFrom, settings.ownTo);
+  if (from == null || to == null) return "Qo'shilmagan — faqat maktab sokin vaqti";
+  return "${quietWindowText(from, to)} · maktabnikiga qo'shiladi";
+}
+
+/// «21:00 dan ertasi kuni 07:00 gacha» (tun yarmidan o'tsa) yoki «13:00 dan 14:00 gacha».
+String quietRangeText(QuietWindow window) => crossesMidnight(window)
+    ? '${window.from} dan ertasi kuni ${window.to} gacha'
+    : '${window.from} dan ${window.to} gacha';
+
+/// O'z oynasini saqlash xatosi — varaq ichida ko'rsatiladi.
+String quietSaveFailureText(ApiFailure failure, String Function(ApiFailure) fallback) => switch (failure) {
+  ValidationFailure() || RequestFailure(statusCode: 400) =>
+    "Server vaqtni qabul qilmadi: boshlanishi va tugashi SS:DD ko'rinishida va har xil bo'lsin.",
+  _ => fallback(failure),
+};
 
 String urgentSubtitle({required bool enabled}) =>
     enabled ? 'Sokin vaqtda ham shoshilinch bildirishnomalar keladi' : 'Sokin vaqtda bildirishnoma kelmaydi';

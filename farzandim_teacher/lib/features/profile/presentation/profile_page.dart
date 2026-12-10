@@ -1,6 +1,6 @@
 // Profil (TZ U06, U08, dizayn E27/E28; rahbar — D19): qulf sozlamalari, «Qurilmalarim», ilovadan chiqish va hisobni
-// o'chirish. Rahbarda qo'shimcha: lavozim, «Xavfsizlik» (2FA holati — Maktab panelida yoqiladi) va «Sozlamalar» (sokin
-// vaqt, shoshilinch). Ikki vakolatli xodimda — «Rejim» (Rahbar ↔ Ustoz).
+// o'chirish, «Sozlamalar» (sokin vaqt, shoshilinch — barcha xodimlar). Rahbarda qo'shimcha: lavozim va «Xavfsizlik» (2FA
+// holati — Maktab panelida yoqiladi). Ikki vakolatli xodimda — «Rejim» (Rahbar ↔ Ustoz).
 //
 // `await` dan keyin `ref` ishlatilmaydi: so'rov ketayotganda sahifa yopilishi mumkin (orqaga, yoki server tozalash pushi
 // sessiyani tugatib, router ulanish ekraniga o'tkazadi) — kerakli obyektlar so'rovdan oldin olinadi.
@@ -112,7 +112,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ),
           const GSection(title: 'Qurilmalarim', child: _Sessions()),
-          if (leader) const ProfileSettingsSection(),
+          const ProfileSettingsSection(),
           GButton(
             key: const Key('profile.signOut'),
             label: 'Ilovadan chiqish',

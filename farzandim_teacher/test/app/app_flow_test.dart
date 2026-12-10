@@ -65,7 +65,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home.profile')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('profile.signOut')));
+    // Profil ro'yxati faqat ko'ringan qismini chizadi — pastdagi tugmagacha aylantiriladi.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile.signOut')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const Key('profile.signOut')));
     await tester.pumpAndSettle();
     expect(find.byType(ConnectPage), findsOneWidget);

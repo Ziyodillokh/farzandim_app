@@ -1,11 +1,14 @@
-// Profil «Sozlamalar» (dizayn D19, TZ U41): sokin vaqt (maktab siyosati + o'z oynasi, faqat ko'rish) va «Shoshilinch»
-// — sokin vaqtda ham shoshilinch bildirishnomalar kelsinmi. Saqlash xatosi joyida ko'rsatiladi, holat o'zgarmaydi.
+// Profil «Sozlamalar» (dizayn D19, TZ U41; barcha xodimlar): maktab sokin vaqti (faqat ko'rish, har doim amal qiladi),
+// o'z sokin vaqtim (varaqda o'zgartiriladi yoki olib tashlanadi — maktabnikiga faqat qo'shiladi) va «Shoshilinch» — sokin
+// vaqtda ham shoshilinch bildirishnomalar kelsinmi. PUT butun sozlamani almashtiradi: oyna saqlanganda «Shoshilinch»,
+// «Shoshilinch» almashtirilganda oyna ham yuboriladi. Saqlash xatosi joyida ko'rsatiladi, holat o'zgarmaydi.
 
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/profile/data/profile_repository.dart';
 import 'package:farzandim_teacher/features/profile/domain/notify_settings.dart';
 import 'package:farzandim_teacher/features/profile/presentation/profile_texts.dart';
+import 'package:farzandim_teacher/features/profile/presentation/quiet_window_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -38,6 +41,27 @@ class _ProfileSettingsSectionState extends ConsumerState<ProfileSettingsSection>
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// O'z oynasi varaqda saqlanadi (xato bo'lsa varaq ochiq qoladi); «Shoshilinch» o'zgarmaydi.
+  Future<void> _editWindow(NotifySettings current) async {
+    final repository = ref.read(profileRepositoryProvider);
+    setState(() => _saveError = null);
+    await showGSheet<bool>(
+      context,
+      builder: (_) => QuietWindowSheet(
+        settings: current,
+        onSave: (window) async {
+          try {
+            final saved = await repository.saveNotifySettings(current.withOwnWindow(window));
+            if (mounted) setState(() => _saved = saved);
+            return null;
+          } on ApiFailure catch (failure) {
+            return quietSaveFailureText(failure, failureText);
+          }
+        },
+      ),
+    );
   }
 
   @override
@@ -75,8 +99,15 @@ class _ProfileSettingsSectionState extends ConsumerState<ProfileSettingsSection>
           GListItem(
             key: const Key('profile.quiet'),
             leading: const GTile(icon: GIcons.bellSlash, hue: GHue.slate, size: 40),
-            title: 'Sokin vaqt',
-            subtitle: quietSummary(settings),
+            title: 'Maktab sokin vaqti',
+            subtitle: '${schoolQuietText(settings)} · har doim amal qiladi',
+          ),
+          GListItem(
+            key: const Key('profile.ownQuiet'),
+            leading: const GTile(icon: GIcons.clockCountdown, size: 40),
+            title: "O'z sokin vaqtim",
+            subtitle: ownQuietText(settings),
+            onTap: _busy ? null : () => _editWindow(settings),
           ),
           GListItem(
             key: const Key('profile.urgent'),
