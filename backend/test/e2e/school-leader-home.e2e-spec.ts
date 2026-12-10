@@ -136,8 +136,12 @@ describe('«Rahbar»: «Maktab» bosh sahifasi va davomat (R3)', () => {
           outAt: null,
           reason: 'Kasallik — ma\'lumotnoma',
           guardians: [{ name: 'Karimov Anvar', relation: 'FATHER', phone: '+998 90 765 43 21' }],
+          // Malikaning otasi Parvoz Parents'da yo'q — «kelmadi» xabari ketmagan («ilovasiz oila»).
+          parentNotifiedAt: null,
+          parentApp: false,
         },
       ]);
+      expect(body.late).toEqual([]);
 
       const other = await get(admin, `/leader/attendance/classes/${w.classB}`);
       expect(other.missing).toEqual([expect.objectContaining({ studentId: w.bek, status: null, reason: null, guardians: [] })]);

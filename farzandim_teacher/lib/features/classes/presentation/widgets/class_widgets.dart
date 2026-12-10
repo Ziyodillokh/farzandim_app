@@ -29,11 +29,15 @@ class StudentRow extends StatelessWidget {
     this.status,
     this.onTap,
     this.semanticHint,
+    this.subtitleLines,
   });
 
   final String studentId;
   final String name;
   final String subtitle;
+
+  /// Izoh qatorlari; `null` — 1 (katta shriftda 2). Uzun izoh (vaqt oxirida) so'z chegarasida o'tishi uchun ko'proq.
+  final int? subtitleLines;
 
   /// O'ngdagi holat belgisi; `null` — belgisiz.
   final Widget? status;
@@ -52,7 +56,12 @@ class StudentRow extends StatelessWidget {
           StudentAvatar(studentId: studentId, name: name),
           const SizedBox(width: 12),
           Expanded(
-            child: StudentTexts(name: name, subtitle: subtitle, below: large ? status : null),
+            child: StudentTexts(
+              name: name,
+              subtitle: subtitle,
+              below: large ? status : null,
+              subtitleLines: subtitleLines,
+            ),
           ),
           if (!large && status != null) ...[const SizedBox(width: 10), status!],
         ],
@@ -74,11 +83,14 @@ class StudentRow extends StatelessWidget {
 
 /// Ism va izoh (va katta shriftda — ostidagi belgi).
 class StudentTexts extends StatelessWidget {
-  const StudentTexts({required this.name, required this.subtitle, super.key, this.below});
+  const StudentTexts({required this.name, required this.subtitle, super.key, this.below, this.subtitleLines});
 
   final String name;
   final String subtitle;
   final Widget? below;
+
+  /// `null` — ism bilan bir xil (1, katta shriftda 2).
+  final int? subtitleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +101,7 @@ class StudentTexts extends StatelessWidget {
       children: [
         WordSafeText(name, style: studentNameStyle, maxLines: lines),
         const SizedBox(height: 2),
-        Text(subtitle, style: GText.caption, maxLines: lines, overflow: TextOverflow.ellipsis),
+        Text(subtitle, style: GText.caption, maxLines: subtitleLines ?? lines, overflow: TextOverflow.ellipsis),
         if (below != null) ...[const SizedBox(height: 6), below!],
       ],
     );

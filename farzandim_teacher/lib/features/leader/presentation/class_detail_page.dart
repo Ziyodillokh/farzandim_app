@@ -2,7 +2,8 @@
 // belgilanmagan), vasiyga bir bosishda qo'ng'iroq. Direktor belgilamaydi — faqat ko'radi va bog'lanadi (belgilashni sinf
 // rahbari yoki admin qiladi). Qator — o'quvchi kartasiga (D15); «O'quvchilar» — butun sinf ro'yxati (kelganlar ham:
 // kartasi yo'qolgan o'quvchi odatda kelgan bo'ladi). Menyu ustida to'liq ekran; xabarlar shu sahifaning o'z
-// Scaffold'ida.
+// Scaffold'ida. Kelmaganda — oilaga xabar qachon yetgani yoki «ilovasiz oila»; «Kechikdi» — kelgan vaqti bilan.
+// «Ustoz kafolati»: sinf rahbari ismi va yo'qlama vaqti yo'q (xavfsizlik auditi H4).
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -101,6 +102,7 @@ class LeaderClassPage extends ConsumerWidget {
         ),
       if (absent.isNotEmpty)
         _MissingSection(keyName: 'absent', title: 'Kelmadi', classId: day.classId, students: absent),
+      if (day.late.isNotEmpty) _LateSection(classId: day.classId, students: day.late),
       if (leftEarly.isNotEmpty)
         _MissingSection(keyName: 'leftEarly', title: 'Erta ketdi', classId: day.classId, students: leftEarly),
       if (pending.isNotEmpty)
@@ -218,11 +220,40 @@ class _MissingRow extends StatelessWidget {
       studentId: student.studentId,
       name: studentTitle(student),
       subtitle: missingSubtitle(student),
+      // «Sababsiz · ota-onaga xabar ketdi · 08:45» — vaqt kesilmasin: so'z chegarasida keyingi qatorga.
+      subtitleLines: usesLargeText(context) ? 3 : 2,
       status: status,
       semanticHint: "O'quvchi kartasini ochish",
       onTap: () => context.push(AppRoutes.leaderStudent(classId, student.studentId)),
     );
   }
+}
+
+/// «Kechikdi · 1» (D05): kechikib kelganlar va kelgan vaqti. Qator — o'quvchi kartasiga.
+class _LateSection extends StatelessWidget {
+  const _LateSection({required this.classId, required this.students});
+
+  final String classId;
+  final List<LateStudent> students;
+
+  @override
+  Widget build(BuildContext context) => GSection(
+    key: const Key('class.section.late'),
+    title: 'Kechikdi · ${students.length}',
+    child: GList(
+      children: [
+        for (final student in students)
+          StudentRow(
+            key: Key('class.late.${student.studentId}'),
+            studentId: student.studentId,
+            name: nameText(student.name),
+            subtitle: lateSubtitle(student.inAt),
+            semanticHint: "O'quvchi kartasini ochish",
+            onTap: () => context.push(AppRoutes.leaderStudent(classId, student.studentId)),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Vasiyga qo'ng'iroq: bitta raqam — darhol, bir nechta — kimga ekanini so'raydi.

@@ -1,5 +1,6 @@
 // Rahbar qobig'i testlari: haqiqiy ilova (router, ikkala qobiq) soxta server bilan, telefon o'lchamida. Javob namunalari
-// serverdagi shakl bo'yicha (`school-leader.service.ts`): `/leader/home`, `/leader/attendance`, `/leader/attendance/classes/:id`.
+// serverdagi shakl bo'yicha (`school-leader.service.ts`, `leader-attendance.service.ts`): `/leader/home`, `/leader/attendance`,
+// `/leader/attendance/classes/:id`, `/leader/attendance/students`.
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
@@ -18,6 +19,7 @@ import '../attendance/support.dart';
 const mePath = '/school/auth/me';
 const homePath = '/school/leader/home';
 const attendancePath = '/school/leader/attendance';
+const attendanceStudentsPath = '/school/leader/attendance/students';
 
 String classDayPath(String classId) => '/school/leader/attendance/classes/$classId';
 
@@ -53,12 +55,13 @@ Map<String, Object?> attentionJson(String kind, {int count = 1, List<String> cla
   'classIds': classIds,
 };
 
-/// Maktab: 648 o'quvchi, 618 keldi (95%); «Diqqat» — server tartibida.
+/// Maktab: 648 o'quvchi, 618 keldi (95%); «Diqqat» — server tartibida. [trend] — `{ previousDate, delta }` yoki yo'q.
 Map<String, Object?> homeJson({
   bool schoolDay = true,
   int? rate = 95,
   Map<String, Object?>? counts,
   List<Map<String, Object?>>? attention,
+  Object? trend,
 }) => {
   'generatedAt': generatedAt,
   'date': '2026-12-09',
@@ -69,6 +72,7 @@ Map<String, Object?> homeJson({
           'rate': rate,
           'arrived': 618,
           'decided': 648,
+          'trend': trend,
         }
       : null,
   'attention':
@@ -125,6 +129,8 @@ Map<String, Object?> missingJson(
   String? outAt,
   String? reason,
   List<Map<String, Object?>> guardians = const [],
+  String? parentNotifiedAt,
+  bool? parentApp,
 }) => {
   'studentId': id,
   'name': name,
@@ -133,10 +139,54 @@ Map<String, Object?> missingJson(
   'outAt': outAt,
   'reason': reason,
   'guardians': guardians,
+  'parentNotifiedAt': parentNotifiedAt,
+  'parentApp': parentApp,
+};
+
+/// Kechikib kelgan (D05 `late`).
+Map<String, Object?> lateJson(String id, String name, {String? inAt}) => {'studentId': id, 'name': name, 'inAt': inAt};
+
+/// `/leader/attendance/students` qatori (D04).
+Map<String, Object?> attendanceRowJson(
+  String id,
+  String name, {
+  String status = 'ABSENT',
+  String classId = 'c-6b',
+  String className = '6-B',
+  String? inAt,
+  String? parentNotifiedAt,
+  bool parentApp = true,
+}) => {
+  'studentId': id,
+  'name': name,
+  'classId': classId,
+  'className': className,
+  'status': status,
+  'inAt': inAt,
+  'parentNotifiedAt': parentNotifiedAt,
+  'parentApp': parentApp,
+};
+
+/// `/leader/attendance/students` sahifasi (`pageOf`).
+Map<String, Object?> attendanceStudentsJson(
+  String status,
+  List<Map<String, Object?>> items, {
+  int page = 1,
+  int totalPages = 1,
+}) => {
+  'generatedAt': generatedAt,
+  'date': '2026-12-09',
+  'status': status,
+  'items': items,
+  'pagination': {'page': page, 'limit': 30, 'total': items.length, 'totalPages': totalPages},
 };
 
 /// 6-B: kelmagan (bitta vasiy), sababli, erta ketgan (ikki vasiy), belgilanmagan (raqamsiz).
-Map<String, Object?> leaderClassDayJson({bool schoolDay = true, List<Map<String, Object?>>? missing}) => {
+Map<String, Object?> leaderClassDayJson({
+  bool schoolDay = true,
+  List<Map<String, Object?>>? missing,
+  List<Map<String, Object?>> late = const [],
+}) => {
   'generatedAt': generatedAt,
   'classId': 'c-6b',
   'className': '6-B',
@@ -171,6 +221,7 @@ Map<String, Object?> leaderClassDayJson({bool schoolDay = true, List<Map<String,
         ),
         missingJson('s4', 'Davronov Jasur'),
       ],
+  'late': late,
 };
 
 /// Ikki vakolat ham (direktor dars ham beradi) — standart rahbar tomonidan ochiladi.

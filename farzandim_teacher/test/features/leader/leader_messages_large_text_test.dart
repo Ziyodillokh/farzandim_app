@@ -210,6 +210,13 @@ void main() {
       expect(find.byKey(const Key('messages.escalation.x1')), findsOneWidget);
       await _checkWholeScreen(tester, LeaderMessagesPage);
 
+      // D06 lupa: maydon va «Kamida 2 ta harf» izohi; yopilgach — oddiy ro'yxat.
+      await _tap(tester, LeaderMessagesPage, 'messages.search');
+      expect(find.byKey(const Key('messages.searchHint')), findsOneWidget);
+      await _checkWholeScreen(tester, LeaderMessagesPage);
+      await _tap(tester, LeaderMessagesPage, 'messages.search');
+      expect(find.byKey(const Key('messages.searchField')), findsNothing);
+
       // «Ota-onalar» (bittasi ochilgan) va «Xodimlar».
       await _tap(tester, LeaderMessagesPage, 'segment.parents');
       await _tap(tester, LeaderMessagesPage, 'announcement.a1');

@@ -38,17 +38,19 @@ describe('«Rahbariyatga bildirish» — backend yo\'llari (docs/USTOZ-AUTH-API.
     const calls = mockFetch({ items: [], pagination: { page: 1, limit: 30, total: 0, totalPages: 1 }, counts: { open: 0 } });
     await escalationsHttp.list({ status: 'RESOLVED', page: 2, limit: 10 });
     await escalationsHttp.list();
+    await escalationsHttp.list({ status: 'ALL', search: '7-A' });
     await escalationsHttp.get('e/1');
     await escalationsHttp.reply('e/1', 'Men ham qatnashaman');
     await escalationsHttp.resolve('e/1');
     expect(calls.map((c) => [c.init.method, c.url])).toEqual([
       ['GET', '/api/school/leader/escalations?status=RESOLVED&page=2&limit=10'],
       ['GET', '/api/school/leader/escalations?status=OPEN'],
+      ['GET', '/api/school/leader/escalations?status=ALL&search=7-A'],
       ['GET', '/api/school/leader/escalations/e%2F1'],
       ['POST', '/api/school/leader/escalations/e%2F1/messages'],
       ['POST', '/api/school/leader/escalations/e%2F1/resolve'],
     ]);
-    expect(JSON.parse(String(calls[3]?.init.body))).toEqual({ body: 'Men ham qatnashaman' });
+    expect(JSON.parse(String(calls[4]?.init.body))).toEqual({ body: 'Men ham qatnashaman' });
   });
 
   it('javoblarda ixtiyoriy `clientMessageId` tanaga qo\'shiladi (adresat va direktor)', async () => {

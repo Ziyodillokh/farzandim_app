@@ -9,10 +9,10 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/application/leader_messages_providers.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart';
-import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
+import 'package:farzandim_teacher/features/leader/data/school_mode_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
-import 'package:farzandim_teacher/features/leader/domain/leader_attendance.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart' show isDirectorRole;
+import 'package:farzandim_teacher/features/leader/domain/school_mode.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_message_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart' show classLabel;
 import 'package:farzandim_teacher/features/leader/presentation/widgets/announce_confirm_sheet.dart';
@@ -133,8 +133,9 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
   @override
   Widget build(BuildContext context) {
     final canUrgent = isDirectorRole(ref.watch(staffMeProvider).valueOrNull?.role);
-    final classes = _target == AnnouncementTarget.classes ? ref.watch(leaderAttendanceProvider) : null;
-    final classNames = classes?.valueOrNull?.classNames ?? const <String, String>{};
+    // Sinflar ro'yxati — maktab holatidan (har doim bor; bugungi davomat dam olish kuni bo'sh bo'ladi).
+    final classes = _target == AnnouncementTarget.classes ? ref.watch(schoolModeOverviewProvider) : null;
+    final classNames = {for (final c in classes?.valueOrNull?.classes ?? const <ModeClass>[]) c.classId: c.className};
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
@@ -245,7 +246,7 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
     );
   }
 
-  Widget _classPicker(AsyncValue<LeaderAttendance> classes) {
+  Widget _classPicker(AsyncValue<SchoolModeOverview> classes) {
     final data = classes.valueOrNull;
     final error = classes.hasError && !classes.isLoading ? classes.error : null;
     final title = _classIds.isEmpty ? 'Sinflar' : 'Sinflar\u00A0·\u00A0${_classIds.length}\u00A0ta';
@@ -253,8 +254,8 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
     if (data != null && data.classes.isEmpty) {
       child = const GNote(
         key: Key('announce.classes.none'),
-        icon: GIcons.calendarBlank,
-        text: "Sinflar ro'yxati faqat o'quv kunida keladi — bugun yo'q. Butun maktabga yuborishingiz mumkin.",
+        icon: GIcons.usersThree,
+        text: "Maktabda sinf yo'q. Butun maktabga yuborishingiz mumkin.",
       );
     } else if (data != null) {
       final rows = [...data.classes]..sort((a, b) => compareClassNames(a.className, b.className));
@@ -293,7 +294,7 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
           GButton(
             label: 'Qayta urinish',
             kind: GButtonKind.ghost,
-            onPressed: () => ref.invalidate(leaderAttendanceProvider),
+            onPressed: () => ref.invalidate(schoolModeOverviewProvider),
           ),
         ],
       );

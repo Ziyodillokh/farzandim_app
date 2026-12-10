@@ -27,8 +27,15 @@ class LeaderMessagesRepository {
 
   static String _escalation(String id) => '$_escalations/${Uri.encodeComponent(id)}';
 
-  Future<LeaderPage<Escalation>> escalations({required ThreadFilter filter, int page = 1}) async => escalationPage(
-    jsonObject(await _api.get(_escalations, query: {'status': filter.wire, 'page': page}), 'escalations'),
+  /// [query] — holat va qidiruv (D06 lupa: o'quvchi, sinf, ustoz yoki ota-ona ismi; server 2 belgidan kamini rad etadi).
+  Future<LeaderPage<Escalation>> escalations({required ThreadQuery query, int page = 1}) async => escalationPage(
+    jsonObject(
+      await _api.get(
+        _escalations,
+        query: {'status': query.filter.wire, 'page': page, 'search': ?query.term},
+      ),
+      'escalations',
+    ),
   );
 
   /// Menyu nishoni uchun: ochiq bildirilgan suhbatlar soni (`counts.open`; bitta qator so'raladi).

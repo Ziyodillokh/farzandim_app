@@ -1,11 +1,12 @@
 // Rahbar «Xabarlar»i uchun server javoblari: soxta, lekin shakli aynan serverniki — `LeaderEscalationsService`
 // (ustozning suhbat ko'rinishi `unread`siz, `teacher` bilan) va `LeaderAnnouncementsService` (vasiy e'loni — `stats`,
 // xodim e'loni — `recipients`; `scheduledAt` — Toshkent devor soati, zonasiz), e'lon qamrovi (`/reach`, backend PR #120)
-// va menyu nishoni uchun `/parent-threads/summary`.
+// va menyu nishoni uchun `/parent-threads/summary`. E'lon sinflari (D08) — `/school-mode/overview` dan (har doim bor).
 
 import '../../support/fake_core.dart' show Reply;
 import '../attendance/support.dart';
 import '../messages/thread_fixtures.dart';
+import 'manage_support.dart' show modeClassJson, overviewJson, overviewPath;
 import 'support.dart';
 
 const escalationsPath = '/school/leader/escalations';
@@ -180,8 +181,17 @@ RecordingServer leaderMessagesServer({String role = 'DIRECTOR'}) {
   final server = _leaderMessagesServer(role);
   return server
     ..on('GET', announcementReachPath, () => reachReplyFor(server.queries.last))
-    ..on('GET', threadSummaryPath, () => (status: 200, body: {'unread': 1, 'open': 1}));
+    ..on('GET', threadSummaryPath, () => (status: 200, body: {'unread': 1, 'open': 1}))
+    ..on('GET', overviewPath, () => (status: 200, body: overviewJson(classes: announceClasses)));
 }
+
+/// Maktab sinflari server tartibida (tartiblanmagan) — e'lon tanlovida sinf tartibida chiqishi kerak.
+final List<Map<String, Object?>> announceClasses = [
+  modeClassJson('c-9b', '9-B'),
+  modeClassJson('c-5a', '5-A'),
+  modeClassJson('c-7a', '7-A'),
+  modeClassJson('c-6b', '6-B'),
+];
 
 RecordingServer _leaderMessagesServer(String role) => leaderServer()
   ..on('GET', mePath, () => (status: 200, body: leaderMe(['LEADER'], role: role)))

@@ -107,6 +107,26 @@ describe('Rahbariyatga bildirilgan — direktor tomoni (mock)', () => {
     expect(open.counts.open).toBe(page.counts.open);
   });
 
+  it('qidiruv (D06 lupa): o\'quvchi, sinf, ustoz, ota-ona; apostrof farqsiz; `counts.open` o\'zgarmaydi; 1 belgi — VALIDATION', async () => {
+    loginAs('DIRECTOR');
+    const all = await escalationsService.list({ status: 'ALL' });
+    const first = all.items[0]!;
+    const ids = async (search: string) => (await escalationsService.list({ status: 'ALL', search })).items.map((t) => t.id);
+
+    for (const search of [first.student.name, first.student.className, first.teacher.fullName, first.guardian.fullName]) {
+      const found = await ids(search.toUpperCase());
+      expect(found, search).toContain(first.id);
+    }
+    const byName = await escalationsService.list({ status: 'ALL', search: first.student.name.replace(/'/g, 'ʻ') });
+    expect(byName.items.map((t) => t.id)).toContain(first.id);
+    expect(byName.counts.open).toBe(all.counts.open);
+    expect(byName.pagination.total).toBe(byName.items.length);
+
+    expect(await ids('   ')).toEqual(all.items.map((t) => t.id));
+    expect(await ids('zzz-yoq')).toEqual([]);
+    await expect(escalationsService.list({ status: 'ALL', search: ' v ' })).rejects.toMatchObject({ code: 'VALIDATION' });
+  });
+
   it('faqat bildirilgan suhbatlar: bildirilmagani va noma\'lumi — 404', async () => {
     loginAs('DIRECTOR');
     const escalated = new Set((await escalationsService.list({ status: 'ALL' })).items.map((t) => t.id));

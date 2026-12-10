@@ -3,7 +3,9 @@
 //   ota-ona suhbatlari (ustozniki bilan bir xil `/parent-threads` — faqat o'z suhbatlari); «Ochiq» / «Hal qilingan»;
 //   yorliqdagi son — tab nishoni bilan bir xil (ochiq bildirilganlar + o'qilmagan to'g'ridan-to'g'ri suhbatlar);
 // - «Ota-onalar» va «Xodimlar»: yuborilgan va tanaffusni kutayotgan e'lonlar (server ikkalasini bitta ro'yxatda beradi).
-// Tepada — «Yangi e'lon» (D08).
+// Tepada — «Yangi e'lon» (D08) va «Rahbariyatga» bo'limida lupa: o'quvchi, sinf, ustoz yoki ota-ona ismi bo'yicha (ikkala
+// ro'yxatda); yozish to'xtagach ~300 ms dan keyin, kamida 2 harf — kamida bo'lsa ro'yxatlar qidiruvsiz, qisqa izoh. Matn
+// o'zgarsa eski so'rov javobi ekranga chiqmaydi (har so'rov — alohida ro'yxat).
 
 import 'dart:async';
 
@@ -16,7 +18,11 @@ import 'package:farzandim_teacher/features/leader/application/leader_messages_pr
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_student.dart'
+    show minStudentSearch, normalizeStudentSearch;
 import 'package:farzandim_teacher/features/leader/presentation/leader_message_texts.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/student_search_page.dart'
+    show studentSearchDebounce;
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_segments.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart' show LeaderLoading;
 import 'package:farzandim_teacher/features/leader/presentation/widgets/message_rows.dart';
@@ -37,22 +43,69 @@ class LeaderMessagesPage extends ConsumerStatefulWidget {
 }
 
 class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
+  final _searchField = TextEditingController();
   LeaderInbox _tab = LeaderInbox.leadership;
   ThreadFilter _filter = ThreadFilter.open;
+  bool _searching = false;
+  Timer? _debounce;
 
-  ThreadQuery get _directQuery => ThreadQuery(_filter);
+  /// Maydondagi matn (tozalangan) va so'ralgani — yozish to'xtagach tenglashadi.
+  String _typed = '';
+  String _applied = '';
+
+  /// Ikkala ro'yxat uchun bitta so'rov: holat va qidiruv.
+  ThreadQuery get _query => ThreadQuery(_filter, search: _applied);
+
+  static bool _searchable(String text) => text.length >= minStudentSearch;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchField.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() {
+    _debounce?.cancel();
+    setState(() {
+      _searching = !_searching;
+      if (!_searching) {
+        _searchField.clear();
+        _typed = '';
+        _applied = '';
+      }
+    });
+  }
+
+  void _onSearchChanged(String raw) {
+    _debounce?.cancel();
+    final text = normalizeStudentSearch(raw);
+    setState(() {
+      _typed = text;
+      // Qisqa matn — ro'yxatlar darhol qidiruvsiz (eski natija yangi matnga tegishli emas).
+      if (!_searchable(text)) _applied = '';
+    });
+    if (_searchable(text)) _debounce = Timer(studentSearchDebounce, () => _applySearch(text));
+  }
+
+  void _applySearch(String text) {
+    _debounce?.cancel();
+    if (!mounted || !_searchable(text) || text == _applied) return;
+    setState(() => _applied = text);
+  }
 
   Future<void> _refresh() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       if (_tab == LeaderInbox.leadership) {
         refreshLeaderInboxBadge(ref);
+        final query = _query;
         ref
-          ..invalidate(escalationListProvider(_filter))
-          ..invalidate(threadListProvider(_directQuery));
-        await ref.read(threadListProvider(_directQuery).future);
+          ..invalidate(escalationListProvider(query))
+          ..invalidate(threadListProvider(query));
+        await ref.read(threadListProvider(query).future);
         if (isDirectorRole(ref.read(staffMeProvider).valueOrNull?.role)) {
-          await ref.read(escalationListProvider(_filter).future);
+          await ref.read(escalationListProvider(query).future);
         }
       } else {
         _autoLoaded.clear();
@@ -89,6 +142,13 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
       top: GTopBar(
         title: 'Xabarlar',
         actions: [
+          if (_tab == LeaderInbox.leadership)
+            GIconButton(
+              key: const Key('messages.search'),
+              icon: _searching ? GIcons.x : GIcons.magnifyingGlass,
+              label: _searching ? 'Qidiruvni yopish' : 'Qidirish',
+              onPressed: _toggleSearch,
+            ),
           GIconButton(
             key: const Key('messages.announce'),
             icon: GIcons.megaphoneSimple,
@@ -117,14 +177,35 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
 
   List<Widget> _leadership(String? role) {
     final resolved = _filter == ThreadFilter.resolved;
+    final query = _query;
     return [
+      if (_searching) ...[
+        GTextField(
+          key: const Key('messages.searchField'),
+          label: 'Qidirish',
+          hint: "O'quvchi, sinf, ustoz yoki ota-ona",
+          controller: _searchField,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          textCapitalization: TextCapitalization.words,
+          onChanged: _onSearchChanged,
+          onSubmitted: (raw) => _applySearch(normalizeStudentSearch(raw)),
+        ),
+        if (!_searchable(_typed))
+          const GNote(
+            key: Key('messages.searchHint'),
+            kind: GNoteKind.plain,
+            icon: GIcons.magnifyingGlass,
+            text: "Kamida 2 ta harf yozing — o'quvchi, sinf, ustoz yoki ota-ona ismi.",
+          ),
+      ],
       if (role == null)
         const LeaderLoading()
       else if (isDirectorRole(role))
-        ..._escalations(ref.watch(escalationListProvider(_filter)), resolved: resolved)
+        ..._escalations(ref.watch(escalationListProvider(query)), query: query)
       else
         const GNote(key: Key('messages.directorOnly'), icon: GIcons.lockSimple, text: escalationsDirectorOnly),
-      ..._direct(ref.watch(threadListProvider(_directQuery)), resolved: resolved),
+      ..._direct(ref.watch(threadListProvider(query)), query: query),
       GButton(
         key: Key(resolved ? 'messages.showOpen' : 'messages.showResolved'),
         label: resolved ? 'Ochiqlarga qaytish' : "Hal qilinganlarni ko'rsatish",
@@ -134,8 +215,10 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
     ];
   }
 
-  /// Ustozlar bildirgan suhbatlar (D06 yuqori qismi).
-  List<Widget> _escalations(AsyncValue<LeaderPage<Escalation>> list, {required bool resolved}) {
+  /// Ustozlar bildirgan suhbatlar (D06 yuqori qismi). Qidiruvda son ko'rsatilmaydi (u qidiruvsiz ochiqlar soni).
+  List<Widget> _escalations(AsyncValue<LeaderPage<Escalation>> list, {required ThreadQuery query}) {
+    final resolved = query.filter == ThreadFilter.resolved;
+    final searching = query.term != null;
     final title = resolved ? 'Ustozlar yubordi — hal qilingan' : 'Ustozlar yubordi';
     final data = list.valueOrNull;
     if (data != null) {
@@ -143,11 +226,13 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
       return [
         GSection(
           key: const Key('messages.escalations'),
-          title: !resolved && data.items.isNotEmpty ? '$title\u00A0·\u00A0${data.openCount}' : title,
+          title: !resolved && !searching && data.items.isNotEmpty ? '$title\u00A0·\u00A0${data.openCount}' : title,
           child: data.items.isEmpty
               ? GNote(
                   key: const Key('messages.escalations.empty'),
-                  text: resolved
+                  text: searching
+                      ? "Qidiruv bo'yicha bildirilgan suhbat topilmadi."
+                      : resolved
                       ? "Hal qilingan bildirilgan suhbat yo'q."
                       : "Ochiq suhbat yo'q. Ustoz suhbatni «Rahbariyatga bildirish» bilan yuborganda shu yerda "
                             "ko'rinadi.",
@@ -173,7 +258,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
             loading: data.isLoadingMore,
             onPressed: data.isLoadingMore
                 ? null
-                : () => _loadMore(ref.read(escalationListProvider(_filter).notifier).loadMore),
+                : () => _loadMore(ref.read(escalationListProvider(query).notifier).loadMore),
           ),
       ];
     }
@@ -192,7 +277,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
           label: 'Qayta urinish',
           kind: GButtonKind.ghost,
           onPressed: () => ref
-            ..invalidate(escalationListProvider(_filter))
+            ..invalidate(escalationListProvider(query))
             ..invalidate(leaderEscalationsOpenProvider),
         ),
       ];
@@ -201,10 +286,12 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
   }
 
   /// Rahbarga to'g'ridan-to'g'ri yozilgan suhbatlar (D06 «To'g'ridan-to'g'ri»): ustozning suhbat ekrani ochiladi.
-  List<Widget> _direct(AsyncValue<ThreadListState> list, {required bool resolved}) {
+  List<Widget> _direct(AsyncValue<ThreadListState> list, {required ThreadQuery query}) {
+    final resolved = query.filter == ThreadFilter.resolved;
+    final searching = query.term != null;
     final data = list.valueOrNull;
     if (data != null) {
-      final count = resolved ? null : data.counts.open;
+      final count = resolved || searching ? null : data.counts.open;
       return [
         GSection(
           key: const Key('messages.direct'),
@@ -212,7 +299,9 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
           child: data.items.isEmpty
               ? GNote(
                   key: const Key('messages.direct.empty'),
-                  text: resolved
+                  text: searching
+                      ? "Qidiruv bo'yicha murojaat topilmadi."
+                      : resolved
                       ? "Hal qilingan murojaat yo'q."
                       : "Ota-onalar sizga Parvoz Parents ilovasidan to'g'ridan-to'g'ri yozganda shu yerda ko'rinadi.",
                 )
@@ -237,7 +326,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
             loading: data.isLoadingMore,
             onPressed: data.isLoadingMore
                 ? null
-                : () => _loadMore(ref.read(threadListProvider(_directQuery).notifier).loadMore),
+                : () => _loadMore(ref.read(threadListProvider(query).notifier).loadMore),
           ),
       ];
     }
@@ -253,7 +342,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
           label: 'Qayta urinish',
           kind: GButtonKind.ghost,
           onPressed: () => ref
-            ..invalidate(threadListProvider(_directQuery))
+            ..invalidate(threadListProvider(query))
             ..invalidate(threadSummaryProvider),
         ),
       ];

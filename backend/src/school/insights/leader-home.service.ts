@@ -7,11 +7,18 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
 import { AttendanceClock } from '../attendance/attendance-time';
-import { attendedRate } from '../attendance/attendance-view';
+import { attendedRate, DayCounts } from '../attendance/attendance-view';
 import { actorCan, allowedClassIds, assertCan, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { emergencyLive } from '../school-mode/school-mode-store';
 import { AttentionItem, toAttention, topAttention } from './leader-rules';
 import { LeaderAttendanceService } from './leader-attendance.service';
+import { rateDelta } from './leader-trend';
+
+/** `delta` — foiz punkti, bir xona aniqlikda (ilovada «+1,2%»); `previousDate` — solishtirilgan o'quv kuni. */
+export interface AttendanceTrend {
+  previousDate: string;
+  delta: number;
+}
 
 @Injectable()
 export class LeaderHomeService {
@@ -47,12 +54,13 @@ export class LeaderHomeService {
     const late = (day?.rows ?? []).filter((r) => r.rollcallLate).map((r) => ({ id: r.classId, classId: r.classId }));
     const counts = day?.totals ?? null;
     const decided = counts ? counts.total - counts.pending : 0;
+    const trend = counts && decided > 0 ? await this.trend(actor, now, counts, day?.rows.map((r) => r.classId) ?? []) : null;
     return {
       generatedAt: now.toISOString(),
       date,
       schoolDay: (day?.rows.length ?? 0) > 0,
       attendance: counts
-        ? { counts, rate: decided > 0 ? attendedRate(counts) : null, arrived: counts.present + counts.late + counts.leftEarly, decided }
+        ? { counts, rate: decided > 0 ? attendedRate(counts) : null, arrived: counts.present + counts.late + counts.leftEarly, decided, trend }
         : null,
       attention: topAttention([
         emergency,
@@ -61,6 +69,17 @@ export class LeaderHomeService {
         toAttention('ROLLCALL_LATE', late),
       ]),
     };
+  }
+
+  /**
+   * «Maktabda hozir» trendi (D03 «+1,2%», «kechaga nisbatan»): bugungi «keldi» ulushi oldingi o'quv kunining xuddi shu
+   * soatidagi ulushidan necha foiz punkt farq qiladi. Oldingi kun topilmasa yoki o'sha paytgacha hech kim belgilanmagan
+   * bo'lsa — `null` (ilova belgini ko'rsatmaydi).
+   */
+  private async trend(actor: SchoolActor, now: Date, today: DayCounts, classIds: readonly string[]): Promise<AttendanceTrend | null> {
+    const previous = await this.attendance.previousDayCounts(actor, now, classIds);
+    const delta = previous ? rateDelta(today, previous.counts) : null;
+    return previous && delta !== null ? { previousDate: previous.date, delta } : null;
   }
 
   /** Faol favqulodda rejim (doiradagi sinflarga tegsa) — bitta band; sinf rejimida — o'sha sinflar. */

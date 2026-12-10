@@ -2,6 +2,7 @@
 // holat, dam olish kuni, hech kim belgilanmagan («—») va internet uzilganda oxirgi ma'lumot. «Ustoz kafolati»: bandlarda
 // o'qituvchi ismi va vaqt yo'q.
 
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/leader/presentation/attendance_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart';
 import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
@@ -36,6 +37,45 @@ void main() {
     expect(_in('school.now', find.textContaining('belgilanmagan')), findsNothing);
     expect(_in('school.now', find.textContaining('erta ketdi')), findsNothing);
     expect(find.byKey(const Key('school.greeting')), findsOneWidget);
+    // Server taqqoslay olmasa (`trend: null`) — belgi yo'q.
+    expect(find.byKey(const Key('school.now.trend')), findsNothing);
+  });
+
+  testWidgets("«+1,2%» — kechaga nisbatan, yashil; kamaysa «−3,3%» to'q sariq, oldingi o'quv kuniga nisbatan", (
+    tester,
+  ) async {
+    // Karta ekran o'quvchida bitta tugun bo'lib o'qiladi — belgi izohi uning ichida.
+    final handle = tester.ensureSemantics();
+    final server = leaderServer()
+      ..on(
+        'GET',
+        homePath,
+        () => (status: 200, body: homeJson(trend: {'previousDate': '2026-12-08', 'delta': 1.2})),
+      );
+    await pumpLeaderApp(tester, server);
+
+    final up = tester.widget<GChip>(find.byKey(const Key('school.now.trend')));
+    expect((up.label, up.kind, up.icon), ('+1,2%', GChipKind.ok, GIcons.chartLineUp));
+    expect(find.bySemanticsLabel(RegExp("Kechaga nisbatan 1,2 foiz ko'p")), findsOneWidget);
+    // Belgi «MAKTABDA HOZIR» qatorida, foiz halqasidan tepada.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('school.now.trend'))).dy <
+          tester.getTopLeft(find.byKey(const Key('school.now.rate'))).dy,
+      isTrue,
+    );
+
+    // Dushanba: oldingi o'quv kuni — shanba.
+    server.on(
+      'GET',
+      homePath,
+      () => (status: 200, body: homeJson(trend: {'previousDate': '2026-12-05', 'delta': -3.3})),
+    );
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, 500), 1500);
+    await settle(tester);
+    final down = tester.widget<GChip>(find.byKey(const Key('school.now.trend')));
+    expect((down.label, down.kind, down.icon), ('−3,3%', GChipKind.warn, null));
+    expect(find.bySemanticsLabel(RegExp("Oldingi o'quv kuniga nisbatan 3,3 foiz kam")), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets("«Diqqat»: server tartibi, sinf nomlari; ism va vaqt yo'q; yo'qlama bandi → Davomat", (tester) async {

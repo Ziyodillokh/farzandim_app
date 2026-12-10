@@ -1,5 +1,5 @@
-// Rahbar «Xabarlar»i ro'yxatlari (D06): ustoz bildirgan suhbatlar (filtr bo'yicha) va e'lonlar — sahifalab yuklanadi;
-// tasdiq varag'i (D09) uchun — e'lon qamrovi.
+// Rahbar «Xabarlar»i ro'yxatlari (D06): ustoz bildirgan suhbatlar (filtr va qidiruv bo'yicha) va e'lonlar — sahifalab
+// yuklanadi; tasdiq varag'i (D09) uchun — e'lon qamrovi.
 
 import 'package:farzandim_teacher/features/leader/application/leader_paging.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart';
@@ -12,29 +12,30 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
-class EscalationListController extends AutoDisposeFamilyAsyncNotifier<LeaderPage<Escalation>, ThreadFilter> {
+class EscalationListController extends AutoDisposeFamilyAsyncNotifier<LeaderPage<Escalation>, ThreadQuery> {
   bool _disposed = false;
 
   @override
-  Future<LeaderPage<Escalation>> build(ThreadFilter arg) {
+  Future<LeaderPage<Escalation>> build(ThreadQuery arg) {
     ref.onDispose(() => _disposed = true);
     _disposed = false;
-    return ref.watch(leaderMessagesRepositoryProvider).escalations(filter: arg);
+    return ref.watch(leaderMessagesRepositoryProvider).escalations(query: arg);
   }
 
   Future<void> loadMore() => loadNextLeaderPage(
     read: () => state,
     write: (page) => state = AsyncData(page),
     disposed: () => _disposed,
-    fetch: (page) => ref.read(leaderMessagesRepositoryProvider).escalations(filter: arg, page: page),
+    fetch: (page) => ref.read(leaderMessagesRepositoryProvider).escalations(query: arg, page: page),
     idOf: (item) => item.id,
   );
 }
 
-/// Ustozlar rahbariyatga bildirgan suhbatlar: «Ochiq» yoki «Hal qilingan» (faqat direktor; admin — 403).
-final AutoDisposeAsyncNotifierProviderFamily<EscalationListController, LeaderPage<Escalation>, ThreadFilter>
+/// Ustozlar rahbariyatga bildirgan suhbatlar: «Ochiq» yoki «Hal qilingan», qidiruv bilan (faqat direktor; admin — 403).
+/// Har so'rov (holat + qidiruv) — alohida ro'yxat: matn o'zgarsa eski javob ekranga chiqmaydi.
+final AutoDisposeAsyncNotifierProviderFamily<EscalationListController, LeaderPage<Escalation>, ThreadQuery>
 escalationListProvider = AsyncNotifierProvider.autoDispose
-    .family<EscalationListController, LeaderPage<Escalation>, ThreadFilter>(
+    .family<EscalationListController, LeaderPage<Escalation>, ThreadQuery>(
       EscalationListController.new,
     );
 

@@ -74,20 +74,46 @@ final class AttentionItem {
   }
 }
 
-/// Maktabda hozir: hisoblagichlar va kelganlar foizi.
+/// «+1,2%» (D03): bugungi kelganlar foizi minus oldingi o'quv kunining XUDDI SHU SOATDAGI foizi (server hisoblaydi —
+/// kechagi holat o'sha soatda qanday bo'lgan bo'lsa, keyingi tuzatishlarsiz).
+@immutable
+final class AttendanceTrend {
+  const AttendanceTrend({required this.previousDate, required this.delta});
+
+  /// Yo'q, `null` yoki buzilgan — `null`: belgi chiqmaydi, asosiy foiz baribir ko'rinadi.
+  static AttendanceTrend? tryParse(Object? value) {
+    if (value is! Map) return null;
+    final delta = value['delta'];
+    final previousDate = value['previousDate'];
+    if (delta is! num || !delta.isFinite || previousDate is! String || previousDate.isEmpty) return null;
+    return AttendanceTrend(previousDate: previousDate, delta: delta.toDouble());
+  }
+
+  /// Taqqoslangan o'quv kuni, `YYYY-MM-DD` (dushanbada — odatda shanba).
+  final String previousDate;
+
+  /// Foiz punkti, bir kasr xonasigacha (`-3.3`).
+  final double delta;
+}
+
+/// Maktabda hozir: hisoblagichlar, kelganlar foizi va oldingi o'quv kuniga nisbatan o'zgarish.
 @immutable
 final class SchoolAttendanceNow {
-  const SchoolAttendanceNow({required this.counts, required this.rate});
+  const SchoolAttendanceNow({required this.counts, required this.rate, this.trend});
 
   factory SchoolAttendanceNow.fromJson(Map<String, Object?> json) => SchoolAttendanceNow(
     counts: dayCountsFromJson(json.requireObject('counts')),
     rate: json.optionalInt('rate'),
+    trend: AttendanceTrend.tryParse(json['trend']),
   );
 
   final DayCounts counts;
 
   /// `null` — bugun hali hech kim belgilanmagan.
   final int? rate;
+
+  /// `null` — taqqoslab bo'lmaydi (bugun yoki o'sha kuni shu soatda hech kim belgilanmagan; eski server).
+  final AttendanceTrend? trend;
 }
 
 @immutable
