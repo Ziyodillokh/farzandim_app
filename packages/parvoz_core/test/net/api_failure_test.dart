@@ -13,11 +13,20 @@ void main() {
       expect(failureFromResponse(426, null), isA<UpdateRequiredFailure>());
     });
 
-    test("to'siq kodlari — BlockedFailure (har qanday holat kodi bilan)", () {
+    test("to'siq kodlari — 403 bilan BlockedFailure", () {
       for (final code in BlockedFailure.blockingCodes) {
         expect(failureFromResponse(403, {'code': code}), isA<BlockedFailure>().having((f) => f.code, 'code', code));
       }
       expect(failureFromResponse(403, {'code': ApiErrorCode.mobileNotAllowed}), isA<RequestFailure>());
+    });
+
+    test("boshqa xodim haqidagi 409 (rahbar ulanish kodi so'raganda) — to'siq emas, oddiy xato", () {
+      for (final code in BlockedFailure.blockingCodes) {
+        expect(
+          failureFromResponse(409, {'code': code}),
+          isA<RequestFailure>().having((f) => f.statusCode, 'statusCode', 409).having((f) => f.code, 'code', code),
+        );
+      }
     });
 
     test('429 — kutish vaqti tanadan yoki Retry-After sarlavhasidan', () {
