@@ -15,6 +15,7 @@ class FakeServer implements HttpClientAdapter {
     on('GET', '/school/auth/me', () => (status: 200, body: me()));
     on('GET', '/school/me/today', () => (status: 200, body: today()));
     on('GET', '/school/notifications/feed', () => (status: 200, body: <Object?>[]));
+    on('GET', '/school/me/notify-prefs', () => (status: 200, body: notifyPrefs()));
   }
 
   /// `METHOD /path` — `/api` siz.
@@ -84,6 +85,12 @@ class FakeServer implements HttpClientAdapter {
       },
     ],
     'queue': {'unreadThreads': 2, 'toReview': 0, 'earlyExitsToDecide': null},
+  };
+
+  /// Sokin soatlar: maktab standarti, o'z sozlamasi yo'q.
+  static Map<String, Object?> notifyPrefs({Map<String, Object?> prefs = const {}}) => {
+    'school': {'quietFrom': '19:00', 'quietTo': '07:30', 'quietSunday': true, 'quietHolidays': true},
+    'prefs': prefs,
   };
 
   static Reply error(int status, String code) => (status: status, body: {'statusCode': status, 'code': code});

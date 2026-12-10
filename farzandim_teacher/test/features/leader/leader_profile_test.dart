@@ -73,8 +73,14 @@ void main() {
     expect(find.byKey(const Key('profile.mode')), findsNothing);
 
     await _scrollTo(tester, find.byKey(const Key('profile.urgent')));
-    expect(find.textContaining('Maktab: 19:00'), findsOneWidget);
-    expect(find.textContaining("Siz qo'shgan: 21:00"), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('profile.quiet')), matching: find.textContaining('19:00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('profile.ownQuiet')), matching: find.textContaining('21:00')),
+      findsOneWidget,
+    );
   });
 
   testWidgets("2FA o'chiq — ogohlantiruvchi belgi", (tester) async {

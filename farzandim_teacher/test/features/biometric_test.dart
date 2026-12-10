@@ -202,7 +202,11 @@ void main() {
       server.on('POST', '/school/auth/deletion-request', () => (status: 201, body: <String, Object?>{}));
       await openProfile(tester);
 
-      await tester.ensureVisible(find.byKey(const Key('profile.delete')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('profile.delete')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const Key('profile.delete')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('profile.delete.confirm')));
