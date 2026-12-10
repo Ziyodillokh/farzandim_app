@@ -9,6 +9,32 @@ import 'package:google_fonts/google_fonts.dart';
 
 const _tabular = [FontFeature.tabularFigures()];
 
+/// Bir qatordagi yonma-yon yozuvlar (tablar, tez amallar) uchun bitta umumiy o'lcham: eng uzun yozuv [maxWidth] ga
+/// sig'adigan masshtab hammasiga qo'llanadi — bittasi boshqalardan kichrayib qolmaydi, so'z bo'linmaydi.
+TextStyle uniformFitStyle(
+  TextStyle base,
+  Iterable<String> labels,
+  double maxWidth, {
+  required TextScaler textScaler,
+  TextDirection textDirection = TextDirection.ltr,
+}) {
+  final baseSize = base.fontSize;
+  if (baseSize == null || maxWidth <= 0) return base;
+  var widest = 0.0;
+  for (final label in labels) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: base),
+      maxLines: 1,
+      textDirection: textDirection,
+      textScaler: textScaler,
+    )..layout();
+    if (painter.width > widest) widest = painter.width;
+    painter.dispose();
+  }
+  if (widest <= maxWidth) return base;
+  return base.copyWith(fontSize: baseSize * maxWidth / widest);
+}
+
 TextStyle _onest(
   double size,
   FontWeight weight,

@@ -4,8 +4,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _labels = ['Bugun', 'Xabarlar', 'Uy ishi', 'Sinflarim'];
+const _leaderLabels = ['Maktab', 'Davomat', 'Xabarlar', 'Boshqaruv'];
 
-Future<void> _pumpTabBar(WidgetTester tester, double scale, {Map<String, int> counts = const {}}) async {
+Future<void> _pumpTabBar(
+  WidgetTester tester,
+  double scale, {
+  Map<String, int> counts = const {},
+  List<String> labels = _labels,
+}) async {
   // Pixel 7 o'lchami (411 dp) — tab kengligi ~93 dp.
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -19,7 +25,7 @@ Future<void> _pumpTabBar(WidgetTester tester, double scale, {Map<String, int> co
             alignment: Alignment.bottomCenter,
             child: GTabBar(
               items: [
-                for (final label in _labels) GTabItem(label: label, icon: GIcons.house, count: counts[label] ?? 0),
+                for (final label in labels) GTabItem(label: label, icon: GIcons.house, count: counts[label] ?? 0),
               ],
               currentIndex: 0,
               onSelect: (_) {},
@@ -42,6 +48,24 @@ void main() {
         expect(paragraph.didExceedMaxLines, isFalse, reason: '«$label» kesildi');
       }
     });
+
+    for (final labels in [_labels, _leaderLabels]) {
+      testWidgets("${labels.first}…: ${scale}x shriftda yozuvlar bir xil o'lchamda va bir-biriga tegmaydi", (
+        tester,
+      ) async {
+        await _pumpTabBar(tester, scale, labels: labels);
+
+        expect(tester.takeException(), isNull);
+        // Ekrandagi haqiqiy balandlik (FittedBox kichraytirishi bilan): hammasi bir xil.
+        final rects = [for (final label in labels) tester.getRect(find.text(label))];
+        final heights = [for (final r in rects) r.height];
+        final spread = heights.reduce((a, b) => a > b ? a : b) - heights.reduce((a, b) => a < b ? a : b);
+        expect(spread, lessThanOrEqualTo(.5), reason: "turli o'lcham: $heights");
+        for (var i = 1; i < rects.length; i++) {
+          expect(rects[i].left - rects[i - 1].right, greaterThanOrEqualTo(4), reason: '«${labels[i]}» yopishdi');
+        }
+      });
+    }
 
     testWidgets("nishon ${scale}x shriftda: son butun, menyu ichida, ekran o'quvchiga tab nomi bilan", (tester) async {
       final semantics = tester.ensureSemantics();

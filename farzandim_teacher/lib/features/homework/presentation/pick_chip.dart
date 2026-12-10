@@ -17,15 +17,20 @@ class PickChip extends StatelessWidget {
     semanticLabel: label,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: GSpace.minTap),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        alignment: Alignment.center,
+      child: DecoratedBox(
         decoration: pickedDecoration(selected: selected),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GText.onest(14.5, weight: FontWeight.w600, color: selected ? GColors.text : GColors.textBody),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // widthFactor: 1 — tabletka yozuv kengligida qoladi; Wrap ichida butun qatorga cho'zilmaydi.
+          child: Align(
+            widthFactor: 1,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GText.onest(14.5, weight: FontWeight.w600, color: selected ? GColors.text : GColors.textBody),
+            ),
+          ),
         ),
       ),
     ),

@@ -161,9 +161,16 @@ void main() {
     final server = manageServer();
     await pumpLeaderApp(tester, server);
 
-    for (final action in ['announce', 'emergency', 'card', 'search']) {
+    const actions = ['announce', 'emergency', 'card', 'search'];
+    for (final action in actions) {
       expect(find.byKey(Key('school.quick.$action'), skipOffstage: false), findsOneWidget, reason: action);
     }
+    // Yozuvlar bir xil o'lchamda: «Favqulodda» boshqalaridan kichrayib qolmaydi.
+    final sizes = {
+      for (final action in actions)
+        tester.widget<Text>(find.byKey(Key('school.quick.$action.label'), skipOffstage: false)).style?.fontSize,
+    };
+    expect(sizes, hasLength(1));
     await tapKey(tester, 'school.quick.emergency');
     expect(find.byType(EmergencyPage), findsOneWidget);
 

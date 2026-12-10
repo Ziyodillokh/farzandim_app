@@ -50,9 +50,8 @@ class PaymentSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          _StatGrid(
+            columns: usesLargeText(context) ? 1 : 2,
             children: [
               _Stat(
                 key: const Key('payments.stat.overdue'),
@@ -97,6 +96,28 @@ class PaymentSummaryCard extends StatelessWidget {
   }
 }
 
+/// Holat kataklari kenglik bo'yicha teng ustunlarda (katta shriftda — bitta ustun): o'ngda bo'sh joy qolmaydi.
+class _StatGrid extends StatelessWidget {
+  const _StatGrid({required this.columns, required this.children});
+
+  static const double _gap = 8;
+
+  final int columns;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth - _gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [for (final child in children) SizedBox(width: width, child: child)],
+      );
+    },
+  );
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({required this.count, required this.label, required this.hue, super.key});
 
@@ -106,7 +127,6 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 120),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: const Color(0x0AFFFFFF),

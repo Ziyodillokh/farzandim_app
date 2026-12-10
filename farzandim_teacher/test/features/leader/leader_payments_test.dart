@@ -77,6 +77,14 @@ void main() {
 
     expect(find.byType(LeaderPaymentsPage), findsOneWidget);
     expect(find.byKey(const Key('payments.summary')), findsOneWidget);
+    // Holat kataklari — teng ikki ustun, karta kengligini to'ldiradi (o'ngda bo'sh joy yo'q).
+    final stats = [
+      for (final key in ['overdue', 'dueSoon', 'prepaid', 'paused'])
+        tester.getRect(find.byKey(Key('payments.stat.$key'))),
+    ];
+    expect({for (final r in stats) r.width.round()}, hasLength(1));
+    expect(stats[1].right, closeTo(tester.getRect(find.byKey(const Key('payments.nearest'))).right, 1));
+    expect(stats[2].top, greaterThan(stats[0].top), reason: 'ikki ustun');
     expect(find.text('42\u00a0oila'), findsOneWidget);
     expect(find.text('Cheklar\u00a0·\u00a02'), findsOneWidget);
     expect(find.byKey(const Key('verification.v1')), findsOneWidget);
