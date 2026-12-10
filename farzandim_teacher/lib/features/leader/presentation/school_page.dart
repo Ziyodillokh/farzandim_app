@@ -322,37 +322,61 @@ class _QuickActions extends ConsumerWidget {
     if (actions.isEmpty) return const SizedBox.shrink();
     return GSection(
       title: 'Tez amallar',
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, action) in actions.indexed) ...[
-              if (index > 0) const SizedBox(width: 10),
-              Expanded(
-                child: GPressable(
-                  key: Key('school.quick.${action.key}'),
-                  semanticLabel: action.label,
-                  onTap: () => context.go(action.to),
-                  child: GGlass(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                    child: Column(
-                      children: [
-                        GTile(icon: action.icon, hue: action.hue, size: 40),
-                        const SizedBox(height: 8),
-                        // Yozuv bir qatorda: shrift kattalashsa — kichrayadi, so'z bo'linmaydi.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(action.label, maxLines: 1, style: GText.itemTitle),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tileWidth = (constraints.maxWidth - _gap * (actions.length - 1)) / actions.length;
+          // Hamma yozuv bir xil o'lchamda: eng uzuni sig'adigan bitta masshtab («Favqulodda» boshqalardan kichik emas).
+          final style = uniformFitStyle(
+            GText.itemTitle,
+            [for (final a in actions) a.label],
+            tileWidth - _labelInset,
+            textScaler: MediaQuery.textScalerOf(context),
+            textDirection: Directionality.of(context),
+          );
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, action) in actions.indexed) ...[
+                  if (index > 0) const SizedBox(width: _gap),
+                  Expanded(
+                    child: GPressable(
+                      key: Key('school.quick.${action.key}'),
+                      semanticLabel: action.label,
+                      onTap: () => context.go(action.to),
+                      child: GGlass(
+                        padding: const EdgeInsets.symmetric(horizontal: _padX, vertical: 14),
+                        child: Column(
+                          children: [
+                            GTile(icon: action.icon, hue: action.hue, size: 40),
+                            const SizedBox(height: 8),
+                            // Yozuv bir qatorda, so'z bo'linmaydi; FittedBox — yaxlitlash uchun zaxira.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                action.label,
+                                key: Key('school.quick.${action.key}.label'),
+                                maxLines: 1,
+                                style: style,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ],
-          ],
-        ),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
+
+  static const double _gap = 10;
+  static const double _padX = 8;
+
+  /// Ikki yon padding va shisha chegarasi uchun zaxira.
+  static const double _labelInset = _padX * 2 + 4;
 }

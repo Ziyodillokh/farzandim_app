@@ -52,6 +52,9 @@ class GTabBar extends StatelessWidget {
 
   static const _radius = 28.0;
 
+  /// Tab yozuvining har ikki yonidagi bo'shliq: katta shriftda ham qo'shni yozuvlar bir-biriga yopishmaydi.
+  static const _labelGap = 3.0;
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -98,10 +101,22 @@ class GTabBar extends StatelessWidget {
                   colors: [Color(0xE0121A32), Color(0xF0080C1B)],
                 ),
               ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++) Expanded(child: _tab(i)),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Hamma tab yozuvi bitta o'lchamda; yonma-yon yozuvlar orasida kamida 2 × _labelGap.
+                  final labelStyle = uniformFitStyle(
+                    GText.tab,
+                    [for (final item in items) item.label],
+                    constraints.maxWidth / items.length - _labelGap * 2,
+                    textScaler: MediaQuery.textScalerOf(context),
+                    textDirection: Directionality.of(context),
+                  );
+                  return Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++) Expanded(child: _tab(i, labelStyle)),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -110,7 +125,7 @@ class GTabBar extends StatelessWidget {
     );
   }
 
-  Widget _tab(int index) {
+  Widget _tab(int index, TextStyle labelStyle) {
     final item = items[index];
     final on = index == currentIndex;
     final color = on ? GColors.white : GColors.textFaint;
@@ -129,16 +144,19 @@ class GTabBar extends StatelessWidget {
             children: [
               _pill(item, on: on, color: color),
               const SizedBox(height: 4),
-              // Katta shriftda yozuv kesilmaydi va ikkiga bo'linmaydi — tab kengligi va 72px balandlikka sig'guncha
-              // kichrayadi.
+              // Katta shriftda yozuv kesilmaydi va ikkiga bo'linmaydi — hamma tab bir xil kichrayadi (labelStyle);
+              // FittedBox — 72px balandlik va yaxlitlash uchun zaxira.
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: GText.tab.copyWith(color: color),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _labelGap),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: labelStyle.copyWith(color: color),
+                    ),
                   ),
                 ),
               ),

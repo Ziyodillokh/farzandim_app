@@ -93,6 +93,11 @@ void main() {
       }
       expect(find.text('Ulanmagan'), findsOneWidget);
       expect(find.text("To'xtatilgan"), findsOneWidget);
+      // Filtrlar — ixcham tabletkalar bitta qatorda (har biri butun qatorni egallamaydi).
+      final all = tester.getRect(find.byKey(const Key('staff.filter.all')));
+      final notConnected = tester.getRect(find.byKey(const Key('staff.filter.notConnected')));
+      expect(all.width, lessThan(tester.getSize(find.byKey(const Key('staff.search'))).width / 2));
+      expect(notConnected.top, all.top, reason: 'filtrlar bir qatorda');
 
       await tapKey(tester, 'staff.filter.notConnected');
       expect(find.byKey(const Key('staff.row.st-new')), findsOneWidget);
