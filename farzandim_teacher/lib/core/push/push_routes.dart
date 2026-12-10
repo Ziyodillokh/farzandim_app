@@ -19,6 +19,12 @@ abstract final class StaffPushData {
 
   /// 1-dars yo'qlamasi (P29c): `classId`, `step: START | REMINDER`, `count`.
   static const rollCall = 'ROLLCALL';
+
+  /// Erta ketish so'rovi (U32): `earlyExitId`, `classId`, `count` (backend `attendance-early-exit-push.service.ts`).
+  static const earlyExit = 'EARLY_EXIT';
+
+  /// «Sababli» ariza (U35): `absenceNoticeId`, `classId`, `count` (backend `absence-notice-push.service.ts`).
+  static const absenceNotice = 'ABSENCE_NOTICE';
 }
 
 /// Server id'lari — uuid; boshqa shakldagi qiymat manzilga qo'yilmaydi.
@@ -31,6 +37,10 @@ String? _withId(Object? value, String Function(String id) route) =>
 /// `data.type == STAFF_PUSH` — `data.kind` bo'yicha.
 final Map<String, PushRouteOf> _staffPushKinds = {
   StaffPushData.rollCall: (data) => _withId(data['classId'], AppRoutes.rollCall),
+  // Id bo'lmasa yoki buzuq bo'lsa — ro'yxat (so'rov / ariza baribir o'sha yerda).
+  StaffPushData.earlyExit: (data) => _withId(data['earlyExitId'], AppRoutes.earlyExit) ?? AppRoutes.earlyExits,
+  StaffPushData.absenceNotice: (data) =>
+      _withId(data['absenceNoticeId'], AppRoutes.absenceNotice) ?? AppRoutes.absenceNotices,
 };
 
 /// `data.type` bo'yicha.

@@ -27,6 +27,38 @@ void main() {
     expect(pushRoute(_rollCall('x' * 65)), isNull);
   });
 
+  test("EARLY_EXIT — so'rov varag'i bilan ro'yxat; id yo'q yoki buzuq — ro'yxatning o'zi", () {
+    Map<String, Object?> exit(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'EARLY_EXIT',
+      'earlyExitId': ?id,
+      'classId': 'c-6b',
+      'count': '1',
+    };
+
+    expect(pushRoute(exit(_uuid)), '/classes/early-exits/$_uuid');
+    expect(pushRoute(exit(null)), '/classes/early-exits');
+    expect(pushRoute(exit('')), '/classes/early-exits');
+    expect(pushRoute(exit(42)), '/classes/early-exits');
+    expect(pushRoute(exit('../profile')), '/classes/early-exits');
+    expect(pushRoute(exit('e1?x=1')), '/classes/early-exits');
+  });
+
+  test("ABSENCE_NOTICE — ariza ekrani; id yo'q yoki buzuq — arizalar ro'yxati", () {
+    Map<String, Object?> notice(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'ABSENCE_NOTICE',
+      'absenceNoticeId': ?id,
+      'classId': 'c-6b',
+      'count': '2',
+    };
+
+    expect(pushRoute(notice(_uuid)), '/classes/absence-notices/$_uuid');
+    expect(pushRoute(notice(null)), '/classes/absence-notices');
+    expect(pushRoute(notice('a/b')), '/classes/absence-notices');
+    expect(pushRoute(notice('x' * 65)), '/classes/absence-notices');
+  });
+
   test("hali ulanmagan toifalar, noma'lum tur va buzuq ma'lumot — manzil yo'q", () {
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'PARENT_MESSAGE', 'threadId': 't-1'}), isNull);
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'SOMETHING_NEW', 'classId': 'c-6b'}), isNull);

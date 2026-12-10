@@ -1,15 +1,19 @@
 // Sinf varag'i (E17, TZ U12, U29): sinf nomi va vakolat («Sinf rahbari»), «Davomat» kartasi (bugun kelganlar → E18) va
 // o'quvchilar holati bilan («Kutilmoqda», «Keldi», …). Fan o'qituvchisi ham shu ro'yxatni ko'radi (belgilash — E18 da,
-// faqat sinf rahbariga). Kanvasdagi «Erta ketish», «Sinfga e'lon», «Istisno» kartalari — bo'limlari tayyor bo'lganda.
+// faqat sinf rahbariga). Sinf rahbariga — «Erta ketish» (E20) va «Sababli arizalar» (E24) kartalari; kanvasdagi
+// «Sinfga e'lon», «Istisno» — bo'limlari tayyor bo'lganda.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/attendance/application/absence_notices_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
 import 'package:farzandim_teacher/features/attendance/application/class_day_controller.dart';
+import 'package:farzandim_teacher/features/attendance/application/early_exits_controller.dart';
 import 'package:farzandim_teacher/features/attendance/common/action_result.dart';
 import 'package:farzandim_teacher/features/attendance/domain/teacher_class.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_texts.dart';
+import 'package:farzandim_teacher/features/classes/presentation/widgets/class_queue_tiles.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,11 +37,21 @@ class ClassPage extends ConsumerWidget {
       final messenger = ScaffoldMessenger.of(context);
       final inset = GTabInset.of(context);
       if (classes.hasError) ref.invalidate(teacherClassesProvider);
-      if (!canView) return;
-      final result = await ref.read(classDayControllerProvider(classId).notifier).refresh();
-      if (result case ActionFailed(:final failure) when day?.hasValue ?? false) {
-        showClassMessage(messenger, failureText(failure), bottomInset: inset);
+      final loaded = classes.valueOrNull;
+      // Navbat kartalari (erta ketish, «Sababli») ham — xatosi xabarsiz (karta soni o'zgarmay qoladi).
+      final queues = Future.wait([
+        if (item != null && (loaded?.canDecideEarlyExits(item) ?? false))
+          ref.read(earlyExitsControllerProvider.notifier).refresh(),
+        if (item != null && (loaded?.canCorrect(item) ?? false))
+          ref.read(absenceNoticesControllerProvider.notifier).refresh(),
+      ]);
+      if (canView) {
+        final result = await ref.read(classDayControllerProvider(classId).notifier).refresh();
+        if (result case ActionFailed(:final failure) when day?.hasValue ?? false) {
+          showClassMessage(messenger, failureText(failure), bottomInset: inset);
+        }
       }
+      await queues;
     }
 
     return GScreen(
@@ -76,7 +90,13 @@ class ClassPage extends ConsumerWidget {
     }
     if (day == null) return const [GNote(text: "Bu sinf davomatini ko'rish huquqingiz yo'q.")];
     final state = day.valueOrNull;
-    if (state != null) return _content(context, state);
+    if (state != null) {
+      return _content(
+        context,
+        state,
+        queues: ClassQueueTiles(item: item, classes: loaded),
+      );
+    }
     return day.hasError && !day.isLoading ? _failed(day.error, refresh) : _loading;
   }
 
@@ -91,7 +111,7 @@ class ClassPage extends ConsumerWidget {
     GButton(key: const Key('class.retry'), label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: retry),
   ];
 
-  List<Widget> _content(BuildContext context, ClassDayState state) {
+  List<Widget> _content(BuildContext context, ClassDayState state, {required Widget queues}) {
     final entries = state.entries;
     final schoolDay = state.day.isSchoolDay;
     return [
@@ -100,6 +120,7 @@ class ClassPage extends ConsumerWidget {
         detail: schoolDay ? _countsLine(state) : 'Dam olish kuni',
         onTap: () => context.go(AppRoutes.classAttendance(classId)),
       ),
+      queues,
       if (entries.isEmpty)
         const GNote(kind: GNoteKind.plain, text: "Sinfda hali o'quvchi yo'q.")
       else
