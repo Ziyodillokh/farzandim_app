@@ -138,7 +138,7 @@ class _ClassRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               children: [
-                _ClassBadge(name: row.className),
+                ClassBadge(name: row.className),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -165,28 +165,4 @@ class _ClassRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// «9-A» — qat'iy o'lchamdagi belgi ichida: shrift kattalashsa kichrayadi, qatorga bo'linmaydi.
-class _ClassBadge extends StatelessWidget {
-  const _ClassBadge({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 52,
-    height: 48,
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    decoration: BoxDecoration(
-      color: GColors.fieldFill,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0x1AFFFFFF)),
-    ),
-    alignment: Alignment.center,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(name, maxLines: 1, softWrap: false, style: GText.display(15)),
-    ),
-  );
 }

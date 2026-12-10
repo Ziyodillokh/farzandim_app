@@ -32,6 +32,11 @@ abstract final class AppRoutes {
   static String leaderThread(String threadId) => '$leaderMessages/direct/${Uri.encodeComponent(threadId)}';
   static const leaderAnnounce = '$leaderMessages/announce';
 
+  /// Rahbar «Boshqaruv»i ichi, menyu ustida to'liq ekran: to'lovlar (D16), hisobotlar (D17) va audit jurnali (D18).
+  static const leaderPayments = '$leaderManage/payments';
+  static const leaderReports = '$leaderManage/reports';
+  static const leaderAudit = '$leaderManage/audit';
+
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';

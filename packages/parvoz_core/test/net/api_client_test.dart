@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -157,5 +158,32 @@ void main() {
     http.on('GET', '/school/feed', (_) => throw const SocketException('offline'));
 
     await expectLater(core.api.get('/school/feed'), throwsA(isA<NetworkFailure>()));
+  });
+
+  test("ikkilik javob (chek rasmi) — baytlar o'zgarishsiz, token bilan; 401 dan keyin qayta so'raladi", () async {
+    await core.session.accessToken();
+    final image = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+    var calls = 0;
+    http.on('GET', '/school/leader/payments/verifications/v1/receipt', (_) {
+      calls++;
+      return calls == 1 ? FakeResponse(401, errorJson(401, 'UNAUTHORIZED')) : FakeResponse(200, image);
+    });
+
+    expect(await core.api.getBytes('/school/leader/payments/verifications/v1/receipt'), image);
+    final requests = http.to('GET', '/school/leader/payments/verifications/v1/receipt');
+    expect(requests, hasLength(2));
+    expect(requests.last.header('Authorization'), 'Bearer access-2');
+  });
+
+  test("ikkilik so'rov xatosi — JSON tanasidagi kod bilan; bo'sh javob — ProtocolFailure", () async {
+    http
+      ..on('GET', '/school/receipt/a', (_) => FakeResponse(403, errorJson(403, 'MOBILE_LEADER_ONLY')))
+      ..on('GET', '/school/receipt/b', (_) => FakeResponse(200, Uint8List(0)));
+
+    await expectLater(
+      core.api.getBytes('/school/receipt/a'),
+      throwsA(isA<RequestFailure>().having((f) => f.code, 'code', 'MOBILE_LEADER_ONLY')),
+    );
+    await expectLater(core.api.getBytes('/school/receipt/b'), throwsA(isA<ProtocolFailure>()));
   });
 }
