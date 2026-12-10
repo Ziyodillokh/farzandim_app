@@ -60,6 +60,28 @@ void main() {
     expect(refreshes, 2);
   });
 
+  test("ilova bergan Idempotency-Key — o'sha kalit har urinishda; bermasa — har so'rovga yangi", () async {
+    http.on('POST', '/school/leader/announcements', (_) => const FakeResponse(201, {'id': 'a-1'}));
+    final key = newIdempotencyKey();
+    expect(key, matches(RegExp(r'^[A-Za-z0-9_-]{32}$')));
+
+    await core.api.post('/school/leader/announcements', data: {'title': 'x'}, idempotencyKey: key);
+    await core.api.post('/school/leader/announcements', data: {'title': 'x'}, idempotencyKey: key);
+    await core.api.post('/school/leader/announcements', data: {'title': 'x'});
+
+    final keys = [for (final post in http.to('POST', '/school/leader/announcements')) post.header('Idempotency-Key')];
+    expect(keys, [key, key, isNot(key)]);
+    expect(newIdempotencyKey(), isNot(key));
+  });
+
+  test("noto'g'ri Idempotency-Key — so'rov ketmaydi", () async {
+    await expectLater(
+      core.api.post('/school/leader/announcements', idempotencyKey: 'bad key!'),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(http.to('POST', '/school/leader/announcements'), isEmpty);
+  });
+
   test("parallel 401 lar bitta refresh'ni kutadi", () async {
     await core.session.accessToken();
     final seen = <String?>{};

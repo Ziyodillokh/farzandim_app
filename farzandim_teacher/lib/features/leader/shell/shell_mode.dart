@@ -64,6 +64,17 @@ bool isTeacherPath(String path) =>
     _under(path, AppRoutes.homework) ||
     _under(path, AppRoutes.classes);
 
+final RegExp _teacherThread = RegExp('^${RegExp.escape(AppRoutes.messages)}/thread/([^/]+)\$');
+
+/// Faqat rahbar xodimda o'qituvchi suhbat manzili (ota-ona xabari pushi): rahbarga to'g'ridan-to'g'ri yozilgan suhbat
+/// rahbar «Xabarlar»ida ochiladi (o'sha `/parent-threads`). Boshqa o'qituvchi manzili — `null`.
+String? _leaderMessagesPath(String path) {
+  if (path == AppRoutes.messages) return AppRoutes.leaderMessages;
+  if (!_teacherThread.hasMatch(path)) return null;
+  final id = Uri.tryParse(path)?.pathSegments.last;
+  return id == null || id.isEmpty ? null : AppRoutes.leaderThread(id);
+}
+
 /// Ulangan xodim uchun qobiq yo'nalishi (`gateRedirect` dan keyin). `null` — o'z joyida qoladi.
 String? shellRedirect(ShellMode mode, String path) {
   // Noma'lum: `/` da kutish ekrani; push ochgan ichki manzil kutmaydi (vakolat kelgach tekshiriladi).
@@ -71,7 +82,7 @@ String? shellRedirect(ShellMode mode, String path) {
   final home = shellHome(mode.home);
   if (path == AppRoutes.home) return home;
   if (isLeaderPath(path) && !mode.hasLeader) return home;
-  if (isTeacherPath(path) && !mode.hasTeacher) return home;
+  if (isTeacherPath(path) && !mode.hasTeacher) return _leaderMessagesPath(path) ?? home;
   return null;
 }
 

@@ -1,0 +1,210 @@
+// Rahbar «Xabarlar»i uchun server javoblari: soxta, lekin shakli aynan serverniki — `LeaderEscalationsService`
+// (ustozning suhbat ko'rinishi `unread`siz, `teacher` bilan) va `LeaderAnnouncementsService` (vasiy e'loni — `stats`,
+// xodim e'loni — `recipients`; `scheduledAt` — Toshkent devor soati, zonasiz).
+
+import '../attendance/support.dart';
+import '../messages/thread_fixtures.dart';
+import 'support.dart';
+
+const escalationsPath = '/school/leader/escalations';
+const announcementsPath = '/school/leader/announcements';
+
+String escalationPath(String id) => '$escalationsPath/$id';
+
+String escalationReplyPath(String id) => '${escalationPath(id)}/messages';
+
+String escalationResolvePath(String id) => '${escalationPath(id)}/resolve';
+
+/// Ustoz bildirgan suhbat qatori (direktorga `unread` berilmaydi).
+Map<String, Object?> escalationJson(
+  String id, {
+  String status = 'OPEN',
+  String guardian = 'Rahimova Gulnora',
+  String student = 'Rahimov Diyor',
+  String className = '7-A',
+  String teacher = 'Tosheva Malika',
+  String escalatedAt = '2026-12-09T04:40:00.000Z',
+  Map<String, Object?>? preview,
+}) {
+  final row = {
+    ...threadJson(id, status: status, escalatedAt: escalatedAt),
+    'guardian': {'id': 'g-$id', 'fullName': guardian, 'relation': 'MOTHER'},
+    'student': {'id': 's-$id', 'name': student, 'className': className},
+    'teacher': {'id': 't-$id', 'fullName': teacher},
+    'preview':
+        preview ??
+        {'author': 'PARENT', 'text': 'Direktor bilan gaplashmoqchiman', 'at': escalatedAt, 'topic': 'PROBLEM'},
+  }..remove('unread');
+  return row;
+}
+
+/// Suhbat: ota-ona, ustoz (adresat — `byName` yo'q), ota-ona.
+Map<String, Object?> escalationDetailJson(
+  String id, {
+  String status = 'OPEN',
+  String teacher = 'Tosheva Malika',
+  String guardian = 'Rahimova Gulnora',
+  List<Map<String, Object?>>? messages,
+}) {
+  final row = {
+    ...escalationJson(id, status: status, teacher: teacher, guardian: guardian),
+    'parentReadAt': null,
+    'messages':
+        messages ??
+        [
+          messageJson(
+            'm1',
+            body: 'Diyorga uy ishi juda koʻp, kechgacha oʻtiradi.',
+            topic: 'HOMEWORK',
+            createdAt: '2026-12-09T02:41:00.000Z',
+          ),
+          messageJson(
+            'm2',
+            author: 'STAFF',
+            topic: null,
+            body: 'Kuniga 20 daqiqalik topshiriq beraman. Keling, gaplashamiz.',
+            createdAt: '2026-12-09T03:02:00.000Z',
+          ),
+          messageJson(
+            'm3',
+            body: 'Direktor bilan gaplashmoqchiman.',
+            topic: 'PROBLEM',
+            createdAt: '2026-12-09T04:35:00.000Z',
+          ),
+        ],
+  }..remove('preview');
+  return row;
+}
+
+Map<String, Object?> escalationPageJson(List<Map<String, Object?>> items, {int open = 2, int totalPages = 1}) => {
+  'items': items,
+  'pagination': {'page': 1, 'limit': 30, 'total': items.length, 'totalPages': totalPages},
+  'counts': {'open': open},
+};
+
+/// Vasiylarga e'lon (`SCHOOL` / `CLASSES`).
+Map<String, Object?> guardianAnnouncementJson(
+  String id, {
+  String target = 'SCHOOL',
+  String title = 'Qisqartirilgan kun',
+  String body = 'Juma, 4-dekabr — darslar 12:30 da tugaydi.',
+  String status = 'SENT',
+  String? scheduledAt,
+  String? sentAt = '2026-12-09T05:55:00.000Z',
+  bool urgent = false,
+  List<String> audienceNames = const [],
+  bool includeStudents = false,
+  String authorName = 'Karimova Dilnoza',
+  Map<String, Object?> stats = const {'recipients': 648, 'delivered': 612, 'read': 400},
+}) => {
+  'id': id,
+  'target': target,
+  'title': title,
+  'body': body,
+  'urgent': urgent,
+  'status': status,
+  'scheduledAt': scheduledAt,
+  'sentAt': status == 'SENT' ? sentAt : null,
+  'authorName': authorName,
+  'audienceNames': audienceNames,
+  'includeStudents': includeStudents,
+  'stats': stats,
+};
+
+/// Xodimlarga e'lon.
+Map<String, Object?> staffAnnouncementJson(
+  String id, {
+  String title = 'Pedagogik kengash',
+  String body = 'Bugun 15:00 da majlislar zalida.',
+  bool urgent = false,
+  int recipients = 54,
+  String authorName = 'Karimova Dilnoza',
+}) => {
+  'id': id,
+  'target': 'STAFF',
+  'title': title,
+  'body': body,
+  'urgent': urgent,
+  'status': 'SENT',
+  'scheduledAt': null,
+  'sentAt': '2026-12-09T04:10:00.000Z',
+  'authorName': authorName,
+  'audienceNames': <String>[],
+  'includeStudents': false,
+  'recipients': recipients,
+};
+
+Map<String, Object?> announcementPageJson(List<Map<String, Object?>> items, {int page = 1, int totalPages = 1}) => {
+  'items': items,
+  'pagination': {'page': page, 'limit': 30, 'total': items.length, 'totalPages': totalPages},
+};
+
+/// Rahbar: [role] — `DIRECTOR` yoki `ADMIN`. Ikki bildirilgan suhbat, bitta to'g'ridan-to'g'ri suhbat, ikki e'lon.
+RecordingServer leaderMessagesServer({String role = 'DIRECTOR'}) => leaderServer()
+  ..on('GET', mePath, () => (status: 200, body: leaderMe(['LEADER'], role: role)))
+  ..on(
+    'GET',
+    escalationsPath,
+    () => (
+      status: 200,
+      body: escalationPageJson([
+        escalationJson('x1'),
+        escalationJson(
+          'x2',
+          guardian: 'Karimova Dilnoza',
+          student: 'Karimova Aziza',
+          className: '6-B',
+          escalatedAt: '2026-12-08T09:00:00.000Z',
+          preview: {
+            'author': 'STAFF',
+            'text': 'Ertaga gaplashamiz',
+            'at': '2026-12-08T09:00:00.000Z',
+            'topic': 'ABSENCE',
+          },
+        ),
+      ]),
+    ),
+  )
+  ..on('GET', escalationPath('x1'), () => (status: 200, body: escalationDetailJson('x1')))
+  ..on(
+    'GET',
+    threadsPath,
+    () => (
+      status: 200,
+      body: pageJson(
+        [
+          threadJson(
+            'd1',
+            unread: 1,
+            preview: {
+              'author': 'PARENT',
+              'text': 'Karta yoʻqoldi, nima qilamiz?',
+              'at': '2026-12-09T03:05:00.000Z',
+              'topic': 'OTHER',
+            },
+          ),
+        ],
+        open: 1,
+      ),
+    ),
+  )
+  ..on(
+    'GET',
+    announcementsPath,
+    () => (
+      status: 200,
+      body: announcementPageJson([
+        guardianAnnouncementJson('a1'),
+        staffAnnouncementJson('a2'),
+        guardianAnnouncementJson(
+          'a3',
+          target: 'CLASSES',
+          title: 'Ekskursiya',
+          status: 'SCHEDULED',
+          scheduledAt: '2026-12-09T10:55',
+          audienceNames: ['7-A', '6-B'],
+          stats: {'recipients': 58, 'delivered': 0, 'read': 0},
+        ),
+      ]),
+    ),
+  );

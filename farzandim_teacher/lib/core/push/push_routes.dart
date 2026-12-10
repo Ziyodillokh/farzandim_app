@@ -60,8 +60,8 @@ String? _withId(Object? value, String Function(String id) route) =>
 String _conflict(Map<String, Object?> data) => _withId(data['conflictId'], AppRoutes.conflict) ?? AppRoutes.conflicts;
 
 /// `data.type == STAFF_PUSH` — `data.kind` bo'yicha. Id bo'lmasa yoki buzuq bo'lsa — o'sha bo'lim ro'yxati (yozuv baribir
-/// o'sha yerda). Ilovada alohida sahifasi yo'q toifalar (e'lon, rahbariyatga bildirilgan suhbat) — bildirishnomalar
-/// lentasi: matn ham, havola ham o'sha yerda.
+/// o'sha yerda). Xodim e'loni — bildirishnomalar lentasi (matn o'sha yerda). Rahbariyatga bildirilgan suhbat (faqat
+/// direktorga) — rahbar «Xabarlar»idagi suhbat (rahbar qobig'ida ochiladi).
 final Map<String, PushRouteOf> _staffPushKinds = {
   StaffPushData.rollCall: (data) => _withId(data['classId'], AppRoutes.rollCall),
   StaffPushData.earlyExit: (data) => _withId(data['earlyExitId'], AppRoutes.earlyExit) ?? AppRoutes.earlyExits,
@@ -73,7 +73,8 @@ final Map<String, PushRouteOf> _staffPushKinds = {
   // Server id bermaydi: «Uy ishi» tabida «Tekshirishga» bo'limi tepada.
   StaffPushData.homeworkSubmitted: (_) => AppRoutes.homework,
   StaffPushData.announcement: (_) => AppRoutes.notifications,
-  StaffPushData.threadEscalated: (_) => AppRoutes.notifications,
+  StaffPushData.threadEscalated: (data) =>
+      _withId(data['threadId'], AppRoutes.leaderEscalation) ?? AppRoutes.leaderMessages,
 };
 
 /// `data.type` bo'yicha.

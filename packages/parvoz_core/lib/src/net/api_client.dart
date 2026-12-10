@@ -39,17 +39,39 @@ class ApiClient {
   Future<Object?> get(String path, {Map<String, Object?>? query, bool stepUp = false}) =>
       _send('GET', path, query: query, stepUp: stepUp);
 
-  Future<Object?> post(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
-      _send('POST', path, data: data, query: query, stepUp: stepUp);
+  /// [idempotencyKey] — bitta amal uchun ilova saqlagan kalit (`newIdempotencyKey`): javob kelmay qolgan amal o'sha
+  /// kalit bilan qayta yuborilsa, server uni ikkinchi marta bajarmaydi. Berilmasa — har so'rovga yangi kalit.
+  Future<Object?> post(
+    String path, {
+    Object? data,
+    Map<String, Object?>? query,
+    bool stepUp = false,
+    String? idempotencyKey,
+  }) => _send('POST', path, data: data, query: query, stepUp: stepUp, idempotencyKey: idempotencyKey);
 
-  Future<Object?> put(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
-      _send('PUT', path, data: data, query: query, stepUp: stepUp);
+  Future<Object?> put(
+    String path, {
+    Object? data,
+    Map<String, Object?>? query,
+    bool stepUp = false,
+    String? idempotencyKey,
+  }) => _send('PUT', path, data: data, query: query, stepUp: stepUp, idempotencyKey: idempotencyKey);
 
-  Future<Object?> patch(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
-      _send('PATCH', path, data: data, query: query, stepUp: stepUp);
+  Future<Object?> patch(
+    String path, {
+    Object? data,
+    Map<String, Object?>? query,
+    bool stepUp = false,
+    String? idempotencyKey,
+  }) => _send('PATCH', path, data: data, query: query, stepUp: stepUp, idempotencyKey: idempotencyKey);
 
-  Future<Object?> delete(String path, {Object? data, Map<String, Object?>? query, bool stepUp = false}) =>
-      _send('DELETE', path, data: data, query: query, stepUp: stepUp);
+  Future<Object?> delete(
+    String path, {
+    Object? data,
+    Map<String, Object?>? query,
+    bool stepUp = false,
+    String? idempotencyKey,
+  }) => _send('DELETE', path, data: data, query: query, stepUp: stepUp, idempotencyKey: idempotencyKey);
 
   Future<Object?> _send(
     String method,
@@ -57,13 +79,21 @@ class ApiClient {
     Object? data,
     Map<String, Object?>? query,
     bool stepUp = false,
+    String? idempotencyKey,
   }) async {
+    if (idempotencyKey != null && !isValidIdempotencyKey(idempotencyKey)) {
+      throw ArgumentError.value(idempotencyKey, 'idempotencyKey', '8–64 chars of [A-Za-z0-9_-] expected');
+    }
     try {
       final response = await _dio.request<Object?>(
         path,
         data: data,
         queryParameters: query,
-        options: Options(method: method, extra: stepUp ? const {RequestFlags.stepUp: true} : null),
+        options: Options(
+          method: method,
+          extra: stepUp ? const {RequestFlags.stepUp: true} : null,
+          headers: idempotencyKey == null ? null : {idempotencyHeader: idempotencyKey},
+        ),
       );
       return response.data;
     } on DioException catch (error) {

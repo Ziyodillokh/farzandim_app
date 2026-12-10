@@ -26,6 +26,12 @@ abstract final class AppRoutes {
   /// Rahbar: sinf ichida kim yo'q (D05) — `/leader/attendance/:classId`, menyu ustida to'liq ekran.
   static String leaderClass(String classId) => '$leaderAttendance/${Uri.encodeComponent(classId)}';
 
+  /// Rahbar «Xabarlar»i (D06–D09), menyu ustida to'liq ekran: ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri
+  /// yozilgan suhbat (ustozning suhbat ekrani) va yangi e'lon (D08, D09).
+  static String leaderEscalation(String threadId) => '$leaderMessages/escalations/${Uri.encodeComponent(threadId)}';
+  static String leaderThread(String threadId) => '$leaderMessages/direct/${Uri.encodeComponent(threadId)}';
+  static const leaderAnnounce = '$leaderMessages/announce';
+
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';

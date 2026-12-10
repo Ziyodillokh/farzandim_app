@@ -54,11 +54,22 @@ Dio createDio(ApiConfig config, AppInfo app, {HttpClientAdapter? adapter}) {
   return dio;
 }
 
+const _idempotencyKeyLength = 32;
+
+/// Server qabul qiladigan kalit: 8–64 belgi `[A-Za-z0-9_-]`.
+final RegExp _idempotencyKeyPattern = RegExp(r'^[A-Za-z0-9_-]{8,64}$');
+
+/// Yangi `Idempotency-Key`. Ilova bitta amal uchun o'zi saqlab, qayta urinishda o'shani beradi
+/// (`ApiClient.post(..., idempotencyKey:)`) — javobi yo'qolgan amal serverda ikkinchi marta bajarilmaydi.
+String newIdempotencyKey([Random? random]) => randomToken(random ?? Random.secure(), length: _idempotencyKeyLength);
+
+/// Ilova bergan kalit server talabiga mos keladimi.
+bool isValidIdempotencyKey(String key) => _idempotencyKeyPattern.hasMatch(key);
+
 /// Yozish so'roviga bir martalik kalit. Kalit sarlavhada qoladi — qayta yuborilgan (retry) so'rov o'sha kalit bilan ketadi.
+/// Chaqiruvchi kalitni o'zi bergan bo'lsa (`Idempotency-Key` sarlavhasi) — o'sha ishlatiladi.
 class IdempotencyInterceptor extends Interceptor {
   IdempotencyInterceptor({Random? random}) : _random = random ?? Random.secure();
-
-  static const _length = 32;
 
   final Random _random;
 
@@ -68,7 +79,7 @@ class IdempotencyInterceptor extends Interceptor {
     if (mutating &&
         options.extra[RequestFlags.skipIdempotency] != true &&
         !options.headers.containsKey(idempotencyHeader)) {
-      options.headers[idempotencyHeader] = randomToken(_random, length: _length);
+      options.headers[idempotencyHeader] = newIdempotencyKey(_random);
     }
     handler.next(options);
   }

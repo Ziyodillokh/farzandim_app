@@ -7,6 +7,7 @@ import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/router.dart';
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
@@ -59,7 +60,6 @@ void main() {
     test('ruxsatsiz qobiq manzili — bosh sahifaga; ruxsatlisi va umumiy sahifalar — joyida', () {
       expect(shellRedirect(teacher, AppRoutes.leaderClass('c-1')), AppRoutes.today);
       expect(shellRedirect(leader, AppRoutes.classPage('c-1')), AppRoutes.leader);
-      expect(shellRedirect(leader, AppRoutes.thread('t-1')), AppRoutes.leader);
       expect(shellRedirect(leader, AppRoutes.today), AppRoutes.leader);
       expect(shellRedirect(leader, AppRoutes.leaderAttendance), isNull);
       expect(shellRedirect(leader, AppRoutes.profile), isNull);
@@ -70,6 +70,18 @@ void main() {
       expect(shellRedirect(both, AppRoutes.leaderClass('c-1')), isNull);
       // `/leaderboard` kabi o'xshash manzil rahbar manzili emas.
       expect(isLeaderPath('/leaderboard'), isFalse);
+    });
+
+    test("faqat rahbar: ota-ona suhbati (push) — rahbar «Xabarlar»ida; ikki vakolatli — o'qituvchi qobig'ida", () {
+      expect(shellRedirect(leader, AppRoutes.thread('t-1')), AppRoutes.leaderThread('t-1'));
+      expect(shellRedirect(leader, AppRoutes.thread('a b/c')), AppRoutes.leaderThread('a b/c'));
+      expect(shellRedirect(leader, AppRoutes.messages), AppRoutes.leaderMessages);
+      expect(shellRedirect(leader, AppRoutes.leaderThread('t-1')), isNull);
+      // Suhbatdan boshqa xabarlar manzili — bosh sahifaga.
+      expect(shellRedirect(leader, '${AppRoutes.messages}/other'), AppRoutes.leader);
+      expect(shellRedirect(both, AppRoutes.thread('t-1')), isNull);
+      expect(shellRedirect(teacher, AppRoutes.thread('t-1')), isNull);
+      expect(shellRedirect(legacy, AppRoutes.messages), isNull);
     });
   });
 
@@ -133,7 +145,7 @@ void main() {
     expect(_location(tester), AppRoutes.leader);
 
     await openTab(tester, 'Xabarlar');
-    expect(find.byKey(const Key('leader.soon.messages')), findsOneWidget);
+    expect(find.byType(LeaderMessagesPage), findsOneWidget);
     await openTab(tester, 'Boshqaruv');
     expect(find.byKey(const Key('leader.soon.manage')), findsOneWidget);
 
