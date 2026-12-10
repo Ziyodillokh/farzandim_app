@@ -57,6 +57,8 @@ export function toConflictView(c: SchoolAttendanceConflict) {
     resolution: c.resolution,
     resolvedByStaffId: c.resolvedByStaffId,
     resolvedAt: c.resolvedAt?.toISOString() ?? null,
+    // «Darsda yo'q» (Q03): ota-onaga xabar ketgan payt — ilova taxmin qilmasin (`null` — hali ketmagan).
+    parentNotifiedAt: c.parentNotifiedAt?.toISOString() ?? null,
   };
 }
 

@@ -234,10 +234,17 @@ describe("1-dars yo'qlamasi: pushlar, o'rinbosarlar, Q03 (TZ U37, U39)", () => {
     expect((await schoolReq(t, w.homeroom, 'POST', `/attendance/conflicts/${olimConflict.id}/resolve`, {})).statusCode).toBe(200);
 
     const notify = (hhmm: string) => t.app.get(NotInClassParentCron).sweep(at(DAY, hhmm));
+    // Ilova ro'yxatida xabar ketgan payt — server yozgani (taxmin emas); ketmaguncha `null`.
+    const listedNotifiedAt = async () =>
+      ((await schoolReq(t, w.homeroom, 'GET', '/attendance/conflicts')).json() as Array<{ studentId: string; parentNotifiedAt: string | null }>).find(
+        (c) => c.studentId === w.vali,
+      )?.parentNotifiedAt;
     expect(await notify('08:19')).toBe(0);
     expect(t.fcm.pushesTo(w.parent.userId)).toEqual([]);
+    expect(await listedNotifiedAt()).toBeNull();
 
     expect(await notify('08:20')).toBe(1);
+    expect(await listedNotifiedAt()).toBe(at(DAY, '08:20').toISOString());
     const pushes = t.fcm.pushesTo(w.parent.userId);
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ data: { type: 'school_attendance', kind: 'NOT_IN_CLASS', studentId: w.vali, date: DAY } });
