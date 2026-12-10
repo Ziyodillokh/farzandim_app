@@ -135,6 +135,27 @@ export class AttendanceNotifyService {
   }
 
   /**
+   * Maktab kartasi bloklandi (panel yoki rahbar telefoni, D15): ilovaga ulangan har ota-onaga bir push (SMS yo'q).
+   * Har bloklash — bitta holat o'zgarishi (faol kartagina bloklanadi), shuning uchun kunlik cheklov kerak emas.
+   */
+  async notifyCardBlocked(notice: { studentId: string; reason: 'LOST' | 'BLOCKED'; at: Date }): Promise<number> {
+    try {
+      const name = await this.firstName(notice.studentId);
+      if (name === null) return 0;
+      const key: AttendancePushKey = notice.reason === 'LOST' ? 'cardLost' : 'cardBlocked';
+      const data = { type: 'school_card', studentId: notice.studentId, status: notice.reason };
+      let sent = 0;
+      for (const target of await this.targets(notice.studentId)) {
+        if (await this.push(target.userId, key, { name, time: tashkentHhmm(notice.at) }, data)) sent += 1;
+      }
+      return sent;
+    } catch (err) {
+      this.logger.warn(`karta bloklash xabari yuborilmadi: ${String(err)}`);
+      return 0;
+    }
+  }
+
+  /**
    * «Darsda yo'q» (TZ Q03): 1-dars yo'qlamasidagi ziddiyat 15 daqiqada hal bo'lmadi — har ota-onaga bitta push
    * (`time` — maktabga kirgan payti). Takrorni chaqiruvchi to'sadi (`parentNotifiedAt`). `SENT` — kamida bittasiga
    * yetkazildi; `NONE` — oluvchi yo'q (ilovada ota-ona yoki telefon yo'q); `FAILED` — yuborib bo'lmadi (chaqiruvchi qayta

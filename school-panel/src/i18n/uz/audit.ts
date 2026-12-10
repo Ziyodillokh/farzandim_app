@@ -194,6 +194,7 @@ export const audit = {
     emergency_on_school: 'Favqulodda o\'chirish (butun maktab). Sabab: {reason}',
     emergency_on_classes: 'Favqulodda o\'chirish ({classes}). Sabab: {reason}',
     emergency_off: 'School Mode qayta yoqildi (favqulodda o\'chirish tugatildi)',
+    emergency_parentMessage_failed: 'Favqulodda: ota-onalarga xabar yuborilmadi',
     holiday_create: 'Bayram kuni qo\'shildi: {date} — {name}',
     holiday_delete: 'Bayram kuni olib tashlandi: {date}',
     school_update: 'Maktab profili yangilandi',

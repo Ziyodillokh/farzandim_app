@@ -5,18 +5,25 @@
 // Ro'yxat (`GET /school/leader/students`): sinf o'quvchilari yoki ism bo'yicha qidiruv — kartasi yo'qolgan o'quvchiga
 // telefondan yetib borish uchun (sinf sahifasida faqat bugun yo'qlar bor). Butun maktabni sahifalab berish yo'q: sinf
 // yoki kamida 2 harfli qidiruv shart. Javobda faqat ism, sinf va faol karta bor-yo'qligi.
+//
+// Kartada yana (D15): o'quvchi kodi («P-0912»), bugungi kirish (karta / navbatchi / qo'lda yoki kirmagan) va vasiy
+// Parvoz Parents ilovasida bog'langanmi (`inApp` — bloklashda «Ota-onaga xabar ketadi» faqat shunda). Hub uchun
+// yig'ma (`/summary`): doiradagi o'quvchilar soni va faol kartasizlar soni — ro'yxat emas.
 
 import { Controller, Get, Injectable, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GuardianRelation, SchoolCardStatus } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
+import { tashkentDay } from '../../common/time/tashkent';
+import { AttendanceClock } from '../attendance/attendance-time';
 import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { assertCan, assertClassInScope, classScopeWhere, SchoolActor } from '../auth/school-actor';
 import { pageOf } from '../comms/comms-paging';
 import { compareUz, matchesSearch, normalizeSearch } from '../common/list-query';
 import { notFound } from '../common/school-errors';
 import { msg, parseOrThrow } from '../common/school-zod';
+import { entryToday, LeaderEntryToday } from './leader-student-entry';
 
 /** Qidiruv kamida shuncha belgi (sinfsiz) — butun maktab ro'yxati telefonga chiqmasin. */
 const MIN_SEARCH = 2;
@@ -46,16 +53,31 @@ export interface LeaderStudentListItem {
 export interface LeaderStudentView {
   id: string;
   fullName: string;
+  /** Maktab ichidagi o'quvchi kodi («P-0912»). */
+  studentCode: string;
   classId: string | null;
   className: string | null;
+  /** Bugungi (Toshkent kuni) birinchi kirish; kirmagan bo'lsa null. */
+  entryToday: LeaderEntryToday | null;
   /** Avval faollari, keyin eng yangisi. */
   cards: Array<{ id: string; number: string; status: SchoolCardStatus; blockedAt: Date | null; blockedReason: string | null }>;
-  guardians: Array<{ id: string; fullName: string; relation: GuardianRelation; phone: string }>;
+  /** `inApp` — Parvoz Parents ilovasida bog'langan (karta bloklanganda xabar shu vasiylarga boradi). */
+  guardians: Array<{ id: string; fullName: string; relation: GuardianRelation; phone: string; inApp: boolean }>;
+}
+
+export interface LeaderStudentsSummary {
+  /** Doiradagi faol (arxivlanmagan) o'quvchilar. */
+  total: number;
+  /** Ulardan faol kartasi yo'qlar. */
+  withoutCard: number;
 }
 
 @Injectable()
 export class LeaderStudentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: AttendanceClock,
+  ) {}
 
   async card(actor: SchoolActor, id: string): Promise<LeaderStudentView> {
     assertCan(actor, 'students.view');
@@ -65,13 +87,16 @@ export class LeaderStudentsService {
         id: true,
         firstName: true,
         lastName: true,
+        studentCode: true,
         classId: true,
         class: { select: { name: true } },
         cards: {
           select: { id: true, number: true, status: true, blockedAt: true, blockedReason: true },
           orderBy: { issuedAt: 'desc' },
         },
-        guardians: { select: { guardian: { select: { id: true, fullName: true, relation: true, phone: true } } } },
+        guardians: {
+          select: { guardian: { select: { id: true, fullName: true, relation: true, phone: true, userId: true, linkStatus: true } } },
+        },
       },
     });
     if (!student) throw notFound(id);
@@ -80,11 +105,42 @@ export class LeaderStudentsService {
     return {
       id: student.id,
       fullName: `${student.lastName} ${student.firstName}`,
+      studentCode: student.studentCode,
       classId: student.classId,
       className: student.class?.name ?? null,
+      entryToday: await this.entryToday(student.id),
       cards: [...student.cards].sort((a, b) => active(a.status) - active(b.status)),
-      guardians: student.guardians.map((g) => g.guardian).sort((a, b) => a.fullName.localeCompare(b.fullName)),
+      guardians: student.guardians
+        .map(({ guardian: { userId, linkStatus, ...g } }) => ({ ...g, inApp: userId !== null && linkStatus === 'LINKED' }))
+        .sort((a, b) => a.fullName.localeCompare(b.fullName)),
     };
+  }
+
+  /** Hub plitkasi uchun: doiradagi o'quvchilar va faol kartasizlar soni (ro'yxatsiz). */
+  async summary(actor: SchoolActor): Promise<LeaderStudentsSummary> {
+    assertCan(actor, 'students.view');
+    const where = { schoolId: actor.schoolId, archived: false, ...classScopeWhere(actor, 'students.view') };
+    const [total, withoutCard] = await Promise.all([
+      this.prisma.schoolStudent.count({ where }),
+      this.prisma.schoolStudent.count({ where: { ...where, cards: { none: { status: 'ACTIVE' } } } }),
+    ]);
+    return { total, withoutCard };
+  }
+
+  private async entryToday(studentId: string): Promise<LeaderEntryToday | null> {
+    const date = tashkentDay(this.clock.now());
+    const [firstIn, record] = await Promise.all([
+      this.prisma.schoolAttendanceEvent.findFirst({
+        where: { studentId, date, kind: 'IN' },
+        orderBy: { at: 'asc' },
+        select: { at: true, source: true },
+      }),
+      this.prisma.schoolAttendance.findUnique({
+        where: { studentId_date: { studentId, date } },
+        select: { status: true, inAt: true },
+      }),
+    ]);
+    return entryToday(firstIn, record);
   }
 
   /** Sinf o'quvchilari (ism tartibida) yoki ism bo'yicha qidiruv (sinf, keyin ism tartibida). */
@@ -142,10 +198,18 @@ export class LeaderStudentsController {
     return this.students.list(actor, query);
   }
 
+  @Get('summary')
+  @MobileAllowed('leader')
+  @SchoolPermissions('students.view')
+  @ApiOperation({ summary: "Rahbar ilovasi: doiradagi o'quvchilar va faol kartasizlar soni (hub plitkasi)" })
+  summary(@Actor() actor: SchoolActor) {
+    return this.students.summary(actor);
+  }
+
   @Get(':id')
   @MobileAllowed('leader')
   @SchoolPermissions('students.view')
-  @ApiOperation({ summary: "Rahbar ilovasi: o'quvchi kartasi — kartalar va vasiylar (TZ U59)" })
+  @ApiOperation({ summary: "Rahbar ilovasi: o'quvchi kartasi — kod, bugungi kirish, kartalar va vasiylar (TZ U59)" })
   card(@Actor() actor: SchoolActor, @Param('id') id: string) {
     return this.students.card(actor, id);
   }

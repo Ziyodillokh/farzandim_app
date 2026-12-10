@@ -192,6 +192,7 @@ export const audit: DeepString<typeof uz> = {
     emergency_on_school: 'Экстренное отключение (вся школа). Причина: {reason}',
     emergency_on_classes: 'Экстренное отключение ({classes}). Причина: {reason}',
     emergency_off: 'School Mode снова включён (экстренное отключение завершено)',
+    emergency_parentMessage_failed: 'Экстренный режим: сообщение родителям не отправлено',
     holiday_create: 'Добавлен праздничный день: {date} — {name}',
     holiday_delete: 'Праздничный день удалён: {date}',
     school_update: 'Профиль школы обновлён',

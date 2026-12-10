@@ -25,7 +25,9 @@ const LEADER_COMMON: readonly SchoolPermission[] = [
   'messages.sendSchool', // U56 e'lon — butun maktab
   'messages.sendClass', // U56 e'lon — sinflar
   'schoolMode.view', // U57
+  'schoolMode.exception', // U57 istisnoni bekor qilish (yaratish — panelda)
   'schoolMode.emergency', // U57 favqulodda rejim
+  'reminders.manage', // U57 eslatmalar — telefonda faqat ro'yxat (yozish yo'llari mobilga ochilmagan)
   'staff.view', // U58
   'staff.appAccess', // U58 ilovadan chiqarish, QR taklif
   'payments.view', // U60

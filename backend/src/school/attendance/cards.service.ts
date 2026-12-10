@@ -2,6 +2,7 @@
 // (yo'qolgan karta), qayta faollashtirish va kiosk tegishlari jurnali.
 // Ruxsatlar: ko'rish — `students.view` (sinf doirasi bilan); biriktirish —
 // `students.manage`; bloklash — `students.manage` yoki `attendance.mark` (sinf rahbari).
+// Bloklanganda ilovaga ulangan ota-onalarga push ketadi (D15; SMS yo'q, push xatosi bloklashni buzmaydi).
 
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma, SchoolCard, SchoolCardStatus } from '@prisma/client';
@@ -12,6 +13,7 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { classNames } from './attendance-lookups';
+import { AttendanceNotifyService } from './attendance-notify.service';
 import { AttendanceClock } from './attendance-time';
 import { studentName } from './attendance-view';
 import { CardIdentity, CardKeyService } from './card-keys.service';
@@ -60,6 +62,7 @@ export class CardsService {
     private readonly audit: SchoolAuditService,
     private readonly clock: AttendanceClock,
     private readonly keys: CardKeyService,
+    private readonly notify: AttendanceNotifyService,
   ) {}
 
   async list(actor: SchoolActor, query: unknown) {
@@ -140,10 +143,11 @@ export class CardsService {
     const card = await this.findInScope(actor, id, 'attendance.mark');
     if (card.status !== 'ACTIVE') return this.view(actor, card);
     const status: SchoolCardStatus = reason;
+    const blockedAt = this.clock.now();
     const updated = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.schoolCard.update({
         where: { id: card.id },
-        data: { status, blockedAt: this.clock.now(), blockedReason: note || reason },
+        data: { status, blockedAt, blockedReason: note || reason },
         include: { student: { select: cardStudentSelect } },
       });
       await this.audit.write(
@@ -159,6 +163,7 @@ export class CardsService {
       );
       return saved;
     });
+    await this.notify.notifyCardBlocked({ studentId: card.studentId, reason, at: blockedAt });
     return this.view(actor, updated);
   }
 

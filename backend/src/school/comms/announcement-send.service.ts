@@ -23,6 +23,11 @@ export interface SendOptions {
   urgent?: boolean;
   /** Yuborish vaqti (standart — hozir). */
   now?: Date;
+  /**
+   * Push javobni kutmasin (favqulodda bilan birga ketadigan xabar — yoqish tez qolsin). Yozuvlar (SENT, yetkazish,
+   * jurnal) baribir javobdan oldin; push xatosi yutiladi va jurnalga yoziladi (`pushPending`).
+   */
+  pushInBackground?: boolean;
 }
 
 const urgentPrefix = (urgent?: boolean) => (urgent ? 'Shoshilinch: ' : '');
@@ -55,7 +60,10 @@ export class AnnouncementSendService {
         ? this.schedule(tx, actor, roster, { found, base, data, scheduledAt, urgent })
         : this.sendIn(tx, actor, roster, { found, base, data, now, urgent });
     });
-    if (result.status === 'SENT') await this.delivery.pushPending(result.id, now);
+    if (result.status === 'SENT') {
+      const pushed = this.delivery.pushPending(result.id, now);
+      if (!options.pushInBackground) await pushed;
+    }
     return this.view(result.id);
   }
 

@@ -85,6 +85,8 @@ export const emergencyInputSchema = z
     scope: z.enum(['SCHOOL', 'CLASS']),
     classIds: z.array(z.string().min(1)).default([]),
     reason: requiredText(300),
+    /** Ixtiyoriy (rahbar telefoni, D11): yoqilgach ta'sir doirasidagi ota-onalarga shoshilinch e'lon. Panel yubormaydi. */
+    parentMessage: requiredText(300).optional(),
   })
   .refine((v) => v.scope === 'SCHOOL' || v.classIds.length > 0, { message: msg.atLeastOne, path: ['classIds'] });
 

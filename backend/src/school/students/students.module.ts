@@ -3,6 +3,7 @@
 // bog'lanishi (`/api/child/school/link*`, `/api/school/link-requests`).
 
 import { Module } from '@nestjs/common';
+import { AttendanceModule } from '../attendance/attendance.module';
 import { CommsModule } from '../comms/comms.module';
 import { SchoolCoreModule } from '../school-core.module';
 import { ChildLinkController } from './child-link.controller';
@@ -23,7 +24,8 @@ import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
 
 @Module({
-  imports: [SchoolCoreModule, CommsModule],
+  // AttendanceModule — rahbar kartasidagi «bugungi kirish» uchun `AttendanceClock` (testlarda vaqt boshqariladi).
+  imports: [SchoolCoreModule, CommsModule, AttendanceModule],
   controllers: [StudentsController, GuardiansController, ParentSchoolController, ChildLinkController, LinkRequestsController, LeaderStudentsController],
   providers: [
     LeaderStudentsService,

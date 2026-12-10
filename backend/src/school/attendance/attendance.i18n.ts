@@ -14,7 +14,9 @@ export type AttendancePushKey =
   | 'leftEarly'
   | 'earlyExitApproved'
   | 'earlyExitRejected'
-  | 'notInClass';
+  | 'notInClass'
+  | 'cardBlocked'
+  | 'cardLost';
 
 type Text = Record<NotifLang, string>;
 
@@ -98,6 +100,23 @@ const TEXTS: Record<AttendancePushKey, { title: Text; body: Text }> = {
       uz: '{name} uchun erta ketish so\'rovi rad etildi.',
       ru: '{name}: запрос на ранний уход отклонён.',
       en: 'The early leave request for {name} was declined.',
+    },
+  },
+  // D15: maktab kartasi bloklandi (panel yoki rahbar telefoni); `{time}` — bloklangan payt.
+  cardBlocked: {
+    title: { uz: 'Maktab kartasi bloklandi', ru: 'Школьная карта заблокирована', en: 'School card blocked' },
+    body: {
+      uz: '{name}ning maktab kartasi {time} da bloklandi. Savol bo\'lsa, maktabga murojaat qiling.',
+      ru: '{name}: школьная карта заблокирована в {time}. По вопросам обращайтесь в школу.',
+      en: "{name}'s school card was blocked at {time}. Please contact the school with any questions.",
+    },
+  },
+  cardLost: {
+    title: { uz: 'Maktab kartasi bloklandi', ru: 'Школьная карта заблокирована', en: 'School card blocked' },
+    body: {
+      uz: '{name}ning maktab kartasi yo\'qolgan deb {time} da bloklandi. Yangi karta — maktabda.',
+      ru: '{name}: школьная карта заблокирована как утерянная в {time}. Новую карту выдаст школа.',
+      en: "{name}'s school card was blocked as lost at {time}. The school will issue a new card.",
     },
   },
 };
