@@ -24,6 +24,8 @@ dependencies:
   package_info_plus: ^10.2.2
   parvoz_core:
     path: ../packages/parvoz_core
+  # Rahbar: yangi xodimga bir martalik ulanish kodi QR ko'rinishida (dizayn D14) — ota-ona ilovasidagi bilan bir xil.
+  qr_flutter: ^4.1.0
   shared_preferences: ^2.5.5
   # Rahbar: vasiyga bir bosishda qo'ng'iroq (`tel:`), dizayn D05.
   url_launcher: ^6.3.2

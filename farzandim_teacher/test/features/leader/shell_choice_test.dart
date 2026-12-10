@@ -8,6 +8,7 @@ import 'package:farzandim_teacher/app/router.dart';
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/manage_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
@@ -147,7 +148,7 @@ void main() {
     await openTab(tester, 'Xabarlar');
     expect(find.byType(LeaderMessagesPage), findsOneWidget);
     await openTab(tester, 'Boshqaruv');
-    expect(find.byKey(const Key('leader.soon.manage')), findsOneWidget);
+    expect(find.byType(ManagePage), findsOneWidget);
 
     await _go(tester, AppRoutes.classPage('c-6b'));
     expect(_location(tester), AppRoutes.leader);

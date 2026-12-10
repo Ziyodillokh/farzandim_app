@@ -1,13 +1,272 @@
-// «Boshqaruv» ekranlari (D16–D18) testlari uchun: server javob namunalari (backend shakli bo'yicha —
-// `leader-views.ts`, `leader-reports.service.ts`, `verifications.service.ts`) va ekranni router orqali ochish.
+// «Boshqaruv» testlari uchun (D10–D18): rahbar ruxsatlari, server javob namunalari (backend shakli bo'yicha —
+// `school-mode.service.ts` overview, `leader-staff.service.ts`, `activation.service.ts`, `leader-students.controller.ts`,
+// `leader-views.ts`, `leader-reports.service.ts`, `verifications.service.ts`), soxta server va ekranni ochish.
 
+import 'dart:io';
+
+import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
-import 'package:flutter/widgets.dart';
+import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/fake_core.dart';
 import '../attendance/support.dart';
 import 'support.dart';
+
+// ─── School Mode, xodimlar, o'quvchi kartasi (D10–D15) ────────────────
+
+const overviewPath = '/school/school-mode/overview';
+const emergencyOnPath = '/school/school-mode/emergency';
+const emergencyOffPath = '/school/school-mode/emergency/off';
+const staffListPath = '/school/leader/staff';
+
+String staffCardPath(String id) => '/school/leader/staff/$id';
+String suspendPath(String id) => '/school/leader/staff/$id/suspend';
+String resumePath(String id) => '/school/leader/staff/$id/resume';
+String appCodePath(String id) => '/school/staff/$id/app-code';
+String revokePath(String id) => '/school/staff/$id/mobile-revoke';
+String studentPath(String id) => '/school/leader/students/$id';
+String blockPath(String cardId) => '/school/cards/$cardId/block';
+
+const keyHeader = 'Idempotency-Key';
+
+/// Server `MOBILE_LEADER_PERMISSIONS` (`school/auth/leader.ts`).
+const leaderCommonPermissions = [
+  'dashboard.view',
+  'classes.view',
+  'students.view',
+  'students.manage',
+  'attendance.view',
+  'attendance.history',
+  'messages.view',
+  'inbox.parents',
+  'messages.sendSchool',
+  'messages.sendClass',
+  'schoolMode.view',
+  'schoolMode.emergency',
+  'staff.view',
+  'staff.appAccess',
+  'payments.view',
+  'reports.view',
+  'audit.view',
+];
+
+List<String> leaderPermissions(String role) => [
+  ...leaderCommonPermissions,
+  if (role == 'DIRECTOR') ...['staff.manage', 'payments.manage'],
+  if (role == 'ADMIN') ...['attendance.mark', 'attendance.correct', 'attendance.earlyExit'],
+];
+
+/// `/auth/me`: rahbar sessiyasi, rolga mos ruxsatlar.
+Map<String, Object?> manageMe({
+  String role = 'DIRECTOR',
+  String name = 'Karimova Dilnoza',
+  List<String>? permissions,
+}) => {
+  ...leaderMe(['LEADER'], name: name, role: role),
+  'permissions': permissions ?? leaderPermissions(role),
+};
+
+Map<String, Object?> emergencyJson({bool active = false, String reason = 'Evakuatsiya'}) => {
+  'active': active,
+  'scope': active ? 'SCHOOL' : null,
+  'classIds': <String>[],
+  'reason': active ? reason : null,
+  'byStaffId': active ? 'staff-1' : null,
+  'at': active ? '2026-12-09T05:13:00.000Z' : null,
+  'until': active ? '2026-12-09T19:00:00.000Z' : null,
+  'byName': active ? 'Karimova Dilnoza' : null,
+  'classNames': <String>[],
+};
+
+Map<String, Object?> modeClassJson(String id, String name, {String? homeroom}) => {
+  'classId': id,
+  'className': name,
+  'grade': int.parse(name.split('-').first),
+  'shiftId': 'sh1',
+  'shiftName': '1-smena',
+  'homeroomName': homeroom,
+  'state': 'RESTRICTED',
+  'devices': {'APPLIED': 20, 'NO_PERMISSION': 1, 'NO_PHONE': 4, 'OFFLINE': 2, 'total': 27},
+  'os': {'ANDROID': 23, 'IOS': 0},
+  'appliedRate': 87,
+  'activeExceptions': 0,
+};
+
+/// 3-dars, 618 telefonda cheklov, 2 istisno; sinflar: 6-B rahbari bor, 7-A va 8-A bo'sh.
+Map<String, Object?> overviewJson({
+  bool policyEnabled = true,
+  bool emergency = false,
+  String phase = 'LESSON',
+  Map<String, Object?>? holiday,
+}) => {
+  'now': '2026-12-09T05:13:00.000Z',
+  'today': '2026-12-09',
+  'policyEnabled': policyEnabled,
+  'holiday': holiday,
+  'emergency': emergencyJson(active: emergency),
+  'shifts': [
+    {
+      'id': 'sh1',
+      'name': '1-smena',
+      'start': '08:00',
+      'end': '13:30',
+      'phase': {
+        'kind': phase,
+        if (phase == 'LESSON') 'periodNo': 3,
+        if (phase == 'LESSON') 'startsAt': '10:20',
+        if (phase == 'LESSON') 'endsAt': '11:05',
+        if (phase == 'BEFORE') 'startsAt': '08:00',
+      },
+      'classCount': 24,
+      'restrictedClasses': phase == 'LESSON' ? 24 : 0,
+    },
+  ],
+  'totals': {
+    'classes': 24,
+    'restrictedClasses': phase == 'LESSON' ? 24 : 0,
+    'devices': {'APPLIED': 618, 'NO_PERMISSION': 12, 'NO_PHONE': 18, 'OFFLINE': 0, 'total': 648},
+    'os': {'ANDROID': 600, 'IOS': 30},
+    'appliedRate': 95,
+    'activeExceptions': 2,
+  },
+  'classes': [
+    modeClassJson('c-6b', '6-B', homeroom: 'Tosheva Malika'),
+    modeClassJson('c-7a', '7-A'),
+    modeClassJson('c-8a', '8-A'),
+  ],
+};
+
+Map<String, Object?> staffItemJson(
+  String id,
+  String name, {
+  String role = 'TEACHER',
+  String position = "Matematika o'qituvchisi",
+  bool active = true,
+  bool appConnected = true,
+  List<String> classNames = const ['7-A'],
+}) => {
+  'id': id,
+  'fullName': name,
+  'position': position,
+  'role': role,
+  'active': active,
+  'appConnected': appConnected,
+  'classNames': classNames,
+};
+
+/// 5 xodim: direktor, admin, sinf rahbari, ulanmagan o'qituvchi, to'xtatilgan navbatchi.
+Map<String, Object?> staffListJson({List<Map<String, Object?>>? items}) {
+  final rows =
+      items ??
+      [
+        staffItemJson('st-dir', 'Karimova Dilnoza', role: 'DIRECTOR', position: 'Direktor', classNames: const []),
+        staffItemJson('st-adm', 'Raximov Jasur', role: 'ADMIN', position: "O'rinbosar", classNames: const []),
+        staffItemJson('st-hr', 'Tosheva Malika', role: 'HOMEROOM', position: 'Sinf rahbari', classNames: const ['6-B']),
+        staffItemJson('st-new', 'Ergasheva Lola', position: "Ingliz tili o'qituvchisi", appConnected: false),
+        staffItemJson(
+          'st-duty',
+          'Xolmatov Bobur',
+          role: 'DUTY',
+          position: 'Navbatchi',
+          active: false,
+          appConnected: false,
+          classNames: const [],
+        ),
+      ];
+  final connected = rows.where((row) => row['appConnected'] == true).length;
+  return {
+    'items': rows,
+    'summary': {'total': rows.length, 'connected': connected, 'notConnected': rows.length - connected},
+  };
+}
+
+/// Sinf rahbari (6-B) va 6-B, 7-A da matematika. Javobga faollik soni qo'shilgan — ilova uni ko'rsatmasligi kerak.
+Map<String, Object?> staffCardJson({
+  String id = 'st-hr',
+  String name = 'Tosheva Malika',
+  String role = 'HOMEROOM',
+  bool active = true,
+  bool appConnected = true,
+  Map<String, Object?>? suspension,
+}) => {
+  'id': id,
+  'fullName': name,
+  'position': 'Sinf rahbari',
+  'role': role,
+  'active': active,
+  'appConnected': appConnected,
+  'suspension': suspension,
+  'homeroomClasses': [
+    {'id': 'c-6b', 'name': '6-B'},
+  ],
+  'teaching': [
+    {'classId': 'c-6b', 'className': '6-B', 'subject': 'MATH'},
+    {'classId': 'c-7a', 'className': '7-A', 'subject': 'MATH'},
+  ],
+  // «Ustoz kafolati»: server qaytarsa ham ilova ko'rsatmaydi.
+  'weekly': {'rollcallOnTime': 15, 'rollcallTotal': 15, 'homework': 6, 'replyMinutes': 14},
+};
+
+Map<String, Object?> activationJson({String kind = 'FIRST', String code = 'ABCD-EFG-HJK'}) => {
+  'code': code,
+  'qrPayload': 'parvozustoz://activate?code=$code',
+  'kind': kind,
+  'expiresAt': '2026-12-12T05:13:00.000Z',
+  'staff': {'id': 'st-new', 'fullName': 'Ergasheva Lola'},
+  'school': {'name': '24-maktab', 'code': 'MK24'},
+};
+
+Map<String, Object?> cardJson(String id, String number, {String status = 'ACTIVE', String? reason}) => {
+  'id': id,
+  'number': number,
+  'status': status,
+  'blockedAt': status == 'ACTIVE' ? null : '2026-12-03T05:00:00.000Z',
+  'blockedReason': reason,
+};
+
+Map<String, Object?> leaderStudentJson({List<Map<String, Object?>>? cards}) => {
+  'id': 's1',
+  'fullName': 'Aliyev Ali',
+  'classId': 'c-6b',
+  'className': '6-B',
+  'cards': cards ?? [cardJson('card-1', '0024001912')],
+  'guardians': [
+    {'id': 'g1', 'fullName': 'Aliyeva Dilnoza', 'relation': 'MOTHER', 'phone': '+998901234567'},
+  ],
+};
+
+/// Direktor (yoki [role]) — «Boshqaruv» uchun hamma javob tayyor.
+RecordingServer manageServer({String role = 'DIRECTOR', bool emergency = false}) => leaderServer()
+  ..on('GET', mePath, () => (status: 200, body: manageMe(role: role)))
+  ..on('GET', overviewPath, () => (status: 200, body: overviewJson(emergency: emergency)))
+  ..on('GET', staffListPath, () => (status: 200, body: staffListJson()))
+  ..on('GET', staffCardPath('st-hr'), () => (status: 200, body: staffCardJson()))
+  ..on('GET', studentPath('s1'), () => (status: 200, body: leaderStudentJson()));
+
+/// PIN / barmoq izi oynasi.
+final Finder pinPrompt = find.byType(PinConfirmPage, skipOffstage: false);
+
+/// Navbatdagi javoblar (oxirgisi takrorlanadi); `null` — tarmoq uzildi (so'rov yetdi, javob yo'qoldi).
+void replySequence(RecordingServer server, String method, String path, List<Reply? Function()> replies) {
+  var index = 0;
+  server.on(method, path, () {
+    final reply = replies[index < replies.length ? index : replies.length - 1]();
+    index++;
+    if (reply == null) throw const SocketException('Connection reset by peer');
+    return reply;
+  });
+}
+
+/// [path] ga ketgan POST lar kaliti, tartib bilan.
+List<String?> postKeys(RecordingServer server, String path) => [
+  for (final request in server.requests)
+    if (request.method == 'POST' && request.uri.path == '/api$path') request.headers[keyHeader] as String?,
+];
+
+// ─── To'lovlar, hisobotlar, audit (D16–D18) ───────────────────────────
 
 const paymentsSummaryPath = '/school/leader/payments/summary';
 const paymentsPath = '/school/leader/payments';
@@ -166,7 +425,9 @@ Map<String, Object?> auditEntryJson(
   'channel': channel,
 };
 
-/// Rahbar ilovasini ochib, «Boshqaruv» ichidagi sahifaga o'tadi (hub tugmalari boshqa PR da).
+// ─── Ochish va bosish ─────────────────────────────────────────────────
+
+/// Rahbar ilovasini ochib, «Boshqaruv» ichidagi sahifaga o'tadi (hub plitkasini bosmasdan).
 Future<void> openManagePage(WidgetTester tester, RecordingServer server, String location) async {
   await pumpLeaderApp(tester, server);
   await goToManagePage(tester, location);
@@ -185,4 +446,25 @@ Future<void> scrollTo(WidgetTester tester, Finder target) async {
   }
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
+}
+
+/// «Boshqaruv» tabi.
+Future<void> openManage(WidgetTester tester, RecordingServer server) async {
+  await pumpLeaderApp(tester, server);
+  await openTab(tester, 'Boshqaruv');
+}
+
+/// Ko'rinmasa — aylantirib, keyin bosadi.
+Future<void> tapShown(WidgetTester tester, Finder target) async {
+  await scrollTo(tester, target);
+  await tester.tap(target);
+  await settle(tester);
+}
+
+Future<void> tapKey(WidgetTester tester, String key) => tapShown(tester, find.byKey(Key(key)));
+
+/// Ustki sahifadagi «Orqaga».
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.byWidgetPredicate((widget) => widget is GIconButton && widget.label == 'Orqaga').last);
+  await settle(tester);
 }

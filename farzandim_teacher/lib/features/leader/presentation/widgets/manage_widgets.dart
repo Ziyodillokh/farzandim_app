@@ -1,13 +1,161 @@
-// «Boshqaruv» ekranlari (D16–D18) umumiy qismlari: filtr tugmachalari (dizayn D18 `.chip` — sig'magani keyingi qatorga
+// «Boshqaruv» ekranlari (D10–D18) umumiy qismlari: to'liq ekran sahifa qobig'i (menyu ustida — o'z Scaffold'i,
+// «Orqaga»), bo'lim plitkalari, varaq sarlavhasi, filtr tugmachalari (dizayn D18 `.chip` — sig'magani keyingi qatorga
 // tushadi, yozuv kesilmaydi), «Yana ko'rsatish» va sahifalangan ro'yxat holati (yuklanmoqda, xato, ma'lumot).
 
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart'
+    show WordSafeText, usesLargeText;
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart' show LeaderLoading;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
+
+/// Menyu ustidagi to'liq ekran: o'z Scaffold'i (xabarlar shu yerda), sarlavha va «Orqaga» (orqada sahifa bo'lmasa —
+/// [fallback] ga).
+class ManageScaffold extends StatelessWidget {
+  const ManageScaffold({
+    required this.title,
+    required this.fallback,
+    required this.children,
+    super.key,
+    this.subtitle,
+    this.dock,
+    this.onRefresh,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String fallback;
+  final List<Widget> children;
+  final Widget? dock;
+  final Future<void> Function()? onRefresh;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: GColors.bg,
+    body: GScreen(
+      onRefresh: onRefresh,
+      top: GTopBar(
+        title: title,
+        subtitle: subtitle,
+        leading: GTopBar.back(
+          label: 'Orqaga',
+          onPressed: () => context.canPop() ? context.pop() : context.go(fallback),
+        ),
+      ),
+      dock: dock,
+      children: children,
+    ),
+  );
+}
+
+/// Bo'lim plitkasi (D10): belgi, nom va qisqa izoh.
+class ManageTile extends StatelessWidget {
+  const ManageTile({
+    required this.icon,
+    required this.hue,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    super.key,
+  });
+
+  final GIconData icon;
+  final GHue hue;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GPressable(
+    onTap: onTap,
+    semanticLabel: '$title, $subtitle',
+    child: GGlass(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GTile(icon: icon, hue: hue, size: 40),
+          const SizedBox(height: 10),
+          // Nom — bitta so'z: shrift kattalashsa kichrayadi, bo'linmaydi (qatordagi plitkalar bir xil balandlikda —
+          // `IntrinsicHeight`, shuning uchun `LayoutBuilder`li matn emas).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(title, maxLines: 1, style: GText.itemTitle),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle, style: GText.caption),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Plitkalar ikki ustunda (bir qatordagilar bir xil balandlikda); katta shriftda — bitta ustun.
+class ManageTileGrid extends StatelessWidget {
+  const ManageTileGrid({required this.tiles, super.key});
+
+  final List<Widget> tiles;
+
+  static const _gap = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (usesLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, tile) in tiles.indexed) ...[
+            if (index > 0) const SizedBox(height: _gap),
+            tile,
+          ],
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var start = 0; start < tiles.length; start += 2) ...[
+          if (start > 0) const SizedBox(height: _gap),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[start]),
+                const SizedBox(width: _gap),
+                Expanded(child: start + 1 < tiles.length ? tiles[start + 1] : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Varaq sarlavhasi va izohi (tasdiq, sabab).
+class ManageSheetHeader extends StatelessWidget {
+  const ManageSheetHeader({required this.title, super.key, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      WordSafeText(title, style: GText.h3, maxLines: 2),
+      if (subtitle case final text?) ...[
+        const SizedBox(height: 4),
+        Text(text, style: GText.caption),
+      ],
+    ],
+  );
+}
 
 const _chipOn = Color(0x384F86FF);
 const _chipOnBorder = Color(0x738CB4FF);

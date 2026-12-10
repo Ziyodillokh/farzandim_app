@@ -23,8 +23,18 @@ abstract final class AppRoutes {
   static const leaderMessages = '$leader/messages';
   static const leaderManage = '$leader/manage';
 
+  /// «Boshqaruv» bo'limlari (D10), menyu ustida to'liq ekran: favqulodda rejim (D11) va xodimlar (D12–D14).
+  static const leaderEmergency = '$leaderManage/emergency';
+  static const leaderStaff = '$leaderManage/staff';
+  static const leaderNewStaff = '$leaderStaff/new';
+  static String leaderStaffMember(String staffId) => '$leaderStaff/${Uri.encodeComponent(staffId)}';
+
   /// Rahbar: sinf ichida kim yo'q (D05) — `/leader/attendance/:classId`, menyu ustida to'liq ekran.
   static String leaderClass(String classId) => '$leaderAttendance/${Uri.encodeComponent(classId)}';
+
+  /// O'quvchi kartasi (D15) — sinf ichidan (D05): `/leader/attendance/:classId/students/:studentId`.
+  static String leaderStudent(String classId, String studentId) =>
+      '${leaderClass(classId)}/students/${Uri.encodeComponent(studentId)}';
 
   /// Rahbar «Xabarlar»i (D06–D09), menyu ustida to'liq ekran: ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri
   /// yozilgan suhbat (ustozning suhbat ekrani) va yangi e'lon (D08, D09).
