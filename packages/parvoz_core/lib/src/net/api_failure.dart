@@ -135,7 +135,9 @@ final class SessionEndedFailure extends ApiFailure {
 final class BlockedFailure extends ApiFailure {
   const BlockedFailure(this.code);
 
-  /// Bu kodlar har qanday so'rovda kelishi mumkin va ilova bo'ylab bitta ekranni ochadi.
+  /// Bu kodlar `403` bilan har qanday so'rovda kelishi mumkin va ilova bo'ylab bitta ekranni ochadi. Boshqa holat
+  /// kodi bilan (masalan `409` — rahbar boshqa xodimga ulanish kodi so'raganda, `STAFF_INACTIVE`) — o'sha xodim
+  /// haqida, ilova egasining to'sig'i emas: oddiy [RequestFailure].
   static const Set<String> blockingCodes = {
     ApiErrorCode.appDisabled,
     ApiErrorCode.mobilePanelOnly,
@@ -207,7 +209,7 @@ ApiFailure failureFromResponse(int statusCode, Object? data, {Map<String, List<S
   if (statusCode == 426 || code == ApiErrorCode.updateRequired) {
     return UpdateRequiredFailure(minVersion: _string(body['minVersion']), storeUrl: _string(body['storeUrl']));
   }
-  if (code != null && BlockedFailure.blockingCodes.contains(code)) return BlockedFailure(code);
+  if (statusCode == 403 && code != null && BlockedFailure.blockingCodes.contains(code)) return BlockedFailure(code);
   if (statusCode == 429) {
     return RateLimitedFailure(code: code ?? ApiErrorCode.rateLimited, retryAfter: _retryAfter(body, headers));
   }
