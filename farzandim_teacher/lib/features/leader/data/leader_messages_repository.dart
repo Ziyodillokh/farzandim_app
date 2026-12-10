@@ -49,9 +49,14 @@ class LeaderMessagesRepository {
     jsonObject(await _api.get(_announcements, query: {'page': page, 'limit': announcementPageSize}), 'announcements'),
   );
 
-  /// PIN / barmoq izi bilan tasdiqlanadi (oyna yopilsa — [StepUpCancelledFailure], so'rov ketmaydi).
-  Future<SentAnnouncement> send(AnnouncementDraft draft) async {
-    final data = await _api.post(_announcements, data: draft.toJson(), stepUp: true);
+  /// Bitta e'lon uchun kalit: javobi kelmay qolgan e'lon shu kalit bilan qayta yuborilsa, server uni ikkinchi marta
+  /// yubormaydi (saqlangan javobni qaytaradi).
+  static String newSubmissionKey() => newIdempotencyKey();
+
+  /// PIN / barmoq izi bilan tasdiqlanadi (oyna yopilsa — [StepUpCancelledFailure], so'rov ketmaydi). [submissionKey] —
+  /// shu qoralama uchun saqlangan kalit ([newSubmissionKey]); qayta urinishda o'shasi beriladi.
+  Future<SentAnnouncement> send(AnnouncementDraft draft, {required String submissionKey}) async {
+    final data = await _api.post(_announcements, data: draft.toJson(), stepUp: true, idempotencyKey: submissionKey);
     try {
       return (announcement: Announcement.fromJson(jsonObject(data, 'announcement')));
     } on ProtocolFailure catch (failure) {
@@ -61,6 +66,27 @@ class LeaderMessagesRepository {
     }
   }
 }
+
+/// Xato serverda shu kalit bo'yicha saqlanadimi (400, 404, 409, 422): o'sha kalit bilan qayta yuborilsa, o'sha xato
+/// qaytadi — tuzatilgan e'lon yangi kalit bilan ketishi kerak. «Hali bajarilmoqda» (`IDEMPOTENCY_IN_PROGRESS`) saqlanmaydi
+/// (asl so'rov tugashi kutiladi); 403, 5xx va tarmoq xatosida kalit bo'shaydi yoki natija noma'lum — o'shasi qoladi.
+bool needsNewSubmissionKey(ApiFailure failure) => switch (failure) {
+  ValidationFailure() => true,
+  RequestFailure(code: idempotencyInProgress) => false,
+  RequestFailure(:final statusCode) => const {400, 404, 409, 422}.contains(statusCode),
+  _ => false,
+};
+
+/// Javob kelmadi yoki natija noma'lum: e'lon serverda yaratilgan bo'lishi mumkin.
+bool announcementOutcomeUnknown(ApiFailure failure) => switch (failure) {
+  NetworkFailure() => true,
+  RequestFailure(code: idempotencyInProgress) => true,
+  RequestFailure(:final isServerError) => isServerError,
+  _ => false,
+};
+
+/// Server: shu kalitli asl so'rov hali bajarilmoqda (`409`).
+const idempotencyInProgress = 'IDEMPOTENCY_IN_PROGRESS';
 
 final leaderMessagesRepositoryProvider = Provider<LeaderMessagesRepository>(
   (ref) => LeaderMessagesRepository(ref.watch(parvozCoreProvider).api),

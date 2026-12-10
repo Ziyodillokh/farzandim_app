@@ -4,11 +4,14 @@
 // - «Ota-onalar» va «Xodimlar»: yuborilgan va tanaffusni kutayotgan e'lonlar (server ikkalasini bitta ro'yxatda beradi).
 // Tepada — «Yangi e'lon» (D08).
 
+import 'dart:async';
+
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/application/leader_messages_providers.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_message_texts.dart';
@@ -52,6 +55,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
           await ref.read(escalationListProvider(_filter).future);
         }
       } else {
+        _autoLoaded.clear();
         ref.invalidate(announcementListProvider);
         await ref.read(announcementListProvider.future);
       }
@@ -254,26 +258,42 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
     return const [LeaderLoading()];
   }
 
+  /// Avtomatik yuklangan sahifalar (`bo'lim:sahifa`): xato bo'lsa qayta-qayta so'ralmaydi.
+  final Set<String> _autoLoaded = {};
+
+  void _autoLoadNext({required bool guardians, required LeaderPage<Announcement> page}) {
+    if (page.isLoadingMore || !_autoLoaded.add('$guardians:${page.page}')) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_loadMore(ref.read(announcementListProvider.notifier).loadMore));
+    });
+  }
+
   /// E'lonlar: [guardians] — ota-onalarga (butun maktab, sinflar), aks holda — xodimlarga.
   List<Widget> _announcements({required bool guardians}) {
     final list = ref.watch(announcementListProvider);
     final data = list.valueOrNull;
     if (data != null) {
       final items = data.items.where((item) => item.target.toGuardians == guardians).toList();
+      // Bitta sahifada ikkala auditoriya aralash: bu bo'limga qator chiqmagan, lekin sahifa bor — «yuborilmagan» deyilmaydi,
+      // keyingisi o'zi yuklanadi (har sahifa bir marta; xato bo'lsa — «Yana ko'rsatish»).
+      final pendingMore = items.isEmpty && data.hasMore;
+      if (pendingMore) _autoLoadNext(guardians: guardians, page: data);
       return [
-        if (items.isEmpty)
+        if (pendingMore && data.isLoadingMore)
+          const LeaderLoading()
+        else if (items.isEmpty && !data.hasMore)
           GNote(
             key: const Key('announcements.empty'),
             text: guardians ? "Ota-onalarga hali e'lon yuborilmagan." : "Xodimlarga hali e'lon yuborilmagan.",
           )
-        else
+        else if (items.isNotEmpty)
           GList(
             key: const Key('announcements.list'),
             children: [
               for (final item in items) AnnouncementRow(key: Key('announcement.${item.id}'), announcement: item),
             ],
           ),
-        if (data.hasMore)
+        if (data.hasMore && !(pendingMore && data.isLoadingMore))
           GButton(
             key: const Key('announcements.more'),
             label: "Yana ko'rsatish",

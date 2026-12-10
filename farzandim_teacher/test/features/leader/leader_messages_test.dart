@@ -233,6 +233,70 @@ void main() {
       expect(find.byKey(const Key('announcement.a4')), findsOneWidget);
       expect(find.byKey(const Key('announcements.more')), findsNothing);
     });
+
+    testWidgets("bo'limga qator chiqmagan sahifa — «yuborilmagan» demaydi, keyingisi o'zi yuklanadi", (tester) async {
+      final server = leaderMessagesServer();
+      server.on('GET', announcementsPath, () {
+        final second = server.queries.last['page'] == '2';
+        return (
+          status: 200,
+          body: announcementPageJson(
+            second ? [staffAnnouncementJson('a2')] : [guardianAnnouncementJson('a1')],
+            page: second ? 2 : 1,
+            totalPages: 2,
+          ),
+        );
+      });
+      await _openMessages(tester, server: server);
+
+      await tester.tap(find.byKey(const Key('segment.staff')));
+      await settle(tester);
+
+      expect(server.count('GET', announcementsPath), 2);
+      expect(_query(server, 'GET', announcementsPath)['page'], '2');
+      expect(find.byKey(const Key('announcement.a2')), findsOneWidget);
+      expect(find.byKey(const Key('announcements.empty')), findsNothing);
+      expect(find.byKey(const Key('announcements.more')), findsNothing);
+    });
+
+    testWidgets("avtomatik yuklash xatosi — takror so'ralmaydi, «Yana ko'rsatish» qoladi", (tester) async {
+      var failSecond = true;
+      final server = leaderMessagesServer();
+      server.on('GET', announcementsPath, () {
+        final second = server.queries.last['page'] == '2';
+        if (second && failSecond) return FakeServer.error(500, 'INTERNAL');
+        return (
+          status: 200,
+          body: announcementPageJson(
+            second ? [staffAnnouncementJson('a2')] : [guardianAnnouncementJson('a1')],
+            page: second ? 2 : 1,
+            totalPages: 2,
+          ),
+        );
+      });
+      await _openMessages(tester, server: server);
+
+      await tester.tap(find.byKey(const Key('segment.staff')));
+      await settle(tester);
+      await settle(tester);
+
+      expect(server.count('GET', announcementsPath), 2, reason: "xato sahifa qayta-qayta so'ralmaydi");
+      expect(
+        find.byKey(const Key('announcements.empty')),
+        findsNothing,
+        reason: 'keyingi sahifa bor — «yuborilmagan» emas',
+      );
+      expect(find.byType(SnackBar), findsOneWidget);
+      final more = find.byKey(const Key('announcements.more'));
+      expect(more, findsOneWidget);
+
+      failSecond = false;
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await settle(tester);
+      expect(server.count('GET', announcementsPath), 3);
+      expect(find.byKey(const Key('announcement.a2')), findsOneWidget);
+    });
   });
 
   group('D07 bildirilgan suhbat', () {
@@ -241,7 +305,7 @@ void main() {
       await _openEscalation(tester, 'x1');
 
       expect(find.byType(LeaderEscalationPage), findsOneWidget);
-      expect(find.textContaining('Tosheva Malika yubordi'), findsOneWidget);
+      expect(find.textContaining('Tosheva\u00A0M. yubordi · '), findsOneWidget);
       expect(find.textContaining("Javobingiz ota-onaga va ustozga ko'rinadi."), findsOneWidget);
       expect(find.text('Ota-ona'), findsNWidgets(2));
       expect(find.text('Tosheva\u00A0M. · ustoz'), findsOneWidget);

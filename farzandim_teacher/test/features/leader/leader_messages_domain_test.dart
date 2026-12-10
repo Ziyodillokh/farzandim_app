@@ -1,6 +1,8 @@
 // Rahbar «Xabarlar»i modellari va matnlari: server shaklini o'qish (buzilgan qator tashlab ketiladi), Toshkent devor
 // soati, yuboriladigan tana va rahbar ko'radigan matnlar (bo'linmaydigan bo'laklar bilan).
 
+import 'package:dio/dio.dart' show DioExceptionType;
+import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
@@ -170,6 +172,72 @@ void main() {
     });
   });
 
+  group("e'lon kaliti (Idempotency-Key)", () {
+    test("bir xil qoralama — teng (sinflar tartibi bilan), biror maydon o'zgarsa — boshqa", () {
+      const base = AnnouncementDraft(target: AnnouncementTarget.classes, title: 'T', body: 'B', classIds: ['c1', 'c2']);
+      expect(
+        base,
+        const AnnouncementDraft(target: AnnouncementTarget.classes, title: 'T', body: 'B', classIds: ['c1', 'c2']),
+      );
+      expect(
+        base.hashCode,
+        const AnnouncementDraft(
+          target: AnnouncementTarget.classes,
+          title: 'T',
+          body: 'B',
+          classIds: ['c1', 'c2'],
+        ).hashCode,
+      );
+      for (final other in const [
+        AnnouncementDraft(target: AnnouncementTarget.school, title: 'T', body: 'B', classIds: ['c1', 'c2']),
+        AnnouncementDraft(target: AnnouncementTarget.classes, title: 'T', body: 'B', classIds: ['c1']),
+        AnnouncementDraft(target: AnnouncementTarget.classes, title: 'T2', body: 'B', classIds: ['c1', 'c2']),
+        AnnouncementDraft(target: AnnouncementTarget.classes, title: 'T', body: 'B2', classIds: ['c1', 'c2']),
+        AnnouncementDraft(
+          target: AnnouncementTarget.classes,
+          title: 'T',
+          body: 'B',
+          classIds: ['c1', 'c2'],
+          includeStudents: true,
+        ),
+        AnnouncementDraft(
+          target: AnnouncementTarget.classes,
+          title: 'T',
+          body: 'B',
+          classIds: ['c1', 'c2'],
+          urgent: true,
+        ),
+      ]) {
+        expect(other, isNot(base));
+      }
+    });
+
+    test("yangi kalit faqat server kalit bo'yicha saqlaydigan xatoda (400, 404, 409, 422)", () {
+      expect(needsNewSubmissionKey(const ValidationFailure(message: 'audience.classIds')), isTrue);
+      for (final status in [400, 404, 409, 422]) {
+        expect(needsNewSubmissionKey(RequestFailure(statusCode: status)), isTrue, reason: '$status');
+      }
+      expect(needsNewSubmissionKey(const RequestFailure(statusCode: 409, code: idempotencyInProgress)), isFalse);
+      for (final status in [403, 429, 500, 503]) {
+        expect(needsNewSubmissionKey(RequestFailure(statusCode: status)), isFalse, reason: '$status');
+      }
+      expect(needsNewSubmissionKey(const NetworkFailure(DioExceptionType.connectionError)), isFalse);
+    });
+
+    test("natija noma'lum: tarmoq, 5xx, «hali bajarilmoqda»", () {
+      expect(announcementOutcomeUnknown(const NetworkFailure(DioExceptionType.receiveTimeout)), isTrue);
+      expect(announcementOutcomeUnknown(const RequestFailure(statusCode: 502)), isTrue);
+      expect(announcementOutcomeUnknown(const RequestFailure(statusCode: 409, code: idempotencyInProgress)), isTrue);
+      expect(announcementOutcomeUnknown(const RequestFailure(statusCode: 403)), isFalse);
+      expect(announcementOutcomeUnknown(const ValidationFailure(message: 'x')), isFalse);
+    });
+
+    test('kalit server talabiga mos', () {
+      expect(LeaderMessagesRepository.newSubmissionKey(), matches(RegExp(r'^[A-Za-z0-9_-]{8,64}$')));
+      expect(LeaderMessagesRepository.newSubmissionKey(), isNot(LeaderMessagesRepository.newSubmissionKey()));
+    });
+  });
+
   group('matnlar', () {
     test("qisqa ism: familiya va bosh harf, bo'linmaydi", () {
       expect(shortPersonName('Tosheva Malika'), 'Tosheva\u00A0M.');
@@ -208,7 +276,11 @@ void main() {
     test('qachon: bugun — soat, boshqa kun — sana bilan (Toshkent vaqti)', () {
       final now = DateTime.utc(2026, 12, 9, 6);
       expect(tashkentMoment(DateTime.utc(2026, 12, 9, 5, 55), now), '10:55');
-      expect(tashkentMoment(DateTime.utc(2026, 12, 9, 22), now), '10.12 · 03:00');
+      expect(
+        tashkentMoment(DateTime.utc(2026, 12, 9, 22), now),
+        '10.12\u00A0·\u00A003:00',
+        reason: 'sana va soat ajralmaydi',
+      );
       final scheduled = Announcement.fromJson(
         guardianAnnouncementJson('a3', status: 'SCHEDULED', scheduledAt: '2026-12-09T10:55'),
       );
@@ -252,6 +324,19 @@ void main() {
         sendFailureText(const ValidationFailure(field: 'classIds', message: 'errors.x'), _fallback),
         contains('sinflar topilmadi'),
       );
+      // Ro'yxat tekshiruvi: `invalid('audience.classIds')` — maydonsiz.
+      expect(
+        sendFailureText(const ValidationFailure(message: 'audience.classIds'), _fallback),
+        contains('sinflar topilmadi'),
+      );
+      expect(
+        sendFailureText(const NetworkFailure(DioExceptionType.receiveTimeout), _fallback),
+        contains("yuborilgan bo'lishi mumkin"),
+      );
+      expect(
+        sendFailureText(const RequestFailure(statusCode: 409, code: 'IDEMPOTENCY_IN_PROGRESS'), _fallback),
+        contains('hali yuborilmoqda'),
+      );
       expect(sendFailureText(const RequestFailure(statusCode: 403), _fallback), contains("huquqingiz yo'q"));
       expect(sendFailureText(const RequestFailure(statusCode: 500), _fallback), 'umumiy');
     });
@@ -262,7 +347,7 @@ void main() {
         escalatedByLine('Tosheva Malika', DateTime.utc(2026, 12, 9, 4, 40), now),
         startsWith('Tosheva\u00A0M. yubordi · '),
       );
-      expect(escalatedByTitle('Tosheva Malika'), 'Tosheva Malika yubordi');
+      expect(escalatedByTitle('Tosheva Malika'), 'Tosheva\u00A0M. yubordi', reason: "gap ichida ism bo'linmaydi");
     });
   });
 }

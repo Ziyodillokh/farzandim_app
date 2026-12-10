@@ -42,6 +42,10 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
   bool _showErrors = false;
   String? _sendError;
 
+  /// Shu qoralama uchun `Idempotency-Key`: javobi kelmagan e'lon qayta yuborilsa, server ikkinchisini yubormaydi.
+  /// Qoralama o'zgarsa yoki server qat'iy xato qaytarsa (kalit bo'yicha saqlanadi) — yangisi.
+  ({AnnouncementDraft draft, String key})? _submission;
+
   @override
   void dispose() {
     _title.dispose();
@@ -93,20 +97,32 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
       builder: (context) => AnnounceConfirmSheet(draft: draft, classNames: names),
     );
     if (confirmed != true || !mounted) return;
-    await _send(draft);
+    await _send(draft, _submissionKeyFor(draft));
   }
 
-  Future<void> _send(AnnouncementDraft draft) async {
+  /// O'zgarmagan qoralama — o'sha kalit (tarmoq xatosidan keyin ham), boshqasi — yangi kalit.
+  String _submissionKeyFor(AnnouncementDraft draft) {
+    final current = _submission;
+    if (current != null && current.draft == draft) return current.key;
+    final key = LeaderMessagesRepository.newSubmissionKey();
+    _submission = (draft: draft, key: key);
+    return key;
+  }
+
+  Future<void> _send(AnnouncementDraft draft, String submissionKey) async {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     try {
-      final sent = await ref.read(leaderMessagesRepositoryProvider).send(draft);
+      final sent = await ref.read(leaderMessagesRepositoryProvider).send(draft, submissionKey: submissionKey);
       ref.invalidate(announcementListProvider);
       messenger.showSnackBar(SnackBar(content: Text(sentText(sent.announcement, DateTime.now()))));
       if (mounted) _close();
     } on StepUpCancelledFailure {
-      // PIN oynasi yopildi — so'rov ketmadi; forma o'z holicha qoladi.
+      // PIN oynasi yopildi — so'rov ketmadi; forma va kalit o'z holicha qoladi.
     } on ApiFailure catch (failure) {
+      if (needsNewSubmissionKey(failure)) _submission = null;
+      // E'lon ketgan bo'lishi mumkin — rahbar orqaga qaytsa, ro'yxat yangisi bilan.
+      if (announcementOutcomeUnknown(failure)) ref.invalidate(announcementListProvider);
       if (mounted) setState(() => _sendError = sendFailureText(failure, failureText));
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -125,12 +141,23 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
           title: "Yangi e'lon",
           leading: GTopBar.back(label: 'Orqaga', onPressed: _close),
         ),
-        dock: GButton(
-          key: const Key('announce.send'),
-          label: 'Yuborish',
-          icon: GIcons.paperPlaneRight,
-          loading: _sending,
-          onPressed: _sending ? null : () => _review(canUrgent: canUrgent, classNames: classNames),
+        // Yuborish xatosi tugma ustida — varaq yopilgach forma qayerda turgan bo'lsa ham ko'rinadi.
+        dock: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_sendError != null) ...[
+              GNote(key: const Key('announce.error'), kind: GNoteKind.warn, text: _sendError!),
+              const SizedBox(height: 10),
+            ],
+            GButton(
+              key: const Key('announce.send'),
+              label: 'Yuborish',
+              icon: GIcons.paperPlaneRight,
+              loading: _sending,
+              onPressed: _sending ? null : () => _review(canUrgent: canUrgent, classNames: classNames),
+            ),
+          ],
         ),
         children: [
           GSection(
@@ -212,7 +239,6 @@ class _AnnouncePageState extends ConsumerState<AnnouncePage> {
               value: _urgent,
               onChanged: _sending ? null : (value) => setState(() => _urgent = value),
             ),
-          if (_sendError != null) GNote(key: const Key('announce.error'), kind: GNoteKind.warn, text: _sendError!),
         ],
       ),
     );

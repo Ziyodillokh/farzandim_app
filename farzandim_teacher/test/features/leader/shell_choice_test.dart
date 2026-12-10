@@ -60,7 +60,6 @@ void main() {
     test('ruxsatsiz qobiq manzili — bosh sahifaga; ruxsatlisi va umumiy sahifalar — joyida', () {
       expect(shellRedirect(teacher, AppRoutes.leaderClass('c-1')), AppRoutes.today);
       expect(shellRedirect(leader, AppRoutes.classPage('c-1')), AppRoutes.leader);
-      expect(shellRedirect(leader, AppRoutes.thread('t-1')), AppRoutes.leader);
       expect(shellRedirect(leader, AppRoutes.today), AppRoutes.leader);
       expect(shellRedirect(leader, AppRoutes.leaderAttendance), isNull);
       expect(shellRedirect(leader, AppRoutes.profile), isNull);
@@ -71,6 +70,18 @@ void main() {
       expect(shellRedirect(both, AppRoutes.leaderClass('c-1')), isNull);
       // `/leaderboard` kabi o'xshash manzil rahbar manzili emas.
       expect(isLeaderPath('/leaderboard'), isFalse);
+    });
+
+    test("faqat rahbar: ota-ona suhbati (push) — rahbar «Xabarlar»ida; ikki vakolatli — o'qituvchi qobig'ida", () {
+      expect(shellRedirect(leader, AppRoutes.thread('t-1')), AppRoutes.leaderThread('t-1'));
+      expect(shellRedirect(leader, AppRoutes.thread('a b/c')), AppRoutes.leaderThread('a b/c'));
+      expect(shellRedirect(leader, AppRoutes.messages), AppRoutes.leaderMessages);
+      expect(shellRedirect(leader, AppRoutes.leaderThread('t-1')), isNull);
+      // Suhbatdan boshqa xabarlar manzili — bosh sahifaga.
+      expect(shellRedirect(leader, '${AppRoutes.messages}/other'), AppRoutes.leader);
+      expect(shellRedirect(both, AppRoutes.thread('t-1')), isNull);
+      expect(shellRedirect(teacher, AppRoutes.thread('t-1')), isNull);
+      expect(shellRedirect(legacy, AppRoutes.messages), isNull);
     });
   });
 

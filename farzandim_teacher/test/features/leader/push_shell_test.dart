@@ -1,7 +1,7 @@
 // Bosilgan push → qobiq yo'nalishi (`shellRedirect`): har push toifasining manzili (`core/push/push_routes.dart`) —
-// o'qituvchi manzili (faqat rahbar xodimda o'z bosh sahifasiga, aylanmasdan; ikki vakolatlida — o'qituvchi qobig'ida,
-// tanlov o'zgarmaydi), rahbariyatga bildirilgan suhbat — rahbar manzili (faqat o'qituvchida — «Bugun» ga), bildirishnomalar
-// lentasi — hammaga.
+// o'qituvchi manzili (faqat rahbar xodimda o'z bosh sahifasiga, aylanmasdan; ota-ona xabari esa — rahbar «Xabarlar»idagi
+// o'sha suhbat; ikki vakolatlida — o'qituvchi qobig'ida, tanlov o'zgarmaydi), rahbariyatga bildirilgan suhbat — rahbar
+// manzili (faqat o'qituvchida — «Bugun» ga), bildirishnomalar lentasi — hammaga.
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/push_taps.dart';
@@ -16,6 +16,7 @@ import 'package:farzandim_teacher/features/leader/presentation/leader_messages_p
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
+import 'package:farzandim_teacher/features/messages/presentation/thread_page.dart';
 import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 import '../attendance/support.dart' show conflictJson, earlyExitJson;
 import '../classes/support.dart' show backButton;
+import '../messages/thread_fixtures.dart' show detailJson, threadsPath;
 import 'messages_support.dart';
 import 'support.dart';
 
@@ -91,22 +93,29 @@ void main() {
         for (final mode in [teacher, legacy, both, bothAsTeacher]) {
           expect(shellRedirect(mode, path), isNull, reason: '$path · ${mode.shells}');
         }
-        // Faqat rahbar: o'qituvchi manzili — «Maktab» ga, u yerdan boshqa yo'nalish yo'q (aylanmaydi).
+        // Faqat rahbar: ota-ona xabari — rahbar «Xabarlar»idagi o'sha suhbat (rahbarga to'g'ridan-to'g'ri yozilgan);
+        // boshqa o'qituvchi manzili — «Maktab» ga. U yerdan boshqa yo'nalish yo'q (aylanmaydi).
         final target = shellRedirect(leader, path);
-        expect(target, toFeed ? isNull : AppRoutes.leader, reason: path);
+        final expected = toFeed
+            ? null
+            : data['kind'] == StaffPushData.parentMessage
+            ? (data['threadId'] == null ? AppRoutes.leaderMessages : AppRoutes.leaderThread(_id))
+            : AppRoutes.leader;
+        expect(target, expected, reason: path);
         if (target != null) expect(shellRedirect(leader, target), isNull);
       });
     }
   });
 
   testWidgets(
-    "faqat rahbar: o'qituvchi pushlari «Maktab» ga tushadi (aylanmasdan), lenta pushlari — lentaga, bildirilgan suhbat — "
-    "suhbatning o'zi",
+    "faqat rahbar: o'qituvchi pushlari «Maktab» ga tushadi (aylanmasdan), ota-ona xabari — rahbar «Xabarlar»iga, lenta "
+    "pushlari — lentaga, bildirilgan suhbat — suhbatning o'zi",
     (tester) async {
       final taps = PushTaps();
       addTearDown(taps.dispose);
       final server = leaderMessagesServer()
-        ..on('GET', escalationPath(_id), () => (status: 200, body: escalationDetailJson(_id)));
+        ..on('GET', escalationPath(_id), () => (status: 200, body: escalationDetailJson(_id)))
+        ..on('GET', '$threadsPath/$_id', () => (status: 200, body: detailJson(_id)));
       await pumpLeaderApp(tester, server, taps: taps);
       expect(find.byType(SchoolPage), findsOneWidget);
 
@@ -116,7 +125,17 @@ void main() {
         expect(tester.takeException(), isNull, reason: name);
         expect(taps.pending.value, isNull, reason: name);
         final path = pushRoute(data)!;
-        if (isLeaderPath(path)) {
+        if (data['kind'] == StaffPushData.parentMessage) {
+          // Ota-ona xabari — rahbar «Xabarlar»ida (suhbat bo'lsa — o'zi, «Orqaga» — ro'yxatga).
+          if (data['threadId'] != null) {
+            expect(find.byType(ThreadPage), findsOneWidget, reason: name);
+            expect(_location(tester), AppRoutes.leaderThread(_id), reason: name);
+            await tester.tap(backButton.first);
+            await settle(tester);
+          }
+          expect(find.byType(LeaderMessagesPage), findsOneWidget, reason: name);
+          expect(_location(tester), AppRoutes.leaderMessages, reason: name);
+        } else if (isLeaderPath(path)) {
           expect(find.byType(LeaderEscalationPage), findsOneWidget, reason: name);
           expect(_location(tester), AppRoutes.leaderEscalation(_id), reason: name);
           // «Orqaga» — rahbar «Xabarlar»iga.
@@ -140,6 +159,7 @@ void main() {
       expect(server.count('GET', '/school/attendance/conflicts'), 0);
       expect(server.count('GET', '/school/attendance/early-exits'), 0);
       expect(server.count('GET', escalationPath(_id)), 1);
+      expect(server.count('GET', '$threadsPath/$_id'), 1);
     },
   );
 

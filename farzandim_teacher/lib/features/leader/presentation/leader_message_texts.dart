@@ -4,6 +4,7 @@
 // Bo'linmaydigan bo'laklar: «Tosheva M.», «612 / 648», «7-A» (U+00A0, U+2060 — `classLabel`).
 
 import 'package:farzandim_teacher/features/attendance/common/tashkent_time.dart';
+import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart' show idempotencyInProgress;
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart' show classLabel, tashkentClock;
 import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart' show listTimeText;
@@ -29,17 +30,19 @@ String shortPersonName(String fullName) {
 String escalatedByLine(String teacherName, DateTime at, DateTime now) =>
     '${shortPersonName(teacherName)} yubordi · ${listTimeText(at, now)}';
 
-/// Suhbat tepasida: «Tosheva Malika yubordi».
-String escalatedByTitle(String teacherName) => '$teacherName yubordi';
+/// Suhbat tepasidagi izohda: «Tosheva M. yubordi» — qisqa ism, gap ichida ham bo'linmaydi.
+String escalatedByTitle(String teacherName) => '${shortPersonName(teacherName)} yubordi';
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
-/// Bugun — «10:55», boshqa kun — «12.12 · 10:55» (Toshkent vaqti).
+/// Bugun — «10:55», boshqa kun — «12.12 · 10:55» (Toshkent vaqti; sana va soat bir-biridan ajralmaydi).
 String tashkentMoment(DateTime instant, DateTime now) {
   final wall = tashkentWallClock(instant);
   final today = tashkentWallClock(now);
   final sameDay = wall.year == today.year && wall.month == today.month && wall.day == today.day;
-  return sameDay ? tashkentClock(instant) : '${_two(wall.day)}.${_two(wall.month)} · ${tashkentClock(instant)}';
+  return sameDay
+      ? tashkentClock(instant)
+      : '${_two(wall.day)}.${_two(wall.month)}$_nbsp·$_nbsp${tashkentClock(instant)}';
 }
 
 /// Kimga: «Butun maktab», «7-A, 6-B», «Barcha xodimlar»; o'quvchilar ilovasida ham bo'lsa — qo'shimcha.
@@ -87,10 +90,17 @@ String sentText(Announcement? announcement, DateTime now) {
 
 /// Yuborishdagi xato: server sababini rahbar tushunadigan qilib; boshqalari — umumiy matn ([fallback]).
 String sendFailureText(ApiFailure failure, String Function(ApiFailure) fallback) => switch (failure) {
+  // Javob kelmadi — e'lon ketgan bo'lishi mumkin: rahbar avval ro'yxatni ko'rsin (qayta yuborilsa ham o'sha kalit bilan).
+  NetworkFailure() =>
+    "Javob kelmadi — e'lon yuborilgan bo'lishi mumkin. Qayta yuborishdan oldin «Xabarlar»dagi ro'yxatni tekshiring.",
+  RequestFailure(code: idempotencyInProgress) =>
+    "E'lon hali yuborilmoqda — birozdan so'ng «Xabarlar»dagi ro'yxatni tekshiring.",
   RequestFailure(code: 'URGENT_DIRECTOR_ONLY') => "Shoshilinch e'lonni faqat direktor yuboradi.",
   ValidationFailure(:final message) when message.contains('noRecipients') =>
     "Maktabda boshqa faol xodim yo'q — e'lonni oladigan hech kim topilmadi.",
-  ValidationFailure(field: 'classIds') => "Tanlangan sinflar topilmadi — ro'yxatni yangilab, qayta tanlang.",
+  // Sxema: «classIds: …»; ro'yxat tekshiruvi: «audience.classIds» (maydonsiz).
+  ValidationFailure(:final field, :final message) when field == 'classIds' || message.contains('classIds') =>
+    "Tanlangan sinflar topilmadi — ro'yxatni yangilab, qayta tanlang.",
   RequestFailure(statusCode: 403) => "Bu e'lonni yuborishga huquqingiz yo'q.",
   _ => fallback(failure),
 };

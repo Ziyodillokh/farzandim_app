@@ -182,4 +182,18 @@ final class AnnouncementDraft {
     'body': body,
     'urgent': urgent,
   };
+
+  /// Bir xil tana — bir xil e'lon (qayta urinishda o'sha `Idempotency-Key` ishlatiladi).
+  @override
+  bool operator ==(Object other) =>
+      other is AnnouncementDraft &&
+      other.target == target &&
+      listEquals(other.classIds, classIds) &&
+      other.includeStudents == includeStudents &&
+      other.title == title &&
+      other.body == body &&
+      other.urgent == urgent;
+
+  @override
+  int get hashCode => Object.hash(target, Object.hashAll(classIds), includeStudents, title, body, urgent);
 }
