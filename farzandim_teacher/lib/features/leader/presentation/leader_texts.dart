@@ -154,11 +154,12 @@ String attentionSubtitle(AttentionItem item, Map<String, String> classNames) {
 
 // ─── Sinf ichida (D05) ────────────────────────────────────────────────
 
-/// Kim yo'q — izoh: sabab yoki holat («Sababsiz», «10:40 da ketdi · Shifokorga»).
+/// Kim yo'q — izoh: sabab yoki holat («Sababsiz», «10:40 da ketdi · Shifokorga»); kelmaganda — oilaga xabar
+/// («Sababsiz · ota-onaga xabar ketdi · 08:45», «Sababsiz · ilovasiz oila»).
 String missingSubtitle(MissingStudent student) {
   final reason = student.reason;
   return switch (student.status) {
-    AttendanceStatus.absent => reason ?? 'Sababsiz',
+    AttendanceStatus.absent => [reason ?? 'Sababsiz', ?parentReachText(student)].join(dot),
     AttendanceStatus.excused => reason ?? "Sabab ko'rsatilmagan",
     AttendanceStatus.leftEarly => [
       if (student.outAt case final out?) '$out da ketdi' else 'Erta ketdi',
@@ -168,8 +169,81 @@ String missingSubtitle(MissingStudent student) {
   };
 }
 
+/// «ota-onaga» chiziqchasi yonida qatorga bo'linmaydi (U+2060, [classLabel] dagi kabi).
+const _otaOnaga = 'ota⁠-⁠onaga';
+
+/// Kelmaganning oilasi: xabar yetgan bo'lsa — «ota-onaga xabar ketdi · 08:45» (Toshkent vaqti); hech bir vasiy ilovada
+/// bo'lmasa — «ilovasiz oila»; aks holda (ilovada, xabar hali yetmagan yoki eski server) — `null`, hech narsa deyilmaydi.
+String? parentReachText(ParentReach student) {
+  if (student.parentNotifiedAt case final at?) return '$_otaOnaga xabar ketdi$dot${tashkentClock(at)}';
+  if (student.parentApp == false) return 'ilovasiz oila';
+  return null;
+}
+
+/// Kechikib kelgan (D05): «08:41 da keldi»; vaqt yozilmagan — «Kechikib keldi».
+String lateSubtitle(String? inAt) => inAt == null ? 'Kechikib keldi' : '$inAt${nbsp}da keldi';
+
+/// «Davomat» ro'yxati qatori (D04): sinf va holatga qarab — kelgan vaqti yoki oilaga xabar («7-A · 08:41 da keldi»,
+/// «7-A · ota-onaga xabar ketdi · 08:45»).
+String attendanceRowSubtitle(AttendanceListRow row, AttendanceListStatus status) {
+  final detail = switch (status) {
+    AttendanceListStatus.late => lateSubtitle(row.inAt),
+    AttendanceListStatus.absent => parentReachText(row),
+  };
+  return [if (row.className.isNotEmpty) classLabel(row.className), ?detail].join(dot);
+}
+
 /// O'quvchi ismi; server bo'sh bersa — betaraf yozuv (qator yashirilmaydi).
-String studentTitle(MissingStudent student) => student.name.isEmpty ? "Ism ko'rsatilmagan" : student.name;
+String nameText(String name) => name.isEmpty ? "Ism ko'rsatilmagan" : name;
+
+/// O'quvchi ismi; server bo'sh bersa — betaraf yozuv (qator yashirilmaydi).
+String studentTitle(MissingStudent student) => nameText(student.name);
+
+// ─── «Maktabda hozir» o'zgarishi (D03) ────────────────────────────────
+
+/// O'nlik ulushlar (server bir kasr xonasigacha yaxlitlaydi).
+int _tenths(double delta) => (delta * 10).round();
+
+/// «+1,2%», «−3,3%» (U+2212), butun bo'lsa — kasrsiz («+2%»), o'zgarishsiz — «0%». Kasr — vergul bilan.
+String trendText(AttendanceTrend trend) {
+  final tenths = _tenths(trend.delta);
+  final whole = tenths.abs() ~/ 10;
+  final fraction = tenths.abs() % 10;
+  final sign = tenths > 0
+      ? '+'
+      : tenths < 0
+      ? '−'
+      : '';
+  return fraction == 0 ? '$sign$whole%' : '$sign$whole,$fraction%';
+}
+
+/// Ko'paydi — yashil, kamaydi — to'q sariq, o'zgarmadi — betaraf.
+GChipKind trendKind(AttendanceTrend trend) {
+  final tenths = _tenths(trend.delta);
+  return tenths > 0
+      ? GChipKind.ok
+      : tenths < 0
+      ? GChipKind.warn
+      : GChipKind.neutral;
+}
+
+/// Ekran o'quvchi uchun: «Kechaga nisbatan 1,2 foiz ko'p». Oldingi o'quv kuni kecha bo'lmasa (dushanba, bayramdan
+/// keyin) — «Oldingi o'quv kuniga nisbatan …». [today] — `YYYY-MM-DD`.
+String trendSemantics(AttendanceTrend trend, String today) {
+  final base = trend.previousDate == _dayBefore(today) ? 'Kechaga nisbatan' : "Oldingi o'quv kuniga nisbatan";
+  final tenths = _tenths(trend.delta);
+  if (tenths == 0) return "$base o'zgarishsiz";
+  final amount = trendText(trend).replaceAll(RegExp('[+−%]'), '');
+  return "$base $amount foiz ${tenths > 0 ? "ko'p" : 'kam'}";
+}
+
+/// `YYYY-MM-DD` dan bir kun oldingi kun; o'qib bo'lmasa — `null`.
+String? _dayBefore(String day) {
+  final parsed = DateTime.tryParse('${day}T00:00:00Z');
+  if (parsed == null) return null;
+  final previous = parsed.subtract(const Duration(days: 1));
+  return '${previous.year}-${_two(previous.month)}-${_two(previous.day)}';
+}
 
 /// Vasiy: ism; ismi yozilmagan bo'lsa — qarindoshligi («Onasi», «Vasiysi»).
 String guardianTitle(GuardianContact guardian) =>

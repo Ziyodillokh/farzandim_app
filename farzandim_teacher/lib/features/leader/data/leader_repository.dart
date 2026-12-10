@@ -5,6 +5,7 @@
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_attendance.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_home.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -23,6 +24,16 @@ class LeaderRepository {
   Future<LeaderClassDay> classDay(String classId) async => LeaderClassDay.fromJson(
     jsonObject(await _api.get('/school/leader/attendance/classes/${Uri.encodeComponent(classId)}'), 'class'),
   );
+
+  /// Bugun kechikkan yoki kelmaganlar butun maktab bo'yicha (D04), sinf va ism tartibida.
+  Future<LeaderPage<AttendanceListRow>> attendanceStudents(AttendanceListStatus status, {int page = 1}) async =>
+      LeaderPage.fromJson(
+        jsonObject(
+          await _api.get('/school/leader/attendance/students', query: {'status': status.wire, 'page': page}),
+          'students',
+        ),
+        AttendanceListRow.fromJson,
+      );
 }
 
 final leaderRepositoryProvider = Provider<LeaderRepository>(

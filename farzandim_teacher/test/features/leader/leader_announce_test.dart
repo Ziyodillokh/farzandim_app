@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_core.dart';
 import '../../support/fake_lock.dart';
 import 'announce_support.dart';
+import 'manage_support.dart' show overviewJson, overviewPath;
 import 'messages_support.dart';
 import 'support.dart';
 
@@ -75,12 +76,12 @@ void main() {
     expect(find.byKey(const Key('announcement.a1')), findsOneWidget);
   });
 
-  testWidgets("sinflar: bugungi sinflar tartib bilan, kamida bittasi shart, o'quvchilarga ham", (tester) async {
+  testWidgets("sinflar: maktab sinflari tartib bilan, kamida bittasi shart, o'quvchilarga ham", (tester) async {
     final server = await openCompose(tester);
 
     await tapVisible(tester, 'announce.target.classes');
-    expect(server.count('GET', attendancePath), greaterThanOrEqualTo(1));
-    // Chiplar sinf tartibida (server tartibi — foiz bo'yicha).
+    expect(server.count('GET', overviewPath), greaterThanOrEqualTo(1));
+    // Chiplar sinf tartibida (server tartibi — boshqa).
     final order = [
       for (final id in ['c-5a', 'c-6b', 'c-7a', 'c-9b']) tester.getTopLeft(find.byKey(Key('announce.class.$id'))),
     ];
@@ -123,13 +124,36 @@ void main() {
     });
   });
 
-  testWidgets("dam olish kuni sinflar ro'yxati yo'q — izoh", (tester) async {
+  testWidgets("dam olish kuni ham sinflar tanlanadi (bugungi davomat bo'sh bo'lsa ham)", (tester) async {
     final server = leaderMessagesServer()
       ..on('GET', attendancePath, () => (status: 200, body: attendanceJson(classes: const [])));
     await openCompose(tester, server: server);
 
     await tapVisible(tester, 'announce.target.classes');
+    expect(find.byKey(const Key('announce.classes.none')), findsNothing);
+    for (final id in ['c-5a', 'c-6b', 'c-7a', 'c-9b']) {
+      expect(find.byKey(Key('announce.class.$id')), findsOneWidget, reason: id);
+    }
+  });
+
+  testWidgets("maktabda sinf yo'q — izoh; sinflar o'qilmasa — xato va «Qayta urinish»", (tester) async {
+    final server = leaderMessagesServer()
+      ..on('GET', overviewPath, () => (status: 200, body: overviewJson(classes: const [])));
+    await openCompose(tester, server: server);
+
+    await tapVisible(tester, 'announce.target.classes');
     expect(find.byKey(const Key('announce.classes.none')), findsOneWidget);
+
+    server.on('GET', overviewPath, () => FakeServer.error(500, 'INTERNAL'));
+    await tapVisible(tester, 'announce.target.school');
+    await tapVisible(tester, 'announce.target.classes');
+    expect(find.byKey(const Key('announce.classes.error')), findsOneWidget);
+
+    server.on('GET', overviewPath, () => (status: 200, body: overviewJson(classes: announceClasses)));
+    await tester.ensureVisible(find.text('Qayta urinish'));
+    await tester.tap(find.text('Qayta urinish'));
+    await settle(tester);
+    expect(find.byKey(const Key('announce.class.c-5a')), findsOneWidget);
   });
 
   testWidgets("varaqda «Bekor qilish» yoki PIN oynasi yopilsa — so'rov ketmaydi, forma qoladi", (tester) async {

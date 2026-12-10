@@ -95,12 +95,13 @@ Map<String, Object?> modeClassJson(String id, String name, {String? homeroom}) =
   'activeExceptions': 0,
 };
 
-/// 3-dars, 618 telefonda cheklov, 2 istisno; sinflar: 6-B rahbari bor, 7-A va 8-A bo'sh.
+/// 3-dars, 618 telefonda cheklov, 2 istisno; sinflar ([classes] berilmasa): 6-B rahbari bor, 7-A va 8-A bo'sh.
 Map<String, Object?> overviewJson({
   bool policyEnabled = true,
   bool emergency = false,
   String phase = 'LESSON',
   Map<String, Object?>? holiday,
+  List<Map<String, Object?>>? classes,
 }) => {
   'now': '2026-12-09T05:13:00.000Z',
   'today': '2026-12-09',
@@ -132,11 +133,13 @@ Map<String, Object?> overviewJson({
     'appliedRate': 95,
     'activeExceptions': 2,
   },
-  'classes': [
-    modeClassJson('c-6b', '6-B', homeroom: 'Tosheva Malika'),
-    modeClassJson('c-7a', '7-A'),
-    modeClassJson('c-8a', '8-A'),
-  ],
+  'classes':
+      classes ??
+      [
+        modeClassJson('c-6b', '6-B', homeroom: 'Tosheva Malika'),
+        modeClassJson('c-7a', '7-A'),
+        modeClassJson('c-8a', '8-A'),
+      ],
 };
 
 Map<String, Object?> staffItemJson(

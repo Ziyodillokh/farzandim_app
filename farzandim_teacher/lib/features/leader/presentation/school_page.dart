@@ -65,7 +65,7 @@ class SchoolPage extends ConsumerWidget {
               text: "Bugun o'quv kuni emas — davomat yuritilmaydi.",
             )
           else if (data.attendance case final now?)
-            _NowCard(now: now)
+            _NowCard(now: now, today: data.date)
           else
             // Server davomatni faqat `attendance.view` vakolati bo'lsa beradi.
             const GNote(
@@ -138,11 +138,15 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// «Maktabda hozir» (D03): kelganlar halqasi, «618 / 648 o'quvchi» va hisoblagichlar.
+/// «Maktabda hozir» (D03): kelganlar halqasi, «618 / 648 o'quvchi», hisoblagichlar va oldingi o'quv kunining shu soatiga
+/// nisbatan o'zgarish («+1,2%»; taqqoslab bo'lmasa — belgisiz).
 class _NowCard extends StatelessWidget {
-  const _NowCard({required this.now});
+  const _NowCard({required this.now, required this.today});
 
   final SchoolAttendanceNow now;
+
+  /// Toshkent kuni, `YYYY-MM-DD` — «kechaga» yoki «oldingi o'quv kuniga» deyish uchun.
+  final String today;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +167,27 @@ class _NowCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('MAKTABDA HOZIR', style: GText.label.copyWith(color: GColors.link)),
+          Row(
+            children: [
+              Expanded(
+                child: Text('MAKTABDA HOZIR', style: GText.label.copyWith(color: GColors.link)),
+              ),
+              if (now.trend case final trend?) ...[
+                const SizedBox(width: 8),
+                Semantics(
+                  label: trendSemantics(trend, today),
+                  child: ExcludeSemantics(
+                    child: GChip(
+                      key: const Key('school.now.trend'),
+                      label: trendText(trend),
+                      kind: trendKind(trend),
+                      icon: trendKind(trend) == GChipKind.ok ? GIcons.chartLineUp : null,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 14),
           // Katta shriftda halqa tepada — «1256 / 1626» butun kenglikda, raqam o'rtasidan uzilmaydi.
           if (usesLargeText(context)) ...[
