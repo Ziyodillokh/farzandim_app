@@ -1,7 +1,7 @@
 // Sinf varag'i (E17, TZ U12, U29): sinf nomi va vakolat («Sinf rahbari»), «Davomat» kartasi (bugun kelganlar → E18) va
 // o'quvchilar holati bilan («Kutilmoqda», «Keldi», …). Fan o'qituvchisi ham shu ro'yxatni ko'radi (belgilash — E18 da,
-// faqat sinf rahbariga). Sinf rahbariga — «Erta ketish» (E20) va «Sababli arizalar» (E24) kartalari; kanvasdagi
-// «Sinfga e'lon», «Istisno» — bo'limlari tayyor bo'lganda.
+// faqat sinf rahbariga). Sinf rahbariga — «Erta ketish» (E20), «Ziddiyatlar» (E23·c) va «Sababli arizalar» (E24)
+// kartalari; kanvasdagi «Sinfga e'lon», «Istisno» — bo'limlari tayyor bo'lganda.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
@@ -9,6 +9,7 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/attendance/application/absence_notices_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
 import 'package:farzandim_teacher/features/attendance/application/class_day_controller.dart';
+import 'package:farzandim_teacher/features/attendance/application/conflicts_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/early_exits_controller.dart';
 import 'package:farzandim_teacher/features/attendance/common/action_result.dart';
 import 'package:farzandim_teacher/features/attendance/domain/teacher_class.dart';
@@ -38,12 +39,14 @@ class ClassPage extends ConsumerWidget {
       final inset = GTabInset.of(context);
       if (classes.hasError) ref.invalidate(teacherClassesProvider);
       final loaded = classes.valueOrNull;
-      // Navbat kartalari (erta ketish, «Sababli») ham — xatosi xabarsiz (karta soni o'zgarmay qoladi).
+      // Navbat kartalari (erta ketish, ziddiyatlar, «Sababli») ham — xatosi xabarsiz (karta soni o'zgarmay qoladi).
       final queues = Future.wait([
         if (item != null && (loaded?.canDecideEarlyExits(item) ?? false))
           ref.read(earlyExitsControllerProvider.notifier).refresh(),
-        if (item != null && (loaded?.canCorrect(item) ?? false))
+        if (item != null && (loaded?.canCorrect(item) ?? false)) ...[
+          ref.read(conflictsControllerProvider.notifier).refresh(),
           ref.read(absenceNoticesControllerProvider.notifier).refresh(),
+        ],
       ]);
       if (canView) {
         final result = await ref.read(classDayControllerProvider(classId).notifier).refresh();

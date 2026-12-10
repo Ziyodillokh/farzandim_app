@@ -37,6 +37,12 @@ abstract final class AppRoutes {
   /// Bitta ariza: `/classes/absence-notices/:noticeId` (orqaga — ro'yxatga).
   static String absenceNotice(String id) => '$absenceNotices/${Uri.encodeComponent(id)}';
 
+  /// Davomat ziddiyatlari (E23·c): `/classes/conflicts` — routerda `:classId` dan oldin.
+  static const conflicts = '$classes/conflicts';
+
+  /// Bitta ziddiyat (push bosilganda): ro'yxat va shu ziddiyat varag'i ochiq.
+  static String conflict(String id) => '$conflicts/${Uri.encodeComponent(id)}';
+
   /// Sinf varag'i (E17): `/classes/:classId`.
   static String classPage(String classId) => '$classes/${Uri.encodeComponent(classId)}';
 

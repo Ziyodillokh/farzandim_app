@@ -2,11 +2,12 @@
 // shakldagi id manzilga aylanadi; noma'lum tur, yetishmagan yoki buzuq maydon — `null` (ilova odatdagidek ochiladi,
 // hech narsa yiqilmaydi). Push tarkibi — docs/USTOZ-AUTH-API.md («Push tarkibi», P29c).
 //
-// Yangi toifa — jadvalda bitta qator, masalan:
-//   'PARENT_MESSAGE': (data) => _withId(data['threadId'], AppRoutes.thread) ?? AppRoutes.messages,
-//   'HOMEWORK_SUBMITTED': (_) => AppRoutes.homework,
-//   'THREAD_ESCALATED': (_) => AppRoutes.notifications,
-// boshqa `data.type` (masalan `STAFF_DIGEST` → AppRoutes.notifications) — [_byType] da.
+// Server xodim telefoniga yuboradiganlar (backend `staff-notify/staff-push.i18n.ts`):
+// - `type: STAFF_PUSH` — `kind` (`STAFF_PUSH_KINDS`), `count`, `classId?` (dispetcher qo'shadi) va toifaning id'si;
+// - `type: STAFF_DIGEST` — ertalabki yig'ma, id'siz;
+// - `type: STAFF_SESSION_WIPE` — faqat ma'lumotli tozalash xabari: uni `parvoz_core` `PushRouter` o'zi bajaradi, ilovaga
+//   ochish uchun hech qachon kelmaydi (kelsa ham — `null`, hech qayoqqa o'tilmaydi).
+// Yangi toifa — [_staffPushKinds] da bitta qator.
 
 import 'package:farzandim_teacher/app/routes.dart';
 
@@ -17,6 +18,9 @@ typedef PushRouteOf = String? Function(Map<String, Object?> data);
 abstract final class StaffPushData {
   static const staffPush = 'STAFF_PUSH';
 
+  /// Ertalabki yig'ma (sokin vaqtda ushlangan pushlar soni, `data: { type }` xolos).
+  static const staffDigest = 'STAFF_DIGEST';
+
   /// 1-dars yo'qlamasi (P29c): `classId`, `step: START | REMINDER`, `count`.
   static const rollCall = 'ROLLCALL';
 
@@ -25,6 +29,24 @@ abstract final class StaffPushData {
 
   /// «Sababli» ariza (U35): `absenceNoticeId`, `classId`, `count` (backend `absence-notice-push.service.ts`).
   static const absenceNotice = 'ABSENCE_NOTICE';
+
+  /// Davomat ziddiyati, «Darsda yo'q» ham (U31, U39): `conflictId`, `classId` (backend `attendance-conflict.service.ts`).
+  static const attendanceConflict = 'ATTENDANCE_CONFLICT';
+
+  /// Dars vaqtida maktabdan chiqdi (U31) — o'sha ziddiyat: `conflictId`, `classId`.
+  static const steppedOut = 'STEPPED_OUT';
+
+  /// Ota-onadan yangi xabar (U42): `threadId`, `classId` (backend `parent-threads.service.ts`).
+  static const parentMessage = 'PARENT_MESSAGE';
+
+  /// Tekshirish uchun uy ishlari (U24): kunlik bitta yig'ma, id yo'q — faqat `classId` (`homework-submit.service.ts`).
+  static const homeworkSubmitted = 'HOMEWORK_SUBMITTED';
+
+  /// Rahbar e'loni xodimlarga (U56): `announcementId` (`leader-announcements.service.ts`) — matni lentada.
+  static const announcement = 'ANNOUNCEMENT';
+
+  /// Rahbariyatga bildirilgan suhbat (U16, U55) — faqat direktorga: `threadId` (`staff-threads.service.ts`).
+  static const threadEscalated = 'THREAD_ESCALATED';
 }
 
 /// Server id'lari — uuid; boshqa shakldagi qiymat manzilga qo'yilmaydi.
@@ -34,13 +56,24 @@ final RegExp _idShape = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 String? _withId(Object? value, String Function(String id) route) =>
     value is String && _idShape.hasMatch(value) ? route(value) : null;
 
-/// `data.type == STAFF_PUSH` — `data.kind` bo'yicha.
+/// Ziddiyat (ikkala toifa): id bo'lsa — ro'yxat va shu ziddiyat varag'i, aks holda ro'yxatning o'zi.
+String _conflict(Map<String, Object?> data) => _withId(data['conflictId'], AppRoutes.conflict) ?? AppRoutes.conflicts;
+
+/// `data.type == STAFF_PUSH` — `data.kind` bo'yicha. Id bo'lmasa yoki buzuq bo'lsa — o'sha bo'lim ro'yxati (yozuv baribir
+/// o'sha yerda). Ilovada alohida sahifasi yo'q toifalar (e'lon, rahbariyatga bildirilgan suhbat) — bildirishnomalar
+/// lentasi: matn ham, havola ham o'sha yerda.
 final Map<String, PushRouteOf> _staffPushKinds = {
   StaffPushData.rollCall: (data) => _withId(data['classId'], AppRoutes.rollCall),
-  // Id bo'lmasa yoki buzuq bo'lsa — ro'yxat (so'rov / ariza baribir o'sha yerda).
   StaffPushData.earlyExit: (data) => _withId(data['earlyExitId'], AppRoutes.earlyExit) ?? AppRoutes.earlyExits,
   StaffPushData.absenceNotice: (data) =>
       _withId(data['absenceNoticeId'], AppRoutes.absenceNotice) ?? AppRoutes.absenceNotices,
+  StaffPushData.attendanceConflict: _conflict,
+  StaffPushData.steppedOut: _conflict,
+  StaffPushData.parentMessage: (data) => _withId(data['threadId'], AppRoutes.thread) ?? AppRoutes.messages,
+  // Server id bermaydi: «Uy ishi» tabida «Tekshirishga» bo'limi tepada.
+  StaffPushData.homeworkSubmitted: (_) => AppRoutes.homework,
+  StaffPushData.announcement: (_) => AppRoutes.notifications,
+  StaffPushData.threadEscalated: (_) => AppRoutes.notifications,
 };
 
 /// `data.type` bo'yicha.
@@ -49,6 +82,7 @@ final Map<String, PushRouteOf> _byType = {
     final kind = data['kind'];
     return kind is String ? _staffPushKinds[kind]?.call(data) : null;
   },
+  StaffPushData.staffDigest: (_) => AppRoutes.notifications,
 };
 
 /// Bosilgan pushning manzili; ilova bilmaydigan tur yoki buzuq ma'lumot — `null`.

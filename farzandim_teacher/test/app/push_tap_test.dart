@@ -6,8 +6,13 @@ import 'package:farzandim_teacher/core/lock/lock_controller.dart';
 import 'package:farzandim_teacher/core/push/push_controller.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
 import 'package:farzandim_teacher/features/attendance/presentation/roll_call_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/conflicts_page.dart';
+import 'package:farzandim_teacher/features/classes/presentation/widgets/conflict_sheet.dart';
 import 'package:farzandim_teacher/features/home/home_page.dart';
+import 'package:farzandim_teacher/features/homework/presentation/homework_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_screen.dart';
+import 'package:farzandim_teacher/features/messages/presentation/thread_page.dart';
+import 'package:farzandim_teacher/features/notifications/presentation/notifications_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +115,50 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
       expect(rollCallAnywhere(), findsNothing);
       expect(server.count('GET', _current), 0);
+    });
+
+    testWidgets("ziddiyat pushi — ziddiyatlar ro'yxati va shu ziddiyat varag'i", (tester) async {
+      server.on(
+        'GET',
+        '/school/attendance/conflicts',
+        () => (status: 200, body: [conflictJson('k1', kind: 'STEPPED_OUT')]),
+      );
+      startPush();
+      await pumpApp(tester, lock: openLockOverrides());
+
+      transport.opened.add(const {'type': 'STAFF_PUSH', 'kind': 'STEPPED_OUT', 'conflictId': 'k1', 'count': '1'});
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ConflictsPage), findsOneWidget);
+      expect(find.byType(ConflictSheet), findsOneWidget);
+      expect(find.byKey(const Key('conflict.name')), findsOneWidget);
+    });
+
+    testWidgets("xabar, uy ishi, e'lon va ertalabki yig'ma pushlari — o'z ekrani", (tester) async {
+      startPush();
+      await pumpApp(tester, lock: openLockOverrides());
+
+      Future<void> open(Map<String, Object?> data) async {
+        transport.opened.add(data);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pumpAndSettle();
+      }
+
+      await open(const {'type': 'STAFF_PUSH', 'kind': 'PARENT_MESSAGE', 'threadId': 't-1', 'count': '2'});
+      expect(find.byType(ThreadPage), findsOneWidget);
+
+      await open(const {'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'classId': 'c-6b', 'count': '12'});
+      expect(find.byType(HomeworkPage), findsOneWidget);
+
+      await open(const {'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT', 'announcementId': 'a-1', 'count': '1'});
+      expect(find.byType(NotificationsPage), findsOneWidget);
+
+      await open(const {'type': 'STAFF_DIGEST'});
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(taps.pending.value, isNull);
     });
 
     testWidgets("ilovani yopiq holatdan ochdi — avval qulf, PIN dan keyin yo'qlama ekrani", (tester) async {
