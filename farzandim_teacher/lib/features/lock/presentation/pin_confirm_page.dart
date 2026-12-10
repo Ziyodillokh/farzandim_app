@@ -11,11 +11,13 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 /// `true` — PIN to'g'ri. Yopilsa yoki urinishlar tugasa (telefon tozalanadi) — `false`.
 Future<bool> confirmWithPin(BuildContext context, {required String reason}) async {
-  final confirmed = await Navigator.of(context).push<bool>(
-    MaterialPageRoute(fullscreenDialog: true, builder: (context) => PinConfirmPage(reason: reason)),
-  );
+  final confirmed = await Navigator.of(context).push<bool>(pinConfirmRoute(reason: reason));
   return confirmed ?? false;
 }
+
+/// Tasdiq sahifasi (to'liq ekran oyna): `true` — PIN / biometriya to'g'ri; yopilsa — `false` yoki `null`.
+Route<bool> pinConfirmRoute({required String reason}) =>
+    MaterialPageRoute(fullscreenDialog: true, builder: (context) => PinConfirmPage(reason: reason));
 
 class PinConfirmPage extends ConsumerStatefulWidget {
   const PinConfirmPage({required this.reason, super.key});

@@ -1,3 +1,4 @@
+import { TEACHING_ROLES } from '../teaching/teaching-rules';
 import { buildDemoSchool, DEMO_REVIEWERS, DEMO_SCHOOL_CODE } from './demo-school.data';
 import { demoId } from './demo-ids';
 
@@ -32,11 +33,20 @@ describe('buildDemoSchool («Namuna maktabi», TZ P23)', () => {
     expect(plan.shift.periods[0]).toEqual({ no: 1, start: '08:30', end: '09:15', kind: 'LESSON' });
   });
 
-  it('tekshiruvchilar: TEACHER, kamida 2 sinfda dars yuklamasi va bitta sinf rahbarligi; loginlar kodda, parol yo\'q', () => {
+  it('haqiqiy tizim invarianti: har sinfning rahbari — HOMEROOM roli (classes.service `assertRefs`), yuklama — o\'qitadigan rol', () => {
+    const roleOf = new Map(plan.staff.map((s) => [s.id, s.role]));
+    for (const c of plan.classes) expect(roleOf.get(c.homeroomStaffId)).toBe('HOMEROOM');
+    for (const a of plan.assignments) expect(TEACHING_ROLES).toContain(roleOf.get(a.staffId));
+    // Sinf rahbari bo'lmagan HOMEROOM yo'q (davomat tugmalari bo'sh ekranga olib bormasin).
+    const homerooms = new Set(plan.classes.map((c) => c.homeroomStaffId));
+    expect(plan.staff.filter((s) => s.role === 'HOMEROOM').every((s) => homerooms.has(s.id))).toBe(true);
+  });
+
+  it('tekshiruvchilar: sinf rahbari (HOMEROOM) va fan o\'qituvchisi — kamida 2 sinfda dars yuklamasi; loginlar kodda, parol yo\'q', () => {
     expect(DEMO_REVIEWERS).toEqual(['app-review', 'play-review']);
     for (const username of DEMO_REVIEWERS) {
       const staff = plan.staff.find((s) => s.username === username)!;
-      expect(staff).toMatchObject({ role: 'TEACHER', storeReviewer: true });
+      expect(staff).toMatchObject({ role: 'HOMEROOM', storeReviewer: true });
       expect(staff).not.toHaveProperty('passwordHash');
       expect(new Set(plan.assignments.filter((a) => a.staffId === staff.id).map((a) => a.classId)).size).toBeGreaterThanOrEqual(2);
       expect(plan.classes.filter((c) => c.homeroomStaffId === staff.id)).toHaveLength(1);

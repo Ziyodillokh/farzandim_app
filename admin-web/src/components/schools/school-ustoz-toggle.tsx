@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * «Parvoz Ustoz» ilovasining maktab bo'yicha kaliti (TZ U09): o'chirilsa shu maktab o'qituvchilarining telefonlari
+ * «Parvoz Employees» ilovasining maktab bo'yicha kaliti (TZ U09): o'chirilsa shu maktab o'qituvchilarining telefonlari
  * «Ilova vaqtincha o'chirilgan» holatiga o'tadi (sessiyalar saqlanadi), maktab paneli ishlayveradi. O'chirish —
  * tasdiq bilan; yoqish — darhol.
  */
@@ -26,7 +26,7 @@ export function SchoolUstozToggle({ school }: { school: AdminSchool }) {
       qc.setQueryData(schoolsKeys.detail(school.id), updated);
       void qc.invalidateQueries({ queryKey: schoolsKeys.all });
       setConfirming(false);
-      toast.success(updated.ustozEnabled ? '«Parvoz Ustoz» yoqildi' : '«Parvoz Ustoz» bu maktabda o\'chirildi');
+      toast.success(updated.ustozEnabled ? '«Parvoz Employees» yoqildi' : '«Parvoz Employees» bu maktabda o\'chirildi');
     },
     onError: (e) => toast.error(schoolsErrorMessage(e)),
   });
@@ -41,7 +41,7 @@ export function SchoolUstozToggle({ school }: { school: AdminSchool }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 font-semibold">
-            <Smartphone className="h-4 w-4" aria-hidden /> «Parvoz Ustoz» ilovasi
+            <Smartphone className="h-4 w-4" aria-hidden /> «Parvoz Employees» ilovasi
           </h3>
           <p className="text-sm text-muted-foreground">
             O&apos;chirilsa, shu maktab o&apos;qituvchilarining telefonlari «Ilova vaqtincha o&apos;chirilgan» holatiga o&apos;tadi.
@@ -52,7 +52,7 @@ export function SchoolUstozToggle({ school }: { school: AdminSchool }) {
           checked={school.ustozEnabled}
           disabled={toggle.isPending}
           onCheckedChange={onChange}
-          aria-label="«Parvoz Ustoz» ilovasini yoqish yoki o'chirish"
+          aria-label="«Parvoz Employees» ilovasini yoqish yoki o'chirish"
         />
       </div>
       {confirming && (

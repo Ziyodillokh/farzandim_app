@@ -15,11 +15,33 @@ abstract final class AppRoutes {
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';
+
+  /// «Dars varag'i» dan (E07): sinf va jadvaldagi fan matni oldindan beriladi.
+  static String newHomeworkFor({required String classId, required String lessonSubject}) =>
+      Uri(path: newHomework, queryParameters: {'class': classId, 'subject': lessonSubject}).toString();
   static String submissions(String assignmentId) => '$homework/${Uri.encodeComponent(assignmentId)}';
   static String review(String assignmentId, {String? studentId}) => Uri(
     path: '${submissions(assignmentId)}/review',
     queryParameters: studentId == null ? null : {'student': studentId},
   ).toString();
+
+  /// Erta ketish so'rovlari (E20): `/classes/early-exits` — routerda `:classId` dan oldin (sinf id'si deb olinmaydi).
+  static const earlyExits = '$classes/early-exits';
+
+  /// Bitta so'rov (push bosilganda): ro'yxat va shu so'rov varag'i ochiq.
+  static String earlyExit(String id) => '$earlyExits/${Uri.encodeComponent(id)}';
+
+  /// «Sababli» arizalar (E24): `/classes/absence-notices`.
+  static const absenceNotices = '$classes/absence-notices';
+
+  /// Bitta ariza: `/classes/absence-notices/:noticeId` (orqaga — ro'yxatga).
+  static String absenceNotice(String id) => '$absenceNotices/${Uri.encodeComponent(id)}';
+
+  /// Davomat ziddiyatlari (E23·c): `/classes/conflicts` — routerda `:classId` dan oldin.
+  static const conflicts = '$classes/conflicts';
+
+  /// Bitta ziddiyat (push bosilganda): ro'yxat va shu ziddiyat varag'i ochiq.
+  static String conflict(String id) => '$conflicts/${Uri.encodeComponent(id)}';
 
   /// Sinf varag'i (E17): `/classes/:classId`.
   static String classPage(String classId) => '$classes/${Uri.encodeComponent(classId)}';

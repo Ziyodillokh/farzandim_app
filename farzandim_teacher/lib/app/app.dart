@@ -1,18 +1,22 @@
 // Ilova ildizi: router, qulf qatlami (TZ U04) va hayot sikli (oldingi planga qaytganda sessiya qoldiqlari va majburiy
 // yangilash tekshiriladi; fonda 5 daqiqadan ko'p turgan bo'lsa — qulf). Bosilgan push manzili (`push_taps.dart`) shu
 // yerda ochiladi — faqat ulangan, to'siqsiz, qulfi ochiq ilovada; shartlardan biri o'zgarsa qayta tekshiriladi.
-// Mavzu — «Tungi shisha» (`design/`, dizayn kanvasi kit.css bilan bir xil).
+// Mavzu — «Tungi shisha» (`design/`, dizayn kanvasi kit.css bilan bir xil). Qayta tasdiq (PIN / barmoq izi) oynasi
+// (`step_up_prompt.dart`) ham shu yerda yadroga beriladi.
 
 import 'dart:async';
 
 import 'package:farzandim_teacher/app/app_gate.dart';
+import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/app/push_taps.dart';
 import 'package:farzandim_teacher/app/router.dart';
+import 'package:farzandim_teacher/app/step_up_prompt.dart';
 import 'package:farzandim_teacher/core/lock/lock_controller.dart';
 import 'package:farzandim_teacher/design/theme.dart';
 import 'package:farzandim_teacher/features/lock/presentation/lock_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parvoz_core/parvoz_core.dart';
 
 class UstozApp extends ConsumerStatefulWidget {
   const UstozApp({super.key});
@@ -24,10 +28,15 @@ class UstozApp extends ConsumerStatefulWidget {
 class _UstozAppState extends ConsumerState<UstozApp> {
   late final AppLifecycleListener _lifecycle;
   late final PushTaps _pushTaps;
+  late final ApiClient _api;
+  late final StepUpPrompt _stepUpPrompt;
 
   @override
   void initState() {
     super.initState();
+    _api = ref.read(parvozCoreProvider).api;
+    _stepUpPrompt = ref.read(stepUpPromptProvider).ask;
+    _api.stepUpPrompt = _stepUpPrompt;
     final gate = ref.read(appGateProvider.notifier);
     final lock = ref.read(lockControllerProvider.notifier);
     _pushTaps = ref.read(pushTapsProvider)..pending.addListener(_schedulePushTarget);
@@ -55,6 +64,7 @@ class _UstozAppState extends ConsumerState<UstozApp> {
   @override
   void dispose() {
     _pushTaps.pending.removeListener(_schedulePushTarget);
+    if (_api.stepUpPrompt == _stepUpPrompt) _api.stepUpPrompt = null;
     _lifecycle.dispose();
     super.dispose();
   }

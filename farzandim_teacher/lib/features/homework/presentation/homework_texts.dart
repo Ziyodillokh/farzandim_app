@@ -38,6 +38,19 @@ const _subjects = <String, String>{
 /// Noma'lum kalit (yangi server, eski ilova) — kalitning o'zi.
 String subjectLabel(String key) => _subjects[key] ?? key;
 
+/// Jadvaldagi fan matni («Matematika», «MATH») [options] dagi qaysi fanga to'g'ri keladi — faqat bittasiga aniq mos
+/// kelsa; aks holda `null` (o'qituvchi o'zi tanlaydi, taxmin qilinmaydi).
+String? subjectFromLessonText(String lessonSubject, List<String> options) {
+  final wanted = _normalized(lessonSubject);
+  if (wanted.isEmpty) return null;
+  final matches = options.where((key) => _normalized(key) == wanted || _normalized(subjectLabel(key)) == wanted);
+  return matches.length == 1 ? matches.single : null;
+}
+
+/// Katta-kichik harf, bo'shliqlar va o'zbekcha apostrof turlari (ʻ ʼ ‘ ’ `) farq qilmasin.
+String _normalized(String text) =>
+    text.trim().toLowerCase().replaceAll(RegExp('[ʻʼ‘’`]'), "'").replaceAll(RegExp(r'\s+'), ' ');
+
 /// «7-A · Matematika» (fan bo'lmasa — faqat sinflar).
 String assignmentLine(MyAssignment assignment) {
   final subject = assignment.subjectKey;

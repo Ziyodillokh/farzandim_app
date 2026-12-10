@@ -112,12 +112,12 @@ const STAFF: readonly (Omit<DemoStaff, 'id' | 'phone' | 'username' | 'storeRevie
   { key: 'director', fullName: 'Akmal Yusupov', position: 'Direktor', role: 'DIRECTOR' },
   { key: 'deputy', fullName: 'Dilnoza Karimova', position: "Direktor o'rinbosari", role: 'ADMIN' },
   { key: 'psych', fullName: 'Sevara Aliyeva', position: 'Psixolog', role: 'PSYCHOLOGIST' },
-  { key: 'tosheva', fullName: 'Malika Tosheva', position: "Ona tili va adabiyot o'qituvchisi", role: 'TEACHER' },
-  { key: 'rahimova', fullName: 'Nigora Rahimova', position: "Matematika o'qituvchisi", role: 'TEACHER', username: 'app-review' },
-  { key: 'ergashev', fullName: 'Jasur Ergashev', position: "Ingliz tili o'qituvchisi", role: 'TEACHER', username: 'play-review' },
+  { key: 'tosheva', fullName: 'Malika Tosheva', position: "Ona tili va adabiyot o'qituvchisi", role: 'HOMEROOM' },
+  { key: 'rahimova', fullName: 'Nigora Rahimova', position: "Matematika o'qituvchisi", role: 'HOMEROOM', username: 'app-review' },
+  { key: 'ergashev', fullName: 'Jasur Ergashev', position: "Ingliz tili o'qituvchisi", role: 'HOMEROOM', username: 'play-review' },
   { key: 'nazarov', fullName: 'Bekzod Nazarov', position: "Fizika o'qituvchisi", role: 'TEACHER' },
   { key: 'saidova', fullName: 'Gulnora Saidova', position: "Tarix o'qituvchisi", role: 'TEACHER' },
-  { key: 'xolmatova', fullName: 'Zarina Xolmatova', position: "Biologiya o'qituvchisi", role: 'TEACHER' },
+  { key: 'xolmatova', fullName: 'Zarina Xolmatova', position: "Biologiya o'qituvchisi", role: 'HOMEROOM' },
   { key: 'rasulov', fullName: 'Otabek Rasulov', position: "Jismoniy tarbiya o'qituvchisi", role: 'TEACHER' },
 ];
 
@@ -161,11 +161,14 @@ function fakePhone(n: number): string {
   return `+998 00 ${s.slice(0, 3)} ${s.slice(3, 5)} ${s.slice(5, 7)}`;
 }
 
-function addDays(day: string, days: number): string {
+export function addDays(day: string, days: number): string {
   const d = new Date(`${day}T00:00:00.000Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Uy ishi identifikatori (`HOMEWORK` kaliti bo'yicha) — daftar rasmlari shu orqali ishga bog'lanadi. */
+export const demoHomeworkId = (key: string) => demoId(`homework:${key}`);
 
 /** O'quv yili avgustdan almashadi (`defaultAcademicYear` bilan bir xil qoida). */
 function schoolYearStart(today: string): number {
@@ -274,7 +277,7 @@ export function buildDemoSchool(today: string): DemoSchoolPlan {
 
   const classId = (name: string) => classes.find((c) => c.name === name)!.id;
   const homework = HOMEWORK.map((h) => ({
-    id: demoId(`homework:${h.key}`),
+    id: demoHomeworkId(h.key),
     classIds: [classId(h.className)],
     materialKind: 'WRITTEN' as const,
     materialId: 'written' as const,

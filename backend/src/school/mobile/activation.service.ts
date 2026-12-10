@@ -110,7 +110,7 @@ export class ActivationService {
     await this.audit.write(actor, {
       module: 'STAFF',
       action: 'staff.appCode',
-      summary: `«Parvoz Ustoz» ulanish kodi berildi: ${target.fullName}`,
+      summary: `«Parvoz Employees» ulanish kodi berildi: ${target.fullName}`,
       entityId: target.id,
       params: { name: target.fullName, kind },
     });

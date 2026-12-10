@@ -99,7 +99,7 @@ export class AdminSchoolsService {
   }
 
   /**
-   * «Parvoz Ustoz» maktab bo'yicha o'chirish kaliti (TZ U09): o'chirilsa shu maktab telefonlari 403 APP_DISABLED oladi
+   * «Parvoz Employees» maktab bo'yicha o'chirish kaliti (TZ U09): o'chirilsa shu maktab telefonlari 403 APP_DISABLED oladi
    * (sessiyalar saqlanadi — yoqilgach ilova davom etadi); panel ishlayveradi. Maktab jurnalida ham ko'rinadi.
    */
   async setUstoz(id: string, input: unknown, admin: AdminActor, req: Req): Promise<AdminSchoolView> {
@@ -113,7 +113,7 @@ export class AdminSchoolsService {
         {
           module: 'SETTINGS',
           action: enabled ? 'school.ustozEnable' : 'school.ustozDisable',
-          summary: enabled ? '«Parvoz Ustoz» ilovasi yoqildi' : '«Parvoz Ustoz» ilovasi vaqtincha o\'chirildi',
+          summary: enabled ? '«Parvoz Employees» ilovasi yoqildi' : '«Parvoz Employees» ilovasi vaqtincha o\'chirildi',
         },
         tx,
       );

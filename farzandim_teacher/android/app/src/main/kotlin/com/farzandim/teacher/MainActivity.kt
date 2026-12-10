@@ -48,6 +48,8 @@ class MainActivity : FlutterFragmentActivity() {
      * Push toifalari kanallari (TZ U43): server `ustoz_<toifa>` kanaliga yuboradi (`staff-push.i18n.ts`), o'qituvchi
      * telefon sozlamasida toifani alohida o'chira oladi. Kanal yo'q bo'lsa FCM umumiy kanalga tushiradi — shuning uchun
      * yangi toifa qo'shilganda shu ro'yxatga ham qo'shiladi. Qayta yaratish zararsiz (nom yangilanadi, sozlama saqlanadi).
+     * Shoshilinch (`NOW`) toifalar — `high` (ekran tepasida chiqadi). Android mavjud kanal muhimligini faqat pasaytiradi:
+     * bu yerda oshirilgani faqat yangi o'rnatishda kuchga kiradi.
      */
     private fun createPushChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -59,7 +61,8 @@ class MainActivity : FlutterFragmentActivity() {
             Triple("ustoz_early_exit", "Erta ketish so'rovi", high),
             Triple("ustoz_absence_notice", "«Sababli» ariza", high),
             Triple("ustoz_stepped_out", "Dars vaqtida maktabdan chiqish", high),
-            Triple("ustoz_attendance_conflict", "Davomatda nomuvofiqlik", normal),
+            // «Darsda yo'q» ham shu toifada (NOW): 15 daqiqada hal qilinmasa, ota-onaga xabar ketadi.
+            Triple("ustoz_attendance_conflict", "Davomatda nomuvofiqlik", high),
             Triple("ustoz_homework_submitted", "Tekshirish uchun uy ishi", normal),
             Triple("ustoz_announcement", "Maktab e'loni", normal),
             Triple("ustoz_thread_escalated", "Rahbariyatga bildirilgan suhbat", normal),

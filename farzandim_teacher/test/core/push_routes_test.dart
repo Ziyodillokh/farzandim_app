@@ -27,11 +27,100 @@ void main() {
     expect(pushRoute(_rollCall('x' * 65)), isNull);
   });
 
-  test("hali ulanmagan toifalar, noma'lum tur va buzuq ma'lumot — manzil yo'q", () {
-    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'PARENT_MESSAGE', 'threadId': 't-1'}), isNull);
+  test("EARLY_EXIT — so'rov varag'i bilan ro'yxat; id yo'q yoki buzuq — ro'yxatning o'zi", () {
+    Map<String, Object?> exit(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'EARLY_EXIT',
+      'earlyExitId': ?id,
+      'classId': 'c-6b',
+      'count': '1',
+    };
+
+    expect(pushRoute(exit(_uuid)), '/classes/early-exits/$_uuid');
+    expect(pushRoute(exit(null)), '/classes/early-exits');
+    expect(pushRoute(exit('')), '/classes/early-exits');
+    expect(pushRoute(exit(42)), '/classes/early-exits');
+    expect(pushRoute(exit('../profile')), '/classes/early-exits');
+    expect(pushRoute(exit('e1?x=1')), '/classes/early-exits');
+  });
+
+  test("ABSENCE_NOTICE — ariza ekrani; id yo'q yoki buzuq — arizalar ro'yxati", () {
+    Map<String, Object?> notice(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'ABSENCE_NOTICE',
+      'absenceNoticeId': ?id,
+      'classId': 'c-6b',
+      'count': '2',
+    };
+
+    expect(pushRoute(notice(_uuid)), '/classes/absence-notices/$_uuid');
+    expect(pushRoute(notice(null)), '/classes/absence-notices');
+    expect(pushRoute(notice('a/b')), '/classes/absence-notices');
+    expect(pushRoute(notice('x' * 65)), '/classes/absence-notices');
+  });
+
+  test("ATTENDANCE_CONFLICT («Darsda yo'q» ham) va STEPPED_OUT — ziddiyat varag'i; id yo'q yoki buzuq — ro'yxat", () {
+    for (final kind in ['ATTENDANCE_CONFLICT', 'STEPPED_OUT']) {
+      Map<String, Object?> conflict(Object? id) => {
+        'type': 'STAFF_PUSH',
+        'kind': kind,
+        'conflictId': ?id,
+        'classId': 'c-6b',
+        'count': '1',
+      };
+
+      expect(pushRoute(conflict(_uuid)), '/classes/conflicts/$_uuid', reason: kind);
+      expect(pushRoute(conflict(null)), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('')), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict(7)), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('../profile')), '/classes/conflicts', reason: kind);
+      expect(pushRoute(conflict('x' * 65)), '/classes/conflicts', reason: kind);
+    }
+  });
+
+  test("PARENT_MESSAGE — suhbat sahifasi; id yo'q yoki buzuq — «Xabarlar»", () {
+    Map<String, Object?> message(Object? id) => {
+      'type': 'STAFF_PUSH',
+      'kind': 'PARENT_MESSAGE',
+      'threadId': ?id,
+      'classId': 'c-6b',
+      'count': '3',
+    };
+
+    expect(pushRoute(message(_uuid)), '/messages/thread/$_uuid');
+    expect(pushRoute(message(null)), '/messages');
+    expect(pushRoute(message('t 1')), '/messages');
+    expect(pushRoute(message(['t-1'])), '/messages');
+  });
+
+  test("HOMEWORK_SUBMITTED — «Uy ishi» (server id bermaydi; begona maydon e'tiborsiz)", () {
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'classId': 'c-6b', 'count': '12'}),
+      '/homework',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'count': '1'}), '/homework');
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'assignmentId': '../x'}), '/homework');
+  });
+
+  test('ANNOUNCEMENT, THREAD_ESCALATED (direktorga) va STAFF_DIGEST — bildirishnomalar lentasi', () {
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT', 'announcementId': _uuid, 'count': '1'}),
+      '/notifications',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT'}), '/notifications');
+    expect(
+      pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED', 'threadId': _uuid, 'count': '1'}),
+      '/notifications',
+    );
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED'}), '/notifications');
+    expect(pushRoute({'type': 'STAFF_DIGEST'}), '/notifications');
+  });
+
+  test("noma'lum tur, tozalash xabari va buzuq ma'lumot — manzil yo'q", () {
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'SOMETHING_NEW', 'classId': 'c-6b'}), isNull);
-    expect(pushRoute({'type': 'STAFF_DIGEST'}), isNull);
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 42}), isNull);
     expect(pushRoute({'type': 'STAFF_SESSION_WIPE', 'sessionId': 'sid-1'}), isNull);
+    expect(pushRoute({'type': 'school_attendance', 'kind': 'NOT_IN_CLASS'}), isNull);
     expect(pushRoute({'kind': 'ROLLCALL', 'classId': 'c-6b'}), isNull);
     expect(pushRoute({'type': 'STAFF_PUSH', 'classId': 'c-6b'}), isNull);
     expect(pushRoute({'type': 7, 'kind': 'ROLLCALL', 'classId': 'c-6b'}), isNull);

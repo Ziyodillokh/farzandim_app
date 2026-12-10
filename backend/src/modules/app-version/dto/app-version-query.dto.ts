@@ -8,7 +8,7 @@ export enum AppType {
 }
 
 export class AppVersionQueryDto {
-  @ApiProperty({ enum: AppType, description: 'App type: parent, child or teacher («Parvoz Ustoz»)' })
+  @ApiProperty({ enum: AppType, description: 'App type: parent, child or teacher («Parvoz Employees»)' })
   @IsEnum(AppType)
   app: AppType;
 }

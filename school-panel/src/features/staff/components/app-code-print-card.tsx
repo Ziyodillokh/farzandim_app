@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n';
 const QR_SIZE = 150;
 
 /**
- * Chop etiladigan «Parvoz Ustoz»ga ulanish varag'i: QR, 10 belgili kod va qisqa yo'riqnoma. Faqat `PrintOnly` ichida —
+ * Chop etiladigan «Parvoz Employees»ga ulanish varag'i: QR, 10 belgili kod va qisqa yo'riqnoma. Faqat `PrintOnly` ichida —
  * kod ekranda oyna yopilgach hech qayerda qolmaydi (xuddi o'quvchi kirish kartasi kabi).
  */
 export function AppCodePrintCard({ issued }: { issued: AppCodeView }) {
