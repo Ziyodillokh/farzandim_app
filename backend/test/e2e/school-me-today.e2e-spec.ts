@@ -12,7 +12,17 @@ interface Today {
   weekday: number;
   dayOff: { reason: 'WEEKEND' | 'HOLIDAY'; name?: string } | null;
   bell: { kind: string; periodNo?: number } | null;
-  lessons: { lessonId: string; classId: string; className: string; subject: string; periodNo: number; start: string; end: string; state: string }[];
+  lessons: {
+    lessonId: string;
+    classId: string;
+    className: string;
+    subject: string;
+    periodNo: number;
+    start: string;
+    end: string;
+    state: string;
+    substitute?: true;
+  }[];
   queue: { unreadThreads: number | null; toReview: number | null; earlyExitsToDecide: number | null };
   dataIssues: { kind: string; classId: string; className: string; subject: string | null }[];
 }
@@ -76,6 +86,27 @@ describe('School me/today', () => {
   it('a homeroom teacher without assignments has no lessons but sees the bell of the class shift', async () => {
     const day = await today(w.homeroom);
     expect(day).toMatchObject({ lessons: [], dayOff: null, bell: { kind: 'BREAK' } });
+  });
+
+  it("substitutions: the substitute sees today's covered lesson (marked), the replaced teacher no longer does", async () => {
+    // 7-A: seshanba 3-dars — tarix (jadvalda o'qituvchisi yo'q); bugun uni w.teacher o'tadi.
+    // 8-B: 4-dars (w.teacher matematikasi) — bugun sinf rahbari o'tadi.
+    expect((await schoolReq(t, w.admin, 'PUT', `/timetable/classes/${w.classA}`, { lessons: [lesson(2, 3, 'history')] })).statusCode).toBe(200);
+    const cover = (classId: string, periodNo: number, staffId: string) =>
+      schoolReq(t, w.admin, 'POST', '/timetable/substitutions', { classId, date: DAY, periodNo, staffId });
+    expect((await cover(w.classA, 3, w.teacher.staffId)).statusCode).toBe(201);
+    expect((await cover(w.classB, 4, w.homeroom.staffId)).statusCode).toBe(201);
+
+    const summary = (day: Today) => day.lessons.map((l) => [l.periodNo, l.className, l.subject, l.state, l.substitute ?? false]);
+    const mine = await today(w.teacher);
+    expect(summary(mine)).toEqual([
+      [1, '8-B', 'math', 'DONE', false],
+      [2, '8-B', 'math', 'NEXT', false],
+      [3, '7-A', 'history', 'LATER', true],
+    ]);
+    // Jadval bo'yicha 4-dars hamon meniki — ma'lumot xatosi chiqmaydi.
+    expect(mine.dataIssues).toEqual([]);
+    expect(summary(await today(w.homeroom))).toEqual([[4, '8-B', 'math', 'NEXT', true]]);
   });
 
   it('holiday and weekend: day off, no lessons', async () => {

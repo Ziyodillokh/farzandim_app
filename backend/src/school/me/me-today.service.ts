@@ -14,6 +14,7 @@ import { parseOrThrow } from '../common/school-zod';
 import { WRITTEN_KIND } from '../learning/school-learning.schemas';
 import { bellPhase, tashkentMinute } from '../school-mode/school-mode-time';
 import { toShiftLike } from '../school-mode/school-mode-store';
+import { daySubstitutions, substituteMap, substitutionKey } from '../timetable/day-substitutions';
 import { resolveLessonTeacher } from '../timetable/lesson-teacher';
 import { teachingCandidatesOf } from '../timetable/teaching-candidates';
 import { lessonPeriods, parsePeriods } from '../timetable/timetable-rules';
@@ -36,16 +37,20 @@ export class MeTodayService {
     const weekday = isoWeekday(day);
     const minute = tashkentMinute(now);
     const teaching = actor.teachingClassIds;
+    // Bugungi o'rinbosarlar: o'z sinflarimdagi (darsimni boshqa xodim o'tadi) va menga tayinlanganlari (boshqa sinf ham).
+    const substitutions = await daySubstitutions(this.prisma, actor.schoolId, day, { classIds: teaching, staffIds: [actor.staffId] });
+    const substitute = substituteMap(substitutions);
+    const lessonClassIds = [...new Set([...teaching, ...substitutions.filter((s) => s.staffId === actor.staffId).map((s) => s.classId)])];
     // Sinf rahbari sinfi birinchi — qo'ng'iroq jadvali uchun asosiy smena.
-    const classIds = [...new Set([...actor.homeroomClassIds, ...teaching])];
+    const classIds = [...new Set([...actor.homeroomClassIds, ...lessonClassIds])];
     const [classes, holiday, lessons, candidates, assignments, queue] = await Promise.all([
       this.prisma.schoolClass.findMany({
         where: { schoolId: actor.schoolId, id: { in: classIds } },
         select: { id: true, name: true, shift: true },
       }),
       this.prisma.schoolHoliday.findFirst({ where: { schoolId: actor.schoolId, date: day } }),
-      this.prisma.schoolTimetableLesson.findMany({ where: { schoolId: actor.schoolId, classId: { in: teaching } } }),
-      teachingCandidatesOf(this.prisma, actor.schoolId, teaching, day),
+      this.prisma.schoolTimetableLesson.findMany({ where: { schoolId: actor.schoolId, classId: { in: lessonClassIds } } }),
+      teachingCandidatesOf(this.prisma, actor.schoolId, lessonClassIds, day),
       this.prisma.schoolTeachingAssignment.findMany({
         where: { schoolId: actor.schoolId, staffId: actor.staffId, classId: { in: teaching }, ...activeTeachingWhere(day) },
         select: { classId: true, subject: true },
@@ -53,18 +58,36 @@ export class MeTodayService {
       this.queue(actor),
     ]);
     const classById = new Map(classes.map((c) => [c.id, c]));
-    const mine = lessons.filter((l) => resolveLessonTeacher(l, candidates.get(l.classId) ?? [])?.staffId === actor.staffId);
+    const teacherOf = (l: (typeof lessons)[number]) => resolveLessonTeacher(l, candidates.get(l.classId) ?? [])?.staffId ?? null;
+    // Jadval bo'yicha meniki (hafta bo'yi) — ma'lumot xatolari shundan; o'rinbosarlik faqat bugungi darslarga ta'sir qiladi.
+    const mine = lessons.filter((l) => teaching.includes(l.classId) && teacherOf(l) === actor.staffId);
     const holidays = new Map(holiday ? [[holiday.date, holiday.name]] : []);
 
-    const todays = mine
+    const todays = lessons
       .filter((l) => l.weekday === weekday)
       .flatMap((l): TodayLesson[] => {
+        const covering = substitute.get(substitutionKey(l.classId, l.periodNo));
+        const scheduled = teacherOf(l);
+        // Bugun o'rinbosar bo'lsa — darsni u o'tadi (men emas yoki men — boshqaning o'rniga).
+        if ((covering ?? scheduled) !== actor.staffId) return [];
         const cls = classById.get(l.classId);
         if (!cls || dayOffOf(day, cls.shift, holidays)) return [];
         // Qo'ng'iroq jadvalida endi yo'q davr — vaqtini bilib bo'lmaydi, ko'rsatilmaydi.
         const period = lessonPeriods(parsePeriods(cls.shift.periods)).find((p) => p.no === l.periodNo);
         if (!period) return [];
-        return [{ lessonId: l.id, classId: l.classId, className: cls.name, subject: l.subject, room: l.room, periodNo: l.periodNo, start: period.start, end: period.end }];
+        return [
+          {
+            lessonId: l.id,
+            classId: l.classId,
+            className: cls.name,
+            subject: l.subject,
+            room: l.room,
+            periodNo: l.periodNo,
+            start: period.start,
+            end: period.end,
+            ...(covering === actor.staffId && scheduled !== actor.staffId && { substitute: true as const }),
+          },
+        ];
       });
     const withStates = lessonStates(todays, minute);
 

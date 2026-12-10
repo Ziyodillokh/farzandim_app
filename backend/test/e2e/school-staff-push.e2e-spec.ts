@@ -134,6 +134,21 @@ describe('School staff push delivery (P18)', () => {
       expect(pushes()).toHaveLength(1);
     });
 
+    it("a substitution moves the lesson: the substitute's NEXT_BREAK waits, the replaced teacher's goes right away", async () => {
+      // Bugun 8-B 4-dars (10:55–11:40) — w.teacher o'rniga sinf rahbari (o'zining dars yuklamasi yo'q).
+      await t.prisma.schoolSubstitution.create({ data: { schoolId: w.schoolId, classId: w.classB, date: DAY, periodNo: 4, staffId: w.homeroom.staffId } });
+      await phone(w.homeroom.staffId, 'homeroom-token');
+      await enqueue();
+      await enqueue({ staffId: w.homeroom.staffId, dedupeKey: 'PARENT_MESSAGE:thread-2', data: { threadId: 'thread-2' } });
+      const sentTo = () => t.fcm.sent.flatMap((s) => s.tokens ?? []);
+
+      await dispatch(DAY, '11:00');
+      expect(sentTo()).toEqual([TOKEN]);
+
+      await dispatch(DAY, '11:41');
+      expect(sentTo()).toEqual([TOKEN, 'homeroom-token']);
+    });
+
     it('quiet hours: everything is held and goes out as ONE morning digest after 07:30, before the first lesson', async () => {
       await enqueue();
       await enqueue({ kind: 'EARLY_EXIT', urgency: 'NOW', dedupeKey: 'EARLY_EXIT:e1' });

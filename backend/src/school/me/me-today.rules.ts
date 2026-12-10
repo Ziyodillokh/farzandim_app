@@ -14,6 +14,8 @@ export interface TodayLesson {
   periodNo: number;
   start: string;
   end: string;
+  /** Bugun o'rinbosar sifatida (panelda tayinlangan, P29c) — jadvalda boshqa o'qituvchining darsi. */
+  substitute?: true;
 }
 
 /** `DONE` — tugagan, `NOW` — ketmoqda, `NEXT` — keyingisi (bittasi), `LATER` — undan keyingilar. */
