@@ -1,9 +1,12 @@
 // O'quvchi kartasi (D15): sinf ichidan (D05) ochiladi, faqat ko'rish; «Kartani bloklash» — sabab bir bosishda → PIN;
-// varaq yoki PIN yopilsa so'rov ketmaydi; rad etilsa — sababi; javob yo'qolsa — o'sha kalit.
+// varaq yoki PIN yopilsa so'rov ketmaydi; rad etilsa — sababi; javob yo'qolsa — o'sha kalit. Sarlavha ostida
+// «6-B · P-0912», «Bugun» — bugungi kirish; vasiy ilovada bo'lsa — varaqda «Ota-onaga xabar ketadi · ilova orqali».
 
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_student.dart';
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/leader_student_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/student_card_texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +36,9 @@ Future<void> _chooseBlock(WidgetTester tester, String choice) async {
 }
 
 Map<String, Object?> _blockedCard(String reason) => cardJson('card-1', '0024001912', status: reason);
+
+const _nb = '\u00A0';
+const _dot = '$_nb· ';
 
 void main() {
   testWidgets("sinf ichidan: karta, vasiy (qo'ng'iroq), davomat belgilash yo'q", (tester) async {
@@ -137,5 +143,74 @@ void main() {
 
     expect(find.byKey(const Key('student.block')), findsNothing);
     expect(find.byKey(const Key('student.noCard')), findsOneWidget);
+  });
+
+  group('sarlavha, bugungi kirish va ota-onaga xabar', () {
+    testWidgets('«6-B · P-0912», «Kirish · 08:41 · karta», vasiy «ilovada»; varaqda — ilova orqali xabar', (
+      tester,
+    ) async {
+      await _openStudent(tester, manageServer());
+
+      expect(find.text('6⁠-⁠B$_dot${'P‑0912'}'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('student.entry')),
+          matching: find.text('Kirish${_dot}08:41${_dot}karta'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('${_dot}ilovada'), findsOneWidget);
+
+      await tapKey(tester, 'student.block');
+      expect(find.byKey(const Key('block.parentNote')), findsOneWidget);
+      expect(find.text('Ota-onaga xabar ketadi${_dot}ilova orqali'), findsOneWidget);
+    });
+
+    testWidgets("kioskda kirgan — «Kartasiz · 08:41, navbatchi»; vasiy ilovada emas — varaqda xabar yo'q", (
+      tester,
+    ) async {
+      final server = manageServer()
+        ..on(
+          'GET',
+          studentPath('s1'),
+          () =>
+              (status: 200, body: leaderStudentJson(guardianInApp: false, entry: entryJson('08:41', method: 'KIOSK'))),
+        );
+      await _openStudent(tester, server);
+
+      expect(find.text('Kartasiz${_dot}08:41, navbatchi'), findsOneWidget);
+      expect(find.textContaining('ilovada'), findsNothing);
+
+      await tapKey(tester, 'student.block');
+      expect(find.byKey(const Key('block.sheet')), findsOneWidget);
+      expect(find.byKey(const Key('block.parentNote')), findsNothing);
+    });
+
+    testWidgets("bugun kirmagan; eski server (kod va kirish yo'q) — faqat sinf", (tester) async {
+      final body = leaderStudentJson(entry: null)
+        ..remove('studentCode')
+        ..remove('entryToday');
+      final server = manageServer()..on('GET', studentPath('s1'), () => (status: 200, body: body));
+      await _openStudent(tester, server);
+
+      expect(find.text('Bugun kirmagan'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('student.place'))).data,
+        '6⁠-⁠B',
+      );
+    });
+
+    test('kirish matnlari va server javobi', () {
+      expect(entryTodayText(const StudentEntry(time: '07:58', method: EntryMethod.qr)), 'Kirish${_dot}07:58${_dot}QR');
+      expect(
+        entryTodayText(const StudentEntry(time: '09:05', method: EntryMethod.manual)),
+        "Kartasiz${_dot}09:05, qo'lda",
+      );
+      expect(entryTodayText(null), 'Bugun kirmagan');
+      expect(StudentEntry.fromJson({'time': '08:00', 'method': 'SOMETHING'})?.method, EntryMethod.manual);
+      expect(StudentEntry.fromJson(null), isNull);
+      expect(studentPlaceLine(null, 'P-1'), 'P‑1');
+      expect(studentPlaceLine('9-A', ''), '9⁠-⁠A');
+    });
   });
 }

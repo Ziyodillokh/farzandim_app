@@ -1,12 +1,15 @@
 // «Favqulodda» (TZ U57, dizayn D11): butun maktabda School Mode o'chadi — hamma telefonlar ochiladi. Barmoq izi o'rniga
 // 3 soniya bosib turish (tezlik muhim; qisqa bosish hech narsa qilmaydi). Sabab bir bosishda (Evakuatsiya tanlangan
-// turadi), «Boshqa» — izoh bilan. Yoqilgach: tepada qizil tasma va «Qaytarish» (PIN / barmoq izi), ota-onalarga e'lon —
-// ixtiyoriy (server so'rovida xabar yo'q, e'lon alohida yuboriladi).
+// turadi), «Boshqa» — izoh bilan. «Ota-onalarga xabar» — ixtiyoriy (sukut — o'chiq): yoqilsa, tayyor matn («Bolalar
+// xavfsiz joyda», o'zgartirsa bo'ladi) so'rov bilan ketadi va server rejimni yoqqach shoshilinch e'lon yuboradi (xabar
+// ketmasa ham rejim yoqiladi — natija ko'rsatiladi). Yoqilgach: tepada qizil tasma va «Qaytarish» (PIN / barmoq izi),
+// «Ota-onalarga e'lon» — alohida e'lon uchun qoladi.
 //
 // Server rejimni Toshkent kuni oxirigacha yoqadi — ertaga School Mode o'zi qaytadi (dizayndagi «60 daqiqa» emas).
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart' show WordSafeText;
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/application/action_key.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
@@ -31,19 +34,31 @@ class EmergencyPage extends ConsumerStatefulWidget {
   ConsumerState<EmergencyPage> createState() => _EmergencyPageState();
 }
 
+/// Bitta yoqish: sabab va ota-onalarga xabar (`null` — xabarsiz). Ikkalasidan biri o'zgarsa — yangi kalit.
+typedef _TurnOn = ({String reason, String? parentMessage});
+
 class _EmergencyPageState extends ConsumerState<EmergencyPage> {
   final _note = TextEditingController();
-  final _key = ActionKey<String>();
+  final _parentText = TextEditingController(text: emergencyParentDefault);
+  final _key = ActionKey<_TurnOn>();
   EmergencyReason _reason = EmergencyReason.evacuation;
+  bool _notifyParents = false;
   bool _sending = false;
   bool _showErrors = false;
   String? _error;
+  EmergencyParentMessage? _parentResult;
 
   @override
   void dispose() {
     _note.dispose();
+    _parentText.dispose();
     super.dispose();
   }
+
+  /// Serverga ketadigan xabar; o'chiq bo'lsa — `null`.
+  String? get _parentMessage => _notifyParents ? _parentText.text.trim() : null;
+
+  String? get _parentError => _showErrors && _parentMessage == '' ? 'Xabar matnini yozing' : null;
 
   /// Serverga ketadigan sabab: «Evakuatsiya», «Zilzila» yoki «Boshqa» izohi.
   String get _reasonText => switch (_reason) {
@@ -66,11 +81,19 @@ class _EmergencyPageState extends ConsumerState<EmergencyPage> {
       _error = null;
     });
     final reason = _reasonText;
-    if (reason.isEmpty) return;
+    final parentMessage = _parentMessage;
+    if (reason.isEmpty || parentMessage == '') return;
     setState(() => _sending = true);
     try {
-      await ref.read(schoolModeRepositoryProvider).turnOn(reason: reason, submissionKey: _key.keyFor(reason));
+      final state = await ref
+          .read(schoolModeRepositoryProvider)
+          .turnOn(
+            reason: reason,
+            parentMessage: parentMessage,
+            submissionKey: _key.keyFor((reason: reason, parentMessage: parentMessage)),
+          );
       _key.clear();
+      if (mounted) setState(() => _parentResult = state.parentMessage);
       _refresh();
     } on ApiFailure catch (failure) {
       _key.settle(failure);
@@ -137,14 +160,22 @@ class _EmergencyPageState extends ConsumerState<EmergencyPage> {
     );
   }
 
-  /// Yoqilgan: qizil tasma, «Qaytarish», ota-onalarga e'lon (ixtiyoriy).
+  /// Yoqilgan: qizil tasma, «Qaytarish», ota-onalarga xabar natijasi (so'ralgan bo'lsa) va e'lon (ixtiyoriy).
   List<Widget> _activeContent(EmergencyState emergency, {required bool canRestore, required StaffMe? me}) => [
     EmergencyBand(emergency: emergency, canRestore: canRestore),
-    const GNote(
-      key: Key('emergency.parentsHint'),
-      icon: GIcons.megaphoneSimple,
-      text: "Ota-onalarga xabar — ixtiyoriy: masalan, «Bolalar xavfsiz joyda». E'lon alohida yuboriladi.",
-    ),
+    if (_parentResult case final result?)
+      GNote(
+        key: const Key('emergency.parentResult'),
+        kind: result.sent ? GNoteKind.ok : GNoteKind.warn,
+        icon: result.sent ? GIcons.checkCircle : GIcons.megaphoneSimple,
+        text: emergencyParentResultText(result),
+      )
+    else
+      const GNote(
+        key: Key('emergency.parentsHint'),
+        icon: GIcons.megaphoneSimple,
+        text: "Ota-onalarga xabar — ixtiyoriy: masalan, «Bolalar xavfsiz joyda». E'lon alohida yuboriladi.",
+      ),
     if (LeaderPermission.canAnnounce(me))
       GButton(
         key: const Key('emergency.announce'),
@@ -206,6 +237,26 @@ class _EmergencyPageState extends ConsumerState<EmergencyPage> {
         textCapitalization: TextCapitalization.sentences,
         onChanged: (_) => setState(() => _error = null),
       ),
+    _ParentMessageRow(
+      enabled: !_sending,
+      value: _notifyParents,
+      onChanged: (value) => setState(() {
+        _notifyParents = value;
+        _error = null;
+      }),
+    ),
+    if (_notifyParents)
+      GTextField(
+        key: const Key('emergency.parentText'),
+        label: 'Xabar matni',
+        hint: emergencyParentDefault,
+        controller: _parentText,
+        maxLength: emergencyParentMax,
+        enabled: !_sending,
+        error: _parentError,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => setState(() => _error = null),
+      ),
     GList(
       children: [
         GListItem(
@@ -223,4 +274,43 @@ class _EmergencyPageState extends ConsumerState<EmergencyPage> {
       ],
     ),
   ];
+}
+
+/// «Ota-onalarga xabar» (D11): o'chiq turadi; yoqilsa — matn maydoni ochiladi.
+class _ParentMessageRow extends StatelessWidget {
+  const _ParentMessageRow({required this.enabled, required this.value, required this.onChanged});
+
+  final bool enabled;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => GGlass(
+    key: const Key('emergency.parents'),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+    child: Row(
+      children: [
+        const GTile(icon: GIcons.megaphoneSimple, hue: GHue.gold, size: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // «Ota-onalarga» chiziqchadan bo'linmasin.
+              WordSafeText('Ota\u2060-\u2060onalarga xabar', style: GText.itemTitle, maxLines: 2),
+              const SizedBox(height: 2),
+              Text(value ? 'Yoqilgach darhol yuboriladi' : 'Ixtiyoriy', style: GText.caption),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        GSwitch(
+          key: const Key('emergency.parents.switch'),
+          value: value,
+          semanticLabel: 'Ota-onalarga xabar',
+          onChanged: enabled ? onChanged : null,
+        ),
+      ],
+    ),
+  );
 }

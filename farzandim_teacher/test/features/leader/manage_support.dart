@@ -29,6 +29,10 @@ String appCodePath(String id) => '/school/staff/$id/app-code';
 String revokePath(String id) => '/school/staff/$id/mobile-revoke';
 String studentPath(String id) => '/school/leader/students/$id';
 String blockPath(String cardId) => '/school/cards/$cardId/block';
+const studentsSummaryPath = '/school/leader/students/summary';
+const exceptionsPath = '/school/school-mode/exceptions';
+String revokeExceptionPath(String id) => '$exceptionsPath/$id/revoke';
+const remindersPath = '/school/leader/reminders';
 
 const keyHeader = 'Idempotency-Key';
 
@@ -45,7 +49,9 @@ const leaderCommonPermissions = [
   'messages.sendSchool',
   'messages.sendClass',
   'schoolMode.view',
+  'schoolMode.exception',
   'schoolMode.emergency',
+  'reminders.manage',
   'staff.view',
   'staff.appAccess',
   'payments.view',
@@ -160,8 +166,9 @@ Map<String, Object?> staffItemJson(
   'classNames': classNames,
 };
 
-/// 5 xodim: direktor, admin, sinf rahbari, ulanmagan o'qituvchi, to'xtatilgan navbatchi.
-Map<String, Object?> staffListJson({List<Map<String, Object?>>? items}) {
+/// 5 xodim: direktor, admin, sinf rahbari, ulanmagan o'qituvchi, to'xtatilgan navbatchi. Bugun ilovani ochgan —
+/// [inAppToday] (sukut — ulanganlar soni).
+Map<String, Object?> staffListJson({List<Map<String, Object?>>? items, int? inAppToday}) {
   final rows =
       items ??
       [
@@ -182,7 +189,12 @@ Map<String, Object?> staffListJson({List<Map<String, Object?>>? items}) {
   final connected = rows.where((row) => row['appConnected'] == true).length;
   return {
     'items': rows,
-    'summary': {'total': rows.length, 'connected': connected, 'notConnected': rows.length - connected},
+    'summary': {
+      'total': rows.length,
+      'connected': connected,
+      'notConnected': rows.length - connected,
+      'inAppToday': inAppToday ?? connected,
+    },
   };
 }
 
@@ -230,16 +242,110 @@ Map<String, Object?> cardJson(String id, String number, {String status = 'ACTIVE
   'blockedReason': reason,
 };
 
-Map<String, Object?> leaderStudentJson({List<Map<String, Object?>>? cards}) => {
+/// `entryToday`: `{time, method}` yoki `null` (bugun kirmagan).
+Map<String, Object?> entryJson(String time, {String method = 'CARD'}) => {'time': time, 'method': method};
+
+/// 6-B, P-0912; ona ilovada ([guardianInApp]), bugun 08:41 da karta bilan kirgan ([entry]).
+Map<String, Object?> leaderStudentJson({
+  List<Map<String, Object?>>? cards,
+  bool guardianInApp = true,
+  Map<String, Object?>? entry = const {'time': '08:41', 'method': 'CARD'},
+}) => {
   'id': 's1',
   'fullName': 'Aliyev Ali',
   'classId': 'c-6b',
   'className': '6-B',
+  'studentCode': 'P-0912',
+  'entryToday': entry,
   'cards': cards ?? [cardJson('card-1', '0024001912')],
   'guardians': [
-    {'id': 'g1', 'fullName': 'Aliyeva Dilnoza', 'relation': 'MOTHER', 'phone': '+998901234567'},
+    {
+      'id': 'g1',
+      'fullName': 'Aliyeva Dilnoza',
+      'relation': 'MOTHER',
+      'phone': '+998901234567',
+      'inApp': guardianInApp,
+    },
   ],
 };
+
+Map<String, Object?> studentsSummaryJson({int total = 648, int withoutCard = 5}) => {
+  'total': total,
+  'withoutCard': withoutCard,
+};
+
+/// Faol istisno: Aliyev Ali (6-B), 14:30 gacha, sinf rahbari bergan.
+Map<String, Object?> exceptionJson(
+  String id, {
+  String student = 'Aliyev Ali',
+  String className = '6-B',
+  String until = '2026-12-09T09:30:00.000Z',
+  String reason = 'Shifokor qabuli',
+  String? byName = 'Tosheva Malika',
+}) => {
+  'id': id,
+  'studentId': 's-$id',
+  'studentName': student,
+  'classId': 'c-6b',
+  'className': className,
+  'from': '2026-12-09T05:00:00.000Z',
+  'until': until,
+  'reason': reason,
+  'byStaffId': 'st-hr',
+  'byName': byName,
+  'status': 'ACTIVE',
+};
+
+/// Ikki faol istisno (overview `activeExceptions: 2` bilan mos).
+Map<String, Object?> exceptionsJson([List<Map<String, Object?>>? items]) => {
+  'items':
+      items ??
+      [
+        exceptionJson('ex-1'),
+        exceptionJson('ex-2', student: 'Boboyeva Malika', className: '7-A', reason: 'Oilaviy sabab', byName: '—'),
+      ],
+};
+
+Map<String, Object?> reminderJson(
+  String id, {
+  String kind = 'MEETING',
+  String title = 'Ota-onalar majlisi',
+  String body = 'Majlis 18:00 da, faollar zalida',
+  String nextAt = '2026-12-10T09:00:00',
+  String repeat = 'NONE',
+  String audienceKind = 'SCHOOL',
+  List<String> audienceNames = const [],
+  int recipients = 412,
+}) => {
+  'id': id,
+  'kind': kind,
+  'title': title,
+  'body': body,
+  'nextAt': nextAt,
+  'repeat': repeat,
+  'audienceKind': audienceKind,
+  'audienceNames': audienceNames,
+  'recipients': recipients,
+};
+
+/// Uchta faol eslatma.
+Map<String, Object?> remindersJson([List<Map<String, Object?>>? items]) => pageJson(
+  items ??
+      [
+        reminderJson('r1'),
+        reminderJson(
+          'r2',
+          kind: 'EXAM',
+          title: 'Chorak nazorati',
+          repeat: 'WEEKLY',
+          audienceKind: 'CLASSES',
+          audienceNames: const ['9-A', '9-B'],
+          recipients: 54,
+        ),
+        reminderJson('r3', kind: 'HOLIDAY', title: "Qishki ta'til", nextAt: '2026-12-25T09:00:00'),
+      ],
+  limit: 100,
+);
 
 /// Direktor (yoki [role]) — «Boshqaruv» uchun hamma javob tayyor.
 RecordingServer manageServer({String role = 'DIRECTOR', bool emergency = false}) => leaderServer()
@@ -247,7 +353,11 @@ RecordingServer manageServer({String role = 'DIRECTOR', bool emergency = false})
   ..on('GET', overviewPath, () => (status: 200, body: overviewJson(emergency: emergency)))
   ..on('GET', staffListPath, () => (status: 200, body: staffListJson()))
   ..on('GET', staffCardPath('st-hr'), () => (status: 200, body: staffCardJson()))
-  ..on('GET', studentPath('s1'), () => (status: 200, body: leaderStudentJson()));
+  ..on('GET', studentPath('s1'), () => (status: 200, body: leaderStudentJson()))
+  ..on('GET', studentsSummaryPath, () => (status: 200, body: studentsSummaryJson()))
+  ..on('GET', paymentsSummaryPath, () => (status: 200, body: paymentSummaryJson()))
+  ..on('GET', remindersPath, () => (status: 200, body: remindersJson()))
+  ..on('GET', exceptionsPath, () => (status: 200, body: exceptionsJson()));
 
 /// PIN / barmoq izi oynasi.
 final Finder pinPrompt = find.byType(PinConfirmPage, skipOffstage: false);

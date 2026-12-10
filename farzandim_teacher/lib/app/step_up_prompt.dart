@@ -28,6 +28,7 @@ const Map<String, String> stepUpReasons = {
   'POST /school/leader/payments/verifications/:id/answer': 'Chekka javobni PIN kod bilan tasdiqlang',
   'POST /school/leader/payments/verifications/:id/close': 'Chekni yopishni PIN kod bilan tasdiqlang',
   'POST /school/school-mode/emergency/off': "School Mode'ni qaytarishni PIN kod bilan tasdiqlang",
+  'POST /school/school-mode/exceptions/:id/revoke': 'Istisnoni bekor qilishni PIN kod bilan tasdiqlang',
   'POST /school/cards/:id/block': 'Kartani bloklashni PIN kod bilan tasdiqlang',
   'POST /school/leader/staff': 'Yangi xodimni PIN kod bilan tasdiqlang',
   'POST /school/leader/staff/:id/suspend': "To'xtatishni PIN kod bilan tasdiqlang",

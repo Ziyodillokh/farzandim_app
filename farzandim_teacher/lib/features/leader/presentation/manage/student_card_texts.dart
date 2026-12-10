@@ -37,6 +37,27 @@ String cardBlockedText(StudentCardInfo card) {
   ].join(dot);
 }
 
+/// Sarlavha ostida: «6-B · P-0912» (bor qismlari).
+String studentPlaceLine(String? className, String? studentCode) => [
+  if (className != null && className.isNotEmpty) classLabel(className),
+  if (studentCode != null && studentCode.isNotEmpty) studentCode.replaceAll('-', '‑'),
+].join(dot);
+
+/// Bugungi kirish (D15): «Kirish · 08:41 · karta», «Kartasiz · 08:41, navbatchi» yoki «Bugun kirmagan».
+String entryTodayText(StudentEntry? entry) {
+  if (entry == null) return 'Bugun kirmagan';
+  final time = entry.time;
+  return switch (entry.method) {
+    EntryMethod.card => 'Kirish$dot$time${dot}karta',
+    EntryMethod.qr => 'Kirish$dot$time${dot}QR',
+    EntryMethod.kiosk => 'Kartasiz$dot$time, navbatchi',
+    EntryMethod.manual => "Kartasiz$dot$time, qo'lda",
+  };
+}
+
+/// Bloklash oynasida — vasiy Parvoz Parents ilovasida bo'lsa (server push yuboradi; SMS yo'q).
+const blockParentNote = 'Ota-onaga xabar ketadi${dot}ilova orqali';
+
 String blockChoiceTitle(CardBlockChoice choice) => switch (choice) {
   CardBlockChoice.lost => "Yo'qoldi",
   CardBlockChoice.broken => 'Singan',

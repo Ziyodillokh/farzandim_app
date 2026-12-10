@@ -96,4 +96,26 @@ void main() {
       expect(paragraphOf(tester, find.text(long.toUpperCase())).didExceedMaxLines, isTrue);
     });
   });
+  group('GTopBar', () {
+    Widget bar(String title) => GTopBar(
+      title: title,
+      leading: GTopBar.back(label: 'Orqaga', onPressed: () {}),
+    );
+
+    testWidgets("bitta uzun so'z sig'masa — so'z o'rtasidan uzilmaydi, shrift kichrayadi", (tester) async {
+      await pumpScaled(tester, bar('Favqulodda'));
+      await tester.runAsync(GoogleFonts.pendingFonts);
+      await pumpScaled(tester, bar('Favqulodda'));
+
+      final paragraph = paragraphOf(tester, find.text('Favqulodda'));
+      expect(lineTops(paragraph, 'Favqulodda'), hasLength(1));
+      expect(tester.widget<Text>(find.text('Favqulodda')).style!.fontSize, lessThan(GText.topTitle.fontSize!));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("qisqa sarlavha — o'z o'lchamida", (tester) async {
+      await pumpScaled(tester, bar('Xabar'));
+      expect(tester.widget<Text>(find.text('Xabar')).style!.fontSize, GText.topTitle.fontSize);
+    });
+  });
 }

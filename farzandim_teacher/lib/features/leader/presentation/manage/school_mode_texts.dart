@@ -110,6 +110,45 @@ String emergencyFailureText(ApiFailure failure, {required bool turningOn}) => sw
   RequestFailure(statusCode: 409) when turningOn => 'Favqulodda rejim allaqachon yoqilgan.',
   RequestFailure(statusCode: 409) => "Favqulodda rejim allaqachon o'chirilgan.",
   RequestFailure(statusCode: 403, code: ApiErrorCode.forbidden) => "Bu amal uchun huquqingiz yo'q.",
-  ValidationFailure() => 'Sababni yozing (300 belgigacha).',
+  ValidationFailure() => 'Sababni va xabarni yozing (300 belgigacha).',
+  _ => failureText(failure),
+};
+
+// ─── Ota-onalarga xabar (D11) ──────────────────────────────────────────
+
+/// Tayyor matn (o'zgartirsa bo'ladi).
+const String emergencyParentDefault = 'Bolalar xavfsiz joyda';
+
+/// Server `EMERGENCY_PARENT_MESSAGE_MAX`.
+const int emergencyParentMax = 300;
+
+/// Yoqilgandan keyin: xabar ketdimi.
+String emergencyParentResultText(EmergencyParentMessage result) => result.sent
+    ? (result.recipients > 0
+          ? "Ota-onalarga xabar yuborildi$dot${countOf(result.recipients, 'vasiy')}"
+          : 'Xabar yuboriladigan vasiy topilmadi')
+    : "Ota-onalarga xabar yuborilmadi — pastdagi «Ota-onalarga e'lon» bilan yuboring.";
+
+// ─── Istisnolar («Istisnolar · N») ─────────────────────────────────────
+
+/// «14:30 gacha» (bugun) yoki «12-dekabr, 14:30 gacha».
+String exceptionUntilText(DateTime until, {DateTime? now}) {
+  final today = leaderDayMonth(now ?? DateTime.now());
+  final day = leaderDayMonth(until);
+  final time = '${tashkentClock(until)}${nbsp}gacha';
+  return day == today ? time : '$day, $time';
+}
+
+String exceptionByText(String byName) => 'Bergan: $byName';
+
+String exceptionRevokedText(String studentName) =>
+    "Istisno bekor qilindi — ${studentName.isEmpty ? "o'quvchi" : studentName} telefoni yana cheklanadi.";
+
+String exceptionRevokeFailureText(ApiFailure failure) => switch (failure) {
+  NetworkFailure() => "Javob kelmadi — istisno bekor qilingan bo'lishi mumkin. Qayta urinsangiz, takrorlanmaydi.",
+  RequestFailure(code: idempotencyInProgress) => "So'rov hali bajarilmoqda — birozdan so'ng ro'yxatni yangilang.",
+  RequestFailure(statusCode: 409) => 'Istisno allaqachon tugagan yoki bekor qilingan.',
+  RequestFailure(statusCode: 404) => "Istisno topilmadi — ro'yxat yangilandi.",
+  RequestFailure(statusCode: 403, code: ApiErrorCode.forbidden) => "Istisnoni bekor qilishga huquqingiz yo'q.",
   _ => failureText(failure),
 };

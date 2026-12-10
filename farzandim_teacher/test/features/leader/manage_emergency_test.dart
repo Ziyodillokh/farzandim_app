@@ -1,9 +1,12 @@
 // «Favqulodda» (D11): 3 soniya bosib turish (qisqa bosish — hech narsa), sabab bir bosishda, «Boshqa» — izoh bilan;
 // `Idempotency-Key`: javobi yo'qolgan yoqish o'sha kalit bilan qayta, server saqlaydigan xatodan keyin — yangi kalit.
-// Yoqilgach — qizil tasma va ota-onalarga e'lon taklifi.
+// Yoqilgach — qizil tasma va ota-onalarga e'lon taklifi. «Ota-onalarga xabar» — sukut bo'yicha o'chiq; yoqilsa —
+// tahrirlanadigan «Bolalar xavfsiz joyda» favqulodda so'rovi bilan birga ketadi (natijasi tasma ostida).
 
+import 'package:farzandim_teacher/features/leader/domain/school_mode.dart';
 import 'package:farzandim_teacher/features/leader/presentation/announce_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/emergency_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/school_mode_texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +49,25 @@ Future<void> _press(WidgetTester tester, Duration duration) async {
 }
 
 const _fullHold = Duration(milliseconds: 3100);
+
+final Finder _parentField = find.descendant(
+  of: find.byKey(const Key('emergency.parentText')),
+  matching: find.byType(EditableText),
+);
+
+/// Yoqilgan holat + ota-onalarga xabar natijasi.
+Reply _activeWithParents({String status = 'SENT', int recipients = 412}) => (
+  status: 200,
+  body: {
+    ...emergencyJson(active: true),
+    'parentMessage': {'status': status, 'announcementId': status == 'SENT' ? 'an-1' : null, 'recipients': recipients},
+  },
+);
+
+Future<void> _switchParents(WidgetTester tester) async {
+  await tapKey(tester, 'emergency.parents.switch');
+  await scrollTo(tester, _hold);
+}
 
 void main() {
   testWidgets("qisqa bosish hech narsa qilmaydi; 3 soniya — butun maktab bo'yicha yoqiladi, PIN so'ralmaydi", (
@@ -170,5 +192,117 @@ void main() {
 
     await _press(tester, _fullHold);
     expect(find.byKey(const Key('emergency.band')), findsOneWidget);
+  });
+
+  group('ota-onalarga xabar (D11)', () {
+    testWidgets("sukut — o'chiq: so'rovda xabar yo'q, tasma ostida e'lon taklifi", (tester) async {
+      final server = _server();
+      await _openEmergency(tester, server);
+
+      expect(find.byKey(const Key('emergency.parents')), findsOneWidget);
+      expect(find.text('Ixtiyoriy'), findsOneWidget);
+      expect(find.byKey(const Key('emergency.parentText')), findsNothing);
+
+      await _press(tester, _fullHold);
+      expect(server.lastBody('POST', emergencyOnPath), {'scope': 'SCHOOL', 'reason': 'Evakuatsiya'});
+      expect(find.byKey(const Key('emergency.parentsHint')), findsOneWidget);
+      expect(find.byKey(const Key('emergency.parentResult')), findsNothing);
+      expect(find.byKey(const Key('emergency.announce')), findsOneWidget);
+    });
+
+    testWidgets('yoqilsa — «Bolalar xavfsiz joyda» ketadi; natija: nechta vasiyga yuborildi', (tester) async {
+      final server = _server(replies: [_activeWithParents]);
+      await _openEmergency(tester, server);
+
+      await _switchParents(tester);
+      expect(find.text('Yoqilgach darhol yuboriladi'), findsOneWidget);
+      expect(tester.widget<EditableText>(_parentField).controller.text, 'Bolalar xavfsiz joyda');
+
+      await _press(tester, _fullHold);
+      expect(pinPrompt, findsNothing);
+      expect(server.lastBody('POST', emergencyOnPath), {
+        'scope': 'SCHOOL',
+        'reason': 'Evakuatsiya',
+        'parentMessage': 'Bolalar xavfsiz joyda',
+      });
+      expect(find.byKey(const Key('emergency.band')), findsOneWidget);
+      expect(find.byKey(const Key('emergency.parentResult')), findsOneWidget);
+      expect(find.text('Ota-onalarga xabar yuborildi · 412 vasiy'), findsOneWidget);
+      // «Ota-onalarga e'lon» tugmasi qoladi.
+      expect(find.byKey(const Key('emergency.announce')), findsOneWidget);
+    });
+
+    testWidgets("matn bo'sh — yuborilmaydi, xato ko'rinadi; tahrirlangan matn ketadi", (tester) async {
+      final server = _server();
+      await _openEmergency(tester, server);
+
+      await _switchParents(tester);
+      await tester.enterText(_parentField, '   ');
+      await tester.pump();
+      await _press(tester, _fullHold);
+      expect(server.count('POST', emergencyOnPath), 0);
+      expect(find.text('Xabar matnini yozing'), findsOneWidget);
+
+      await tester.enterText(_parentField, ' Bolalar sport zalida, xavfsiz ');
+      await tester.pump();
+      await _press(tester, _fullHold);
+      expect(server.count('POST', emergencyOnPath), 1);
+      expect(
+        (server.lastBody('POST', emergencyOnPath)! as Map)['parentMessage'],
+        'Bolalar sport zalida, xavfsiz',
+      );
+    });
+
+    testWidgets('yuborilmadi (FAILED) — ogohlantirish, favqulodda baribir yoqilgan', (tester) async {
+      final server = _server(replies: [() => _activeWithParents(status: 'FAILED', recipients: 0)]);
+      await _openEmergency(tester, server);
+
+      await _switchParents(tester);
+      await _press(tester, _fullHold);
+      expect(find.byKey(const Key('emergency.band')), findsOneWidget);
+      expect(find.textContaining('Ota-onalarga xabar yuborilmadi'), findsOneWidget);
+      expect(find.byKey(const Key('emergency.announce')), findsOneWidget);
+    });
+
+    testWidgets("javob kelmadi — o'sha kalit; xabar o'zgarsa yoki o'chirilsa — yangi kalit", (tester) async {
+      final server = _server(
+        replies: [
+          () => null,
+          () => null,
+          () => null,
+          _activeWithParents,
+        ],
+      );
+      await _openEmergency(tester, server);
+
+      await _switchParents(tester);
+      await _press(tester, _fullHold);
+      await _press(tester, _fullHold);
+      await scrollTo(tester, find.byKey(const Key('emergency.parentText')));
+      await tester.enterText(_parentField, 'Bolalar hovlida, xavfsiz');
+      await tester.pump();
+      await scrollTo(tester, _hold);
+      await _press(tester, _fullHold);
+      await _switchParents(tester);
+      await _press(tester, _fullHold);
+
+      final keys = postKeys(server, emergencyOnPath);
+      expect(keys, hasLength(4));
+      expect(keys[1], keys[0], reason: "javob yo'qoldi — o'sha kalit");
+      expect(keys[2], isNot(keys[1]), reason: "xabar o'zgardi");
+      expect(keys[3], isNot(keys[2]), reason: "xabar o'chirildi");
+      expect(server.lastBody('POST', emergencyOnPath), {'scope': 'SCHOOL', 'reason': 'Evakuatsiya'});
+    });
+
+    test("natija matni: vasiy topilmadi; server javobi o'qiladi", () {
+      expect(
+        emergencyParentResultText(const EmergencyParentMessage(sent: true, recipients: 0)),
+        'Xabar yuboriladigan vasiy topilmadi',
+      );
+      expect(EmergencyParentMessage.fromJson(null), isNull);
+      final parsed = EmergencyParentMessage.fromJson({'status': 'SENT', 'recipients': 3})!;
+      expect((parsed.sent, parsed.recipients), (true, 3));
+      expect(EmergencyParentMessage.fromJson({'status': 'FAILED'})!.sent, isFalse);
+    });
   });
 }

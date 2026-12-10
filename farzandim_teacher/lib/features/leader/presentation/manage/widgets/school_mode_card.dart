@@ -16,11 +16,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 /// Holat: yuklanmoqda, xato (qayta urinish bilan) yoki kartaning o'zi. [onEmergency] — «Favqulodda» tugmasi (ruxsat
-/// bo'lmasa — `null`, tugma yo'q).
+/// bo'lmasa — `null`, tugma yo'q); [onExceptions] — «Istisnolar · N» ro'yxati (`null` — faqat son).
 class SchoolModeCard extends ConsumerWidget {
-  const SchoolModeCard({required this.onEmergency, super.key});
+  const SchoolModeCard({required this.onEmergency, super.key, this.onExceptions});
 
   final VoidCallback? onEmergency;
+  final VoidCallback? onExceptions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,7 +30,7 @@ class SchoolModeCard extends ConsumerWidget {
     final error = value.hasError && !value.isLoading ? value.error : null;
     final Widget body;
     if (data != null) {
-      body = _ModeSummary(overview: data, onEmergency: onEmergency);
+      body = _ModeSummary(overview: data, onEmergency: onEmergency, onExceptions: onExceptions);
     } else if (error != null) {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,10 +69,11 @@ class SchoolModeCard extends ConsumerWidget {
 }
 
 class _ModeSummary extends StatelessWidget {
-  const _ModeSummary({required this.overview, required this.onEmergency});
+  const _ModeSummary({required this.overview, required this.onEmergency, required this.onExceptions});
 
   final SchoolModeOverview overview;
   final VoidCallback? onEmergency;
+  final VoidCallback? onExceptions;
 
   @override
   Widget build(BuildContext context) {
@@ -107,11 +109,21 @@ class _ModeSummary extends StatelessWidget {
         ),
         if (exceptions > 0) ...[
           const SizedBox(height: 12),
-          Text(
-            "Faol istisnolar$dot${countOf(exceptions, 'ta')} — ro'yxati Maktab panelida",
-            key: const Key('manage.mode.exceptions'),
-            style: GText.caption,
-          ),
+          if (onExceptions case final open?)
+            GButton(
+              key: const Key('manage.mode.exceptions'),
+              label: 'Istisnolar$dot$exceptions',
+              icon: GIcons.shieldCheck,
+              kind: GButtonKind.ghost,
+              size: GButtonSize.md,
+              onPressed: open,
+            )
+          else
+            Text(
+              "Faol istisnolar$dot${countOf(exceptions, 'ta')}",
+              key: const Key('manage.mode.exceptions'),
+              style: GText.caption,
+            ),
         ],
         if (onEmergency != null && !overview.emergency.active) ...[
           const SizedBox(height: 14),

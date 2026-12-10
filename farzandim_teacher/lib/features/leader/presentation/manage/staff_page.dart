@@ -1,7 +1,8 @@
-// «Xodimlar» (TZ U58, dizayn D12): kim ilovada, kim ulanmagan. Qidiruv (ism, lavozim, sinf) va saralash; qator —
-// xodim varag'iga (D13). «Yangi xodim» — faqat direktor (`staff.manage`).
+// «Xodimlar» (TZ U58, dizayn D12): kim ilovada, kim ulanmagan. Qidiruv (ism, lavozim, sinf) va saralash (Hammasi,
+// Ulanmagan, Rahbariyat, Navbatchi, To'xtatilgan); qator — xodim varag'iga (D13). «Yangi xodim» — faqat direktor
+// (`staff.manage`). Tepada «Bugun ilovada · 51 / 54» — bugun ilovani ochganlarning umumiy soni.
 //
-// «Ustoz kafolati»: ro'yxatda faqat holat (faol / ulanmagan / to'xtatilgan) — faollik sonlari yo'q.
+// «Ustoz kafolati»: ro'yxatda faqat holat (faol / ulanmagan / to'xtatilgan) — faollik sonlari, kim qachon kirgani yo'q.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -20,12 +21,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
-enum StaffFilter { all, notConnected, leaders, suspended }
+enum StaffFilter { all, notConnected, leaders, duty, suspended }
 
 String staffFilterTitle(StaffFilter filter) => switch (filter) {
   StaffFilter.all => 'Hammasi',
   StaffFilter.notConnected => 'Ulanmagan',
   StaffFilter.leaders => 'Rahbariyat',
+  StaffFilter.duty => 'Navbatchi',
   StaffFilter.suspended => "To'xtatilgan",
 };
 
@@ -33,8 +35,13 @@ bool staffMatches(StaffListItem item, StaffFilter filter) => switch (filter) {
   StaffFilter.all => true,
   StaffFilter.notConnected => item.active && !item.appConnected,
   StaffFilter.leaders => StaffRole.isLeader(item.role),
+  StaffFilter.duty => item.role == StaffRole.duty,
   StaffFilter.suspended => !item.active,
 };
+
+/// «Bugun ilovada · 51 / 54» — faqat umumiy son.
+String staffInAppText(StaffDirectory directory) =>
+    'Bugun ilovada$dot${directory.inAppToday}$nbsp/$nbsp${directory.total}';
 
 class StaffPage extends ConsumerStatefulWidget {
   const StaffPage({super.key});
@@ -113,13 +120,13 @@ class _StaffPageState extends ConsumerState<StaffPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Ilovada$dot${directory.connected}$nbsp/$nbsp${directory.total}',
-                    key: const Key('staff.summary.connected'),
-                    style: GText.itemTitle,
-                  ),
+                  Text(staffInAppText(directory), key: const Key('staff.summary.connected'), style: GText.itemTitle),
                   const SizedBox(height: 2),
-                  Text('Telefoni ulangan xodimlar', style: GText.caption),
+                  Text(
+                    'Telefoni ulangan$dot${directory.connected}$nbsp/$nbsp${directory.total}',
+                    key: const Key('staff.summary.linked'),
+                    style: GText.caption,
+                  ),
                 ],
               ),
             ),

@@ -29,6 +29,10 @@ class LeaderStudentsRepository {
     return LeaderPage.fromJson(json, StudentListItem.fromJson);
   }
 
+  /// «Boshqaruv» plitkasi: o'quvchilar va faol kartasizlar soni.
+  Future<StudentsSummary> summary() async =>
+      StudentsSummary.fromJson(jsonObject(await _api.get('/school/leader/students/summary'), 'summary'));
+
   Future<LeaderStudent> student(String id) async => LeaderStudent.fromJson(
     jsonObject(await _api.get('/school/leader/students/${Uri.encodeComponent(id)}'), 'student'),
   );
@@ -50,6 +54,11 @@ class LeaderStudentsRepository {
 
 final leaderStudentsRepositoryProvider = Provider<LeaderStudentsRepository>(
   (ref) => LeaderStudentsRepository(ref.watch(parvozCoreProvider).api),
+);
+
+/// «O'quvchilar · 648 · kartasiz 5» (D10).
+final AutoDisposeFutureProvider<StudentsSummary> studentsSummaryProvider = FutureProvider.autoDispose<StudentsSummary>(
+  (ref) => ref.watch(leaderStudentsRepositoryProvider).summary(),
 );
 
 /// O'quvchi kartasi (D15).
