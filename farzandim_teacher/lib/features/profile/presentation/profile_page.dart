@@ -1,4 +1,6 @@
-// Profil (TZ U06, U08, dizayn E27/E28): qulf sozlamalari, «Qurilmalarim», ilovadan chiqish va hisobni o'chirish.
+// Profil (TZ U06, U08, dizayn E27/E28; rahbar — D19): qulf sozlamalari, «Qurilmalarim», ilovadan chiqish va hisobni
+// o'chirish. Rahbarda qo'shimcha: lavozim, «Xavfsizlik» (2FA holati — Maktab panelida yoqiladi) va «Sozlamalar» (sokin
+// vaqt, shoshilinch). Ikki vakolatli xodimda — «Rejim» (Rahbar ↔ Ustoz).
 //
 // `await` dan keyin `ref` ishlatilmaydi: so'rov ketayotganda sahifa yopilishi mumkin (orqaga, yoki server tozalash pushi
 // sessiyani tugatib, router ulanish ekraniga o'tkazadi) — kerakli obyektlar so'rovdan oldin olinadi.
@@ -6,6 +8,8 @@
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart'
+    show WordSafeText, usesLargeText;
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode_sheet.dart';
@@ -15,6 +19,8 @@ import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
 import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart' show initialsOf;
 import 'package:farzandim_teacher/features/profile/data/profile_repository.dart';
 import 'package:farzandim_teacher/features/profile/domain/device_session.dart';
+import 'package:farzandim_teacher/features/profile/presentation/profile_settings.dart';
+import 'package:farzandim_teacher/features/profile/presentation/profile_texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -78,6 +84,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final me = ref.watch(staffMeProvider).valueOrNull;
     final showBiometrics = biometricSwitchVisible(ref.watch(biometricAvailabilityProvider).valueOrNull);
     final session = ref.read(parvozCoreProvider).session;
+    final leader = me?.isLeader ?? false;
     return Scaffold(
       backgroundColor: GColors.bg,
       body: GScreen(
@@ -90,9 +97,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           // Ikki vakolatli xodim (direktor ham dars beradi) — rejim shu yerdan ham almashadi (D02).
           if (ref.watch(shellModeProvider).canSwitch) const ShellModeSection(),
           GSection(
-            title: 'Qulf',
+            title: leader ? 'Xavfsizlik' : 'Qulf',
             child: GList(
               children: [
+                if (me != null && leader) _TotpRow(enabled: me.totpEnabled),
                 GListItem(
                   key: const Key('profile.changePin'),
                   leading: const GTile(icon: GIcons.password, hue: GHue.slate, size: 40),
@@ -104,6 +112,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ),
           const GSection(title: 'Qurilmalarim', child: _Sessions()),
+          if (leader) const ProfileSettingsSection(),
           GButton(
             key: const Key('profile.signOut'),
             label: 'Ilovadan chiqish',
@@ -142,15 +151,44 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(me.fullName, style: GText.h3, maxLines: 2, overflow: TextOverflow.ellipsis),
-              if (me.schoolName.isNotEmpty) ...[
+              // Egasi qoidasi: ism so'z o'rtasidan uzilmaydi — sig'masa shrift kichrayadi.
+              WordSafeText(me.fullName, key: const Key('profile.name'), style: GText.h3, maxLines: 2),
+              if (profileSubtitle(me) case final subtitle when subtitle.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(me.schoolName, style: GText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  subtitle,
+                  key: const Key('profile.subtitle'),
+                  style: GText.caption,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 2FA holati (faqat ko'rish): Maktab panelida yoqiladi — direktor va administrator uchun majburiy. Katta shriftda holat
+/// izohga tushadi (sarlavha so'z o'rtasidan uzilmasin).
+class _TotpRow extends StatelessWidget {
+  const _TotpRow({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = enabled ? 'Yoqilgan' : "O'chiq";
+    final hint = enabled ? 'Maktab paneliga kirishda' : 'Maktab panelida yoqiladi';
+    final large = usesLargeText(context);
+    return GListItem(
+      key: const Key('profile.totp'),
+      leading: const GTile(icon: GIcons.shieldCheck, hue: GHue.green, size: 40),
+      title: 'Ikki bosqichli kirish (2FA)',
+      subtitle: large ? '$state · $hint' : hint,
+      trailing: large ? null : GChip(label: state, kind: enabled ? GChipKind.ok : GChipKind.warn),
     );
   }
 }
