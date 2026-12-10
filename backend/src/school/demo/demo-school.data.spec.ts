@@ -1,3 +1,4 @@
+import { isValidCardNumber } from '../attendance/card-number';
 import { TEACHING_ROLES } from '../teaching/teaching-rules';
 import { buildDemoSchool, DEMO_REVIEWERS, DEMO_SCHOOL_CODE } from './demo-school.data';
 import { demoId } from './demo-ids';
@@ -75,6 +76,25 @@ describe('buildDemoSchool («Namuna maktabi», TZ P23)', () => {
     expect(new Set(plan.students.map((s) => s.studentCode)).size).toBe(plan.students.length);
     const withGuardian = new Set(plan.studentGuardians.map((l) => l.studentId));
     expect(plan.students.every((s) => withGuardian.has(s.id))).toBe(true);
+  });
+
+  it('kartalar: aksar o\'quvchida faol karta; bir nechtasi kartasiz, bittasi bloklangan; raqam/UID yagona va to\'g\'ri', () => {
+    const studentIds = new Set(plan.students.map((s) => s.id));
+    expect(plan.cards.every((c) => studentIds.has(c.studentId))).toBe(true);
+    expect(new Set(plan.cards.map((c) => c.studentId)).size).toBe(plan.cards.length);
+    expect(new Set(plan.cards.map((c) => c.number)).size).toBe(plan.cards.length);
+    expect(new Set(plan.cards.map((c) => c.uid)).size).toBe(plan.cards.length);
+    expect(plan.cards.every((c) => isValidCardNumber(c.number) && /^[0-9A-F]{14}$/.test(c.uid))).toBe(true);
+
+    const active = plan.cards.filter((c) => c.status === 'ACTIVE');
+    const blocked = plan.cards.filter((c) => c.status === 'BLOCKED');
+    expect(active.length).toBeGreaterThanOrEqual(plan.students.length - 4);
+    expect(plan.students.length - plan.cards.length).toBeGreaterThanOrEqual(2);
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0]).toMatchObject({ blockedReason: expect.any(String), blockedAt: expect.any(Date) });
+
+    const aziza = plan.students.find((s) => s.firstName === 'Aziza' && s.lastName === 'Karimova')!;
+    expect(active.some((c) => c.studentId === aziza.id)).toBe(true);
   });
 
   it('telefonlar haqiqiy raqam bo\'la olmaydi (+998 00 …) — ota-ona hisobiga bog\'lanib qolmaydi', () => {

@@ -34,6 +34,8 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
     classes: await t.prisma.schoolClass.count({ where: { schoolId } }),
     staff: await t.prisma.schoolStaff.count({ where: { schoolId } }),
     students: await t.prisma.schoolStudent.count({ where: { schoolId } }),
+    cards: await t.prisma.schoolCard.count({ where: { schoolId } }),
+    blockedCards: await t.prisma.schoolCard.count({ where: { schoolId, status: 'BLOCKED' } }),
     guardians: await t.prisma.schoolGuardian.count({ where: { schoolId } }),
     assignments: await t.prisma.schoolTeachingAssignment.count({ where: { schoolId } }),
     lessons: await t.prisma.schoolTimetableLesson.count({ where: { schoolId } }),
@@ -68,6 +70,7 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       const before = await counts(school.id);
       expect(before).toMatchObject({ classes: 4, staff: 10, students: 48, assignments: 24, lessons: 144, homework: 6, notes: 0 });
       expect(before).toMatchObject({ threads: 6, messages: 13, notifications: 3 });
+      expect(before).toMatchObject({ cards: 46, blockedCards: 1 });
       expect(before.submissions).toBeGreaterThan(0);
       expect(before.photos).toBeGreaterThan(0);
       expect(first).toMatchObject({ schoolId: school.id, created: true, photos: before.photos, threads: 6 });
