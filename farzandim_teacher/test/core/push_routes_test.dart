@@ -102,18 +102,22 @@ void main() {
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'HOMEWORK_SUBMITTED', 'assignmentId': '../x'}), '/homework');
   });
 
-  test('ANNOUNCEMENT, THREAD_ESCALATED (direktorga) va STAFF_DIGEST — bildirishnomalar lentasi', () {
+  test('ANNOUNCEMENT va STAFF_DIGEST — bildirishnomalar lentasi', () {
     expect(
       pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT', 'announcementId': _uuid, 'count': '1'}),
       '/notifications',
     );
     expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'ANNOUNCEMENT'}), '/notifications');
+    expect(pushRoute({'type': 'STAFF_DIGEST'}), '/notifications');
+  });
+
+  test("THREAD_ESCALATED (direktorga) — rahbar «Xabarlar»idagi suhbat; id'siz yoki buzuq — «Xabarlar»", () {
     expect(
       pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED', 'threadId': _uuid, 'count': '1'}),
-      '/notifications',
+      '/leader/messages/escalations/$_uuid',
     );
-    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED'}), '/notifications');
-    expect(pushRoute({'type': 'STAFF_DIGEST'}), '/notifications');
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED'}), '/leader/messages');
+    expect(pushRoute({'type': 'STAFF_PUSH', 'kind': 'THREAD_ESCALATED', 'threadId': '../x'}), '/leader/messages');
   });
 
   test("noma'lum tur, tozalash xabari va buzuq ma'lumot — manzil yo'q", () {

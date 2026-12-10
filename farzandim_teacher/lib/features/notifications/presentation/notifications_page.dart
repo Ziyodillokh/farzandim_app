@@ -94,7 +94,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             key: const Key('notifications.back'),
             icon: GIcons.arrowLeft,
             label: 'Orqaga',
-            // Push yoki havola orqali ochilgan bo'lsa orqada sahifa yo'q — «Bugun» ga.
+            // Push yoki havola orqali ochilgan bo'lsa orqada sahifa yo'q — `/` ga: u xodimning o'z qobig'i bosh
+            // sahifasiga olib boradi (o'qituvchi — «Bugun», rahbar — «Maktab»).
             onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
           ),
           actions: [

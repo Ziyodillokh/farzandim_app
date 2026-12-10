@@ -8,7 +8,7 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/messages/application/conversation_controller.dart';
 import 'package:farzandim_teacher/features/messages/domain/parent_thread.dart';
-import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
+import 'package:farzandim_teacher/features/messages/presentation/thread_parts.dart';
 import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +19,12 @@ import 'package:parvoz_core/parvoz_core.dart';
 const _directorRole = 'DIRECTOR';
 
 class ThreadPage extends ConsumerStatefulWidget {
-  const ThreadPage({required this.threadId, super.key});
+  const ThreadPage({required this.threadId, super.key, this.backTo = AppRoutes.messages});
 
   final String threadId;
+
+  /// Orqada sahifa bo'lmasa (push yoki havola) — shu ro'yxatga (rahbar qobig'ida — rahbar «Xabarlar»i).
+  final String backTo;
 
   @override
   ConsumerState<ThreadPage> createState() => _ThreadPageState();
@@ -107,7 +110,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     await _act(_controller.escalate, 'Suhbat rahbariyatga bildirildi');
   }
 
-  void _back() => context.canPop() ? context.pop() : context.go(AppRoutes.messages);
+  void _back() => context.canPop() ? context.pop() : context.go(widget.backTo);
 
   @override
   Widget build(BuildContext context) {
@@ -165,9 +168,9 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     final now = DateTime.now();
     return GScreen.slivers(
       controller: _scroll,
-      top: _Header(
+      top: ThreadHeader(
         thread: thread,
-        topic: _lastTopic(state.detail.messages),
+        topic: lastParentTopic(state.detail.messages),
         back: _backButton(),
         actions: [
           if (canEscalate)
@@ -198,17 +201,17 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
                 ),
               ),
             for (final (index, message) in state.detail.messages.indexed) ...[
-              if (index == 0 || !_sameLocalDay(state.detail.messages[index - 1].createdAt, message.createdAt))
-                _DayLabel(text: dayText(message.createdAt, now)),
+              if (index == 0 || !isSameLocalDay(state.detail.messages[index - 1].createdAt, message.createdAt))
+                ThreadDayLabel(text: dayText(message.createdAt, now)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _MessageBubble(message: message),
+                child: _bubble(message),
               ),
             ],
             for (final outgoing in state.outgoing)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _OutgoingBubble(
+                child: OutgoingBubble(
                   message: outgoing,
                   onRetry: () => _controller.retry(outgoing.clientMessageId),
                 ),
@@ -224,249 +227,20 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
           ],
         ),
       ],
-      dock: _Composer(controller: _reply, onSend: _send),
+      dock: ThreadComposer(controller: _reply, onSend: _send),
     );
   }
 
-  /// Ota-onaning oxirgi murojaati mavzusi (sarlavhada).
-  static ParentTopic? _lastTopic(List<ThreadMessage> messages) =>
-      messages.reversed.where((m) => m.author == MessageAuthor.parent && m.topic != null).firstOrNull?.topic;
-
-  static bool _sameLocalDay(DateTime a, DateTime b) {
-    final x = a.toLocal();
-    final y = b.toLocal();
-    return x.year == y.year && x.month == y.month && x.day == y.day;
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.thread, required this.back, required this.actions, this.topic});
-
-  final ParentThread thread;
-  final ParentTopic? topic;
-  final Widget back;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final topic = this.topic;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: GSpace.minTap),
-      child: Row(
-        children: [
-          back,
-          const SizedBox(width: 10),
-          GAvatar(initials: initialsOf(thread.guardianName), hue: avatarHue(thread.guardianName), size: 36),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    thread.guardianName,
-                    key: const Key('thread.title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GText.onest(15, weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${studentLine(thread)} · ${relationLabel(thread.relation)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GText.caption,
-                        ),
-                      ),
-                      if (topic != null) ...[const SizedBox(width: 8), Flexible(child: TopicTag(topic: topic))],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          for (final action in actions) ...[const SizedBox(width: 6), action],
-        ],
-      ),
-    );
-  }
-}
-
-class _DayLabel extends StatelessWidget {
-  const _DayLabel({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 12),
-    child: Center(child: Text(text, style: GText.meta)),
-  );
-}
-
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
-
-  final ThreadMessage message;
-
-  @override
-  Widget build(BuildContext context) {
+  /// Ustozning o'z suhbati: xodim xabari — o'ngda; adresatdan boshqa xodim (direktor) yozgan bo'lsa — uning ismi.
+  static Widget _bubble(ThreadMessage message) {
     final mine = message.author == MessageAuthor.staff;
-    final byName = message.byName;
-    // Kim yozgani ekran o'quvchiga ham aytilsin (ko'zda — chap / o'ng va rang).
-    return Semantics(
-      label: mine ? (byName ?? 'Siz') : 'Ota-ona',
-      child: GBubble(
-        key: Key('thread.message.${message.id}'),
-        mine: mine,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (mine && byName != null) ...[
-              Text(
-                byName,
-                style: GText.onest(12, weight: FontWeight.w600, color: GColors.link),
-              ),
-              const SizedBox(height: 2),
-            ],
-            Text(message.body),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(clockText(message.createdAt), style: GText.meta),
-                if (mine) ...[
-                  const SizedBox(width: 4),
-                  Semantics(
-                    label: message.seen ? "O'qildi" : 'Yuborildi',
-                    child: GIcon(
-                      message.seen ? GIcons.checks : GIcons.check,
-                      size: 15,
-                      color: message.seen ? GColors.sky : GColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
+    return ThreadMessageBubble(
+      message: message,
+      mine: mine,
+      label: mine ? message.byName : null,
+      semanticLabel: mine ? (message.byName ?? 'Siz') : 'Ota-ona',
     );
   }
-}
-
-class _OutgoingBubble extends StatelessWidget {
-  const _OutgoingBubble({required this.message, required this.onRetry});
-
-  final OutgoingMessage message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final failed = message.state == OutgoingState.failed;
-    final failure = message.failure;
-    final bubble = GBubble(
-      key: Key('thread.outgoing.${message.clientMessageId}'),
-      mine: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message.body),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GIcon(
-                failed ? GIcons.warningCircle : GIcons.clock,
-                size: 15,
-                color: failed ? GColors.errorText : GColors.textMuted,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  failed ? 'Yuborilmadi · qayta urinish uchun bosing' : 'Yuborilmoqda…',
-                  style: failed ? GText.error : GText.meta,
-                ),
-              ),
-            ],
-          ),
-          if (failed && failure != null) ...[
-            const SizedBox(height: 2),
-            Text(failureText(failure), style: GText.meta),
-          ],
-        ],
-      ),
-    );
-    if (!failed) return bubble;
-    // Nom — pufakchadagi matnning o'zi («Yuborilmadi · qayta urinish uchun bosing» bilan).
-    return GPressable(
-      key: Key('thread.retry.${message.clientMessageId}'),
-      onTap: onRetry,
-      child: bubble,
-    );
-  }
-}
-
-class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.onSend});
-
-  final TextEditingController controller;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      SizedBox(
-        height: GSpace.minTap,
-        child: ListView.separated(
-          key: const Key('thread.quick'),
-          scrollDirection: Axis.horizontal,
-          itemCount: quickReplies.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, index) => GPressable(
-            key: Key('thread.quick.$index'),
-            semanticLabel: quickReplies[index],
-            onTap: () => controller
-              ..text = quickReplies[index]
-              ..selection = TextSelection.collapsed(offset: quickReplies[index].length),
-            child: Center(child: GChip(label: quickReplies[index])),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: GTextField(
-              key: const Key('thread.reply'),
-              label: 'Javob',
-              hint: 'Javobingizni yozing…',
-              controller: controller,
-              multiline: true,
-              maxLength: staffReplyMax,
-              textCapitalization: TextCapitalization.sentences,
-            ),
-          ),
-          const SizedBox(width: 10),
-          GIconButton(
-            key: const Key('thread.send'),
-            icon: GIcons.paperPlaneRight,
-            label: 'Yuborish',
-            onPressed: onSend,
-          ),
-        ],
-      ),
-    ],
-  );
 }
 
 class _EscalateSheet extends StatelessWidget {

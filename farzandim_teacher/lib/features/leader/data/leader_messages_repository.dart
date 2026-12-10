@@ -1,0 +1,67 @@
+// Rahbar «Xabarlar»i yo'llari (TZ U55, U56) — faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`):
+// - `/leader/escalations` — ustoz bildirgan suhbatlar, faqat direktor (admin — `403`): ro'yxat, ko'rish, javob, ✓;
+// - `/leader/announcements` — e'lonlar: ro'yxat (`messages.view`) va yuborish (qayta tasdiq bilan, TZ U62).
+// Rahbarga to'g'ridan-to'g'ri yozilgan suhbatlar — ustozniki bilan bir xil `/parent-threads` (`messages` moduli).
+
+import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
+import 'package:farzandim_teacher/features/messages/domain/parent_thread.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parvoz_core/parvoz_core.dart';
+
+/// E'lon yuborildi. `announcement` — server javobi; o'qib bo'lmasa `null` (e'lon baribir ketgan — qayta yuborilmasin).
+typedef SentAnnouncement = ({Announcement? announcement});
+
+class LeaderMessagesRepository {
+  LeaderMessagesRepository(this._api);
+
+  static const _escalations = '/school/leader/escalations';
+  static const _announcements = '/school/leader/announcements';
+
+  final ApiClient _api;
+
+  static String _escalation(String id) => '$_escalations/${Uri.encodeComponent(id)}';
+
+  Future<LeaderPage<Escalation>> escalations({required ThreadFilter filter, int page = 1}) async => escalationPage(
+    jsonObject(await _api.get(_escalations, query: {'status': filter.wire, 'page': page}), 'escalations'),
+  );
+
+  Future<EscalationDetail> escalation(String id) async =>
+      EscalationDetail.fromJson(jsonObject(await _api.get(_escalation(id)), 'escalation'));
+
+  /// Direktor javobi: ota-onaga va ustozga ko'rinadi. Takror yuborish (o'sha [clientMessageId]) ikkinchi xabar yaratmaydi.
+  Future<EscalationDetail> reply(String id, String body, {required String clientMessageId}) async =>
+      EscalationDetail.fromJson(
+        jsonObject(
+          await _api.post('${_escalation(id)}/messages', data: {'body': body, 'clientMessageId': clientMessageId}),
+          'escalation',
+        ),
+      );
+
+  /// «Hal qilindi» (✓). Qayta ochish — faqat ustozda.
+  Future<EscalationDetail> resolve(String id) async =>
+      EscalationDetail.fromJson(jsonObject(await _api.post('${_escalation(id)}/resolve'), 'escalation'));
+
+  Future<LeaderPage<Announcement>> announcements({int page = 1}) async => announcementPage(
+    jsonObject(await _api.get(_announcements, query: {'page': page, 'limit': announcementPageSize}), 'announcements'),
+  );
+
+  /// PIN / barmoq izi bilan tasdiqlanadi (oyna yopilsa — [StepUpCancelledFailure], so'rov ketmaydi).
+  Future<SentAnnouncement> send(AnnouncementDraft draft) async {
+    final data = await _api.post(_announcements, data: draft.toJson(), stepUp: true);
+    try {
+      return (announcement: Announcement.fromJson(jsonObject(data, 'announcement')));
+    } on ProtocolFailure catch (failure) {
+      // E'lon serverda yaratilgan — xato ko'rsatilsa, rahbar uni qayta yuborib qo'yadi. Matn jurnalga yozilmaydi.
+      debugPrint('ustoz: announcement response unreadable — ${failure.detail}');
+      return (announcement: null);
+    }
+  }
+}
+
+final leaderMessagesRepositoryProvider = Provider<LeaderMessagesRepository>(
+  (ref) => LeaderMessagesRepository(ref.watch(parvozCoreProvider).api),
+);

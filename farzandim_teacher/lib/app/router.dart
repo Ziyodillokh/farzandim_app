@@ -18,8 +18,11 @@ import 'package:farzandim_teacher/features/homework/presentation/homework_page.d
 import 'package:farzandim_teacher/features/homework/presentation/new_homework_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/review_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/submissions_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/announce_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/attendance_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/escalation_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_soon_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/leader_tabs.dart';
@@ -203,8 +206,8 @@ List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
   ),
 ];
 
-/// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05) — menyu ustida, to'liq
-/// ekran.
+/// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05), suhbat (D07) va yangi
+/// e'lon (D08) — menyu ustida, to'liq ekran.
 StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulShellRoute.indexedStack(
   builder: (context, state, shell) => StaffShell(navigationShell: shell, tabs: leaderTabs),
   branches: [
@@ -220,10 +223,27 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
         ),
       ],
     ),
-    _branch(AppRoutes.leaderMessages, (_) => const LeaderSoonPage.messages()),
+    _branch(AppRoutes.leaderMessages, (_) => const LeaderMessagesPage(), routes: _leaderMessageRoutes(rootKey)),
     _branch(AppRoutes.leaderManage, (_) => const LeaderSoonPage.manage()),
   ],
 );
+
+/// Rahbar «Xabarlar»i ichi (menyu ustida, to'liq ekran): ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri
+/// yozilgan suhbat (ustozning suhbat ekrani; orqada sahifa bo'lmasa — rahbar «Xabarlar»iga) va yangi e'lon (D08).
+List<RouteBase> _leaderMessageRoutes(GlobalKey<NavigatorState> rootKey) => [
+  GoRoute(
+    path: 'escalations/:threadId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => LeaderEscalationPage(threadId: state.pathParameters['threadId']!),
+  ),
+  GoRoute(
+    path: 'direct/:threadId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) =>
+        ThreadPage(threadId: state.pathParameters['threadId']!, backTo: AppRoutes.leaderMessages),
+  ),
+  GoRoute(path: 'announce', parentNavigatorKey: rootKey, builder: (context, state) => const AnnouncePage()),
+];
 
 /// «Sinflarim» ichi: sinf varag'i (E17) — tab ichida (menyu ko'rinadi, kanvasdagidek); bugungi davomat (E18) — ish
 /// ekrani, menyu ustida to'liq ekran (boshqa ichki sahifalar kabi).
