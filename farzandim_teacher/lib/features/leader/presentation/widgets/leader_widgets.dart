@@ -185,3 +185,27 @@ class RateText extends StatelessWidget {
     );
   }
 }
+
+/// «9-A» — qat'iy o'lchamdagi belgi ichida: shrift kattalashsa kichrayadi, qatorga bo'linmaydi.
+class ClassBadge extends StatelessWidget {
+  const ClassBadge({required this.name, super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 52,
+    height: 48,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: GColors.fieldFill,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0x1AFFFFFF)),
+    ),
+    alignment: Alignment.center,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(name, maxLines: 1, softWrap: false, style: GText.display(15)),
+    ),
+  );
+}

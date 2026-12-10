@@ -100,6 +100,16 @@ class FakeServer implements HttpClientAdapter {
     bodies.add(options.data);
     queries.add(Map.unmodifiable(options.uri.queryParameters));
     final reply = await _routes[call]?.call() ?? (status: 404, body: {'statusCode': 404});
+    // Fayl (chek rasmi) — baytlar o'zgarishsiz.
+    if (reply.body case final Uint8List bytes) {
+      return ResponseBody.fromBytes(
+        bytes,
+        reply.status,
+        headers: {
+          Headers.contentTypeHeader: ['image/jpeg'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       reply.body == null ? '' : jsonEncode(reply.body),
       reply.status,

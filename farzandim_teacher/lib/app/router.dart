@@ -20,10 +20,13 @@ import 'package:farzandim_teacher/features/homework/presentation/review_page.dar
 import 'package:farzandim_teacher/features/homework/presentation/submissions_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/announce_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/attendance_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/audit_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/escalation_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_soon_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/payments_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/reports_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/leader/shell/leader_shell.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
@@ -224,9 +227,16 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
       ],
     ),
     _branch(AppRoutes.leaderMessages, (_) => const LeaderMessagesPage(), routes: _leaderMessageRoutes(rootKey)),
-    _branch(AppRoutes.leaderManage, (_) => const LeaderSoonPage.manage()),
+    _branch(AppRoutes.leaderManage, (_) => const LeaderSoonPage.manage(), routes: _leaderManageRoutes(rootKey)),
   ],
 );
+
+/// Rahbar «Boshqaruv»i ichi (menyu ustida, to'liq ekran): to'lovlar (D16), hisobotlar (D17) va audit jurnali (D18).
+List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
+  GoRoute(path: 'payments', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderPaymentsPage()),
+  GoRoute(path: 'reports', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderReportsPage()),
+  GoRoute(path: 'audit', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderAuditPage()),
+];
 
 /// Rahbar «Xabarlar»i ichi (menyu ustida, to'liq ekran): ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri
 /// yozilgan suhbat (ustozning suhbat ekrani; orqada sahifa bo'lmasa — rahbar «Xabarlar»iga) va yangi e'lon (D08).

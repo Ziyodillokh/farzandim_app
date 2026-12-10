@@ -5,6 +5,9 @@
 // sarlavhada access token bor. 401 dan keyingi qayta yuborish JSON tanasi uchun; fayl yuklash (FormData) qo'shilganda
 // unga alohida qayta yuborish yo'li kerak (FormData bir marta o'qiladi).
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:parvoz_core/src/auth/session_manager.dart';
 import 'package:parvoz_core/src/auth/step_up.dart';
@@ -72,6 +75,46 @@ class ApiClient {
     bool stepUp = false,
     String? idempotencyKey,
   }) => _send('DELETE', path, data: data, query: query, stepUp: stepUp, idempotencyKey: idempotencyKey);
+
+  /// Ikkilik javob (masalan, ota-ona yuborgan chek rasmi): backend orqali, token bilan — saqlash havolasi telefonga
+  /// chiqmaydi. Xato javobi JSON bo'lsa — odatdagi [ApiFailure] (kod bilan); bo'sh javob — [ProtocolFailure].
+  Future<Uint8List> getBytes(String path, {Map<String, Object?>? query}) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: query,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) throw const ProtocolFailure('bytes: empty body');
+      return data is Uint8List ? data : Uint8List.fromList(data);
+    } on DioException catch (error) {
+      final failure = failureFromDio(_withJsonBody(error));
+      _session.notifyFailure(failure);
+      throw failure;
+    }
+  }
+
+  /// Ikkilik so'rovning xato tanasi baytlar bo'lib keladi — JSON bo'lsa, odatdagi xato xaritasi uchun o'qiladi.
+  static DioException _withJsonBody(DioException error) {
+    final response = error.response;
+    final data = response?.data;
+    if (response == null || data is! List<int>) return error;
+    Object? body;
+    try {
+      body = jsonDecode(utf8.decode(data));
+    } on FormatException {
+      body = null;
+    }
+    return error.copyWith(
+      response: Response<Object?>(
+        requestOptions: response.requestOptions,
+        data: body,
+        statusCode: response.statusCode,
+        headers: response.headers,
+      ),
+    );
+  }
 
   Future<Object?> _send(
     String method,

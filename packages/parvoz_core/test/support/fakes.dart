@@ -105,6 +105,16 @@ class FakeHttp implements HttpClientAdapter {
     if (response.delay > Duration.zero) {
       await Future.any([Future<void>.delayed(response.delay), ?cancelFuture]);
     }
+    // Ikkilik tana (rasm) — o'zgarishsiz, rasm turi bilan.
+    if (response.body case final Uint8List body) {
+      return ResponseBody.fromBytes(
+        body,
+        response.status,
+        headers: {
+          Headers.contentTypeHeader: ['image/jpeg'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       response.body == null ? '' : jsonEncode(response.body),
       response.status,

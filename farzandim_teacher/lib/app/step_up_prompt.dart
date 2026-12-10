@@ -25,6 +25,8 @@ import 'package:parvoz_core/parvoz_core.dart';
 const Map<String, String> stepUpReasons = {
   'POST /school/attendance/early-exits/:id/decision': 'Erta ketish qarorini PIN kod bilan tasdiqlang',
   'POST /school/leader/announcements': "E'lonni PIN kod bilan tasdiqlang",
+  'POST /school/leader/payments/verifications/:id/answer': 'Chekka javobni PIN kod bilan tasdiqlang',
+  'POST /school/leader/payments/verifications/:id/close': 'Chekni yopishni PIN kod bilan tasdiqlang',
 };
 
 const String stepUpDefaultReason = 'Amalni PIN kod bilan tasdiqlang';
