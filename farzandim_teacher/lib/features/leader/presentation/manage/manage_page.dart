@@ -1,9 +1,9 @@
 // «Boshqaruv» (TZ U57–U61, dizayn D10): tepada School Mode holati (favqulodda rejim yoqilgan bo'lsa — qizil tasma va
-// «Qaytarish»), bo'limlar plitkada (Xodimlar, To'lovlar, Hisobotlar, Audit), pastda — faqat panelda qoladiganlar.
-// Plitka faqat ruxsat bo'lsa ko'rinadi (direktor va admin to'plami har xil).
+// «Qaytarish»), bo'limlar plitkada (Xodimlar, O'quvchilar, To'lovlar, Hisobotlar, Audit), pastda — faqat panelda
+// qoladiganlar. Plitka faqat ruxsat bo'lsa ko'rinadi (direktor va admin to'plami har xil).
 //
-// Dizayndagi «O'quvchilar» va «Eslatmalar» plitkalari yo'q: telefonda o'quvchilar ro'yxati / qidiruv va eslatmalar yo'li
-// serverda yo'q. O'quvchi kartasi sinf ichidan ochiladi (Davomat → sinf → o'quvchi).
+// «O'quvchilar» — ism bo'yicha qidiruv (sonlar yo'q: ro'yxat sinf yoki qidiruv bilan so'raladi). Dizayndagi
+// «Eslatmalar» plitkasi yo'q: telefonda eslatmalar yo'li serverda yo'q.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -52,6 +52,15 @@ class ManagePage extends ConsumerWidget {
           title: 'Xodimlar',
           subtitle: staffCount == null ? 'Ilova va vakolatlar' : countOf(staffCount, 'kishi'),
           onTap: () => context.push(AppRoutes.leaderStaff),
+        ),
+      if (can(LeaderPermission.studentsView))
+        ManageTile(
+          key: const Key('manage.tile.students'),
+          icon: GIcons.student,
+          hue: GHue.sky,
+          title: "O'quvchilar",
+          subtitle: 'Qidiruv va karta',
+          onTap: () => context.push(AppRoutes.leaderStudents),
         ),
       if (can(LeaderPermission.paymentsView))
         ManageTile(
@@ -109,9 +118,7 @@ class ManagePage extends ConsumerWidget {
           key: Key('manage.panelOnly'),
           kind: GNoteKind.plain,
           icon: GIcons.laptop,
-          text:
-              "O'quvchi kartasi — Davomat → sinf → o'quvchi. Eslatmalar, jadval, import va sozlamalar — Maktab "
-              'panelida.',
+          text: 'Eslatmalar, jadval, import va sozlamalar — Maktab panelida.',
         ),
       ],
     );

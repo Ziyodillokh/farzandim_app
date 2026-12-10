@@ -1,15 +1,18 @@
 // «Boshqaruv» → To'lovlar (D16), Hisobotlar (D17) va Audit (D18) holati: bitta so'rovli ko'rinishlar va sahifalangan
-// ro'yxatlar (cheklar holat bo'yicha, oilalar filtr bo'yicha, audit kanal bo'yicha).
+// ro'yxatlar (cheklar holat bo'yicha, oilalar filtr bo'yicha, audit kanal bo'yicha); o'quvchilar ro'yxati (sinf yoki
+// qidiruv bo'yicha).
 
 import 'dart:typed_data';
 
 import 'package:farzandim_teacher/features/leader/application/leader_paging.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_payments_repository.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_reports_repository.dart';
+import 'package:farzandim_teacher/features/leader/data/leader_students_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_audit.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_payments.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_report.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_student.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // ─── To'lovlar (D16) ──────────────────────────────────────────────────
@@ -75,3 +78,20 @@ class AuditListController extends LeaderPagedController<AuditEntry, AuditChannel
 final AutoDisposeAsyncNotifierProviderFamily<AuditListController, LeaderPage<AuditEntry>, AuditChannel?>
 auditListProvider = AsyncNotifierProvider.autoDispose
     .family<AuditListController, LeaderPage<AuditEntry>, AuditChannel?>(AuditListController.new);
+
+// ─── O'quvchilar (sinf ro'yxati va qidiruv) ───────────────────────────
+
+class StudentListController extends LeaderPagedController<StudentListItem, StudentQuery> {
+  @override
+  Future<LeaderPage<StudentListItem>> fetch(StudentQuery arg, int page) =>
+      ref.read(leaderStudentsRepositoryProvider).students(arg, page: page);
+
+  @override
+  String idOf(StudentListItem item) => item.id;
+}
+
+/// So'rov bo'yicha: har qidiruv matni — alohida ro'yxat. Matn o'zgarsa eskisi kuzatilmaydi va yopiladi — kech kelgan
+/// javobi ekranga chiqmaydi.
+final AutoDisposeAsyncNotifierProviderFamily<StudentListController, LeaderPage<StudentListItem>, StudentQuery>
+studentListProvider = AsyncNotifierProvider.autoDispose
+    .family<StudentListController, LeaderPage<StudentListItem>, StudentQuery>(StudentListController.new);

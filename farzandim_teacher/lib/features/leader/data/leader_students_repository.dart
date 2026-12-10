@@ -1,8 +1,10 @@
-// O'quvchi kartasi (TZ U59) — faqat rahbar sessiyasiga: `GET /leader/students/:id` va kartani bloklash
-// (`POST /cards/:id/block`, PIN / barmoq izi bilan — TZ U62). Bloklangan karta kioskda darhol rad etiladi; allaqachon
-// bloklangan kartani qayta bloklash xato emas (server o'sha holatni qaytaradi).
+// O'quvchi kartasi (TZ U59) — faqat rahbar sessiyasiga: ro'yxat (`GET /leader/students` — sinf yoki qidiruv,
+// sahifalab), `GET /leader/students/:id` va kartani bloklash (`POST /cards/:id/block`, PIN / barmoq izi bilan — TZ
+// U62). Bloklangan karta kioskda darhol rad etiladi; allaqachon bloklangan kartani qayta bloklash xato emas (server
+// o'sha holatni qaytaradi).
 
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_page.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_student.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -11,6 +13,21 @@ class LeaderStudentsRepository {
   LeaderStudentsRepository(this._api);
 
   final ApiClient _api;
+
+  /// Bir sahifada (server sukuti ham shu).
+  static const pageSize = 30;
+
+  /// Sinf o'quvchilari (ism tartibida) yoki qidiruv natijasi (sinf, keyin ism tartibida).
+  Future<LeaderPage<StudentListItem>> students(StudentQuery query, {int page = 1}) async {
+    final json = jsonObject(
+      await _api.get(
+        '/school/leader/students',
+        query: {'classId': ?query.classId, 'search': ?query.search, 'page': page, 'limit': pageSize},
+      ),
+      'students',
+    );
+    return LeaderPage.fromJson(json, StudentListItem.fromJson);
+  }
 
   Future<LeaderStudent> student(String id) async => LeaderStudent.fromJson(
     jsonObject(await _api.get('/school/leader/students/${Uri.encodeComponent(id)}'), 'student'),

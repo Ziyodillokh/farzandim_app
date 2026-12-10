@@ -1,4 +1,5 @@
-// «Boshqaruv» → o'quvchi kartasi (D15) matnlari (o'zbek, lotin): karta raqami, holati, bloklash sababi va xatolar.
+// «Boshqaruv» → o'quvchi kartasi (D15) matnlari (o'zbek, lotin): karta raqami, holati, bloklash sababi va xatolar;
+// o'quvchilar ro'yxati (sinf ichida) va qidiruv.
 
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -47,5 +48,32 @@ String blockFailureText(ApiFailure failure) => switch (failure) {
   RequestFailure(code: idempotencyInProgress) => "So'rov hali bajarilmoqda — birozdan so'ng sahifani yangilang.",
   RequestFailure(statusCode: 404) => 'Karta topilmadi — sahifani yangilang.',
   RequestFailure(statusCode: 403, code: ApiErrorCode.forbidden) => "Kartani bloklashga huquqingiz yo'q.",
+  _ => failureText(failure),
+};
+
+// ─── O'quvchilar ro'yxati va qidiruv ──────────────────────────────────
+
+/// Faol kartasi yo'q o'quvchi qatoridagi belgi.
+const noCardLabel = "karta yo'q";
+
+/// Ismi yozilmagan o'quvchi — bo'sh qator emas.
+String studentListTitle(StudentListItem item) {
+  final name = item.fullName.trim();
+  return name.isEmpty ? "Ism ko'rsatilmagan" : name;
+}
+
+/// Sinf ro'yxatida — karta holati (kartasiz qatorda yonida [noCardLabel] belgisi).
+String rosterCardText(StudentListItem item) => item.hasActiveCard ? 'Karta faol' : "Kioskdan o'tolmaydi";
+
+/// Qidiruvda — sinfi («6-B», chiziqcha yonida bo'linmaydi); sinfsiz o'quvchi — «Sinfsiz».
+String foundStudentClassText(StudentListItem item) => switch (item.className) {
+  final name? => classLabel(name),
+  null => 'Sinfsiz',
+};
+
+/// Sinf ro'yxati xatosi: sinf yo'q (404) yoki vakolatdan tashqari (403) — tushunarli izoh.
+String rosterFailureText(ApiFailure failure) => switch (failure) {
+  RequestFailure(statusCode: 404) => "Sinf topilmadi — o'chirilgan yoki boshqa maktabniki. Davomatni yangilang.",
+  RequestFailure(statusCode: 403) => "Bu sinf o'quvchilarini ko'rishga vakolatingiz yo'q.",
   _ => failureText(failure),
 };

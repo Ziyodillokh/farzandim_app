@@ -29,12 +29,20 @@ abstract final class AppRoutes {
   static const leaderNewStaff = '$leaderStaff/new';
   static String leaderStaffMember(String staffId) => '$leaderStaff/${Uri.encodeComponent(staffId)}';
 
+  /// O'quvchi qidiruvi («Boshqaruv» → O'quvchilar, «Maktab» → Qidirish) va topilgan o'quvchi kartasi (D15). «Karta» tez
+  /// amali — o'sha qidiruv, kartani bloklash izohi bilan.
+  static const leaderStudents = '$leaderManage/students';
+  static const leaderCardSearch = '$leaderStudents?for=card';
+  static String leaderFoundStudent(String studentId) => '$leaderStudents/${Uri.encodeComponent(studentId)}';
+
   /// Rahbar: sinf ichida kim yo'q (D05) — `/leader/attendance/:classId`, menyu ustida to'liq ekran.
   static String leaderClass(String classId) => '$leaderAttendance/${Uri.encodeComponent(classId)}';
 
-  /// O'quvchi kartasi (D15) — sinf ichidan (D05): `/leader/attendance/:classId/students/:studentId`.
+  /// Sinf o'quvchilari (D05 → «O'quvchilar») va o'quvchi kartasi (D15) — sinf ichidan:
+  /// `/leader/attendance/:classId/students[/:studentId]`.
+  static String leaderClassStudents(String classId) => '${leaderClass(classId)}/students';
   static String leaderStudent(String classId, String studentId) =>
-      '${leaderClass(classId)}/students/${Uri.encodeComponent(studentId)}';
+      '${leaderClassStudents(classId)}/${Uri.encodeComponent(studentId)}';
 
   /// Rahbar «Xabarlar»i (D06–D09), menyu ustida to'liq ekran: ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri
   /// yozilgan suhbat (ustozning suhbat ekrani) va yangi e'lon (D08, D09).

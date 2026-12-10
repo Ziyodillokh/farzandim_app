@@ -1,6 +1,7 @@
 // Rahbar: sinf ichida (TZ U54, dizayn D05) — bugun kim yo'q va nima uchun (kelmagan, sababli, erta ketgan,
 // belgilanmagan), vasiyga bir bosishda qo'ng'iroq. Direktor belgilamaydi — faqat ko'radi va bog'lanadi (belgilashni sinf
-// rahbari yoki admin qiladi). Qator — o'quvchi kartasiga (D15). Menyu ustida to'liq ekran; xabarlar shu sahifaning o'z
+// rahbari yoki admin qiladi). Qator — o'quvchi kartasiga (D15); «O'quvchilar» — butun sinf ro'yxati (kelganlar ham:
+// kartasi yo'qolgan o'quvchi odatda kelgan bo'ladi). Menyu ustida to'liq ekran; xabarlar shu sahifaning o'z
 // Scaffold'ida.
 
 import 'package:farzandim_teacher/app/routes.dart';
@@ -9,8 +10,10 @@ import 'package:farzandim_teacher/features/attendance/domain/attendance_record.d
 import 'package:farzandim_teacher/features/attendance/domain/class_day.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart'
     show AttendanceRing, StudentRow, WordSafeText, showClassMessage, studentNameStyle, usesLargeText;
+import 'package:farzandim_teacher/features/home/data/today_repository.dart' show staffMeProvider;
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_attendance.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_permission.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +34,7 @@ class LeaderClassPage extends ConsumerWidget {
     // Sarlavha javobdan oldin ham: sinflar ro'yxatidagi nom.
     final listedName = ref.watch(leaderAttendanceProvider).valueOrNull?.classNames[classId];
     final title = classLabel(day.valueOrNull?.className ?? listedName ?? 'Sinf');
+    final canList = leaderCan(ref.watch(staffMeProvider).valueOrNull, LeaderPermission.studentsView);
 
     Future<void> refresh() async {
       ref.invalidate(leaderClassDayProvider(classId));
@@ -54,21 +58,23 @@ class LeaderClassPage extends ConsumerWidget {
           keyPrefix: 'class',
           generatedAt: (data) => data.generatedAt,
           onRetry: refresh,
-          content: _content,
+          content: (data) => _content(data, canList: canList),
         ),
       ),
     );
   }
 
-  List<Widget> _content(LeaderClassDay day) {
+  List<Widget> _content(LeaderClassDay day, {required bool canList}) {
+    final roster = canList ? _RosterEntry(classId: day.classId, total: day.counts.total) : null;
     if (!day.schoolDay) {
-      return const [
-        GNote(
+      return [
+        const GNote(
           key: Key('class.dayOff'),
           kind: GNoteKind.plain,
           icon: GIcons.calendarBlank,
           text: "Bugun bu sinfda dars yo'q — dam olish yoki bayram kuni.",
         ),
+        ?roster,
       ];
     }
     final absent = [
@@ -85,6 +91,7 @@ class LeaderClassPage extends ConsumerWidget {
     ];
     return [
       _ClassHeader(counts: day.counts),
+      ?roster,
       if (day.missing.isEmpty)
         const GNote(
           key: Key('class.allHere'),
@@ -133,6 +140,45 @@ class _ClassHeader extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Butun sinf ro'yxati (D05 → «O'quvchilar»): har o'quvchining kartasi shu yerdan ochiladi.
+class _RosterEntry extends StatelessWidget {
+  const _RosterEntry({required this.classId, required this.total});
+
+  final String classId;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = total > 0 ? "${countOf(total, "o'quvchi")}${dot}karta holati" : "Ro'yxat va karta holati";
+    return GPressable(
+      key: const Key('class.roster'),
+      semanticLabel: "O'quvchilar, $subtitle",
+      pressedScale: .985,
+      onTap: () => context.push(AppRoutes.leaderClassStudents(classId)),
+      child: GGlass(
+        child: Row(
+          children: [
+            const GTile(icon: GIcons.users, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("O'quvchilar", style: GText.itemTitle),
+                  const SizedBox(height: 2),
+                  Text(subtitle, key: const Key('class.roster.subtitle'), style: GText.caption),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const GIcon(GIcons.caretRight, size: 18, color: GColors.chevron, secondaryOpacity: 0),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _MissingSection extends StatelessWidget {
