@@ -78,9 +78,11 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/leader/students', access: 'leader' },
   { route: 'GET /api/school/leader/students/:id', access: 'leader' },
   { route: 'POST /api/school/cards/:id/block', access: 'leader', stepUp: true },
-  // «Maktab» bosh sahifasi va davomat (U53, U54): yig'ma, «Diqqat», sinflar, kim yo'q va vasiy telefoni.
+  // «Maktab» bosh sahifasi va davomat (U53, U54): yig'ma (oldingi o'quv kuni shu soatiga nisbatan trend bilan), «Diqqat»,
+  // sinflar, bugun kechikkan / kelmagan o'quvchilar (butun maktab, sahifalab), kim yo'q va vasiy telefoni.
   { route: 'GET /api/school/leader/home', access: 'leader' },
   { route: 'GET /api/school/leader/attendance', access: 'leader' },
+  { route: 'GET /api/school/leader/attendance/students', access: 'leader' },
   { route: 'GET /api/school/leader/attendance/classes/:id', access: 'leader' },
   // «To'lovlar» (U60): oy holati, oilalar, ota-ona cheklari (rasm — Bearer bilan proksi), javob / yopish — faqat direktor, qayta tasdiq bilan (U62).
   { route: 'GET /api/school/leader/payments/summary', access: 'leader' },

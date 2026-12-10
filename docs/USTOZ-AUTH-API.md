@@ -306,12 +306,18 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
 
 ## Rahbar: bosh sahifa va davomat (U53, U54)
 
-Uchala yo'l faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`), butun maktab bo'yicha. Har javobda `generatedAt` — ilova
+To'rtala yo'l faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`), butun maktab bo'yicha. Har javobda `generatedAt` — ilova
 oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
 
-- `GET /leader/home` (`dashboard.view`) → `{ generatedAt, date, schoolDay, attendance: { counts, rate, arrived, decided } |
-  null, attention: [{ kind, count, ids, classIds }] }`.
+- `GET /leader/home` (`dashboard.view`) → `{ generatedAt, date, schoolDay, attendance: { counts, rate, arrived, decided,
+  trend } | null, attention: [{ kind, count, ids, classIds }] }`.
   - `rate` — `null`, agar bugun hech kim belgilanmagan bo'lsa (0% emas).
+  - `trend: { previousDate, delta } | null` (D03 «+1,2%») — bugungi «keldi» foizi (`(PRESENT + LATE + LEFT_EARLY) /
+    belgilangan`) minus OLDINGI O'QUV KUNI xuddi shu Toshkent soatidagi foiz, bir kasr xonasigacha (`delta: -3.3`).
+    Kechagi holat o'sha soatda qanday bo'lgani ishonchli vaqtlardan tiklanadi: yozuv `createdAt` (server vaqti) va
+    har holat o'zgarishidagi tuzatish (`at`, `from`) — keyin tuzatilgan holat o'sha soatga qo'yilmaydi. Oldingi o'quv
+    kuni — bugungi sinflar smenasi va bayramlar bo'yicha 7 kungacha orqaga. `null`: bugun yoki o'sha kunning shu soatida
+    hech kim belgilanmagan, yoki 7 kun ichida o'quv kuni yo'q. Arxivlangan o'quvchilar hisobga kirmaydi.
   - `attention` — ko'pi bilan 3 ta, ustuvorlik tartibida: `EMERGENCY` (faol favqulodda rejim; `classIds` — sinf rejimida),
     `EARLY_EXIT_PENDING` (bugungi javobsiz erta ketish; `ids` — so'rovlar), `ATTENDANCE_CONFLICT` (bugungi ochiq ziddiyat;
     `ids` — ziddiyatlar), `ROLLCALL_LATE` (1-dars tugagan, smena hali tugamagan, bugun bitta ham yozuvi yo'q sinf; `ids` — sinflar).
@@ -320,13 +326,24 @@ oxirgi ma'lumotni internetsiz ko'rsatganda uning vaqti.
   - `ids` / `classIds` — ko'pi bilan 20 ta, `count` — haqiqiy son. Matn yo'q: ilova `kind` ni tarjima qiladi; bo'sh
     ro'yxat — «Hammasi joyida». Tez amallar — `me.permissions` dan.
 - `GET /leader/attendance` (`attendance.view`) → `{ generatedAt, date, totals, classes: [{ classId, className, grade,
-  letter, shiftName, homeroomName, counts, rate, rollcallLate }] }` — bugungi o'quv kunidagi sinflar: avval
-  `rollcallLate`, keyin eng past foiz (`rate: null` — oxirida).
+  letter, shiftName, counts, rate, rollcallLate }] }` — bugungi o'quv kunidagi sinflar: avval `rollcallLate`, keyin eng
+  past foiz (`rate: null` — oxirida). Sinf rahbari ismi va yo'qlama vaqti yo'q (xavfsizlik auditi H4, «Ustoz kafolati»).
+- `GET /leader/attendance/students?status=LATE|ABSENT&page=&limit=` (`attendance.view` + `students.view`; D04 «Kechikdi ·
+  14» / «Kelmadi · 21») → `{ generatedAt, date, status, items: [{ studentId, name, classId, className, status, inAt,
+  parentNotifiedAt, parentApp }], pagination }` — bugun shu holatdagi o'quvchilar butun maktab bo'yicha (rahbar ko'radigan
+  sinflar, faqat bugun o'quv kuni bo'lgan sinflar, arxivdagilarsiz — `totals` bilan bir xil). Tartib: sinf, keyin ism.
+  `limit` 1–50 (standart 30). `status` boshqa qiymat, ortiqcha parametr — `400`. Dam olish kuni — bo'sh ro'yxat.
+  - `inAt` — kelgan vaqt (kechikkanda); `parentNotifiedAt` — bugungi yetkazilgan birinchi «kelmadi» bildirishnomasi vaqti
+    (yetkazilmagan yoki yo'q — `null`); `parentApp` — kamida bitta vasiysi Parvoz Parents'ga ulangan (`LINKED`).
 - `GET /leader/attendance/classes/:id` (`attendance.view` + `students.view`) → `{ generatedAt, classId, className, date,
-  schoolDay, counts, missing: [{ studentId, name, status, inAt, outAt, reason, guardians: [{ name, relation, phone }] }] }`.
+  schoolDay, counts, missing: [{ studentId, name, status, inAt, outAt, reason, guardians: [{ name, relation, phone }],
+  parentNotifiedAt, parentApp }], late: [{ studentId, name, inAt }] }`.
   - `missing` — kelmagan (`ABSENT`), sababli (`EXCUSED`), erta ketgan (`LEFT_EARLY`) va belgilanmagan (`status: null`).
+  - `late` (D05 «Kechikdi») — bugun kechikib kelganlar va kelgan vaqti, ism bo'yicha; `missing`ga qo'shilmaydi (u «kim
+    yo'q» ro'yxati bo'lib qoladi, eski ilovalar uchun ham).
+  - `parentNotifiedAt` / `parentApp` — yuqoridagidek («ota-onaga xabar ketdi · 08:45», «ilovasiz oila»).
   - `reason` — oxirgi tuzatish sababi (bo'lmasa `null`); `phone` — bir bosishda qo'ng'iroq uchun.
-  - O'quv kuni bo'lmasa (dam olish, bayram) — `schoolDay: false`, `missing: []`.
+  - O'quv kuni bo'lmasa (dam olish, bayram) — `schoolDay: false`, `missing: []`, `late: []`.
   - O'quvchi kartasi — `studentId` bilan (R2). Boshqa maktab sinfi — `404`.
 - Belgilash — mavjud `POST /attendance/mark` (+ `expectedStatus`): admin istalgan sinfda, direktor — `403` (rolida yo'q).
 - Bildirishnomalar lentasi (`GET /notifications/feed`) rahbar sessiyasida butun maktab bo'yicha, lekin saqlangan
@@ -498,8 +515,10 @@ Ikkalasi telefon (MOBILE) va panel sessiyasida ishlaydi; faqat xodimning o'zi ha
   direktorning o'z suhbati — `409`. Xodim haqidagi shikoyat o'sha xodimga yetmaydi: suhbatni faqat adresat ko'radi va
   faqat u bildira oladi.
 - Direktor (panel va rahbar rejimi; admin — `403`, boshqa telefon — `403 MOBILE_LEADER_ONLY`):
-  - `GET /leader/escalations?status=&page=` — bildirilgan suhbatlar: `items: [{ …suhbat, teacher: { id, fullName }, preview }]`,
-    `counts: { open }` (adresatning o'qilmaganlari ko'rsatilmaydi);
+  - `GET /leader/escalations?status=&page=&search=` — bildirilgan suhbatlar: `items: [{ …suhbat, teacher: { id, fullName },
+    preview }]`, `counts: { open }` (adresatning o'qilmaganlari ko'rsatilmaydi). `search` (D06 lupa) — o'quvchi, sinf,
+    adresat ustoz yoki ota-ona ismi bo'yicha, apostrof va katta-kichik harf farqsiz; normallashtirilgandan keyin bo'sh —
+    oddiy ro'yxat, 1 belgi — `400`. `counts.open` qidiruvga bog'liq emas;
   - `GET /leader/escalations/:id` — xabarlar bilan;
   - `POST /leader/escalations/:id/messages` (`{ body, clientMessageId? }`) — javob suhbatning o'zida: ota-onaga push,
     ustozda o'qilmagan bo'lib ko'rinadi, `byName` — direktor ismi;

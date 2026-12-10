@@ -69,6 +69,18 @@ const LEADER_PROBES: LeaderProbe[] = [
     },
   },
   {
+    route: 'GET /api/school/leader/attendance/students',
+    // 8-B (rahbarlik ham, dars yuklamasi ham yo'q) dagi kelmagan o'quvchi — butun maktab ro'yxatida.
+    prepare: (t, w) =>
+      t.prisma.schoolAttendance.upsert({
+        where: { studentId_date: { studentId: w.bek, date: DAY } },
+        create: { schoolId: w.schoolId, date: DAY, studentId: w.bek, classId: w.classB, status: 'ABSENT', source: 'MANUAL' },
+        update: { status: 'ABSENT' },
+      }),
+    request: () => ({ method: 'GET', url: '/leader/attendance/students?status=ABSENT' }),
+    verify: (w, body) => expect((body as { items: unknown[] }).items).toEqual([expect.objectContaining({ studentId: w.bek, className: '8-B', parentApp: false })]),
+  },
+  {
     route: 'GET /api/school/leader/attendance/classes/:id',
     // Rahbarlik ham, dars yuklamasi ham bo'lmagan sinf — rahbar baribir ko'radi.
     request: (w) => ({ method: 'GET', url: `/leader/attendance/classes/${w.classB}` }),

@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
@@ -32,6 +32,14 @@ export class LeaderHomeController {
   @ApiOperation({ summary: 'Bugungi sinflar: kechikkan yo\'qlama tepada, keyin eng past foiz' })
   classes(@Actor() actor: SchoolActor) {
     return this.attendance.classes(actor);
+  }
+
+  @Get('attendance/students')
+  @MobileAllowed('leader')
+  @SchoolPermissions('attendance.view')
+  @ApiOperation({ summary: "Bugun kechikkan yoki kelmagan o'quvchilar butun maktab bo'yicha (?status=LATE|ABSENT&page&limit)" })
+  students(@Actor() actor: SchoolActor, @Query() query: Record<string, unknown>) {
+    return this.attendance.students(actor, query);
   }
 
   @Get('attendance/classes/:id')

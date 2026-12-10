@@ -118,6 +118,50 @@ describe('Ota-ona xabarlari telefonda va «Rahbariyatga bildirish» (TZ U15, U16
     expect((await schoolReq(t, homeroom, 'GET', '/leader/escalations')).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
     expect((await schoolReq(t, w.director, 'GET', '/leader/escalations')).statusCode).toBe(200);
   });
+
+  it('direktor qidiruvi (D06 lupa): o\'quvchi, sinf, ustoz yoki ota-ona ismi; kamida 2 harf; filtr va sahifa saqlanadi', async () => {
+    const anvar = await t.prisma.schoolGuardian.findFirstOrThrow({ where: { schoolId: w.schoolId, fullName: 'Karimov Anvar' } });
+    const thread = (id: string, data: { staffId: string; studentId: string; guardianId: string; status?: string; escalated?: boolean; minutesAgo: number }) =>
+      t.prisma.schoolParentThread.create({
+        data: {
+          id: `${w.schoolId}-${id}`,
+          schoolId: w.schoolId,
+          staffId: data.staffId,
+          studentId: data.studentId,
+          guardianId: data.guardianId,
+          status: data.status ?? 'OPEN',
+          escalatedAt: data.escalated === false ? null : new Date(),
+          lastMessageAt: new Date(Date.now() - data.minutesAgo * 60_000),
+        },
+      });
+    // Vali (7-A) — sinf rahbari; Malika (7-A) — fan o'qituvchisi; Bek (8-B) — fan o'qituvchisi, hal qilingan; bildirilmagan.
+    const vali = await thread('vali', { staffId: w.homeroom.staffId, studentId: w.vali, guardianId: w.guardianId, minutesAgo: 1 });
+    const malika = await thread('malika', { staffId: w.teacher.staffId, studentId: w.malika, guardianId: anvar.id, minutesAgo: 2 });
+    const bek = await thread('bek', { staffId: w.teacher.staffId, studentId: w.bek, guardianId: anvar.id, status: 'RESOLVED', minutesAgo: 3 });
+    await thread('hidden', { staffId: w.homeroom.staffId, studentId: w.malika, guardianId: anvar.id, escalated: false, minutesAgo: 0 });
+    const ids = async (query: string) => {
+      const res = await schoolReq(t, director, 'GET', `/leader/escalations${query}`);
+      expect(`${query} ${res.statusCode}`).toBe(`${query} 200`);
+      return (res.json() as { items: Array<{ id: string }> }).items.map((i) => i.id);
+    };
+
+    expect(await ids('?search=vali')).toEqual([vali.id]);
+    // Sinf nomi (katta-kichik harf farqsiz), ustoz ismi, ota-ona ismi; bildirilmagan suhbat hech qachon chiqmaydi.
+    expect(await ids('?search=7-a')).toEqual([vali.id, malika.id]);
+    expect(await ids(`?search=${encodeURIComponent('TEACHER  xodim')}`)).toEqual([malika.id]);
+    expect(await ids('?search=anvar&status=ALL')).toEqual([malika.id, bek.id]);
+    expect(await ids('?search=rasulov&status=RESOLVED')).toEqual([bek.id]);
+    expect(await ids('?search=rasulov')).toEqual([]);
+    // Apostrof turlari bir xil: «G'ayrat» = «Gʻayrat».
+    await t.prisma.schoolStudent.update({ where: { id: w.bek }, data: { firstName: "G'ayrat" } });
+    expect(await ids(`?search=${encodeURIComponent('gʻayrat')}&status=ALL`)).toEqual([bek.id]);
+    // Bo'sh qidiruv — oddiy ro'yxat; 1 harf — 400.
+    expect(await ids(`?search=${encodeURIComponent('  ')}`)).toEqual([vali.id, malika.id]);
+    expect((await schoolReq(t, director, 'GET', '/leader/escalations?search=v')).statusCode).toBe(400);
+
+    const page = (await schoolReq(t, director, 'GET', '/leader/escalations?search=7-a&limit=1&page=2')).json();
+    expect(page).toMatchObject({ items: [{ id: malika.id, teacher: { id: w.teacher.staffId } }], pagination: { page: 2, total: 2, totalPages: 2 }, counts: { open: 2 } });
+  });
   it('parallel ikki bildirish — bitta audit va bitta push; faol direktor yo\'q maktabda ham bildiriladi (push yo\'q)', async () => {
     const thread = await start(w.homeroom.staffId);
     const results = await Promise.all([1, 2].map(() => schoolReq(t, homeroom, 'POST', `/parent-threads/${thread.id}/escalate`)));

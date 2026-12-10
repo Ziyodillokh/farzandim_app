@@ -1,5 +1,6 @@
 import type { EscalatedThreadDetail, EscalatedThreadRow, EscalationsFilter, EscalationsPage } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
+import { matchesSearch, normalizeSearch } from '@/lib/normalize-search';
 import { toLocalIso } from '../calendar';
 import { clockNow } from '../clock';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
@@ -41,17 +42,32 @@ function detail(tables: Tables, t: MockParentThread): EscalatedThreadDetail {
 
 const lastAt = (t: MockParentThread) => time(lastMessage(t)?.createdAt ?? t.createdAt);
 
+/** Backend `leader-escalations.ts` `MIN_SEARCH`: normallashtirilgan qidiruv bo'sh yoki kamida 2 belgi. */
+const MIN_SEARCH = 2;
+
+function searchOf(raw: string | undefined): string {
+  const search = normalizeSearch(raw ?? '');
+  if (search.length > 0 && search.length < MIN_SEARCH) throw new ServiceError('VALIDATION', 'search: too short');
+  return search;
+}
+
+/** Qidiruv maydonlari — backend `searchFields` bilan bir xil: o'quvchi, sinf, adresat ustoz, ota-ona. */
+const searchFields = (r: EscalatedThreadRow) => [r.student.name, r.student.className, r.teacher.fullName, r.guardian.fullName];
+const rowMatches = (search: string) => (r: EscalatedThreadRow) => !search || searchFields(r).some((f) => matchesSearch(f, search));
+
 export const escalationsService = {
   async list(filter: EscalationsFilter = { status: 'OPEN' }): Promise<EscalationsPage> {
     await latency(60, 160);
     const actor = currentActor();
     assertDirector(actor);
+    const search = searchOf(filter.search);
     const tables = getTables();
     const all = tables.parentThreads.filter(isEscalated);
     const items = all
       .filter((t) => filter.status === 'ALL' || t.status === filter.status)
       .sort((a, b) => lastAt(b) - lastAt(a) || b.id.localeCompare(a.id))
-      .map((t) => row(tables, t));
+      .map((t) => row(tables, t))
+      .filter(rowMatches(search));
     const open = all.filter((t) => t.status === 'OPEN').length;
     return { ...paginate(items, filter.page ?? 1, filter.limit ?? 30), counts: { open } };
   },

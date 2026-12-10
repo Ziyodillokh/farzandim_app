@@ -75,7 +75,11 @@ export type EscalationTeacher = { id: Id; fullName: string };
 /** Direktor ko'rinishi: adresatning o'qilmaganlari ko'rsatilmaydi — adresat kimligi ko'rsatiladi. */
 export type EscalatedThreadRow = Omit<ParentThreadRow, 'unread'> & { teacher: EscalationTeacher };
 export type EscalatedThreadDetail = Omit<ParentThreadDetail, 'unread'> & { teacher: EscalationTeacher };
-export type EscalationsFilter = { status: InboxStatusFilter; page?: number; limit?: number };
+/**
+ * `search` — o'quvchi, sinf, adresat ustoz yoki ota-ona ismi bo'yicha (normallashtirilgandan keyin bo'sh yoki ≥ 2 belgi;
+ * 1 belgi — VALIDATION). `counts.open` qidiruvga bog'liq emas.
+ */
+export type EscalationsFilter = { status: InboxStatusFilter; page?: number; limit?: number; search?: string };
 export type EscalationsPage = Paginated<EscalatedThreadRow> & { counts: { open: number } };
 
 /** Javob uzunligi (backend `STAFF_REPLY_MAX`). */
