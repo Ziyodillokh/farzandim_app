@@ -115,20 +115,27 @@ final class ReportCare {
   bool get tooFewAnswers => surveys > 0 && respondents == null;
 }
 
-/// O'rtacha davomat oldingi teng davrga nisbatan (backend `leader-trend.ts`): foizlar 0,1 aniqlikda, [delta] — foiz
-/// punkti. Oldingi davrda yozuv yoki davrning o'zi yo'q — [delta] `null` (belgi ko'rsatilmaydi).
+/// Hisobot davri o'rtacha davomati oldingi teng davrga nisbatan (backend `leader-mobile/leader-report-trend.ts`; «Maktabda
+/// hozir»dagi kunlik `AttendanceTrend` emas): foizlar 0,1 aniqlikda, [delta] — foiz punkti. Oldingi davrda yozuv yoki
+/// davrning o'zi yo'q — [delta] `null` (belgi ko'rsatilmaydi).
 @immutable
-final class AttendanceTrend {
-  const AttendanceTrend({required this.rate, this.previousRate, this.previousFirst, this.previousLast, this.delta});
+final class ReportAttendanceTrend {
+  const ReportAttendanceTrend({
+    required this.rate,
+    this.previousRate,
+    this.previousFirst,
+    this.previousLast,
+    this.delta,
+  });
 
   /// Buzuq yoki yo'q — `null` (eski server ham ishlayveradi).
-  static AttendanceTrend? fromJson(Object? value) {
+  static ReportAttendanceTrend? fromJson(Object? value) {
     if (value is! Map) return null;
     final rate = _finite(value['rate']);
     if (rate == null) return null;
     final previous = value['previous'];
     final before = previous is Map ? previous : const <Object?, Object?>{};
-    return AttendanceTrend(
+    return ReportAttendanceTrend(
       rate: rate,
       previousRate: _finite(before['rate']),
       previousFirst: before['first'] is String ? before['first']! as String : null,
@@ -180,7 +187,7 @@ final class LeaderReport {
     attentionClasses: json['attentionClasses'] == null
         ? const []
         : lenientList(json, 'attentionClasses', AttentionClass.fromJson),
-    trend: AttendanceTrend.fromJson(json['attendanceTrend']),
+    trend: ReportAttendanceTrend.fromJson(json['attendanceTrend']),
   );
 
   final ReportPeriod period;
@@ -203,5 +210,5 @@ final class LeaderReport {
   final List<AttentionClass> attentionClasses;
 
   /// `null` — davomat yozuvi yo'q yoki eski server.
-  final AttendanceTrend? trend;
+  final ReportAttendanceTrend? trend;
 }

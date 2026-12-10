@@ -1,5 +1,5 @@
 import { leaderPeriod } from './leader-period';
-import { attendanceTrend, rateTenths } from './leader-trend';
+import { attendanceTrend, rateTenths } from './leader-report-trend';
 
 describe("attendanceTrend — o'rtacha davomat oldingi teng davrga nisbatan (TZ U61)", () => {
   const previousWeek = leaderPeriod('WEEK', '2026-11-30', []);

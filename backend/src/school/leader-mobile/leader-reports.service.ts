@@ -15,7 +15,7 @@ import { AuditService } from '../audit/audit.service';
 import { ReportsService } from '../insights/reports.service';
 import { sensitiveAuditWhere } from './leader-audit-sensitive';
 import { LEADER_PERIODS, LeaderPeriod, leaderPeriod, previousLeaderPeriod } from './leader-period';
-import { attendanceTrend, LeaderAttendanceTrend } from './leader-trend';
+import { attendanceTrend, LeaderAttendanceTrend } from './leader-report-trend';
 import { attentionClasses, leaderAuditActorName, leaderCare, toLeaderAuditEntry } from './leader-views';
 
 /**

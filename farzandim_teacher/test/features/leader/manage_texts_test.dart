@@ -5,6 +5,8 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_audit.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_payments.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_report.dart';
+import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart'
+    show decimalPercentText, deltaKind, signedPercentText;
 import 'package:farzandim_teacher/features/leader/presentation/manage_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/report_export.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,21 +36,23 @@ void main() {
   final now = DateTime.utc(2026, 12, 10, 6);
 
   group('davomat farqi', () {
-    test('foiz — 0,1 aniqlikda, vergul bilan', () {
-      expect(percentText(94.3), '94,3%');
-      expect(percentText(94), '94,0%');
-      expect(percentText(66.66), '66,7%');
+    test('foiz — 0,1 aniqlikda, vergul bilan; butun — kasrsiz («Maktabda hozir» belgisi bilan bir xil)', () {
+      expect(decimalPercentText(94.3), '94,3%');
+      expect(decimalPercentText(94), '94%');
+      expect(decimalPercentText(66.66), '66,7%');
+      expect(decimalPercentText(99.96), '100%');
     });
 
     test("o'sish «+», pasayish U+2212, teng — belgisiz; rang shunga mos", () {
-      expect(deltaText(1.2), '+1,2%');
-      expect(deltaText(-0.8), '−0,8%');
-      expect(deltaText(0), '0,0%');
-      expect(deltaText(-0.04), '0,0%', reason: 'yaxlitlanganda 0 — «−0,0%» emas');
-      expect(deltaChipKind(1.2), GChipKind.ok);
-      expect(deltaChipKind(-0.8), GChipKind.warn);
-      expect(deltaChipKind(0), GChipKind.neutral);
-      expect(deltaChipKind(-0.04), GChipKind.neutral);
+      expect(signedPercentText(1.2), '+1,2%');
+      expect(signedPercentText(-0.8), '\u22120,8%');
+      expect(signedPercentText(2), '+2%');
+      expect(signedPercentText(0), '0%');
+      expect(signedPercentText(-0.04), '0%', reason: 'yaxlitlanganda 0 — «−0%» emas');
+      expect(deltaKind(1.2), GChipKind.ok);
+      expect(deltaKind(-0.8), GChipKind.warn);
+      expect(deltaKind(0), GChipKind.neutral);
+      expect(deltaKind(-0.04), GChipKind.neutral);
     });
 
     test('nima bilan solishtirilgani — davrga mos', () {
@@ -58,22 +62,22 @@ void main() {
     });
 
     test("attendanceTrend: to'liq, oldingi davrsiz, buzuq va yo'q", () {
-      final full = AttendanceTrend.fromJson(trendJson())!;
+      final full = ReportAttendanceTrend.fromJson(trendJson())!;
       expect(full.rate, 94.3);
       expect(full.previousRate, 93.1);
       expect(full.previousFirst, '2026-11-30');
       expect(full.previousLast, '2026-12-06');
       expect(full.delta, 1.2);
 
-      final first = AttendanceTrend.fromJson(trendJson(previous: false, delta: null))!;
+      final first = ReportAttendanceTrend.fromJson(trendJson(previous: false, delta: null))!;
       expect(first.previousRate, isNull);
       expect(first.previousFirst, isNull);
       expect(first.delta, isNull);
 
-      expect(AttendanceTrend.fromJson({'rate': 94, 'previous': null, 'delta': -1})!.delta, -1.0);
-      expect(AttendanceTrend.fromJson({'rate': '94,3', 'delta': 1}), isNull);
-      expect(AttendanceTrend.fromJson('94.3'), isNull);
-      expect(AttendanceTrend.fromJson(null), isNull);
+      expect(ReportAttendanceTrend.fromJson({'rate': 94, 'previous': null, 'delta': -1})!.delta, -1.0);
+      expect(ReportAttendanceTrend.fromJson({'rate': '94,3', 'delta': 1}), isNull);
+      expect(ReportAttendanceTrend.fromJson('94.3'), isNull);
+      expect(ReportAttendanceTrend.fromJson(null), isNull);
 
       expect(_report(reportJson(trend: trendJson())).trend?.delta, 1.2);
       expect(_report(reportJson()).trend, isNull, reason: 'eski server');

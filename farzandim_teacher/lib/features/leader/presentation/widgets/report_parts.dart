@@ -5,7 +5,7 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart' show usesLargeText;
 import 'package:farzandim_teacher/features/leader/domain/leader_report.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart'
-    show classLabel, lateColor, lowRate, rateText;
+    show classLabel, decimalPercentText, deltaKind, lateColor, lowRate, rateText, signedPercentText;
 import 'package:farzandim_teacher/features/leader/presentation/manage_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart' show ClassBadge, RateText;
 import 'package:flutter/material.dart';
@@ -17,7 +17,7 @@ class ReportAttendanceCard extends StatelessWidget {
 
   final ReportAttendance attendance;
   final ReportPeriod period;
-  final AttendanceTrend? trend;
+  final ReportAttendanceTrend? trend;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +75,7 @@ class _AverageRate extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text(
-        value == null ? rateText(rate) : percentText(value),
+        value == null ? rateText(rate) : decimalPercentText(value),
         maxLines: 1,
         softWrap: false,
         style: GText.display(26).copyWith(color: rate < lowRate ? lateColor : GColors.text),
@@ -93,13 +93,13 @@ class _DeltaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kind = deltaChipKind(delta);
+    final kind = deltaKind(delta);
     return Semantics(
-      label: '${deltaText(delta)} ${comparedToText(period)}',
+      label: '${signedPercentText(delta)} ${comparedToText(period)}',
       excludeSemantics: true,
       child: GChip(
         key: const Key('reports.delta'),
-        label: deltaText(delta),
+        label: signedPercentText(delta),
         kind: kind,
         icon: kind == GChipKind.ok ? GIcons.chartLineUp : null,
       ),

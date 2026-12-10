@@ -503,7 +503,8 @@ Map<String, Object?> reportJson({
       ],
 };
 
-/// `attendanceTrend` (backend `leader-trend.ts`): [previous] `null` — oldingi davr yo'q; [delta] `null` — solishtirilmaydi.
+/// `attendanceTrend` (backend `leader-mobile/leader-report-trend.ts`): [previous] `null` — oldingi davr yo'q; [delta]
+/// `null` — solishtirilmaydi.
 Map<String, Object?> trendJson({
   double rate = 94.3,
   double? previousRate = 93.1,

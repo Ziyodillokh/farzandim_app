@@ -182,27 +182,8 @@ bool verificationOutcomeUnknown(ApiFailure failure) => switch (failure) {
 
 // ─── Hisobotlar (D17) ─────────────────────────────────────────────────
 
-/// 0,1 aniqlik, vergul bilan: 94.3 → «94,3%».
-String percentText(double value) => '${value.toStringAsFixed(1).replaceAll('.', ',')}%';
-
-/// Oldingi davrga nisbatan farq (foiz punkti): «+1,2%», «−0,8%» (U+2212), teng — «0,0%».
-String deltaText(double delta) {
-  final rounded = (delta * 10).round() / 10;
-  final sign = rounded > 0
-      ? '+'
-      : rounded < 0
-      ? '\u2212'
-      : '';
-  return '$sign${percentText(rounded.abs())}';
-}
-
-/// O'sish — yashil, pasayish — to'q sariq, teng — betaraf.
-GChipKind deltaChipKind(double delta) {
-  final rounded = (delta * 10).round();
-  if (rounded > 0) return GChipKind.ok;
-  if (rounded < 0) return GChipKind.warn;
-  return GChipKind.neutral;
-}
+// Foiz va farq ko'rinishi — `leader_texts.dart` dagi `decimalPercentText` / `signedPercentText` / `deltaKind`
+// («Maktabda hozir» belgisi bilan bir xil).
 
 /// Nima bilan solishtirilgani (belgi yonida o'qiladi): «oldingi haftaga nisbatan».
 String comparedToText(ReportPeriod period) => switch (period) {
