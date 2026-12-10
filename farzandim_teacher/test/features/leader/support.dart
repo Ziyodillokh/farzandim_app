@@ -3,6 +3,7 @@
 
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/push_taps.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
@@ -198,6 +199,7 @@ Future<void> pumpLeaderApp(
   RecordingServer server, {
   ShellChoiceStore? store,
   FakeDialer? dialer,
+  PushTaps? taps,
   bool settleApp = true,
 }) async {
   tester.view
@@ -213,6 +215,7 @@ Future<void> pumpLeaderApp(
         attendanceClockProvider.overrideWithValue(() => testNow),
         shellChoiceStoreProvider.overrideWithValue(store ?? ShellChoiceStore()),
         phoneDialerProvider.overrideWithValue((dialer ?? FakeDialer()).call),
+        if (taps != null) pushTapsProvider.overrideWithValue(taps),
       ],
       child: const UstozApp(),
     ),
