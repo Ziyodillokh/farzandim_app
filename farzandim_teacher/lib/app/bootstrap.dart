@@ -19,6 +19,7 @@ import 'package:farzandim_teacher/core/push/background.dart';
 import 'package:farzandim_teacher/core/push/firebase_config.dart';
 import 'package:farzandim_teacher/core/push/push_controller.dart';
 import 'package:farzandim_teacher/core/push/push_transport.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -65,6 +66,7 @@ Future<Widget> _buildApp(AppEnv env) async {
   final lockBoot = signedIn ? await _readLock(lockStore) : LockBoot.missing;
   final pushTaps = PushTaps();
   await _startPush(env, core, signedIn: signedIn, taps: pushTaps);
+  final shellChoices = await _shellChoices();
   return ProviderScope(
     overrides: [
       parvozCoreProvider.overrideWithValue(core),
@@ -75,6 +77,7 @@ Future<Widget> _buildApp(AppEnv env) async {
       lockStoreProvider.overrideWithValue(lockStore),
       biometricGateProvider.overrideWithValue(biometrics),
       initialLockProvider.overrideWithValue(lockBoot),
+      shellChoiceStoreProvider.overrideWithValue(shellChoices),
     ],
     child: const UstozApp(),
   );
@@ -87,6 +90,17 @@ Future<FirstLaunch> _firstLaunch(ParvozCore core) async {
   } on Object catch (error, stackTrace) {
     _log('first launch check failed: ${error.runtimeType}', stackTrace);
     return FirstLaunch.purgeIncomplete;
+  }
+}
+
+/// Qobiq tanlovi (rahbar / o'qituvchi) o'qilmasa — faqat xotirada: qobiq `/me` javobidan ochiladi, tanlov bu safar
+/// saqlanmaydi.
+Future<ShellChoiceStore> _shellChoices() async {
+  try {
+    return ShellChoiceStore(await SharedPreferences.getInstance());
+  } on Object catch (error, stackTrace) {
+    _log('shell choice unavailable: ${error.runtimeType}', stackTrace);
+    return ShellChoiceStore();
   }
 }
 

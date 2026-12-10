@@ -25,6 +25,8 @@ dependencies:
   parvoz_core:
     path: ../packages/parvoz_core
   shared_preferences: ^2.5.5
+  # Rahbar: vasiyga bir bosishda qo'ng'iroq (`tel:`), dizayn D05.
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   dio: ^5.11.1

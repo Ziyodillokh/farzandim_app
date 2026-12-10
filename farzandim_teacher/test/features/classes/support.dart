@@ -4,6 +4,7 @@ import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,8 +51,14 @@ RecordingServer classesServer() => RecordingServer()
     ),
   );
 
-/// 360 × 780 dp telefon. [now] — soat (standart: 2026-12-09 08:33 Toshkent).
-Future<void> pumpTeacherApp(WidgetTester tester, RecordingServer server, {DateTime Function()? now}) async {
+/// 360 × 780 dp telefon. [now] — soat (standart: 2026-12-09 08:33 Toshkent). [shells] — eslab qolingan qobiq (ilovani
+/// avval ishlatgan xodim; berilmasa — `/me` javobi kutiladi).
+Future<void> pumpTeacherApp(
+  WidgetTester tester,
+  RecordingServer server, {
+  DateTime Function()? now,
+  ShellChoiceStore? shells,
+}) async {
   tester.view
     ..physicalSize = const Size(1080, 2340)
     ..devicePixelRatio = 3;
@@ -63,6 +70,7 @@ Future<void> pumpTeacherApp(WidgetTester tester, RecordingServer server, {DateTi
         initialSignedInProvider.overrideWithValue(true),
         ...openLockOverrides(),
         attendanceClockProvider.overrideWithValue(now ?? () => testNow),
+        if (shells != null) shellChoiceStoreProvider.overrideWithValue(shells),
       ],
       child: const UstozApp(),
     ),

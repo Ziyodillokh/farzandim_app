@@ -7,6 +7,8 @@ import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_mode_sheet.dart';
 import 'package:farzandim_teacher/features/lock/presentation/biometric_switch.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_setup.dart';
@@ -85,6 +87,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ),
         children: [
           if (me != null) _Header(me: me),
+          // Ikki vakolatli xodim (direktor ham dars beradi) — rejim shu yerdan ham almashadi (D02).
+          if (ref.watch(shellModeProvider).canSwitch) const ShellModeSection(),
           GSection(
             title: 'Qulf',
             child: GList(

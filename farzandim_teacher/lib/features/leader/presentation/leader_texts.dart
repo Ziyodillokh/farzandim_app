@@ -1,0 +1,179 @@
+// Rahbar qobig'i matnlari (o'zbek, lotin). «Ustoz kafolati»: hech bir matnda o'qituvchi ismi, faollik soni yoki
+// kechikkan yo'qlama vaqti yo'q — yo'qlama faqat sinf darajasida.
+//
+// Bo'linmaydigan bo'laklar: «25 / 29» (U+00A0 — qator «25 /» va «29» ga bo'linmaydi).
+
+import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/attendance/common/tashkent_time.dart';
+import 'package:farzandim_teacher/features/attendance/domain/attendance_record.dart';
+import 'package:farzandim_teacher/features/attendance/domain/class_day.dart';
+import 'package:farzandim_teacher/features/homework/presentation/homework_texts.dart' show weekdayName;
+import 'package:farzandim_teacher/features/leader/domain/leader_attendance.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_home.dart';
+import 'package:farzandim_teacher/features/messages/domain/parent_thread.dart' show GuardianRelation;
+import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart' show relationLabel;
+import 'package:flutter/painting.dart';
+
+const _months = [
+  'yanvar',
+  'fevral',
+  'mart',
+  'aprel',
+  'may',
+  'iyun',
+  'iyul',
+  'avgust',
+  'sentabr',
+  'oktabr',
+  'noyabr',
+  'dekabr',
+];
+
+/// Toshkent soati bo'yicha: «Payshanba, 3-dekabr».
+String leaderDateLine(DateTime instant) {
+  final wall = tashkentWallClock(instant);
+  return '${weekdayName(wall)}, ${wall.day}-${_months[wall.month - 1]}';
+}
+
+/// «Xayrli tong» (05–11), «Xayrli kun» (11–17), «Xayrli kech».
+String leaderGreeting(DateTime instant) {
+  final hour = tashkentWallClock(instant).hour;
+  if (hour >= 5 && hour < 11) return 'Xayrli tong';
+  if (hour >= 11 && hour < 17) return 'Xayrli kun';
+  return 'Xayrli kech';
+}
+
+String _two(int value) => value.toString().padLeft(2, '0');
+
+/// Toshkent vaqti «10:13».
+String tashkentClock(DateTime instant) {
+  final wall = tashkentWallClock(instant);
+  return '${_two(wall.hour)}:${_two(wall.minute)}';
+}
+
+/// «618 / 648» — bo'linmaydi.
+String ofTotal(int part, int total) => '$part / $total';
+
+/// «95%»; hech kim belgilanmagan — «—».
+String rateText(int? rate) => rate == null ? '—' : '$rate%';
+
+/// 90% dan past — ogohlantiruvchi rang (D04).
+const int lowRate = 90;
+
+// ─── Davomat hisoblagichlari (rang + yorliq) ──────────────────────────
+
+const Color presentColor = GColors.success;
+final Color lateColor = GHue.orange.icon;
+final Color absentColor = GHue.rose.icon;
+const Color excusedColor = GColors.sky;
+final Color leftEarlyColor = GHue.gold.icon;
+const Color pendingColor = Color(0x47FFFFFF);
+
+typedef CountPart = ({int count, String label, Color color});
+
+/// «Maktabda hozir» belgilari (D03): vaqtida, kechikdi, kelmadi, sababli — doim; erta ketgan va belgilanmagan — bor bo'lsa.
+List<CountPart> schoolLegend(DayCounts counts) => [
+  (count: counts.present, label: 'vaqtida', color: presentColor),
+  (count: counts.late, label: 'kechikdi', color: lateColor),
+  if (counts.leftEarly > 0) (count: counts.leftEarly, label: 'erta ketdi', color: leftEarlyColor),
+  (count: counts.absent, label: 'kelmadi', color: absentColor),
+  (count: counts.excused, label: 'sababli', color: excusedColor),
+  if (counts.pending > 0) (count: counts.pending, label: 'belgilanmagan', color: pendingColor),
+];
+
+/// Sinf yoki maktab qatoridagi izoh: «3 kelmadi · 1 kechikdi»; hamma vaqtida — «Hamma vaqtida keldi».
+String countsSummary(DayCounts counts) {
+  final parts = [
+    if (counts.absent > 0) '${counts.absent} kelmadi',
+    if (counts.excused > 0) '${counts.excused} sababli',
+    if (counts.late > 0) '${counts.late} kechikdi',
+    if (counts.leftEarly > 0) '${counts.leftEarly} erta ketdi',
+    if (counts.pending > 0) '${counts.pending} belgilanmagan',
+  ];
+  return parts.isEmpty ? 'Hamma vaqtida keldi' : parts.join(' · ');
+}
+
+// ─── «Diqqat» bandlari (D03) ───────────────────────────────────────────
+
+String attentionTitle(AttentionKind kind) => switch (kind) {
+  AttentionKind.emergency => 'Favqulodda rejim yoqilgan',
+  AttentionKind.earlyExitPending => "Erta ketish so'rovi",
+  AttentionKind.attendanceConflict => 'Davomat ziddiyati',
+  AttentionKind.rollcallLate => "Yo'qlama kutilmoqda",
+};
+
+GIconData attentionIcon(AttentionKind kind) => switch (kind) {
+  AttentionKind.emergency => GIcons.siren,
+  AttentionKind.earlyExitPending => GIcons.doorOpen,
+  AttentionKind.attendanceConflict => GIcons.warningCircle,
+  AttentionKind.rollcallLate => GIcons.listChecks,
+};
+
+GHue attentionHue(AttentionKind kind) => switch (kind) {
+  AttentionKind.emergency => GHue.rose,
+  AttentionKind.earlyExitPending => GHue.gold,
+  AttentionKind.attendanceConflict => GHue.orange,
+  AttentionKind.rollcallLate => GHue.gold,
+};
+
+/// Sinf nomi («7-A») chiziqcha yonida qatorga bo'linmaydi (U+2060 — vaqt oralig'idagi kabi).
+String classLabel(String name) => name.replaceAll('-', '\u2060-\u2060');
+
+/// Ko'pi bilan shuncha sinf nomi yoziladi, qolgani «+2».
+const int _namedClasses = 3;
+
+/// «2 ta so'rov javob kutmoqda · 7-A, 9-B». Sinf nomlari — bugungi sinflar ro'yxatidan (topilmasa — faqat son).
+String attentionSubtitle(AttentionItem item, Map<String, String> classNames) {
+  final count = switch (item.kind) {
+    AttentionKind.emergency => item.classIds.isEmpty ? 'Butun maktab' : '${item.classIds.length} ta sinf',
+    AttentionKind.earlyExitPending => "${item.count} ta so'rov javob kutmoqda",
+    AttentionKind.attendanceConflict => '${item.count} ta hal qilinmagan',
+    AttentionKind.rollcallLate => '${item.count} ta sinf',
+  };
+  final names = [
+    for (final id in item.classIds)
+      if (classNames[id] case final name?) classLabel(name),
+  ];
+  if (names.isEmpty) return count;
+  final shown = names.take(_namedClasses).join(', ');
+  final more = names.length > _namedClasses ? ' +${names.length - _namedClasses}' : '';
+  return '$count · $shown$more';
+}
+
+// ─── Sinf ichida (D05) ────────────────────────────────────────────────
+
+/// Kim yo'q — izoh: sabab yoki holat («Sababsiz», «10:40 da ketdi · Shifokorga»).
+String missingSubtitle(MissingStudent student) {
+  final reason = student.reason;
+  return switch (student.status) {
+    AttendanceStatus.absent => reason ?? 'Sababsiz',
+    AttendanceStatus.excused => reason ?? "Sabab ko'rsatilmagan",
+    AttendanceStatus.leftEarly => [
+      if (student.outAt case final out?) '$out da ketdi' else 'Erta ketdi',
+      ?reason,
+    ].join(' · '),
+    _ => 'Hali belgilanmagan',
+  };
+}
+
+/// O'quvchi ismi; server bo'sh bersa — betaraf yozuv (qator yashirilmaydi).
+String studentTitle(MissingStudent student) => student.name.isEmpty ? "Ism ko'rsatilmagan" : student.name;
+
+/// Vasiy: ism; ismi yozilmagan bo'lsa — qarindoshligi («Onasi», «Vasiysi»).
+String guardianTitle(GuardianContact guardian) =>
+    guardian.name.isEmpty ? relationTitle(guardian.relation) : guardian.name;
+
+/// «Onasi», «Otasi».
+String relationTitle(GuardianRelation relation) {
+  final label = relationLabel(relation);
+  return label.isEmpty ? label : '${label[0].toUpperCase()}${label.substring(1)}';
+}
+
+final RegExp _uzMobile = RegExp(r'^\+?998(\d{2})(\d{3})(\d{2})(\d{2})$');
+
+/// «+998 90 123 45 67» (boshqa shakl — o'zgarishsiz). Bo'shliqlar U+00A0 — raqam qatorga bo'linmaydi.
+String phoneText(String phone) {
+  final match = _uzMobile.firstMatch(phone.replaceAll(RegExp(r'[\s-]'), ''));
+  if (match == null) return phone;
+  return ['+998', match[1], match[2], match[3], match[4]].join(' ');
+}

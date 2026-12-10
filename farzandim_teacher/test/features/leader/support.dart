@@ -1,0 +1,245 @@
+// Rahbar qobig'i testlari: haqiqiy ilova (router, ikkala qobiq) soxta server bilan, telefon o'lchamida. Javob namunalari
+// serverdagi shakl bo'yicha (`school-leader.service.ts`): `/leader/home`, `/leader/attendance`, `/leader/attendance/classes/:id`.
+
+import 'package:farzandim_teacher/app/app.dart';
+import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/push_taps.dart';
+import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
+import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_core.dart';
+import '../../support/fake_lock.dart';
+import '../attendance/support.dart';
+
+const mePath = '/school/auth/me';
+const homePath = '/school/leader/home';
+const attendancePath = '/school/leader/attendance';
+
+String classDayPath(String classId) => '/school/leader/attendance/classes/$classId';
+
+const generatedAt = '2026-12-09T03:40:00.000Z';
+
+/// `/auth/me`: [shells] — `TEACHER` / `LEADER`.
+Map<String, Object?> leaderMe(List<String> shells, {String name = 'Karimova Dilnoza', String role = 'DIRECTOR'}) => {
+  ...FakeServer.me(name: name, role: role),
+  'shells': shells,
+};
+
+Map<String, Object?> countsJson({
+  int present = 0,
+  int late = 0,
+  int absent = 0,
+  int leftEarly = 0,
+  int excused = 0,
+  int pending = 0,
+}) => {
+  'present': present,
+  'late': late,
+  'absent': absent,
+  'leftEarly': leftEarly,
+  'excused': excused,
+  'pending': pending,
+  'total': present + late + absent + leftEarly + excused + pending,
+};
+
+Map<String, Object?> attentionJson(String kind, {int count = 1, List<String> classIds = const []}) => {
+  'kind': kind,
+  'count': count,
+  'ids': [for (var i = 0; i < count; i++) '$kind-$i'],
+  'classIds': classIds,
+};
+
+/// Maktab: 648 o'quvchi, 618 keldi (95%); «Diqqat» — server tartibida.
+Map<String, Object?> homeJson({
+  bool schoolDay = true,
+  int? rate = 95,
+  Map<String, Object?>? counts,
+  List<Map<String, Object?>>? attention,
+}) => {
+  'generatedAt': generatedAt,
+  'date': '2026-12-09',
+  'schoolDay': schoolDay,
+  'attendance': schoolDay
+      ? {
+          'counts': counts ?? countsJson(present: 600, late: 18, absent: 21, excused: 9),
+          'rate': rate,
+          'arrived': 618,
+          'decided': 648,
+        }
+      : null,
+  'attention':
+      attention ??
+      [
+        attentionJson('EMERGENCY'),
+        attentionJson('EARLY_EXIT_PENDING', count: 2, classIds: ['c-7a', 'c-9b']),
+        attentionJson('ROLLCALL_LATE', count: 2, classIds: ['c-5a', 'c-6b']),
+      ],
+};
+
+/// Sinflar server tartibida: yo'qlamasi kechikkan → eng past foiz.
+Map<String, Object?> attendanceJson({List<Map<String, Object?>>? classes}) => {
+  'generatedAt': generatedAt,
+  'date': '2026-12-09',
+  'totals': countsJson(present: 600, late: 18, absent: 21, excused: 9),
+  'classes':
+      classes ??
+      [
+        classRowJson('c-5a', '5-A', counts: countsJson(pending: 28), rate: null, rollcallLate: true),
+        classRowJson('c-6b', '6-B', counts: countsJson(present: 22, late: 2, absent: 4, excused: 1), rate: 83),
+        classRowJson('c-7a', '7-A', counts: countsJson(present: 25, late: 1, absent: 1), rate: 96),
+        classRowJson('c-9b', '9-B', counts: countsJson(present: 30), rate: 100),
+      ],
+};
+
+Map<String, Object?> classRowJson(
+  String id,
+  String name, {
+  required Map<String, Object?> counts,
+  required int? rate,
+  bool rollcallLate = false,
+}) => {
+  'classId': id,
+  'className': name,
+  'grade': int.parse(name.split('-').first),
+  'letter': name.split('-').last,
+  'shiftName': '1-smena',
+  'counts': counts,
+  'rate': rate,
+  'rollcallLate': rollcallLate,
+};
+
+Map<String, Object?> guardianJson(String name, String relation, String phone) => {
+  'name': name,
+  'relation': relation,
+  'phone': phone,
+};
+
+Map<String, Object?> missingJson(
+  String id,
+  String name, {
+  String? status,
+  String? outAt,
+  String? reason,
+  List<Map<String, Object?>> guardians = const [],
+}) => {
+  'studentId': id,
+  'name': name,
+  'status': status,
+  'inAt': null,
+  'outAt': outAt,
+  'reason': reason,
+  'guardians': guardians,
+};
+
+/// 6-B: kelmagan (bitta vasiy), sababli, erta ketgan (ikki vasiy), belgilanmagan (raqamsiz).
+Map<String, Object?> leaderClassDayJson({bool schoolDay = true, List<Map<String, Object?>>? missing}) => {
+  'generatedAt': generatedAt,
+  'classId': 'c-6b',
+  'className': '6-B',
+  'date': '2026-12-09',
+  'schoolDay': schoolDay,
+  'counts': countsJson(present: 22, late: 2, absent: 1, excused: 1, leftEarly: 1, pending: 1),
+  'missing':
+      missing ??
+      [
+        missingJson(
+          's1',
+          'Aliyev Ali',
+          status: 'ABSENT',
+          guardians: [guardianJson('Aliyeva Dilnoza', 'MOTHER', '+998901234567')],
+        ),
+        missingJson(
+          's2',
+          'Boboyeva Malika',
+          status: 'EXCUSED',
+          reason: 'Kasal',
+          guardians: [guardianJson('Boboyev Anvar', 'FATHER', '+998935551122')],
+        ),
+        missingJson(
+          's3',
+          'Karimov Sardor',
+          status: 'LEFT_EARLY',
+          outAt: '11:20',
+          guardians: [
+            guardianJson('Karimova Zulfiya', 'MOTHER', '+998971112233'),
+            guardianJson('Karimov Bobur', 'FATHER', '+998974445566'),
+          ],
+        ),
+        missingJson('s4', 'Davronov Jasur'),
+      ],
+};
+
+/// Ikki vakolat ham (direktor dars ham beradi) — standart rahbar tomonidan ochiladi.
+RecordingServer leaderServer({List<String> shells = const ['LEADER']}) => RecordingServer()
+  ..on('GET', mePath, () => (status: 200, body: leaderMe(shells)))
+  ..on('GET', homePath, () => (status: 200, body: homeJson()))
+  ..on('GET', attendancePath, () => (status: 200, body: attendanceJson()))
+  ..on('GET', classDayPath('c-6b'), () => (status: 200, body: leaderClassDayJson()));
+
+/// Qo'ng'iroqlar yozib boriladi; [succeeds] — telefon ilovasi ochildimi.
+class FakeDialer {
+  FakeDialer({this.succeeds = true});
+
+  final bool succeeds;
+  final calls = <String>[];
+
+  Future<bool> call(String phone) async {
+    calls.add(phone);
+    return succeeds;
+  }
+}
+
+/// 360 × 780 dp telefon. [store] — qobiq tanlovi (qayta ochishni tekshirish uchun bir xil ombor beriladi).
+Future<void> pumpLeaderApp(
+  WidgetTester tester,
+  RecordingServer server, {
+  ShellChoiceStore? store,
+  FakeDialer? dialer,
+  PushTaps? taps,
+  bool settleApp = true,
+}) async {
+  tester.view
+    ..physicalSize = const Size(1080, 2340)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        parvozCoreProvider.overrideWithValue(signedInCore(server)),
+        initialSignedInProvider.overrideWithValue(true),
+        ...openLockOverrides(),
+        attendanceClockProvider.overrideWithValue(() => testNow),
+        shellChoiceStoreProvider.overrideWithValue(store ?? ShellChoiceStore()),
+        phoneDialerProvider.overrideWithValue((dialer ?? FakeDialer()).call),
+        if (taps != null) pushTapsProvider.overrideWithValue(taps),
+      ],
+      child: const UstozApp(),
+    ),
+  );
+  if (settleApp) await settle(tester);
+}
+
+/// So'rov ekranni o'zgartirmasa ham javobini kutish (Dio 0 ms taymer bilan yuboradi).
+Future<void> settle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 1));
+  await tester.pumpAndSettle();
+}
+
+/// Pastki menyudagi tab.
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(find.descendant(of: find.byKey(const Key('shell.tabs')), matching: find.text(label)));
+  await settle(tester);
+}
+
+/// Tab menyusidagi yozuvlar.
+List<String> tabLabels(WidgetTester tester) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: find.byKey(const Key('shell.tabs')), matching: find.byType(Text)),
+  ))
+    ?text.data,
+];

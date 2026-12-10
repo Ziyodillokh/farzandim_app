@@ -1,7 +1,12 @@
 // Yo'nalish manzillari — sahifalar va router bir-birini import qilmasin (aylanma bog'liqlik yo'q).
 
 abstract final class AppRoutes {
+  /// Ilovaga kirish: vakolatga qarab o'qituvchi «Bugun» iga yoki rahbar «Maktab» iga yo'naltiriladi
+  /// (`features/leader/shell/shell_mode.dart`); vakolat hali noma'lum bo'lsa — shu yerda kutish ekrani.
   static const home = '/';
+
+  /// O'qituvchi qobig'i: «Bugun» (E06).
+  static const today = '/today';
   static const messages = '/messages';
   static const homework = '/homework';
   static const classes = '/classes';
@@ -11,6 +16,15 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const blocked = '/blocked';
   static const update = '/update';
+
+  /// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv.
+  static const leader = '/leader';
+  static const leaderAttendance = '$leader/attendance';
+  static const leaderMessages = '$leader/messages';
+  static const leaderManage = '$leader/manage';
+
+  /// Rahbar: sinf ichida kim yo'q (D05) — `/leader/attendance/:classId`, menyu ustida to'liq ekran.
+  static String leaderClass(String classId) => '$leaderAttendance/${Uri.encodeComponent(classId)}';
 
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';

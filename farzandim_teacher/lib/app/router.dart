@@ -1,5 +1,6 @@
-// Yo'nalishlar: darvoza holati (ulanganmi, to'siq, yangilash) yagona `redirect` da hal qilinadi. Ichkarida — o'qituvchi
-// qobig'i (4 tab, har biri o'z navigatsiya steki bilan); profil va bildirishnomalar tablar ustidan ochiladi.
+// Yo'nalishlar: darvoza holati (ulanganmi, to'siq, yangilash) yagona `redirect` da hal qilinadi, so'ng qobiq tanlovi
+// (`shellRedirect`). Ichkarida — o'qituvchi qobig'i yoki rahbar qobig'i (har biri 4 tab, har tab o'z navigatsiya steki
+// bilan); `/` — kirish nuqtasi (vakolat noma'lum bo'lsa kutish ekrani); profil va bildirishnomalar tablar ustidan.
 
 import 'package:farzandim_teacher/app/app_gate.dart';
 import 'package:farzandim_teacher/app/routes.dart';
@@ -17,6 +18,13 @@ import 'package:farzandim_teacher/features/homework/presentation/homework_page.d
 import 'package:farzandim_teacher/features/homework/presentation/new_homework_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/review_page.dart';
 import 'package:farzandim_teacher/features/homework/presentation/submissions_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/attendance_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/leader_soon_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
+import 'package:farzandim_teacher/features/leader/shell/leader_tabs.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_start_page.dart';
 import 'package:farzandim_teacher/features/login/presentation/login_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/messages_page.dart';
 import 'package:farzandim_teacher/features/messages/presentation/thread_page.dart';
@@ -57,20 +65,26 @@ String? gateRedirect(AppGate gate, Uri uri) {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final gate = ValueNotifier<AppGate>(ref.read(appGateProvider));
+  final shells = ValueNotifier<ShellMode>(ref.read(shellModeProvider));
   ref
     ..listen(appGateProvider, (_, next) => gate.value = next)
-    ..onDispose(gate.dispose);
+    ..listen(shellModeProvider, (_, next) => shells.value = next)
+    ..onDispose(gate.dispose)
+    ..onDispose(shells.dispose);
   // Tab ichidagi ichki sahifalar (suhbat, uy ishi formasi, tekshirish) shu navigatorda — menyu ustida, to'liq ekran.
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final router = GoRouter(
     navigatorKey: rootKey,
-    refreshListenable: gate,
-    redirect: (context, state) => gateRedirect(gate.value, state.uri),
+    refreshListenable: Listenable.merge([gate, shells]),
+    redirect: (context, state) =>
+        gateRedirect(gate.value, state.uri) ??
+        (gate.value.signedIn ? shellRedirect(shells.value, state.uri.path) : null),
     routes: [
+      GoRoute(path: AppRoutes.home, builder: (context, state) => const ShellStartPage()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => StaffShell(navigationShell: shell),
         branches: [
-          _branch(AppRoutes.home, (_) => const HomePage()),
+          _branch(AppRoutes.today, (_) => const HomePage()),
           _branch(
             AppRoutes.messages,
             (_) => const MessagesPage(),
@@ -132,6 +146,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      _leaderShell(rootKey),
       GoRoute(path: AppRoutes.notifications, builder: (context, state) => const NotificationsPage()),
       GoRoute(
         path: AppRoutes.connect,
@@ -187,6 +202,28 @@ List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
     ],
   ),
 ];
+
+/// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05) — menyu ustida, to'liq
+/// ekran.
+StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulShellRoute.indexedStack(
+  builder: (context, state, shell) => StaffShell(navigationShell: shell, tabs: leaderTabs),
+  branches: [
+    _branch(AppRoutes.leader, (_) => const SchoolPage()),
+    _branch(
+      AppRoutes.leaderAttendance,
+      (_) => const LeaderAttendancePage(),
+      routes: [
+        GoRoute(
+          path: ':classId',
+          parentNavigatorKey: rootKey,
+          builder: (context, state) => LeaderClassPage(classId: state.pathParameters['classId']!),
+        ),
+      ],
+    ),
+    _branch(AppRoutes.leaderMessages, (_) => const LeaderSoonPage.messages()),
+    _branch(AppRoutes.leaderManage, (_) => const LeaderSoonPage.manage()),
+  ],
+);
 
 /// «Sinflarim» ichi: sinf varag'i (E17) — tab ichida (menyu ko'rinadi, kanvasdagidek); bugungi davomat (E18) — ish
 /// ekrani, menyu ustida to'liq ekran (boshqa ichki sahifalar kabi).

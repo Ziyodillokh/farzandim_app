@@ -3,8 +3,10 @@ import 'package:farzandim_teacher/features/attendance/presentation/roll_call_pag
 import 'package:farzandim_teacher/features/classes/presentation/class_attendance_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/class_page.dart';
 import 'package:farzandim_teacher/features/classes/presentation/classes_page.dart';
+import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:parvoz_core/parvoz_core.dart';
 
 import '../../support/fake_core.dart';
 import '../attendance/support.dart';
@@ -111,7 +113,9 @@ void main() {
         classesMe,
         () => fail ? FakeServer.error(500, 'INTERNAL') : (status: 200, body: {...meJson(), 'classes': <Object?>[]}),
       );
-      await pumpTeacherApp(tester, server);
+      // Ilovani avval ishlatgan o'qituvchi (qobiq eslab qolingan) — `/me` xatosi «Sinflarim» ning o'zida ko'rinadi.
+      // Eslab qolinmagan bo'lsa, xato kirish ekranida (`shell.start.error`) — leader/shell_choice_test.
+      await pumpTeacherApp(tester, server, shells: ShellChoiceStore()..rememberShells('st-1', {AppShell.teacher}));
       await openClasses(tester);
       expect(find.byKey(const Key('classes.error')), findsOneWidget);
 
