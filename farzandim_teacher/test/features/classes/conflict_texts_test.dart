@@ -86,6 +86,27 @@ void main() {
     expect(parentNoticeMinutesLeft(_conflict('STEPPED_OUT'), testNow), isNull);
   });
 
+  test(
+    "server xabar ketganini aytsa (`parentNotifiedAt`) — telefon soati orqada bo'lsa ham «ketdi»; hal qilinganda saqlanadi",
+    () {
+      const sentAt = '2026-12-09T03:46:00.000Z';
+      final sent = AttendanceConflict.fromJson({
+        ...conflictItem('k1', kind: 'NOT_IN_CLASS', time: '08:31', name: 'Yusupov Kamron'),
+        'parentNotifiedAt': sentAt,
+      });
+      final pending = _conflict('NOT_IN_CLASS');
+      final phoneBehind = pending.at.add(const Duration(minutes: 10));
+
+      expect(sent.parentNotifiedAt!.isAtSameMomentAs(DateTime.parse(sentAt)), isTrue);
+      expect(pending.parentNotifiedAt, isNull);
+      expect(parentNoticeMinutesLeft(sent, phoneBehind), 0);
+      expect(parentNoticeMinutesLeft(pending, phoneBehind), 5);
+
+      final resolved = sent.withResolution({...conflictResolvedJson('k1'), 'parentNotifiedAt': null});
+      expect(resolved.parentNotifiedAt, sent.parentNotifiedAt, reason: "javobda yo'q bo'lsa — oldingisi qoladi");
+    },
+  );
+
   test("belgi va xabar matnlari: son birlik bilan ajralmas bo'shliq orqali", () {
     expect(parentNoticeChip(12).label, 'Ota-onaga 12\u00A0daq');
     expect(parentNoticeChip(12, compact: true).label, '12\u00A0daq');
