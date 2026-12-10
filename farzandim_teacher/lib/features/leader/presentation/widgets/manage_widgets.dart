@@ -253,13 +253,15 @@ class LeaderMoreButton extends StatelessWidget {
   );
 }
 
-/// Sahifalangan ro'yxat holati: ma'lumot — [content]; birinchi yuklash xatosi — izoh va «Qayta urinish»; aks holda kutish.
+/// Sahifalangan ro'yxat holati: ma'lumot — [content]; birinchi yuklash xatosi — izoh ([failureTextOf], sukut —
+/// umumiy matn) va «Qayta urinish»; aks holda kutish.
 List<Widget> leaderListChildren<T extends Object>(
   AsyncValue<LeaderPage<T>> list, {
   required String keyPrefix,
   required String errorText,
   required VoidCallback onRetry,
   required List<Widget> Function(LeaderPage<T> page) content,
+  String Function(ApiFailure failure) failureTextOf = failureText,
 }) {
   final data = list.valueOrNull;
   if (data != null) return content(data);
@@ -269,7 +271,7 @@ List<Widget> leaderListChildren<T extends Object>(
       GNote(
         key: Key('$keyPrefix.error'),
         kind: GNoteKind.warn,
-        text: error is ApiFailure ? failureText(error) : errorText,
+        text: error is ApiFailure ? failureTextOf(error) : errorText,
       ),
       GButton(key: Key('$keyPrefix.retry'), label: 'Qayta urinish', kind: GButtonKind.ghost, onPressed: onRetry),
     ];

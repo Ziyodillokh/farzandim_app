@@ -24,12 +24,14 @@ import 'package:farzandim_teacher/features/leader/presentation/audit_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/class_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/escalation_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/class_students_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/emergency_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/leader_student_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/manage_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/new_staff_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/staff_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/staff_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/student_search_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/payments_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/reports_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
@@ -229,12 +231,17 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
           parentNavigatorKey: rootKey,
           builder: (context, state) => LeaderClassPage(classId: state.pathParameters['classId']!),
           routes: [
-            // O'quvchi kartasi (D15) — sinf ichidan.
+            // Sinf o'quvchilari va o'quvchi kartasi (D15) — sinf ichidan.
+            GoRoute(
+              path: 'students',
+              parentNavigatorKey: rootKey,
+              builder: (context, state) => LeaderClassStudentsPage(classId: state.pathParameters['classId']!),
+            ),
             GoRoute(
               path: 'students/:studentId',
               parentNavigatorKey: rootKey,
               builder: (context, state) => LeaderStudentPage(
-                classId: state.pathParameters['classId']!,
+                classId: state.pathParameters['classId'],
                 studentId: state.pathParameters['studentId']!,
               ),
             ),
@@ -247,10 +254,20 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
   ],
 );
 
-/// «Boshqaruv» ichi (menyu ustida, to'liq ekran): favqulodda (D11), xodimlar (D12–D14), to'lovlar (D16), hisobotlar
-/// (D17) va audit jurnali (D18). `staff/new` — `staff/:staffId` dan oldin.
+/// «Boshqaruv» ichi (menyu ustida, to'liq ekran): favqulodda (D11), xodimlar (D12–D14), o'quvchi qidiruvi va kartasi
+/// (D15), to'lovlar (D16), hisobotlar (D17) va audit jurnali (D18). `staff/new` — `staff/:staffId` dan oldin.
 List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
   GoRoute(path: 'emergency', parentNavigatorKey: rootKey, builder: (context, state) => const EmergencyPage()),
+  GoRoute(
+    path: 'students',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => StudentSearchPage(forCard: state.uri.queryParameters['for'] == 'card'),
+  ),
+  GoRoute(
+    path: 'students/:studentId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => LeaderStudentPage(studentId: state.pathParameters['studentId']!),
+  ),
   GoRoute(path: 'staff', parentNavigatorKey: rootKey, builder: (context, state) => const StaffPage()),
   GoRoute(path: 'staff/new', parentNavigatorKey: rootKey, builder: (context, state) => const NewStaffPage()),
   GoRoute(

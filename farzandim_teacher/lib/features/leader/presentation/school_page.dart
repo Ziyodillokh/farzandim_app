@@ -1,7 +1,8 @@
 // «Maktab» (TZ U53, dizayn D03): rahbar bosh sahifasi — maktabda hozir (kelganlar foizi va hisoblagichlar), «Diqqat»
-// (eng muhim 3 ta ish, ustuvorlik tartibida) va «Tez amallar» (E'lon, Favqulodda, Xodimlar — ruxsatga qarab; dizayndagi
-// «Karta» va «Qidirish» yo'q: telefonda o'quvchi qidiruvi serverda yo'q). «Diqqat» bo'sh — «Hammasi joyida». Internet bo'lmasa — oxirgi ma'lumot va
-// uning vaqti. Avatar — ikki vakolatli xodimga rejim varag'i (D02), qolganlarga profil; qo'ng'iroqcha — bildirishnomalar.
+// (eng muhim 3 ta ish, ustuvorlik tartibida) va «Tez amallar» (E'lon, Favqulodda, Karta, Qidirish — ruxsatga qarab;
+// «Karta» va «Qidirish» — o'quvchi qidiruvi, «Karta» kartani bloklash izohi bilan). «Diqqat» bo'sh — «Hammasi joyida».
+// Internet bo'lmasa — oxirgi ma'lumot va uning vaqti. Avatar — ikki vakolatli xodimga rejim varag'i (D02), qolganlarga
+// profil; qo'ng'iroqcha — bildirishnomalar.
 //
 // «Ustoz kafolati»: bandlarda o'qituvchi ismi va vaqt yo'q; kechikkan yo'qlama — faqat sinf darajasida.
 
@@ -313,8 +314,10 @@ class _QuickActions extends ConsumerWidget {
         (key: 'announce', icon: GIcons.megaphoneSimple, hue: GHue.blue, label: "E'lon", to: AppRoutes.leaderAnnounce),
       if (leaderCan(me, LeaderPermission.emergency))
         (key: 'emergency', icon: GIcons.siren, hue: GHue.rose, label: 'Favqulodda', to: AppRoutes.leaderEmergency),
-      if (leaderCan(me, LeaderPermission.staffView))
-        (key: 'staff', icon: GIcons.usersThree, hue: GHue.teal, label: 'Xodimlar', to: AppRoutes.leaderStaff),
+      if (leaderCan(me, LeaderPermission.studentsView) && LeaderPermission.canBlockCards(me))
+        (key: 'card', icon: GIcons.scan, hue: GHue.gold, label: 'Karta', to: AppRoutes.leaderCardSearch),
+      if (leaderCan(me, LeaderPermission.studentsView))
+        (key: 'search', icon: GIcons.magnifyingGlass, hue: GHue.teal, label: 'Qidirish', to: AppRoutes.leaderStudents),
     ];
     if (actions.isEmpty) return const SizedBox.shrink();
     return GSection(

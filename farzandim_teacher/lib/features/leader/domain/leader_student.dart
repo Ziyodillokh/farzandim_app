@@ -1,5 +1,8 @@
 // O'quvchi kartasi (TZ U59, dizayn D15) — `GET /school/leader/students/:id`: kartalar (avval faollari) va vasiylar. Chip
 // UID, taklif kodi va o'quvchi tarixi telefonga kelmaydi. Kartani bloklash — `POST /school/cards/:id/block`.
+//
+// Ro'yxat — `GET /school/leader/students`: sinf o'quvchilari (`classId`) yoki ism bo'yicha qidiruv (`search`, kamida 2
+// belgi; butun maktab ro'yxati yo'q). Qatorda faqat ism, sinf va faol karta bor-yo'qligi.
 
 import 'package:farzandim_teacher/features/attendance/common/wire_enum.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_home.dart' show lenientList;
@@ -101,4 +104,41 @@ final class LeaderStudent {
 
   /// Bloklanadigan karta (server faollarini birinchi beradi).
   StudentCardInfo? get activeCard => cards.where((card) => card.isActive).firstOrNull;
+}
+
+/// Qidiruv kamida shuncha belgi (server ham shuni talab qiladi — kamida bo'lsa 400).
+const int minStudentSearch = 2;
+
+/// Server qidiruvi kabi: ortiqcha bo'shliqlar bittaga, chetlari kesiladi.
+String normalizeStudentSearch(String raw) => raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// Ro'yxat so'rovi: sinf (`classId`) yoki ism bo'yicha qidiruv (`search`, kamida [minStudentSearch] belgi).
+typedef StudentQuery = ({String? classId, String? search});
+
+/// Ro'yxat qatori: ism, sinf (sinfsiz o'quvchida — `null`) va faol karta bor-yo'qligi.
+@immutable
+final class StudentListItem {
+  const StudentListItem({
+    required this.id,
+    required this.fullName,
+    required this.hasActiveCard,
+    this.classId,
+    this.className,
+  });
+
+  factory StudentListItem.fromJson(Map<String, Object?> json) => StudentListItem(
+    id: json.requireString('id'),
+    fullName: json['fullName'] is String ? json['fullName']! as String : '',
+    classId: json.optionalString('classId'),
+    className: json.optionalString('className'),
+    hasActiveCard: json['hasActiveCard'] == true,
+  );
+
+  final String id;
+  final String fullName;
+  final String? classId;
+  final String? className;
+
+  /// Faol karta yo'q (berilmagan, yo'qolgan yoki bloklangan) — kioskdan o'tolmaydi.
+  final bool hasActiveCard;
 }

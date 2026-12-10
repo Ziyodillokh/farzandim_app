@@ -1,6 +1,7 @@
-// O'quvchi kartasi (TZ U59, dizayn D15) — sinf ichidan (D05) ochiladi, faqat ko'rish: karta holati va vasiylar (bir
-// bosishda qo'ng'iroq). «Kartani bloklash» — sabab bir bosishda (Yo'qoldi / Singan / Boshqa) → PIN / barmoq izi; karta
-// kioskda darhol rad etiladi, yangi karta — Maktab panelida. Direktor davomat belgilamaydi.
+// O'quvchi kartasi (TZ U59, dizayn D15) — sinf ichidan (D05, sinf o'quvchilari) yoki qidiruvdan ochiladi, faqat
+// ko'rish: karta holati va vasiylar (bir bosishda qo'ng'iroq). «Kartani bloklash» — sabab bir bosishda (Yo'qoldi /
+// Singan / Boshqa) → PIN / barmoq izi; karta kioskda darhol rad etiladi, yangi karta — Maktab panelida. Direktor
+// davomat belgilamaydi.
 //
 // Dizayndagi «Otasiga xabar ketadi» yo'q: server bloklashda vasiyga xabar yubormaydi.
 
@@ -10,6 +11,7 @@ import 'package:farzandim_teacher/features/classes/presentation/widgets/class_wi
     show StudentAvatar, StudentRow, WordSafeText, showClassMessage, usesLargeText;
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/application/action_key.dart';
+import 'package:farzandim_teacher/features/leader/application/leader_manage_providers.dart' show studentListProvider;
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_students_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_permission.dart';
@@ -24,10 +26,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
 class LeaderStudentPage extends ConsumerStatefulWidget {
-  const LeaderStudentPage({required this.classId, required this.studentId, super.key});
+  const LeaderStudentPage({required this.studentId, super.key, this.classId});
 
-  final String classId;
   final String studentId;
+
+  /// Sinf ichidan ochilgan bo'lsa — orqada sahifa bo'lmasa o'sha sinfga, aks holda qidiruvga qaytadi.
+  final String? classId;
 
   @override
   ConsumerState<LeaderStudentPage> createState() => _LeaderStudentPageState();
@@ -64,7 +68,10 @@ class _LeaderStudentPageState extends ConsumerState<LeaderStudentPage> {
           .read(leaderStudentsRepositoryProvider)
           .blockCard(card.id, choice, submissionKey: _key.keyFor((cardId: card.id, choice: choice)));
       _key.clear();
-      ref.invalidate(leaderStudentProvider(widget.studentId));
+      ref
+        ..invalidate(leaderStudentProvider(widget.studentId))
+        // Ro'yxatlardagi «karta yo'q» belgisi yangilansin.
+        ..invalidate(studentListProvider);
       if (mounted) setState(() => _blocked = true);
     } on StepUpCancelledFailure {
       // PIN oynasi yopildi — so'rov ketmadi.
@@ -82,7 +89,10 @@ class _LeaderStudentPageState extends ConsumerState<LeaderStudentPage> {
     final canBlock = LeaderPermission.canBlockCards(ref.watch(staffMeProvider).valueOrNull);
     return ManageScaffold(
       title: "O'quvchi",
-      fallback: AppRoutes.leaderClass(widget.classId),
+      fallback: switch (widget.classId) {
+        final classId? => AppRoutes.leaderClass(classId),
+        null => AppRoutes.leaderStudents,
+      },
       onRefresh: _reload,
       children: leaderStateChildren(
         value: ref.watch(leaderStudentProvider(widget.studentId)),

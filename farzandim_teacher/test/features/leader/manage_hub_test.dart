@@ -19,7 +19,7 @@ const _nb = ' ';
 const _dot = '$_nb· ';
 
 void main() {
-  testWidgets("direktor: School Mode holati, 4 bo'lim, panelga qoladiganlar", (tester) async {
+  testWidgets("direktor: School Mode holati, 5 bo'lim, panelga qoladiganlar", (tester) async {
     final server = manageServer();
     await openManage(tester, server);
 
@@ -30,7 +30,7 @@ void main() {
     expect(find.byKey(const Key('manage.mode.exceptions')), findsOneWidget);
     expect(find.byKey(const Key('emergency.band')), findsNothing);
     expect(find.byKey(const Key('manage.emergency')), findsOneWidget);
-    for (final tile in ['staff', 'payments', 'reports', 'audit']) {
+    for (final tile in ['staff', 'students', 'payments', 'reports', 'audit']) {
       expect(find.byKey(Key('manage.tile.$tile')), findsOneWidget, reason: tile);
     }
     expect(find.text('5${_nb}kishi'), findsOneWidget);
@@ -161,7 +161,7 @@ void main() {
     final server = manageServer();
     await pumpLeaderApp(tester, server);
 
-    for (final action in ['announce', 'emergency', 'staff']) {
+    for (final action in ['announce', 'emergency', 'card', 'search']) {
       expect(find.byKey(Key('school.quick.$action'), skipOffstage: false), findsOneWidget, reason: action);
     }
     await tapKey(tester, 'school.quick.emergency');
