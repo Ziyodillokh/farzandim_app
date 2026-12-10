@@ -5,6 +5,7 @@
 
 import 'package:farzandim_teacher/features/attendance/common/tashkent_time.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart' show idempotencyInProgress;
+import 'package:farzandim_teacher/features/leader/domain/announcement_reach.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart' show classLabel, tashkentClock;
 import 'package:farzandim_teacher/features/messages/presentation/thread_texts.dart' show listTimeText;
@@ -73,12 +74,42 @@ String? announcementReach(Announcement announcement) {
   return recipients == null ? null : '$recipients${_nbsp}xodim';
 }
 
-/// Tasdiq varag'idagi «Qachon» (server hal qiladi; tanlov yo'q).
-String draftWhenText(AnnouncementTarget target, {required bool urgent}) {
+/// Tasdiq varag'idagi «Qachon» (server hal qiladi; tanlov yo'q). [reach] — server hisobi (yuklanmagan yoki xato bo'lsa —
+/// `null`, umumiy qoida): ota-onalarga «Tanaffusda · 08:45» yoki «Hozir», xodimlarga — har biriga o'z tanaffusida.
+/// «Shoshilinch» har doim darhol ketadi — tanaffus vaqti e'tiborsiz.
+String draftWhenText(
+  AnnouncementTarget target, {
+  required bool urgent,
+  AnnouncementReach? reach,
+  DateTime? now,
+}) {
   if (urgent) return 'Darhol — dars va sokin soatda ham';
-  if (target.toGuardians) return "Birinchi tanaffusda (dars bo'lmasa — darhol)";
-  return 'Lentada darhol, push — dars tugagach';
+  return switch (reach) {
+    GuardianReach(:final breakAt?) => 'Tanaffusda · ${tashkentMoment(breakAt, now ?? DateTime.now())}',
+    GuardianReach() => 'Hozir',
+    StaffReach() => "Lentada darhol, push — har biriga o'z tanaffusida",
+    null when target.toGuardians => "Birinchi tanaffusda (dars bo'lmasa — darhol)",
+    null => 'Lentada darhol, push — dars tugagach',
+  };
 }
+
+/// Varaqda kimga yetadi: «312 ota-ona · 540 o'quvchi» (o'quvchilar — faqat ularga ham yuborilsa), xodimlarga —
+/// «54 xodim». Son va so'z bo'linmaydi.
+String reachWho(AnnouncementReach reach) => switch (reach) {
+  StaffReach(:final staff) => '$staff${_nbsp}xodim',
+  GuardianReach(:final guardians, :final students, includeStudents: true) =>
+    "$guardians${_nbsp}ota-ona · $students${_nbsp}o'quvchi",
+  GuardianReach(:final guardians) => '$guardians${_nbsp}ota-ona',
+};
+
+/// Ota-onalarga qanday yetadi: «280 ilovada, 32 SMS» (xodimlarga yoki oluvchi yo'q bo'lsa — `null`).
+String? reachChannels(AnnouncementReach reach) => switch (reach) {
+  GuardianReach(:final linked, :final sms) when linked + sms > 0 => [
+    if (linked > 0) '$linked${_nbsp}ilovada',
+    if (sms > 0) '$sms${_nbsp}SMS',
+  ].join(', '),
+  _ => null,
+};
 
 /// Yuborilgandan keyingi xabar.
 String sentText(Announcement? announcement, DateTime now) {

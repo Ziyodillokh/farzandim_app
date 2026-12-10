@@ -8,6 +8,7 @@ import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/app_wipe.dart';
 import 'package:farzandim_teacher/app/first_launch.dart';
 import 'package:farzandim_teacher/app/providers.dart';
+import 'package:farzandim_teacher/app/push_arrivals.dart';
 import 'package:farzandim_teacher/app/push_taps.dart';
 import 'package:farzandim_teacher/app/startup_failure.dart';
 import 'package:farzandim_teacher/core/env/app_env.dart';
@@ -65,12 +66,14 @@ Future<Widget> _buildApp(AppEnv env) async {
   final signedIn = resumeAllowed && await _restore(core);
   final lockBoot = signedIn ? await _readLock(lockStore) : LockBoot.missing;
   final pushTaps = PushTaps();
-  await _startPush(env, core, signedIn: signedIn, taps: pushTaps);
+  final pushArrivals = PushArrivals();
+  await _startPush(env, core, signedIn: signedIn, taps: pushTaps, arrivals: pushArrivals);
   final shellChoices = await _shellChoices();
   return ProviderScope(
     overrides: [
       parvozCoreProvider.overrideWithValue(core),
       pushTapsProvider.overrideWithValue(pushTaps),
+      pushArrivalsProvider.overrideWithValue(pushArrivals),
       appEnvProvider.overrideWithValue(env),
       initialSignedInProvider.overrideWithValue(signedIn),
       sessionResumeAllowedProvider.overrideWithValue(resumeAllowed),
@@ -105,15 +108,26 @@ Future<ShellChoiceStore> _shellChoices() async {
 }
 
 /// Push (TZ P17): faqat Firebase sozlamasi berilgan build'da (hozircha Android). Xato — push o'chiq, ilova ishlayveradi.
-/// Bosilgan bildirishnoma manzili [taps] ga — ilova uni qulf ochilgach ochadi.
-Future<void> _startPush(AppEnv env, ParvozCore core, {required bool signedIn, required PushTaps taps}) async {
+/// Bosilgan bildirishnoma manzili [taps] ga — ilova uni qulf ochilgach ochadi; oldingi planda kelgani — [arrivals] ga.
+Future<void> _startPush(
+  AppEnv env,
+  ParvozCore core, {
+  required bool signedIn,
+  required PushTaps taps,
+  required PushArrivals arrivals,
+}) async {
   final options = UstozFirebaseConfig.current(env.flavor, defaultTargetPlatform);
   if (options == null) return;
   try {
     // «Qayta urinish» (StartupFailureApp) bootstrap'ni qayta chaqiradi — Firebase ikkinchi marta ishga tushirilmaydi.
     if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: options);
     FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
-    PushController(core: core, transport: FcmTransport(), onOpened: taps.open).start(signedIn: signedIn);
+    PushController(
+      core: core,
+      transport: FcmTransport(),
+      onOpened: taps.open,
+      onReceived: arrivals.add,
+    ).start(signedIn: signedIn);
   } on Object catch (error, stackTrace) {
     _log('push disabled: ${error.runtimeType}', stackTrace);
   }

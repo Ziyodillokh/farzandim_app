@@ -63,7 +63,8 @@ void main() {
 
       expect(find.byType(LeaderMessagesPage), findsOneWidget);
       expect(find.byKey(const Key('segment.leadership')), findsOneWidget);
-      expect(find.text('Rahbariyatga\u00A0·\u00A02'), findsOneWidget);
+      // E'tibor kutayotganlar: 2 ochiq bildirilgan + 1 o'qilmagan to'g'ridan-to'g'ri — menyu nishoni bilan bir xil.
+      expect(find.text('Rahbariyatga\u00A0·\u00A03'), findsOneWidget);
       expect(_query(server, 'GET', escalationsPath), {'status': 'OPEN', 'page': '1'});
       expect(_query(server, 'GET', threadsPath)['status'], 'OPEN');
 
@@ -97,7 +98,7 @@ void main() {
       expect(find.byKey(const Key('messages.directorOnly')), findsOneWidget);
       expect(find.text(escalationsDirectorOnly), findsOneWidget);
       expect(server.count('GET', escalationsPath), 0);
-      expect(find.text('Rahbariyatga'), findsOneWidget);
+      expect(find.text('Rahbariyatga\u00A0·\u00A01'), findsOneWidget, reason: "faqat o'qilmagan o'z suhbati");
       expect(find.byKey(const Key('messages.direct.d1')), findsOneWidget);
     });
 
@@ -124,7 +125,7 @@ void main() {
       );
       await settle(tester);
       expect(find.byKey(const Key('messages.escalation.x1')), findsOneWidget);
-      expect(find.text('Rahbariyatga\u00A0·\u00A01'), findsOneWidget);
+      expect(find.text('Rahbariyatga\u00A0·\u00A02'), findsOneWidget, reason: "1 ochiq bildirilgan + 1 o'qilmagan");
     });
 
     testWidgets("«Hal qilinganlar»: ikkala ro'yxat RESOLVED bilan, ochiqlar soni yorliqda qoladi", (tester) async {
@@ -146,7 +147,7 @@ void main() {
       expect(_query(server, 'GET', escalationsPath)['status'], 'RESOLVED');
       expect(_query(server, 'GET', threadsPath)['status'], 'RESOLVED');
       expect(find.byKey(const Key('messages.escalations.empty')), findsOneWidget);
-      expect(find.text('Rahbariyatga\u00A0·\u00A02'), findsOneWidget);
+      expect(find.text('Rahbariyatga\u00A0·\u00A03'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('messages.showOpen')));
       await tester.tap(find.byKey(const Key('messages.showOpen')));

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _labels = ['Bugun', 'Xabarlar', 'Uy ishi', 'Sinflarim'];
 
-Future<void> _pumpTabBar(WidgetTester tester, double scale) async {
+Future<void> _pumpTabBar(WidgetTester tester, double scale, {Map<String, int> counts = const {}}) async {
   // Pixel 7 o'lchami (411 dp) — tab kengligi ~93 dp.
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -18,7 +18,9 @@ Future<void> _pumpTabBar(WidgetTester tester, double scale) async {
           body: Align(
             alignment: Alignment.bottomCenter,
             child: GTabBar(
-              items: [for (final label in _labels) GTabItem(label: label, icon: GIcons.house)],
+              items: [
+                for (final label in _labels) GTabItem(label: label, icon: GIcons.house, count: counts[label] ?? 0),
+              ],
               currentIndex: 0,
               onSelect: (_) {},
             ),
@@ -40,5 +42,35 @@ void main() {
         expect(paragraph.didExceedMaxLines, isFalse, reason: '«$label» kesildi');
       }
     });
+
+    testWidgets("nishon ${scale}x shriftda: son butun, menyu ichida, ekran o'quvchiga tab nomi bilan", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpTabBar(tester, scale, counts: const {'Xabarlar': 7, 'Uy ishi': 120});
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('tab.count')), findsNWidgets(2));
+      final bar = tester.getRect(find.byType(GTabBar));
+      for (final text in ['7', '99+']) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        expect(paragraph.didExceedMaxLines, isFalse, reason: '«$text» kesildi');
+        expect(paragraph.size.height, greaterThanOrEqualTo(paragraph.getMinIntrinsicHeight(paragraph.size.width) - .5));
+        final badge = tester.getRect(find.ancestor(of: find.text(text), matching: find.byKey(const Key('tab.count'))));
+        expect(
+          bar.contains(badge.topLeft) && bar.contains(badge.bottomRight),
+          isTrue,
+          reason: 'nishon menyudan chiqdi $bar $badge',
+        );
+      }
+      expect(find.bySemanticsLabel('Xabarlar, 7 ta yangi'), findsOneWidget);
+      expect(find.bySemanticsLabel('Uy ishi, 99+ ta yangi'), findsOneWidget);
+      expect(find.bySemanticsLabel('Bugun'), findsOneWidget, reason: "0 — nishon yo'q");
+      semantics.dispose();
+    });
   }
+
+  test("nishon yozuvi: 99 dan ko'pi — «99+»", () {
+    expect(gTabCountText(1), '1');
+    expect(gTabCountText(99), '99');
+    expect(gTabCountText(100), '99+');
+  });
 }

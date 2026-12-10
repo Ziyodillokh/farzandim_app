@@ -32,10 +32,8 @@ void main() {
     await tapVisible(tester, 'announce.send');
     final sheet = find.byKey(const Key('announce.sheet'));
     expect(find.descendant(of: sheet, matching: find.text('Butun maktab')), findsOneWidget);
-    expect(
-      find.descendant(of: sheet, matching: find.text("Birinchi tanaffusda (dars bo'lmasa — darhol)")),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: sheet, matching: find.text('312\u00A0ota-ona')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Tanaffusda · 08:45')), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('Qisqartirilgan kun')), findsOneWidget);
     expect(find.byKey(const Key('announce.sheet.urgent')), findsNothing);
     await tester.tap(find.byKey(const Key('announce.confirm')));

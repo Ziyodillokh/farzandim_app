@@ -2,6 +2,7 @@
 // bilan, ustozning suhbatidagi kabi) va «Hal qilindi» (✓). Javob takror yuborilsa ham ikkinchi xabar yaratilmaydi —
 // bir xil `clientMessageId`. O'qildi belgisi yo'q: direktorda o'qilmaganlar hisobi yuritilmaydi.
 
+import 'package:farzandim_teacher/features/leader/application/leader_inbox_badge.dart';
 import 'package:farzandim_teacher/features/leader/application/leader_messages_providers.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_messages_repository.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
@@ -132,7 +133,9 @@ class EscalationController extends AutoDisposeFamilyAsyncNotifier<EscalationStat
 
   void _refreshLists() {
     if (_disposed) return;
-    ref.invalidate(escalationListProvider);
+    ref
+      ..invalidate(escalationListProvider)
+      ..invalidate(leaderEscalationsOpenProvider);
   }
 }
 

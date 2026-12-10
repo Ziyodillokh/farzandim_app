@@ -25,7 +25,7 @@ import 'package:farzandim_teacher/features/leader/presentation/escalation_page.d
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_soon_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
-import 'package:farzandim_teacher/features/leader/shell/leader_tabs.dart';
+import 'package:farzandim_teacher/features/leader/shell/leader_shell.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_start_page.dart';
 import 'package:farzandim_teacher/features/login/presentation/login_page.dart';
@@ -209,7 +209,7 @@ List<RouteBase> _queueRoutes(GlobalKey<NavigatorState> rootKey) => [
 /// Rahbar qobig'i (dizayn 4-qism): Maktab · Davomat · Xabarlar · Boshqaruv. Sinf ichida (D05), suhbat (D07) va yangi
 /// e'lon (D08) — menyu ustida, to'liq ekran.
 StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulShellRoute.indexedStack(
-  builder: (context, state, shell) => StaffShell(navigationShell: shell, tabs: leaderTabs),
+  builder: (context, state, shell) => LeaderShell(navigationShell: shell),
   branches: [
     _branch(AppRoutes.leader, (_) => const SchoolPage()),
     _branch(

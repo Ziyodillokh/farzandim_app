@@ -23,11 +23,19 @@ class GTabInset extends InheritedWidget {
 const kGTabBarHeight = 104.0;
 
 class GTabItem {
-  const GTabItem({required this.label, required this.icon});
+  const GTabItem({required this.label, required this.icon, this.count = 0});
 
   final String label;
   final GIconData icon;
+
+  /// Nishon (`.pdock .cnt`): e'tibor kutayotganlar soni; 0 — nishon yo'q.
+  final int count;
+
+  GTabItem withCount(int count) => GTabItem(label: label, icon: icon, count: count);
 }
+
+/// Nishondagi yozuv: 99 dan ko'pi — «99+».
+String gTabCountText(int count) => count > 99 ? '99+' : '$count';
 
 /// Suzuvchi shisha menyu: 72px, yon tomonlardan 14px, pastdan 20px + xavfsiz zona.
 class GTabBar extends StatelessWidget {
@@ -110,61 +118,121 @@ class GTabBar extends StatelessWidget {
       onTap: () => onSelect(index),
       selected: on,
       exclusive: true,
-      semanticLabel: item.label,
+      semanticLabel: item.count > 0 ? '${item.label}, ${gTabCountText(item.count)} ta yangi' : item.label,
       pressedScale: .94,
       haptic: !on,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 48,
-            height: 30,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              gradient: on
-                  ? const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [GColors.primary, GColors.primaryMid],
-                    )
-                  : null,
-              boxShadow: on
-                  ? const [
-                      BoxShadow(
-                        color: Color(0xCC2F63F5),
-                        offset: Offset(0, 8),
-                        blurRadius: 18,
-                        spreadRadius: -6,
-                      ),
-                    ]
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: GIcon(
-              item.icon,
-              size: 22,
-              color: color,
-              secondaryOpacity: .3,
-            ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _pill(item, on: on, color: color),
+              const SizedBox(height: 4),
+              // Katta shriftda yozuv kesilmaydi va ikkiga bo'linmaydi — tab kengligi va 72px balandlikka sig'guncha
+              // kichrayadi.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: GText.tab.copyWith(color: color),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          // Katta shriftda yozuv kesilmaydi va ikkiga bo'linmaydi — tab kengligi va 72px balandlikka sig'guncha kichrayadi.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                item.label,
-                maxLines: 1,
-                softWrap: false,
-                style: GText.tab.copyWith(color: color),
+          // Dizayn (`.pdock .t .cnt`): tab tepasidan 6 px, o'rtasidan 3 px o'ngda — belgi ustiga chiqadi; katta shriftda
+          // ham menyu ichida qoladi.
+          if (item.count > 0)
+            Positioned(
+              top: 6,
+              left: 0,
+              right: 0,
+              child: Row(
+                children: [
+                  const Spacer(),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(padding: const EdgeInsets.only(left: 3), child: _TabCount(item.count)),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
         ],
       ),
     );
   }
+
+  static Widget _pill(GTabItem item, {required bool on, required Color color}) => AnimatedContainer(
+    duration: const Duration(milliseconds: 180),
+    width: 48,
+    height: 30,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(15),
+      gradient: on
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [GColors.primary, GColors.primaryMid],
+            )
+          : null,
+      boxShadow: on
+          ? const [
+              BoxShadow(
+                color: Color(0xCC2F63F5),
+                offset: Offset(0, 8),
+                blurRadius: 18,
+                spreadRadius: -6,
+              ),
+            ]
+          : null,
+    ),
+    alignment: Alignment.center,
+    child: GIcon(
+      item.icon,
+      size: 22,
+      color: color,
+      secondaryOpacity: .3,
+    ),
+  );
+}
+
+/// Tab nishoni (`.cnt`): ko'k dumaloq, menyu rangidagi halqa bilan. Son bo'linmaydi; katta shriftda nishon menyudan
+/// chiqib ketmasligi uchun kattalashish chegaralanadi (son ekran o'quvchiga tab nomi bilan aytiladi).
+class _TabCount extends StatelessWidget {
+  const _TabCount(this.count);
+
+  final int count;
+
+  static const _fill = Color(0xFF3D6FF2);
+  static const _ring = Color(0xFF10172F);
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: Container(
+      key: const Key('tab.count'),
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _fill,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: _ring, width: 2, strokeAlign: BorderSide.strokeAlignOutside),
+      ),
+      child: Text(
+        gTabCountText(count),
+        maxLines: 1,
+        softWrap: false,
+        style: GText.onest(10.5, weight: FontWeight.w700, color: GColors.white),
+      ),
+    ),
+  );
 }
 
 /// Pastdan chiqadigan varaq (tasdiqlash, filtr, tanlov).

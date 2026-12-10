@@ -1,6 +1,7 @@
 // Rahbar «Xabarlar»i (TZ U55, U56, dizayn D06): uch bo'lim —
 // - «Rahbariyatga»: ustozlar bildirgan suhbatlar (faqat direktor; admin — izoh) va rahbarga to'g'ridan-to'g'ri yozilgan
 //   ota-ona suhbatlari (ustozniki bilan bir xil `/parent-threads` — faqat o'z suhbatlari); «Ochiq» / «Hal qilingan»;
+//   yorliqdagi son — tab nishoni bilan bir xil (ochiq bildirilganlar + o'qilmagan to'g'ridan-to'g'ri suhbatlar);
 // - «Ota-onalar» va «Xodimlar»: yuborilgan va tanaffusni kutayotgan e'lonlar (server ikkalasini bitta ro'yxatda beradi).
 // Tepada — «Yangi e'lon» (D08).
 
@@ -10,6 +11,7 @@ import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
+import 'package:farzandim_teacher/features/leader/application/leader_inbox_badge.dart';
 import 'package:farzandim_teacher/features/leader/application/leader_messages_providers.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_announcement.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_escalation.dart';
@@ -38,15 +40,13 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
   LeaderInbox _tab = LeaderInbox.leadership;
   ThreadFilter _filter = ThreadFilter.open;
 
-  /// «Rahbariyatga · N»: ro'yxat qayta yuklanayotganda ham oxirgi ma'lum son.
-  int? _openCount;
-
   ThreadQuery get _directQuery => ThreadQuery(_filter);
 
   Future<void> _refresh() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       if (_tab == LeaderInbox.leadership) {
+        refreshLeaderInboxBadge(ref);
         ref
           ..invalidate(escalationListProvider(_filter))
           ..invalidate(threadListProvider(_directQuery));
@@ -74,8 +74,8 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
     }
   }
 
-  String _label(LeaderInbox tab) => switch (tab) {
-    LeaderInbox.leadership => (_openCount ?? 0) > 0 ? 'Rahbariyatga\u00A0·\u00A0$_openCount' : 'Rahbariyatga',
+  String _label(LeaderInbox tab, int attention) => switch (tab) {
+    LeaderInbox.leadership => attention > 0 ? 'Rahbariyatga\u00A0·\u00A0$attention' : 'Rahbariyatga',
     LeaderInbox.parents => 'Ota-onalar',
     LeaderInbox.staff => 'Xodimlar',
   };
@@ -83,8 +83,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(staffMeProvider).valueOrNull?.role;
-    final escalations = isDirectorRole(role) ? ref.watch(escalationListProvider(ThreadFilter.open)) : null;
-    _openCount = escalations?.valueOrNull?.openCount ?? _openCount;
+    final attention = ref.watch(leaderInboxBadgeProvider).total;
     return GScreen(
       onRefresh: _refresh,
       top: GTopBar(
@@ -104,7 +103,7 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
           options: LeaderInbox.values,
           selected: _tab,
           onChanged: (tab) => setState(() => _tab = tab),
-          labelOf: _label,
+          labelOf: (tab) => _label(tab, attention),
           keyOf: (tab) => tab.name,
         ),
         ...switch (_tab) {
@@ -192,7 +191,9 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
         GButton(
           label: 'Qayta urinish',
           kind: GButtonKind.ghost,
-          onPressed: () => ref.invalidate(escalationListProvider(_filter)),
+          onPressed: () => ref
+            ..invalidate(escalationListProvider(_filter))
+            ..invalidate(leaderEscalationsOpenProvider),
         ),
       ];
     }
@@ -251,7 +252,9 @@ class _LeaderMessagesPageState extends ConsumerState<LeaderMessagesPage> {
         GButton(
           label: 'Qayta urinish',
           kind: GButtonKind.ghost,
-          onPressed: () => ref.invalidate(threadListProvider(_directQuery)),
+          onPressed: () => ref
+            ..invalidate(threadListProvider(_directQuery))
+            ..invalidate(threadSummaryProvider),
         ),
       ];
     }
