@@ -254,8 +254,19 @@ export const staffService = {
       t.staff = t.staff.map((s) => (s.id === id ? next : s));
       syncHomeroom(t, next);
       const saved = syncTeaching(t, actor, next, before.role);
-      // Rasm baytlari auditga yozilmaydi (localStorage to'lib qolmasin).
-      writeAudit(t, actor, 'STAFF', 'staff.update', `Xodim yangilandi: ${saved.fullName}`, id, withoutPhoto(before), withoutPhoto(saved), { name: saved.fullName });
+      // Rasm baytlari auditga yozilmaydi (localStorage to'lib qolmasin). Rol o'zgarishi — alohida ko'rinish (backend kabi).
+      const roleChanged = saved.role !== before.role;
+      writeAudit(
+        t,
+        actor,
+        'STAFF',
+        'staff.update',
+        roleChanged ? `Xodim roli o'zgartirildi: ${saved.fullName}` : `Xodim yangilandi: ${saved.fullName}`,
+        id,
+        withoutPhoto(before),
+        withoutPhoto(saved),
+        roleChanged ? { name: saved.fullName, variant: 'role', role: saved.role } : { name: saved.fullName },
+      );
       return saved;
     });
   },

@@ -166,6 +166,18 @@ describe('xodimlar', () => {
     await expect(staffService.update('stf-homeroom-7a', { ...demo!, role: 'TEACHER' })).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
+  it("rol o'zgarishi auditda alohida ko'rinish (`variant: 'role'`, backend kabi); oddiy tahrir — o'zgarishsiz", async () => {
+    loginAs('DIRECTOR');
+    const hr = getTables().staff.find((s) => s.id === 'stf-hr-9b');
+    expect(hr).toBeDefined();
+    await staffService.update('stf-hr-9b', { ...hr!, position: 'Sinf rahbari, matematika' });
+    expect(lastAudit()).toMatchObject({ action: 'staff.update', summary: `Xodim yangilandi: ${hr!.fullName}` });
+    expect(lastAudit()?.params).toEqual({ name: hr!.fullName });
+    await staffService.update('stf-hr-9b', { ...hr!, role: 'TEACHER' });
+    expect(lastAudit()).toMatchObject({ action: 'staff.update', summary: `Xodim roli o'zgartirildi: ${hr!.fullName}` });
+    expect(lastAudit()?.params).toEqual({ name: hr!.fullName, variant: 'role', role: 'TEACHER' });
+  });
+
   it('faollik: o\'zini va demo hisobni o\'chirib bo\'lmaydi, audit oldin/keyin bilan', async () => {
     loginAs('DIRECTOR');
     await expect(staffService.setActive('stf-director', false)).rejects.toMatchObject({ code: 'CONFLICT' });

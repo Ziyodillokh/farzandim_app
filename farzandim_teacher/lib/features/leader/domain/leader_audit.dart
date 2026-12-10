@@ -23,6 +23,26 @@ enum AuditChannel {
       values.firstWhere((channel) => channel != unknown && channel.wire == value, orElse: () => unknown);
 }
 
+/// Jurnal filtri (D18, tartibi dizayn bo'yicha): hammasi, «Sezgir» (yuqori xavfli amallar — ro'yxati serverda,
+/// `?sensitive=true`) va kanal bo'yicha.
+enum AuditFilter {
+  // Dart 3.11 va 3.12 formatterlari oxirgi qiymatdagi `;` ni turlicha qo'yadi (CI — 3.12) — qo'lda.
+  // dart format off
+  all(null),
+  sensitive(null),
+  mobile(AuditChannel.mobile),
+  panel(AuditChannel.panel),
+  system(AuditChannel.system);
+  // dart format on
+
+  const AuditFilter(this.channel);
+
+  /// Kanal filtri; `null` — barcha kanallar.
+  final AuditChannel? channel;
+
+  bool get isSensitive => this == sensitive;
+}
+
 @immutable
 final class AuditEntry {
   const AuditEntry({

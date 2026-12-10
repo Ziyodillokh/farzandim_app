@@ -41,6 +41,14 @@ describe('auditText: tarjima va zaxira', () => {
     expect(auditText(ru, bulk)).toBe('Дата напоминания перенесена на 1 мес., семей: 18 — oldindan');
   });
 
+  it("xodim roli o'zgarishi (`variant: 'role'`) — alohida matn, rol nomi tarjima qilinadi", () => {
+    const changed = entry('staff.update', 'x', { name: 'Tosheva Malika', variant: 'role', role: 'TEACHER' });
+    expect(auditActionKey(changed)).toBe('audit.actions.staff_update_role');
+    expect(auditText(uz, changed)).toBe("Xodim roli o'zgartirildi: Tosheva Malika — O'qituvchi");
+    expect(auditText(ru, changed)).toBe('Изменена роль сотрудника: Tosheva Malika — Учитель');
+    expect(auditText(uz, entry('staff.update', 'x', { name: 'Tosheva Malika' }))).toBe('Xodim yangilandi: Tosheva Malika');
+  });
+
   it('parametrsiz shablon (kirish) — eski yozuvlar ham tarjima qilinadi', () => {
     expect(auditText(ru, entry('auth.login', 'Panelga kirdi'))).toBe('Вход в панель');
   });

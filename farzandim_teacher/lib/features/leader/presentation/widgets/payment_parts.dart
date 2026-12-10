@@ -1,5 +1,6 @@
 // To'lovlar (D16) qismlari: oy holati kartasi va oila qatori. Summa yo'q — platforma to'lov qabul qilmaydi va qarz
-// hisoblamaydi (TZ 4.5): faqat maktab tasdiqlagan eslatma sanalari va ularning soni.
+// hisoblamaydi (TZ 4.5): faqat maktab tasdiqlagan eslatma sanalari va ularning soni. Halqa — eslatma sanasi o'tmagan
+// oilalar ulushi («muddatida»), «to'ladi» / «qarzdor» emas.
 
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart'
@@ -18,37 +19,17 @@ class PaymentSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nearest = summary.nearestDate;
+    final share = onTimeShare(summary);
     return GGlass(
       key: const Key('payments.summary'),
       kind: GGlassKind.feat,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const GTile(icon: GIcons.coins, hue: GHue.gold),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '${summary.families} oila',
-                        key: const Key('payments.families'),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: GText.display(22),
-                      ),
-                    ),
-                    Text("To'lov eslatmasi jadvalida", style: GText.caption),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          if (share == null)
+            _FamiliesHeader(families: summary.families)
+          else
+            _OnTimeHeader(summary: summary, share: share),
           const SizedBox(height: 14),
           _StatGrid(
             columns: usesLargeText(context) ? 1 : 2,
@@ -79,19 +60,116 @@ class PaymentSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          // Halqa yonida eng yaqin eslatma allaqachon yozilgan.
+          if (share == null) ...[
+            const SizedBox(height: 12),
+            Text(
+              nearest == null ? "Yaqin kunlarda eslatma yo'q" : 'Eng yaqin eslatma: ${dayMonthText(nearest)}',
+              key: const Key('payments.nearest'),
+              style: GText.onest(14, weight: FontWeight.w600, color: GColors.textBody),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
-            nearest == null ? "Yaqin kunlarda eslatma yo'q" : 'Eng yaqin eslatma: ${dayMonthText(nearest)}',
-            key: const Key('payments.nearest'),
-            style: GText.onest(14, weight: FontWeight.w600, color: GColors.textBody),
-          ),
-          const SizedBox(height: 4),
-          Text(
             "Parvoz to'lov qabul qilmaydi va qarz hisoblamaydi — faqat maktab tasdiqlagan eslatma sanalari.",
+            key: const Key('payments.note'),
             style: GText.meta,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Jadvalda oila yo'q: oilalar soni (halqa ma'nosiz).
+class _FamiliesHeader extends StatelessWidget {
+  const _FamiliesHeader({required this.families});
+
+  final int families;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const GTile(icon: GIcons.coins, hue: GHue.gold),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '$families oila',
+                key: const Key('payments.families'),
+                maxLines: 1,
+                softWrap: false,
+                style: GText.display(22),
+              ),
+            ),
+            Text("To'lov eslatmasi jadvalida", style: GText.caption),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Halqa: eslatma sanasi o'tmagan oilalar ulushi; yonida «531 / 648 oila muddatida» va «117 sanasi o'tgan · eslatma …».
+/// Katta shriftda matn halqa ostiga tushadi — bo'linmas «531 / 648 oila» to'liq kenglikda sig'adi.
+class _OnTimeHeader extends StatelessWidget {
+  const _OnTimeHeader({required this.summary, required this.share});
+
+  final PaymentSummary summary;
+  final int share;
+
+  static const double _ring = 64;
+  static const _colors = [Color(0xFF10B981), Color(0xFF34D399)];
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = Semantics(
+      label: '$share foiz oila muddatida',
+      child: ExcludeSemantics(
+        child: SizedBox.square(
+          dimension: _ring,
+          child: CustomPaint(
+            painter: GProgressRingPainter(share / 100, stroke: 6, colors: _colors),
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              // Foiz halqa ichida: shrift kattalashsa — kichrayadi, qatorga bo'linmaydi.
+              child: FittedBox(
+                child: Text('$share%', key: const Key('payments.ring.rate'), style: GText.display(16)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final lines = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(onTimeLine(summary), key: const Key('payments.onTime'), style: GText.itemTitle),
+        const SizedBox(height: 3),
+        Text(overdueLine(summary), key: const Key('payments.overdueLine'), style: GText.caption),
+      ],
+    );
+    return MergeSemantics(
+      child: usesLargeText(context)
+          ? Column(
+              key: const Key('payments.ring'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [ring, const SizedBox(height: 12), lines],
+            )
+          : Row(
+              key: const Key('payments.ring'),
+              children: [
+                ring,
+                const SizedBox(width: 16),
+                Expanded(child: lines),
+              ],
+            ),
     );
   }
 }

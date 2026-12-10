@@ -12,7 +12,7 @@ import 'package:farzandim_teacher/features/leader/domain/leader_payments.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_report.dart';
 import 'package:farzandim_teacher/features/leader/presentation/leader_message_texts.dart'
     show shortPersonName, tashkentMoment;
-import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart' show classLabel;
+import 'package:farzandim_teacher/features/leader/presentation/leader_texts.dart' show classLabel, ofTotal;
 import 'package:parvoz_core/parvoz_core.dart';
 
 const _nbsp = ' ';
@@ -78,6 +78,33 @@ String guardianTitle(String name) => name.trim().isEmpty ? "Ism ko'rsatilmagan" 
 String prepaidText(int months) => '$months${_nbsp}oy oldindan';
 
 // ─── To'lovlar (D16) ──────────────────────────────────────────────────
+
+/// Toshkent bo'yicha joriy oy, bosh harf bilan: «Dekabr».
+String monthTitle(DateTime now) {
+  final name = _months[tashkentWallClock(now).month - 1];
+  return '${name[0].toUpperCase()}${name.substring(1)}';
+}
+
+/// Eslatma sanasi o'tmagan oilalar ulushi (0–100): (oilalar − sanasi o'tgan) / oilalar. Oila yo'q — `null`. Bu to'lov
+/// emas: platforma to'lov qabul qilmaydi va qarz hisoblamaydi (TZ 4.5) — faqat maktab kiritgan eslatma sanalari.
+int? onTimeShare(PaymentSummary summary) {
+  if (summary.families <= 0) return null;
+  final onTime = (summary.families - summary.overdue).clamp(0, summary.families);
+  return (onTime * 100 / summary.families).round();
+}
+
+/// «531 / 648 oila muddatida».
+String onTimeLine(PaymentSummary summary) {
+  final onTime = (summary.families - summary.overdue).clamp(0, summary.families);
+  return '${ofTotal(onTime, summary.families)}${_nbsp}oila muddatida';
+}
+
+/// «117 sanasi o'tgan · eslatma 5-dekabr» (eng yaqin eslatma bo'lmasa — faqat birinchi qism).
+String overdueLine(PaymentSummary summary, {DateTime? now}) {
+  final nearest = summary.nearestDate;
+  final overdue = "${summary.overdue}${_nbsp}sanasi o'tgan";
+  return nearest == null ? overdue : '$overdue$_nbsp· eslatma ${dayMonthText(nearest, now: now)}';
+}
 
 String filterLabel(PaymentFilter filter) => switch (filter) {
   PaymentFilter.all => 'Hammasi',
@@ -155,6 +182,35 @@ bool verificationOutcomeUnknown(ApiFailure failure) => switch (failure) {
 
 // ─── Hisobotlar (D17) ─────────────────────────────────────────────────
 
+/// 0,1 aniqlik, vergul bilan: 94.3 → «94,3%».
+String percentText(double value) => '${value.toStringAsFixed(1).replaceAll('.', ',')}%';
+
+/// Oldingi davrga nisbatan farq (foiz punkti): «+1,2%», «−0,8%» (U+2212), teng — «0,0%».
+String deltaText(double delta) {
+  final rounded = (delta * 10).round() / 10;
+  final sign = rounded > 0
+      ? '+'
+      : rounded < 0
+      ? '\u2212'
+      : '';
+  return '$sign${percentText(rounded.abs())}';
+}
+
+/// O'sish — yashil, pasayish — to'q sariq, teng — betaraf.
+GChipKind deltaChipKind(double delta) {
+  final rounded = (delta * 10).round();
+  if (rounded > 0) return GChipKind.ok;
+  if (rounded < 0) return GChipKind.warn;
+  return GChipKind.neutral;
+}
+
+/// Nima bilan solishtirilgani (belgi yonida o'qiladi): «oldingi haftaga nisbatan».
+String comparedToText(ReportPeriod period) => switch (period) {
+  ReportPeriod.week => 'oldingi haftaga nisbatan',
+  ReportPeriod.month => 'oldingi oyga nisbatan',
+  ReportPeriod.quarter => 'oldingi chorakka nisbatan',
+};
+
 const _weekdays = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 /// 1 → «Du».
@@ -200,12 +256,12 @@ String reportBasisText(LeaderReport report, {DateTime? now}) {
 
 // ─── Audit (D18) ──────────────────────────────────────────────────────
 
-String channelFilterLabel(AuditChannel? channel) => switch (channel) {
-  null => 'Hammasi',
-  AuditChannel.mobile => 'Telefondan',
-  AuditChannel.panel => 'Paneldan',
-  AuditChannel.system => 'Tizim',
-  AuditChannel.unknown => 'Hammasi',
+String auditFilterLabel(AuditFilter filter) => switch (filter) {
+  AuditFilter.all => 'Hammasi',
+  AuditFilter.sensitive => 'Sezgir',
+  AuditFilter.mobile => 'Telefondan',
+  AuditFilter.panel => 'Paneldan',
+  AuditFilter.system => 'Tizim',
 };
 
 GIconData channelIcon(AuditChannel channel) => switch (channel) {

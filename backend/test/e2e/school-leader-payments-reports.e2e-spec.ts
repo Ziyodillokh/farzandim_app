@@ -141,6 +141,46 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
         expect(res.json().items.map((i: Entry) => i.id)).toEqual(ids);
       }
     });
+
+    it("«Sezgir» (?sensitive=true): karta bloki, favqulodda, shoshilinch e'lon, rol o'zgarishi, chek javobi; oddiy amallar va AUTH (2FA) yo'q; kanal bilan birga", async () => {
+      const directorName = (await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: w.director.staffId } })).fullName;
+      const base = { schoolId: w.schoolId, actorId: w.director.staffId, actorName: directorName, summary: 'Amal' };
+      await t.prisma.schoolAuditLog.createMany({
+        data: [
+          { ...base, module: 'STUDENTS', action: 'card.block', channel: 'MOBILE' },
+          { ...base, module: 'SCHOOL_MODE', action: 'emergency.on', channel: 'PANEL' },
+          { ...base, module: 'MESSAGES', action: 'announcement.send', channel: 'MOBILE', params: { title: 'Evakuatsiya', recipients: 3, urgent: 1 } },
+          { ...base, module: 'PAYMENTS', action: 'verification.close', channel: 'MOBILE' },
+          // Sezgir emas: oddiy e'lon, davomat tuzatish, 2FA (AUTH telefonda umuman yo'q).
+          { ...base, module: 'MESSAGES', action: 'announcement.send', channel: 'MOBILE', params: { title: "Yig'ilish", recipients: 3 } },
+          { ...base, module: 'ATTENDANCE', action: 'attendance.correct', channel: 'MOBILE' },
+          { ...base, module: 'AUTH', action: 'auth.totpEnable', channel: 'PANEL' },
+        ],
+      });
+      // Haqiqiy panel tahriri: rol o'zgarsa — `variant: 'role'` (sezgir), faqat lavozim o'zgarsa — oddiy tahrir.
+      const duty = (await get(w.director, '/staff')).json().items.find((x: { id: string }) => x.id === w.duty.staffId);
+      const form = { fullName: duty.fullName, position: 'Navbatchi', role: 'DUTY', phone: '+998901112255', classIds: [] };
+      expect((await schoolReq(t, w.director, 'PUT', `/staff/${w.duty.staffId}`, form)).statusCode).toBe(200);
+      expect((await schoolReq(t, w.director, 'PUT', `/staff/${w.duty.staffId}`, { ...form, role: 'TEACHER', classIds: [w.classB] })).statusCode).toBe(200);
+      const edits = await t.prisma.schoolAuditLog.findMany({ where: { schoolId: w.schoolId, action: 'staff.update' } });
+      expect(edits.map((e) => e.params)).toHaveLength(2);
+      expect(edits.map((e) => e.params)).toEqual(expect.arrayContaining([{ name: duty.fullName }, { name: duty.fullName, variant: 'role', role: 'TEACHER' }]));
+
+      const sensitive = (await get(admin, '/leader/audit?sensitive=true&limit=100')).json() as { items: Entry[]; pagination: { total: number } };
+      const keys = (items: Entry[]) => items.map((i) => `${i.module} ${i.action}`).sort();
+      expect(keys(sensitive.items)).toEqual(['MESSAGES announcement.send', 'PAYMENTS verification.close', 'SCHOOL_MODE emergency.on', 'STAFF staff.update', 'STUDENTS card.block']);
+      expect(sensitive.pagination.total).toBe(5);
+      expect(sensitive.items.find((i) => i.action === 'staff.update')).toMatchObject({ summary: `Xodim roli o'zgartirildi: ${duty.fullName}` });
+
+      const mobile = (await get(admin, '/leader/audit?sensitive=true&channel=MOBILE&limit=100')).json() as { items: Entry[] };
+      expect(keys(mobile.items)).toEqual(['MESSAGES announcement.send', 'PAYMENTS verification.close', 'STUDENTS card.block']);
+      // `false` yoki yo'q — hammasi (AUTH siz); boshqa qiymat — 400.
+      const all = (await get(admin, '/leader/audit?sensitive=false&limit=100')).json() as { items: Entry[] };
+      expect(keys(all.items)).toEqual(expect.arrayContaining([...keys(sensitive.items), 'ATTENDANCE attendance.correct', 'MESSAGES announcement.send', 'STAFF staff.update']));
+      expect(all.items.filter((i) => i.action === 'announcement.send' || i.action === 'staff.update')).toHaveLength(4);
+      expect(all.items.filter((i) => i.module === 'AUTH')).toEqual([]);
+      expect((await get(admin, '/leader/audit?sensitive=yes')).statusCode).toBe(400);
+    });
   });
 
   describe('Hisobotlar (U61)', () => {
@@ -161,6 +201,41 @@ describe("Rahbar telefoni — to'lovlar va hisobotlar (R6, TZ U60–U61)", () =>
       expect(report.attentionClasses).toEqual(expect.any(Array));
       expect(report).not.toHaveProperty('generatedBy');
       expect(findNeverOnMobileKey(report)).toBeNull();
+      // Davomat yozuvi yo'q — solishtirish ham yo'q.
+      expect(report.attendanceTrend).toBeNull();
+    });
+
+    it("o'rtacha davomat oldingi teng davrga nisbatan: 0,1 aniqlikda, farq — foiz punkti; oldingi davrda yozuv yoki davr yo'q — farq null", async () => {
+      const mark = (studentId: string, classId: string, date: string, status: 'PRESENT' | 'LATE' | 'ABSENT' | 'EXCUSED' | 'LEFT_EARLY') =>
+        ({ schoolId: w.schoolId, studentId, classId, date, status, source: 'MANUAL' as const });
+      await t.prisma.schoolAttendance.createMany({
+        data: [
+          // Joriy hafta (19–25-oktabr): 3 yozuv, 2 kelgan → 66,7%.
+          mark(w.vali, w.classA, '2026-10-19', 'PRESENT'),
+          mark(w.malika, w.classA, '2026-10-19', 'ABSENT'),
+          mark(w.bek, w.classB, '2026-10-19', 'LATE'),
+          // O'tgan hafta (12–18-oktabr): 4 yozuv, 3 kelgan (sababli — kelmagan) → 75%.
+          mark(w.vali, w.classA, '2026-10-13', 'PRESENT'),
+          mark(w.malika, w.classA, '2026-10-13', 'PRESENT'),
+          mark(w.bek, w.classB, '2026-10-13', 'EXCUSED'),
+          mark(w.bek, w.classB, '2026-10-14', 'LEFT_EARLY'),
+        ],
+      });
+
+      const week = (await get(director, '/leader/reports')).json();
+      expect(week.attendance.rate).toBe(67);
+      expect(week.attendanceTrend).toEqual({ rate: 66.7, previous: { period: 'WEEK', first: '2026-10-12', last: '2026-10-18', rate: 75 }, delta: -8.3 });
+
+      // Oktabr: 7 yozuvdan 5 kelgan → 71,4%; sentabrda yozuv yo'q — farq yo'q.
+      expect((await get(director, '/leader/reports?period=MONTH')).json().attendanceTrend).toEqual({
+        rate: 71.4,
+        previous: { period: 'MONTH', first: '2026-09-01', last: '2026-09-30', rate: null },
+        delta: null,
+      });
+
+      // Birinchi o'quv choragi — oldingi chorak yo'q (yozgi ta'til oldidagi yil bilan solishtirilmaydi).
+      await t.prisma.school.update({ where: { id: w.schoolId }, data: { quarters: [{ no: 1, start: '2026-09-02', end: '2026-10-31' }] } });
+      expect((await get(director, '/leader/reports?period=QUARTER')).json().attendanceTrend).toEqual({ rate: 71.4, previous: null, delta: null });
     });
   });
 });

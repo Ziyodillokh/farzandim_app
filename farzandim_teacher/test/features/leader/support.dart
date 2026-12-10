@@ -5,9 +5,11 @@
 import 'package:farzandim_teacher/app/app.dart';
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/app/push_taps.dart';
+import 'package:farzandim_teacher/core/export/file_sharer.dart';
 import 'package:farzandim_teacher/features/attendance/application/attendance_providers.dart';
 import 'package:farzandim_teacher/features/leader/data/leader_repository.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_choice_store.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -244,13 +246,27 @@ class FakeDialer {
   }
 }
 
-/// 360 × 780 dp telefon. [store] — qobiq tanlovi (qayta ochishni tekshirish uchun bir xil ombor beriladi).
+/// «Ulashish» oynasi o'rniga: fayllarni yozib oladi; [fails] — platforma xatosi (oyna ochilmadi).
+class FakeFileSharer implements FileSharer {
+  final List<({Uint8List bytes, String fileName, String mimeType, Rect? origin})> shared = [];
+  bool fails = false;
+
+  @override
+  Future<void> share(Uint8List bytes, {required String fileName, required String mimeType, Rect? origin}) async {
+    if (fails) throw PlatformException(code: 'share_failed');
+    shared.add((bytes: bytes, fileName: fileName, mimeType: mimeType, origin: origin));
+  }
+}
+
+/// 360 × 780 dp telefon. [store] — qobiq tanlovi (qayta ochishni tekshirish uchun bir xil ombor beriladi). [sharer] —
+/// «Ulashish» (sukut — yozib oluvchi soxta; platforma kanaliga chiqilmaydi).
 Future<void> pumpLeaderApp(
   WidgetTester tester,
   RecordingServer server, {
   ShellChoiceStore? store,
   FakeDialer? dialer,
   PushTaps? taps,
+  FileSharer? sharer,
   bool settleApp = true,
 }) async {
   tester.view
@@ -267,6 +283,7 @@ Future<void> pumpLeaderApp(
         shellChoiceStoreProvider.overrideWithValue(store ?? ShellChoiceStore()),
         phoneDialerProvider.overrideWithValue((dialer ?? FakeDialer()).call),
         if (taps != null) pushTapsProvider.overrideWithValue(taps),
+        fileSharerProvider.overrideWithValue(sharer ?? FakeFileSharer()),
       ],
       child: const UstozApp(),
     ),

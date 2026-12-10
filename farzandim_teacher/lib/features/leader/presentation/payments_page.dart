@@ -1,4 +1,5 @@
-// «To'lovlar» (TZ U60, dizayn D16): oy holati (eslatmalar ko'rsatkichlari), ota-ona yuborgan cheklar va oilalar.
+// «To'lovlar» (TZ U60, dizayn D16): oy holati (joriy oy; eslatma sanasi o'tmagan oilalar halqasi va ko'rsatkichlar), ota-ona
+// yuborgan cheklar va oilalar.
 // Ko'rish — direktor va admin; javob va yopish — faqat direktor (server tekshiradi, admin uchun tugmalar yo'q).
 // Javob / yopish: varaq → PIN / barmoq izi (TZ U62) → server, `Idempotency-Key` bilan: bitta amal uchun bitta kalit,
 // tarmoq xatosidan keyin qayta urinishda o'shasi; server kalit bo'yicha saqlaydigan xatodan (400, 404, 409, 422) keyin —
@@ -17,6 +18,7 @@ import 'package:farzandim_teacher/features/leader/presentation/manage_texts.dart
 import 'package:farzandim_teacher/features/leader/presentation/receipt_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_segments.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart' show LeaderLoading;
+import 'package:farzandim_teacher/features/leader/presentation/widgets/manage_top_bar.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/manage_widgets.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/payment_parts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/verification_parts.dart';
@@ -154,9 +156,14 @@ class _LeaderPaymentsPageState extends ConsumerState<LeaderPaymentsPage> {
       backgroundColor: GColors.bg,
       body: GScreen(
         onRefresh: _refresh,
-        top: GTopBar(
+        top: ManageTopBar(
           title: "To'lovlar",
-          leading: GTopBar.back(label: 'Orqaga', onPressed: _close),
+          onBack: _close,
+          action: GChip(
+            key: const Key('payments.month'),
+            label: monthTitle(DateTime.now()),
+            icon: GIcons.calendarBlank,
+          ),
         ),
         children: [
           ..._summary(summary),
