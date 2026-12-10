@@ -126,10 +126,12 @@ List<ConflictFact> conflictFacts(AttendanceConflict item) {
   };
 }
 
-/// «Darsda yo'q»: ota-onaga xabargacha qolgan butun daqiqalar (yuqoriga yaxlitlangan, ko'pi bilan 15); `0` — vaqti
-/// o'tdi (server xabarni yuborgan). Boshqa turlarda ota-onaga bunday xabar yo'q — `null`.
+/// «Darsda yo'q»: ota-onaga xabargacha qolgan butun daqiqalar (yuqoriga yaxlitlangan, ko'pi bilan 15); `0` — xabar
+/// ketdi: server `parentNotifiedAt` bergan (telefon soati qanday bo'lmasin) yoki vaqti o'tgan (eski server). Boshqa
+/// turlarda ota-onaga bunday xabar yo'q — `null`.
 int? parentNoticeMinutesLeft(AttendanceConflict item, DateTime now) {
   if (item.kind != ConflictKind.notInClass) return null;
+  if (item.parentNotifiedAt != null) return 0;
   final left = item.at.add(const Duration(minutes: notInClassParentDelayMinutes)).difference(now).inSeconds;
   return left <= 0 ? 0 : math.min(notInClassParentDelayMinutes, (left + 59) ~/ 60);
 }

@@ -32,6 +32,7 @@ final class AttendanceConflict {
     required this.status,
     this.resolution,
     this.resolvedAt,
+    this.parentNotifiedAt,
     this.record,
   });
 
@@ -50,6 +51,7 @@ final class AttendanceConflict {
       status: json.wireEnum('status', ConflictStatus.values),
       resolution: json.optionalWireEnum('resolution', ConflictResolutionKind.values),
       resolvedAt: json.optionalInstant('resolvedAt'),
+      parentNotifiedAt: json.optionalInstant('parentNotifiedAt'),
       record: record == null ? null : AttendanceRecord.fromJson(jsonMap(record, 'conflict.record')),
     );
   }
@@ -68,6 +70,9 @@ final class AttendanceConflict {
   final ConflictStatus status;
   final ConflictResolutionKind? resolution;
   final DateTime? resolvedAt;
+
+  /// «Darsda yo'q»: ota-onaga xabar ketgan payt (server yozgani); `null` — hali ketmagan yoki eski server bermaydi.
+  final DateTime? parentNotifiedAt;
 
   /// O'quvchining bugungi yozuvi (hal qilishdan oldingi holat); yo'q — `null`.
   final AttendanceRecord? record;
@@ -91,6 +96,7 @@ final class AttendanceConflict {
       status: json.wireEnum('status', ConflictStatus.values),
       resolution: json.optionalWireEnum('resolution', ConflictResolutionKind.values),
       resolvedAt: json.optionalInstant('resolvedAt'),
+      parentNotifiedAt: json.optionalInstant('parentNotifiedAt') ?? parentNotifiedAt,
     );
   }
 }
