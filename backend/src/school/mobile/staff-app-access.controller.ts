@@ -1,5 +1,6 @@
 // Panel va rahbar telefoni (TZ U58): xodimni «Parvoz Ustoz» ilovasiga ulash (bir martalik kod — TZ U01) va ilovadan
-// chiqarish (TZ U06; telefon tozalanadi). Admin direktorni chiqara olmaydi / unga kod bera olmaydi (servisda).
+// chiqarish (TZ U06; telefon tozalanadi). Admin direktorni chiqara olmaydi; direktorga kodni faqat direktorning o'zi oladi
+// — admin ham, boshqa direktor ham emas (403 DIRECTOR_CODE_SELF_ONLY, servisda).
 
 import { Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';

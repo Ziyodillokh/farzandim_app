@@ -16,7 +16,7 @@ import { ActivationService } from '../mobile/activation.service';
 import { isCancelled, openTeachingWhere } from '../teaching/teaching-rules';
 import { StaffService } from './staff.service';
 
-/** Telefondan yaratiladigan rollar: rahbar rollari avval panelda 2FA yoqadi, psixolog — faqat operator, qolganlari panelda. */
+/** Telefondan yaratiladigan rollar: rahbar rollari — faqat panelda (2FA bilan), psixolog — faqat operator, qolganlari panelda. */
 export const LEADER_CREATABLE_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM'];
 /** Telefondan to'xtatiladigan / qayta faollashtiriladigan rollar: rahbarlar va psixolog — faqat panelda (bir bosishda emas). */
 export const LEADER_SUSPENDABLE_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM', 'DUTY', 'ACCOUNTANT'];

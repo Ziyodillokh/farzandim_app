@@ -2,8 +2,6 @@
 // tekshiruvchilari hisoblari (bitta telefon qoidasidan ozod, faqat demo maktabda), maktablararo ro'yxatda belgi;
 // tekshiruvchi har tabda kontent ko'radi: ota-ona yozishmalari, bildirishnomalar, daftar rasmli ishlar.
 
-import * as speakeasy from 'speakeasy';
-import { SchoolTotpService } from '../../src/school/auth/school-totp.service';
 import { SchoolCryptoService } from '../../src/school/common/school-crypto.service';
 import { DemoSchoolService } from '../../src/school/demo/demo-school.service';
 import { DemoSchoolSettings } from '../../src/school/demo/demo-school.settings';
@@ -211,39 +209,47 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       expect((me.json().classes as unknown[]).length).toBe(4);
     });
 
-    it('2FA siz kirish jurnalda ko\'rinadi; qurilma kaliti majburiy, xato parol — INVALID_CREDENTIALS', async () => {
+    it('kirish jurnalda (ilovada 2FA hech kimda yo\'q — alohida belgi yo\'q); qurilma kaliti majburiy, xato parol — INVALID_CREDENTIALS', async () => {
       expect((await reviewerLogin('app-review', newDevice())).statusCode).toBe(200);
       const entry = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { action: 'auth.mobileLogin', actorId: demoId('staff:rahimova') } });
-      expect(entry.params).toMatchObject({ withoutTotp: 'storeReviewer' });
-      expect(entry.summary).toContain('2FA siz');
+      expect(entry.params).not.toHaveProperty('withoutTotp');
+      expect(entry.summary).not.toContain('2FA');
       expect((await reviewerLogin('app-review', { ...newDevice(), publicKey: 'kalit-emas' })).statusCode).toBe(400);
       expect((await reviewerLogin('app-review', newDevice(), { password: 'notogri-parol-123' })).json().code).toBe('INVALID_CREDENTIALS');
     });
 
-    it('demo maktabdagi oddiy o\'qituvchi — ozodlik yo\'q (parol bo\'lsa ham TOTP talab qilinadi)', async () => {
-      const reviewer = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: demoId('staff:rahimova') } });
-      await t.prisma.schoolStaff.update({ where: { id: demoId('staff:tosheva') }, data: { username: 'tosheva', passwordHash: reviewer.passwordHash } });
-      expect((await reviewerLogin('tosheva', newDevice())).json().code).toBe('TOTP_SETUP_REQUIRED');
+    it('tekshiruvchi rahbar rolida ham parol bilan kiradi (demo maktabda panel 2FA si ham yo\'q) — rahbar qobig\'i', async () => {
+      await t.prisma.schoolStaff.update({ where: { id: demoId('staff:rahimova') }, data: { role: 'ADMIN' } });
+      const res = await reviewerLogin('app-review', newDevice());
+      expect(res.statusCode).toBe(200);
+      expect(res.json().me.shells).toContain('LEADER');
     });
 
-    it('haqiqiy maktabda `storeReviewer` qo\'yilib qolsa ham — TOTP talab qilinadi va bitta telefon', async () => {
+    it('demo maktabdagi oddiy o\'qituvchi — ozodlik yo\'q: TOTP siz kiradi, lekin bitta telefon', async () => {
+      const reviewer = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: demoId('staff:rahimova') } });
+      await t.prisma.schoolStaff.update({ where: { id: demoId('staff:tosheva') }, data: { username: 'tosheva', passwordHash: reviewer.passwordHash } });
+      const first = await reviewerLogin('tosheva', newDevice());
+      expect(first.statusCode).toBe(200);
+      expect((await reviewerLogin('tosheva', newDevice())).statusCode).toBe(200);
+      expect(await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: first.json().sessionId } })).toMatchObject({ revokedAt: expect.any(Date) });
+    });
+
+    it('haqiqiy maktabda `storeReviewer` qo\'yilib qolsa ham — bitta telefon; rahbar rolida — 403 LEADER_CODE_ONLY', async () => {
       const { school } = await createSchool(t.prisma, 'real-school');
       const shift = await t.prisma.schoolShift.findFirstOrThrow({ where: { schoolId: school.id } });
       const cls = await t.prisma.schoolClass.create({ data: { schoolId: school.id, grade: 8, letter: 'B', name: '8-B', shiftId: shift.id } });
       const staff = await createStaff(t.prisma, school.id, 'TEACHER', 'ustoz', [cls.id]);
       await t.prisma.schoolStaff.update({ where: { id: staff.id }, data: { storeReviewer: true } });
-      const login = (device: Device, totp?: string) =>
-        post('/auth/mobile/login', { school: 'real-school', username: 'ustoz', password: PASSWORD, ...(totp && { totp }), device: deviceBody(device) });
+      const login = (device: Device) =>
+        post('/auth/mobile/login', { school: 'real-school', username: 'ustoz', password: PASSWORD, device: deviceBody(device) });
 
-      expect((await login(newDevice())).json().code).toBe('TOTP_SETUP_REQUIRED');
-      const secret = await t.app.get(SchoolTotpService).createSecret(staff.id);
-      await t.prisma.schoolStaff.update({ where: { id: staff.id }, data: { totpEnabled: true } });
-      const code = () => speakeasy.totp({ secret, encoding: 'base32' });
-      const first = await login(newDevice(), code());
+      const first = await login(newDevice());
       expect(first.statusCode).toBe(200);
-      await t.prisma.schoolStaff.update({ where: { id: staff.id }, data: { totpLastStep: null } });
-      expect((await login(newDevice(), code())).statusCode).toBe(200);
+      expect((await login(newDevice())).statusCode).toBe(200);
       expect(await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: first.json().sessionId } })).toMatchObject({ revokedAt: expect.any(Date) });
+
+      await t.prisma.schoolStaff.update({ where: { id: staff.id }, data: { role: 'ADMIN' } });
+      expect((await login(newDevice())).json()).toMatchObject({ statusCode: 403, code: 'LEADER_CODE_ONLY' });
     });
   });
 

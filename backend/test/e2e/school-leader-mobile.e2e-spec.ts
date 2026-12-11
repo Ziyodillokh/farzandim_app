@@ -1,6 +1,6 @@
-// TZ U52: «Rahbar» rejimi — direktor / admin telefonda butun maktabni tor ruxsatlar to'plami bilan ko'radi, faqat 2FA bilan
-// ochilgan sessiyada. Rahbar yo'llari (`access: 'leader'`) o'qituvchi telefoniga yopiq — rol ruxsati bo'lsa ham; server har
-// so'rovda tekshiradi. Sezgir amallar (U62) qurilma kaliti bilan imzolangan qayta tasdiqsiz o'tmaydi. Kutilgan natija mustaqil
+// TZ U52: «Rahbar» rejimi — direktor / admin telefonda butun maktabni tor ruxsatlar to'plami bilan ko'radi (ilovada 2FA yo'q,
+// egasi qarori 2026-12-11: rahbar roli bilan ochilgan har qanday telefon sessiyasi). Rahbar yo'llari (`access: 'leader'`)
+// o'qituvchi telefoniga yopiq — rol ruxsati bo'lsa ham; server har so'rovda tekshiradi. Sezgir amallar (U62) qurilma kaliti bilan imzolangan qayta tasdiqsiz o'tmaydi. Kutilgan natija mustaqil
 // oracle'dan (TZ U52–U62 jadvali), servis kodi emas.
 
 import { MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
@@ -403,10 +403,10 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
       },
       ...(req.payload && { payload: req.payload }),
     });
-  /** 2FA bilan ochilgan, qurilma kalitli rahbar telefoni. */
+  /** Qurilma kalitli rahbar telefoni. */
   const leaderPhone = async (staffId: string) => {
     const device = newDevice();
-    return { device, session: await mobileSessionFor(t, staffId, { mfa: true, devicePublicKey: device.publicKey }) };
+    return { device, session: await mobileSessionFor(t, staffId, { devicePublicKey: device.publicKey }) };
   };
   /** Proba: tayyorlash, yuborish (`stepUp` da qurilma imzosi bilan), keyingi proba uchun kartalarni tozalash. */
   const probe = async (s: Session, p: LeaderProbe, device?: Device) => {
@@ -416,15 +416,15 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     return res;
   };
 
-  it('2FA bilan ochilgan direktor va admin sessiyasi — LEADER qobig\'i va telefondagi tor to\'plam', async () => {
-    const director = await me(await mobileSessionFor(t, w.director.staffId, { mfa: true }));
+  it('direktor va admin telefon sessiyasi (2FA siz) — LEADER qobig\'i va telefondagi tor to\'plam', async () => {
+    const director = await me(await mobileSessionFor(t, w.director.staffId));
     expect(director.shells).toEqual(['LEADER']);
     expect(director.classes).toEqual([]);
     for (const p of DIRECTOR_PHONE) expect(director.permissions).toContain(p);
     for (const p of NEVER_ON_LEADER_PHONE) expect(director.permissions).not.toContain(p);
     expect(director.permissions).not.toContain('attendance.mark');
 
-    const admin = await me(await mobileSessionFor(t, w.admin.staffId, { mfa: true }));
+    const admin = await me(await mobileSessionFor(t, w.admin.staffId));
     expect(admin.shells).toEqual(['LEADER']);
     for (const p of ADMIN_PHONE) expect(admin.permissions).toContain(p);
     for (const p of [...NEVER_ON_LEADER_PHONE, ...ADMIN_NEVER]) expect(admin.permissions).not.toContain(p);
@@ -432,7 +432,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
 
   it('dars ham beradigan direktor — ikkala qobiq (rejim almashtirgich); o\'qituvchi qobig\'i sinflari o\'zgarmaydi', async () => {
     await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.director.staffId, classId: w.classB, subject: 'MATH', startsOn: '2000-01-01' } });
-    const director = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+    const director = await mobileSessionFor(t, w.director.staffId);
     const view = await me(director);
     expect(view.shells).toEqual(['TEACHER', 'LEADER']);
     expect(view.classes.map((c) => c.id)).toEqual([w.classB]);
@@ -452,19 +452,20 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect((await assign(w.classB)).statusCode).toBe(201);
   });
 
-  it('2FA siz sessiya rahbar emas: faqat vakolat (TZ U07), rahbar yo\'li — 403 MOBILE_LEADER_ONLY', async () => {
+  it('2FA belgisisiz (`mfaAt` yo\'q) direktor sessiyasi ham rahbar — eski 2FA belgisi tekshirilmaydi', async () => {
     await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.director.staffId, classId: w.classB, subject: 'MATH', startsOn: '2000-01-01' } });
     const director = await mobileSessionFor(t, w.director.staffId);
+    expect((await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: director.sessionId! } })).mfaAt).toBeNull();
     const view = await me(director);
-    expect(view.shells).toEqual(['TEACHER']);
-    expect(view.permissions).not.toContain('payments.view');
-    expect((await schoolReq(t, director, 'GET', `/attendance/classes/${w.classA}/today`)).statusCode).toBe(403);
-    for (const p of LEADER_PROBES) expect((await probe(director, p)).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
+    expect(view.shells).toEqual(['TEACHER', 'LEADER']);
+    expect(view.permissions).toContain('payments.view');
+    expect((await schoolReq(t, director, 'GET', `/attendance/classes/${w.classA}/today`)).statusCode).toBe(200);
+    expect((await send(director, { method: 'GET', url: '/leader/staff' })).statusCode).toBe(200);
   });
 
   it('o\'qituvchi va sinf rahbari telefoni rahbar yo\'liga kirmaydi — rol ruxsati bo\'lsa ham', async () => {
-    const homeroom = await mobileSessionFor(t, w.homeroom.staffId, { mfa: true });
-    const teacher = await mobileSessionFor(t, w.teacher.staffId, { mfa: true });
+    const homeroom = await mobileSessionFor(t, w.homeroom.staffId);
+    const teacher = await mobileSessionFor(t, w.teacher.staffId);
     expect((await me(homeroom)).shells).toEqual(['TEACHER']);
     expect((await me(homeroom)).permissions).toContain('schoolMode.view');
     for (const s of [homeroom, teacher]) {
@@ -493,8 +494,8 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
   });
 
   it('mavjud telefon yo\'llari rahbar to\'plami bo\'yicha butun maktabda: admin istalgan sinfda davomat belgilaydi, direktor — yo\'q (rolida yo\'q)', async () => {
-    const admin = await mobileSessionFor(t, w.admin.staffId, { mfa: true });
-    const director = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+    const admin = await mobileSessionFor(t, w.admin.staffId);
+    const director = await mobileSessionFor(t, w.director.staffId);
     const mark = (s: Session) => schoolReq(t, s, 'POST', '/attendance/mark', { studentId: w.bek, status: 'PRESENT' });
     expect((await mark(admin)).statusCode).toBeLessThan(300);
     expect((await mark(director)).statusCode).toBe(403);
@@ -502,7 +503,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
   });
 
   it('panel yo\'llari rahbar telefoniga ham yopiq: xodimlar, sozlamalar, to\'lovlar, jadval — 403 MOBILE_NOT_ALLOWED', async () => {
-    const director = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+    const director = await mobileSessionFor(t, w.director.staffId);
     const panelOnly: Req[] = [
       { method: 'GET', url: '/staff' },
       { method: 'POST', url: '/staff', payload: { fullName: 'Yangi Xodim', role: 'TEACHER', position: 'Ustoz', phone: '+998 90 000 00 01' } },
@@ -518,19 +519,19 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect(await t.prisma.schoolStaff.count({ where: { fullName: 'Yangi Xodim' } })).toBe(0);
   });
 
-  it('demo tekshiruvchi (TZ U05) — 2FA siz rahbar; haqiqiy maktabda `storeReviewer` hech narsa bermaydi', async () => {
-    await t.prisma.schoolStaff.update({ where: { id: w.admin.staffId }, data: { storeReviewer: true } });
-    const phone = await mobileSessionFor(t, w.admin.staffId);
-    expect((await me(phone)).shells).toEqual([]);
-    expect((await send(phone, LEADER_PROBES[0]!.request(w))).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
+  it('o\'qituvchi admin qilinsa — o\'sha telefon sessiyasi keyingi so\'rovda rahbar (qayta ulanish shart emas)', async () => {
+    const phone = await mobileSessionFor(t, w.teacher.staffId);
+    expect((await me(phone)).shells).toEqual(['TEACHER']);
+    expect((await send(phone, { method: 'GET', url: '/leader/staff' })).json()).toMatchObject({ code: 'MOBILE_LEADER_ONLY' });
 
-    await t.prisma.school.update({ where: { id: w.schoolId }, data: { isDemo: true } });
-    expect((await me(phone)).shells).toEqual(['LEADER']);
-    expect((await send(phone, LEADER_PROBES[0]!.request(w))).statusCode).toBe(200);
+    await t.prisma.schoolStaff.update({ where: { id: w.teacher.staffId }, data: { role: 'ADMIN' } });
+    expect((await me(phone)).shells).toEqual(['TEACHER', 'LEADER']);
+    expect((await send(phone, { method: 'GET', url: '/leader/staff' })).statusCode).toBe(200);
+    expect((await t.prisma.schoolStaffSession.findUniqueOrThrow({ where: { id: phone.sessionId! } })).revokedAt).toBeNull();
   });
 
   it('vakolat o\'zgarsa keyingi so\'rovda qobiq yangilanadi: rahbar o\'qituvchi qilinsa — rahbar rejimi yo\'q', async () => {
-    const phone = await mobileSessionFor(t, w.admin.staffId, { mfa: true });
+    const phone = await mobileSessionFor(t, w.admin.staffId);
     expect((await me(phone)).shells).toEqual(['LEADER']);
     await t.prisma.schoolStaff.update({ where: { id: w.admin.staffId }, data: { role: 'TEACHER' } });
     await t.prisma.schoolTeachingAssignment.create({ data: { schoolId: w.schoolId, staffId: w.admin.staffId, classId: w.classB, subject: 'MATH', startsOn: '2000-01-01' } });
@@ -541,7 +542,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
   });
 
   it('psixolog telefonda hech qachon (rahbar rejimi ham yo\'q)', async () => {
-    const psych = await mobileSessionFor(t, w.psych.staffId, { mfa: true });
+    const psych = await mobileSessionFor(t, w.psych.staffId);
     expect((await schoolReq(t, psych, 'GET', '/auth/me')).json()).toMatchObject({ code: 'MOBILE_PANEL_ONLY' });
   });
 
@@ -618,7 +619,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
           payload: { reason: 'LOST' },
         });
 
-      const keyless = await mobileSessionFor(t, w.director.staffId, { mfa: true });
+      const keyless = await mobileSessionFor(t, w.director.staffId);
       expect((await post(keyless, stepUpHeader(newDevice(), keyless.sessionId!, 'POST', path))).json().code).toBe('STEP_UP_INVALID');
 
       const { device, session } = await leaderPhone(w.director.staffId);

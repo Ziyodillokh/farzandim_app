@@ -1,6 +1,7 @@
 // Q13 (egasi qarori 2026-12-09): panelda (WEB) direktor va admin uchun 2FA majburiy. 2FA yoqilmaguncha sessiya ochiladi,
 // lekin faqat `/me`, parol almashtirish va 2FA yoqish yo'llari ishlaydi (`@AllowTotpSetup`); qolgani — 403
-// TOTP_SETUP_REQUIRED. Telefonga tegmaydi: rahbar sessiyasi u yerda allaqachon faqat 2FA bilan (TZ U52). Demo do'kon
+// TOTP_SETUP_REQUIRED. Telefonga tegmaydi: ilovada 2FA umuman yo'q (egasi qarori 2026-12-11), rahbar telefonga faqat shu
+// panelda (2FA bilan) olingan bir martalik kod bilan ulanadi — ishonch zanjiri shu yerdan o'tadi (TZ U52). Demo do'kon
 // tekshiruvchisi — ozod. Muhitda `SCHOOL_WEB_TOTP_REQUIRED=false` bilan o'chiriladi (sukut — yoqilgan; e2e muhitida o'chiq).
 
 import { Injectable } from '@nestjs/common';

@@ -1,14 +1,18 @@
 // «Parvoz Ustoz» kirishi va sessiyasi (TZ U02, U03, U05, U07):
-// - zaxira kirish: maktab kodi + login + parol + VEBDA yoqilgan TOTP, vaqtinchalik parol almashtirilgan bo'lishi shart;
+// - ilovada 2FA yo'q (egasi qarori 2026-12-11: o'qituvchilar authenticator'ni tushunmadi) — vebda TOTP yoqilgan xodim
+//   ham telefonda kodsiz kiradi (`totp` yuborilsa — e'tiborsiz);
+// - zaxira kirish: maktab kodi + login + parol, vaqtinchalik parol almashtirilgan bo'lishi shart. Rahbar (direktor /
+//   admin) parol bilan kirmaydi — 403 LEADER_CODE_ONLY: parol yolg'iz rahbar rejimini ochmaydi va panel 2FA sini (Q13)
+//   chetlab o'tmaydi, rahbar ilovani panelda olingan bir martalik kod bilan ulaydi (P12);
 // - qurilma kaliti: ulanishda P-256 ochiq kalit bog'lanadi, har refresh shu kalit bilan imzolanadi (nusxalangan token
 //   boshqa telefonda ishlamaydi), har imzo bir martalik nonce bilan (takror — 401 REPLAY);
 // - rotatsiya tuzatmasi: javobi yo'qolgan refresh'dan keyin ilova oldingi sir bilan qayta urinsa, tizimdan chiqarilmaydi —
 //   imzo egalikni isbotlaydi; parallel refresh yutqazgani esa faqat access token oladi;
 // - xodimga bitta MOBILE sessiya: yangi ulanish eski telefonni chiqaradi;
-// - do'kon tekshiruvchisi (TZ U05, P23: faqat demo maktabda `storeReviewer`) — bir necha telefon va 2FA siz (egasi
-//   qarori); parol, kirish limitlari va qurilma kaliti oddiy qoida bo'yicha, 2FA siz kirish jurnalda belgilanadi;
-// - psixolog va vakolatsiz xodimga MOBILE sessiya yo'q; rahbar (direktor / admin) vakolatsiz ham ulanadi, lekin faqat 2FA
-//   bilan (TZ U52, `mfaAt`): 2FA siz ochilgan sessiya rahbar roliga o'tsa — refreshda yopiladi.
+// - do'kon tekshiruvchisi (TZ U05, P23: faqat demo maktabda `storeReviewer`) — bir necha telefon (egasi qarori) va, rahbar
+//   rolida bo'lsa ham, parol bilan kiradi (demo maktabda panel 2FA si ham yo'q); parol, kirish limitlari va qurilma kaliti
+//   oddiy qoida bo'yicha;
+// - psixolog va vakolatsiz xodimga MOBILE sessiya yo'q; rahbar (direktor / admin) vakolatsiz ham ulanadi (TZ U52).
 // Faollashtirish kodi bilan ulanish (U01) — P12.
 
 import { HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
@@ -18,7 +22,7 @@ import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { TASHKENT_TZ } from '../../common/time/tashkent';
 import { isUniqueViolation } from '../attendance/attendance-lookups';
-import { needsLeaderReconnect } from '../auth/leader';
+import { isLeaderRole } from '../auth/leader';
 import { mobileDenial } from '../auth/school-actor';
 import { IssuedSession, SchoolAuthService, SessionMeta } from '../auth/school-auth.service';
 import { loginSchema, SchoolCredentialsService } from '../auth/school-credentials.service';
@@ -27,7 +31,7 @@ import { scopeOf, staffScopeSelect } from '../auth/staff-scope';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { invalid } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
-import { appDisabled, mobileError } from './mobile-errors';
+import { appDisabled, leaderCodeOnly, mobileError } from './mobile-errors';
 import { normalizeDevicePublicKey, refreshSigningInput, verifyDeviceSignature } from './mobile-device-key';
 import { REFRESH_CLOCK_SKEW_MS, REFRESH_NONCE_RETENTION_MS, schoolYearEnd, sessionIdOf, slidingExpiry } from './mobile-session-policy';
 import { MobileVersionPolicy } from './mobile-version.policy';
@@ -73,7 +77,11 @@ export class MobileAuthService {
     private readonly versions: MobileVersionPolicy,
   ) {}
 
-  /** Zaxira kirish (TZ U02): TOTP vebda yoqilmagan yoki vaqtinchalik parol — sessiya yo'q. */
+  /**
+   * Zaxira kirish (TZ U02): maktab kodi + login + parol, TOTP so'ralmaydi (vebda yoqilgan bo'lsa ham). Rahbar — 403
+   * LEADER_CODE_ONLY (demo tekshiruvchidan tashqari); vaqtinchalik parol — sessiya yo'q. Rahbar tekshiruvi parol to'g'ri
+   * chiqqandan keyin: noto'g'ri parolda javob oddiy INVALID_CREDENTIALS, login roli oshkor bo'lmaydi.
+   */
   async login(input: unknown, meta: SessionMeta): Promise<MobileIssued> {
     const data = parseOrThrow(mobileLoginSchema, input);
     await this.versions.assertSupported(data.device.platform, data.device.appVersion);
@@ -81,21 +89,17 @@ export class MobileAuthService {
     if (!publicKey) throw invalid('device.publicKey: errors.mobile.deviceKey');
 
     const staff = await this.credentials.verifyPassword(data);
-    const reviewer = await this.isReviewer(this.prisma, staff.id);
-    if (!reviewer) {
-      if (!staff.totpEnabled) throw mobileError(HttpStatus.FORBIDDEN, 'TOTP_SETUP_REQUIRED', 'Enable two-factor authentication in the school panel');
-      await this.credentials.verifyTotp(staff, data.totp);
-    }
+    if (isLeaderRole(staff.role) && !(await this.isReviewer(this.prisma, staff.id))) throw leaderCodeOnly();
     if (staff.mustChangePassword) throw mobileError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED', 'Change the temporary password in the school panel');
     await this.assertEligible(staff.id);
     await this.credentials.recordSuccess(staff.id);
 
-    const issued = await this.openSession(staff, publicKey, data.device, meta, { mfa: !reviewer });
+    const issued = await this.openSession(staff, publicKey, data.device, meta);
     await this.audit.write(await this.auth.auditActor(staff.id, meta, issued.sessionId, 'MOBILE'), {
       module: 'AUTH',
       action: 'auth.mobileLogin',
-      summary: reviewer ? `Ilovaga ulandi (do'kon tekshiruvchisi, 2FA siz): ${data.device.name}` : `Ilovaga ulandi: ${data.device.name}`,
-      params: reviewer ? { device: data.device.name, withoutTotp: 'storeReviewer' } : { device: data.device.name },
+      summary: `Ilovaga ulandi: ${data.device.name}`,
+      params: { device: data.device.name },
     });
     return issued;
   }
@@ -160,21 +164,21 @@ export class MobileAuthService {
     if (denial) throw mobileError(HttpStatus.FORBIDDEN, denial, denial === 'MOBILE_PANEL_ONLY' ? 'Use the school panel' : 'No class assignment');
   }
 
-  /** Xodim o'chirilgan — sessiya yopiladi (ilova tozalanadi); maktab to'xtatilgan yoki vakolat yo'q — sessiya qoladi. */
+  /**
+   * Xodim o'chirilgan — sessiya yopiladi (ilova tozalanadi); maktab to'xtatilgan yoki vakolat yo'q — sessiya qoladi.
+   * Rahbar qilingan xodimning telefoni yopilmaydi — keyingi `/me` da rahbar qobig'i ochiladi (ilovada 2FA yo'q).
+   */
   private async assertStaffUsable(session: SchoolStaffSession): Promise<void> {
     const staff = await this.prisma.schoolStaff.findUnique({
       where: { id: session.staffId },
       select: {
         active: true,
         role: true,
-        storeReviewer: true,
-        school: { select: { status: true, ustozEnabled: true, isDemo: true } },
+        school: { select: { status: true, ustozEnabled: true } },
         ...staffScopeSelect(),
       },
     });
-    const reconnect =
-      staff && needsLeaderReconnect({ role: staff.role, channel: session.channel, mfaAt: session.mfaAt, reviewer: isStoreReviewer(staff) });
-    if (!staff || !staff.active || reconnect) {
+    if (!staff || !staff.active) {
       await this.revokeSession(session.id);
       throw sessionRevoked();
     }
@@ -186,17 +190,16 @@ export class MobileAuthService {
 
   /**
    * Yangi MOBILE sessiya (zaxira kirish va ulanish kodi uchun umumiy); xodimning boshqa MOBILE sessiyalari yopiladi
-   * (bitta telefon — TZ U05). Chaqiruvchi xodim holatini (faol, maktab, vakolat, rahbarga 2FA) oldindan tekshiradi.
-   * `mfa` — 2FA kodi shu ulanishda tekshirildi (rahbar rejimi — TZ U52). `within` — shu tranzaksiyaning boshida
-   * bajariladigan qadam (masalan, ulanish kodini egallash): u xato bersa, sessiya ham yaratilmaydi, sessiya yaratilmasa — u
-   * ham bekor bo'ladi.
+   * (bitta telefon — TZ U05). Chaqiruvchi xodim holatini (faol, maktab, vakolat, rahbarga — kod yo'li) oldindan tekshiradi.
+   * `within` — shu tranzaksiyaning boshida bajariladigan qadam (masalan, ulanish kodini egallash): u xato bersa, sessiya ham
+   * yaratilmaydi, sessiya yaratilmasa — u ham bekor bo'ladi. `mfaAt` endi yozilmaydi (ilovada 2FA yo'q).
    */
   async openSession(
     staff: Pick<SchoolStaff, 'id' | 'schoolId'>,
     publicKey: string,
     device: MobileDevice,
     meta: SessionMeta,
-    options: { mfa: boolean; within?: (tx: Prisma.TransactionClient) => Promise<void> },
+    options: { within?: (tx: Prisma.TransactionClient) => Promise<void> } = {},
   ): Promise<MobileIssued> {
     const refresh = this.tokens.newRefreshSecret();
     const now = new Date();
@@ -224,7 +227,6 @@ export class MobileAuthService {
           userAgent: meta.userAgent?.slice(0, 300),
           absoluteExpiresAt,
           expiresAt: slidingExpiry(now, absoluteExpiresAt),
-          mfaAt: options.mfa ? now : null,
         },
       });
     });
