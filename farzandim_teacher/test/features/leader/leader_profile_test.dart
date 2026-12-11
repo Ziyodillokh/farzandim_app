@@ -1,4 +1,4 @@
-// Rahbar profili (D19): lavozim, «Xavfsizlik» (2FA holati), «Sozlamalar» (sokin vaqt, shoshilinch) va «Rejim» — faqat
+// Rahbar profili (D19): lavozim, «Xavfsizlik» (PIN; 2FA yo'q), «Sozlamalar» (sokin vaqt, shoshilinch) va «Rejim» — faqat
 // ikki vakolatli xodimda (Rahbar ↔ Ustoz almashadi), faqat rahbarda — yo'q. Katta shriftda matn uzilmaydi.
 
 import 'package:farzandim_teacher/features/home/home_page.dart';
@@ -28,7 +28,6 @@ Map<String, Object?> _prefsJson({bool urgent = false, bool own = true}) => {
 
 RecordingServer _server({
   List<String> shells = const ['LEADER'],
-  bool totp = true,
   String name = 'Rahmonov Aziz',
   Reply Function()? prefs,
 }) => leaderServer(shells: shells)
@@ -37,10 +36,7 @@ RecordingServer _server({
     mePath,
     () => (
       status: 200,
-      body: {
-        ...leaderMe(shells, name: name),
-        'totpEnabled': totp,
-      },
+      body: leaderMe(shells, name: name),
     ),
   )
   ..on('GET', _prefsPath, prefs ?? () => (status: 200, body: _prefsJson()))
@@ -62,14 +58,14 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets("faqat rahbar: lavozim, 2FA, sozlamalar; «Rejim» yo'q", (tester) async {
+  testWidgets("faqat rahbar: lavozim, xavfsizlik (2FA qatori yo'q), sozlamalar; «Rejim» yo'q", (tester) async {
     await pumpLeaderApp(tester, _server());
     await _openProfile(tester);
 
     expect(find.text('Direktor · 24-maktab'), findsOneWidget);
     expect(find.text('XAVFSIZLIK'), findsOneWidget);
-    expect(find.byKey(const Key('profile.totp')), findsOneWidget);
-    expect(find.text('Yoqilgan'), findsOneWidget);
+    expect(find.byKey(const Key('profile.changePin')), findsOneWidget);
+    expect(find.textContaining('2FA'), findsNothing);
     expect(find.byKey(const Key('profile.mode')), findsNothing);
 
     await _scrollTo(tester, find.byKey(const Key('profile.urgent')));
@@ -81,13 +77,6 @@ void main() {
       find.descendant(of: find.byKey(const Key('profile.ownQuiet')), matching: find.textContaining('21:00')),
       findsOneWidget,
     );
-  });
-
-  testWidgets("2FA o'chiq — ogohlantiruvchi belgi", (tester) async {
-    await pumpLeaderApp(tester, _server(totp: false));
-    await _openProfile(tester);
-    expect(find.text("O'chiq"), findsOneWidget);
-    expect(find.text('Maktab panelida yoqiladi'), findsOneWidget);
   });
 
   testWidgets("«Shoshilinch» yoqiladi — o'z sokin oynasi ham qayta yuboriladi", (tester) async {
@@ -144,7 +133,6 @@ void main() {
     await settle(tester);
     expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.byKey(const Key('profile.mode')), findsOneWidget);
-    expect(find.byKey(const Key('profile.totp')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('shellMode.teacher')));
     await settle(tester);

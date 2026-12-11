@@ -142,12 +142,10 @@ class SessionManager {
   /// Ombordagi sessiya (fon isolate'ida ham to'g'ri — xotiradagi holatga tayanmaydi).
   Future<String?> storedSessionId() async => (await _readStore())?.sessionId;
 
-  /// Panel bergan bir martalik kod bilan ulanish (asosiy yo'l). Takroriy bosish — o'sha so'rov. Rahbar (TZ U52) — 2FA bilan:
-  /// birinchi urinish `401 TOTP_REQUIRED` olsa, ilova 6 xonali kodni so'rab [totp] bilan qayta chaqiradi.
-  Future<AuthGrant> activate(String code, {String? totp}) =>
-      _signInOnce((device) => _api.activate(code, device, totp: totp));
+  /// Panel bergan bir martalik kod bilan ulanish (asosiy yo'l; rahbarlar uchun yagona yo'l). Takroriy bosish — o'sha so'rov.
+  Future<AuthGrant> activate(String code) => _signInOnce((device) => _api.activate(code, device));
 
-  /// Zaxira kirish: login, parol va 2FA.
+  /// Zaxira kirish: maktab kodi, login va parol (rahbarga yopiq — `LEADER_CODE_ONLY`).
   Future<AuthGrant> login(LoginCredentials credentials) => _signInOnce((device) => _api.login(credentials, device));
 
   /// Qayta tasdiq (TZ U62) sarlavhasi — joriy sessiya, refresh imzolaydigan o'sha qurilma kaliti va server soati bilan.

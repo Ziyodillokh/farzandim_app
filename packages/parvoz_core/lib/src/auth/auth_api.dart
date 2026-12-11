@@ -31,25 +31,17 @@ final class DeviceRegistration {
   };
 }
 
-/// Zaxira kirish (U02): maktab kodi, login, parol va vebda yoqilgan 2FA kodi.
+/// Zaxira kirish (U02): maktab kodi, login va parol. Ilovada 2FA yo'q (egasi qarori 2026-12-11); rahbarlar faqat kod bilan
+/// ulanadi (`LEADER_CODE_ONLY`).
 @immutable
 final class LoginCredentials {
-  const LoginCredentials({required this.school, required this.username, required this.password, this.totp});
+  const LoginCredentials({required this.school, required this.username, required this.password});
 
   final String school;
   final String username;
   final String password;
-  final String? totp;
 
-  Map<String, Object?> toJson() {
-    final code = totp?.trim() ?? '';
-    return {
-      'school': school.trim(),
-      'username': username.trim(),
-      'password': password,
-      if (code.isNotEmpty) 'totp': code,
-    };
-  }
+  Map<String, Object?> toJson() => {'school': school.trim(), 'username': username.trim(), 'password': password};
 }
 
 /// Ulanish, kirish va refresh javobi.
@@ -89,15 +81,8 @@ class AuthApi {
 
   static final _options = Options(extra: {RequestFlags.skipAuth: true, RequestFlags.skipIdempotency: true});
 
-  /// [totp] — rahbar uchun (TZ U52): bo'sh bo'lsa yuborilmaydi.
-  Future<AuthGrant> activate(String code, DeviceRegistration device, {String? totp}) {
-    final otp = totp?.trim() ?? '';
-    return _grant('/school/auth/mobile/activate', {
-      'code': code.trim(),
-      'device': device.toJson(),
-      if (otp.isNotEmpty) 'totp': otp,
-    });
-  }
+  Future<AuthGrant> activate(String code, DeviceRegistration device) =>
+      _grant('/school/auth/mobile/activate', {'code': code.trim(), 'device': device.toJson()});
 
   Future<AuthGrant> login(LoginCredentials credentials, DeviceRegistration device) =>
       _grant('/school/auth/mobile/login', {...credentials.toJson(), 'device': device.toJson()});

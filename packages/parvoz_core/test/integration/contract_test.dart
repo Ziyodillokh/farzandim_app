@@ -1,7 +1,7 @@
 // Kontrakt testi: haqiqiy server (lokal backend, `_test` baza) va haqiqiy P-256 ECDSA bilan — Dart mijozi va server
 // imzo, refresh aylanishi, soat farqi va tozalash bo'yicha bir xil tushunishini tasdiqlaydi.
 //
-// Ishga tushirish: backend (test sozlamalari) + `seed-2fa.ts` («tekshiruv» maktabi), so'ng
+// Ishga tushirish: backend (test sozlamalari) + «tekshiruv» maktabi seed'i, so'ng
 //   PARVOZ_CONTRACT_API=http://localhost:3910/api flutter test test/integration
 // O'zgaruvchi berilmasa — o'tkazib yuboriladi (oddiy `flutter test` serversiz ishlaydi).
 
@@ -13,7 +13,6 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 import '../support/fakes.dart';
 import '../support/software_device_key.dart';
-import '../support/totp.dart';
 
 final String? _base = Platform.environment['PARVOZ_CONTRACT_API'];
 const _school = 'tekshiruv';
@@ -101,43 +100,38 @@ void main() {
       final token = await again.session.accessToken();
       await again.session.signOut();
       expect(store.value, isNull);
-      final stale = await Dio(BaseOptions(baseUrl: _base!, validateStatus: (_) => true)).get<Object?>(
-        '/school/auth/me',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+      final stale = await Dio(
+        BaseOptions(baseUrl: _base!, validateStatus: (_) => true),
+      ).get<Object?>('/school/auth/me', options: Options(headers: {'Authorization': 'Bearer $token'}));
       expect(stale.statusCode, 401);
     },
     skip: _base == null ? 'PARVOZ_CONTRACT_API berilmagan' : false,
     timeout: const Timeout(Duration(minutes: 1)),
   );
 
-  test('TOTP yordamchisi — RFC 6238 test vektori (SHA1, 59-soniya)', () {
-    expect(totpCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59 ~/ 30), '287082');
-  });
-
   test(
-    "rahbar (2FA): /me shells=LEADER; favqulodda rejimni o'chirish imzosiz — STEP_UP_REQUIRED, imzo bilan o'tadi; "
-    "telefon soati 7 daqiqa orqada — STEP_UP_INVALID + serverTime, bitta qayta urinishda o'tadi",
+    "rahbar (kod bilan, 2FA siz): parol bilan — LEADER_CODE_ONLY; direktor o'ziga kod oladi → /me shells=LEADER; "
+    "favqulodda rejimni o'chirish imzosiz — STEP_UP_REQUIRED, imzo bilan o'tadi; telefon soati 7 daqiqa orqada — "
+    "STEP_UP_INVALID + serverTime, bitta qayta urinishda o'tadi",
     () async {
-      // Direktorga 2FA (panel) — test oxirida o'chiriladi (seed holati tiklanadi).
-      final setup = await director.post<Map<String, Object?>>('/school/auth/2fa/setup');
-      final secret = setup.data!['secret']! as String;
-      final step = currentTotpStep();
-      await director.post<Object?>('/school/auth/2fa/enable', data: {'code': totpCode(secret, step)});
-      addTearDown(() => director.post<Object?>('/school/auth/2fa/disable', data: {'password': _directorPassword}));
-
-      // Telefon: zaxira kirish 2FA bilan (keyingi qadam kodi — takror himoyasi) → rahbar sessiyasi.
       final store = MemorySessionStore();
       final key = SoftwareDeviceKey(seed: DateTime.now().millisecond + 11);
       final phone = core(store, key);
-      await phone.session.login(
-        LoginCredentials(
-          school: _school,
-          username: 'direktor',
-          password: _directorPassword,
-          totp: totpCode(secret, step + 1),
+
+      // Parol rahbar rejimini ochmaydi — rahbar faqat paneldan berilgan kod bilan ulanadi.
+      await expectLater(
+        phone.session.login(
+          const LoginCredentials(school: _school, username: 'direktor', password: _directorPassword),
         ),
+        throwsA(isA<RequestFailure>().having((f) => f.code, 'code', ApiErrorCode.leaderCodeOnly)),
       );
+      expect(store.value, isNull);
+
+      // Direktor kodni o'zi oladi (o'z panel sessiyasi) va telefonni shu kod bilan ulaydi.
+      final self = await director.get<Map<String, Object?>>('/school/auth/me');
+      final directorId = (self.data!['staff']! as Map)['id']! as String;
+      final issued = await director.post<Map<String, Object?>>('/school/staff/$directorId/app-code');
+      await phone.session.activate(issued.data!['code']! as String);
       final me = StaffMe.fromJson(((await phone.api.get('/school/auth/me'))! as Map).cast<String, Object?>());
       expect(me.isLeader, isTrue);
       expect(me.can('schoolMode.emergency'), isTrue);

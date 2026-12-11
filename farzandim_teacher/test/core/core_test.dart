@@ -44,7 +44,17 @@ void main() {
     test('qayta tasdiq (U62) va rahbar rejimi (U52)', () {
       expect(failureText(const StepUpCancelledFailure()), contains('tasdiqlanmadi'));
       expect(failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.stepUpInvalid)), contains('PIN'));
-      expect(failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.mobileLeaderOnly)), contains('2FA'));
+      final leaderOnly = failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.mobileLeaderOnly));
+      expect(leaderOnly, contains('ulanish kodi'));
+      expect(leaderOnly, isNot(contains('2FA')));
+      expect(
+        failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.leaderCodeOnly)),
+        contains('«Ilovaga ulash»'),
+      );
+      expect(
+        failureText(const RequestFailure(statusCode: 403, code: ApiErrorCode.directorCodeSelfOnly)),
+        contains("direktorning o'zi"),
+      );
     });
 
     test("har bir to'siq kodi uchun alohida matn", () {

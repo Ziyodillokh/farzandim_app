@@ -1,11 +1,14 @@
-// Zaxira kirish (TZ U02, dizayn E02): maktab kodi, login, parol va vebda yoqilgan 2FA kodi. Server 2FA kodini so'rasa
-// (`TOTP_REQUIRED`) — kod maydoni ochiladi. Muvaffaqiyatli kirishdan keyin router o'zi ichkariga o'tkazadi.
+// Zaxira kirish (TZ U02, dizayn E02): maktab kodi, login va parol — ulanish kodi qo'lda bo'lmasa. Ilovada 2FA yo'q (egasi
+// qarori 2026-12-11): direktor va administrator parol bilan kirmaydi, server `LEADER_CODE_ONLY` qaytaradi va ekran kod
+// bilan ulanish yo'lini tushuntiradi. Muvaffaqiyatli kirishdan keyin router o'zi ichkariga o'tkazadi.
+
+import 'dart:async';
 
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
+import 'package:farzandim_teacher/features/connect/brand_logo.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
@@ -21,14 +24,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _school = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
-  final _totp = TextEditingController();
-  bool _needsTotp = false;
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final controller in [_school, _username, _password, _totp]) {
+    for (final controller in [_school, _username, _password]) {
       controller.dispose();
     }
     super.dispose();
@@ -39,10 +40,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       setState(() => _error = 'Maktab kodi, login va parolni kiriting.');
       return;
     }
-    if (_needsTotp && _totp.text.trim().length != 6) {
-      setState(() => _error = '6 xonali kodni kiriting.');
-      return;
-    }
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -51,20 +49,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       await ref
           .read(parvozCoreProvider)
           .session
-          .login(
-            LoginCredentials(
-              school: _school.text,
-              username: _username.text,
-              password: _password.text,
-              totp: _needsTotp ? _totp.text : null,
-            ),
-          );
+          .login(LoginCredentials(school: _school.text, username: _username.text, password: _password.text));
     } on ApiFailure catch (failure) {
-      if (!mounted) return;
-      setState(() {
-        if (failure case RequestFailure(code: ApiErrorCode.totpRequired)) _needsTotp = true;
-        _error = failureText(failure);
-      });
+      if (mounted) setState(() => _error = failureText(failure));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,26 +75,39 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error case final error?) ...[GNote(text: error, kind: GNoteKind.warn), const SizedBox(height: 10)],
-          GButton(key: const Key('login.submit'), label: 'Kirish', loading: _busy, onPressed: _submit),
+          if (_error case final error?) ...[
+            GNote(key: const Key('login.error'), text: error, kind: GNoteKind.warn),
+            const SizedBox(height: 10),
+          ],
+          GButton(
+            key: const Key('login.submit'),
+            label: 'Kirish',
+            loading: _busy,
+            onPressed: () => unawaited(_submit()),
+          ),
         ],
       ),
       children: [
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: GTile(icon: GIcons.lockKey, size: 64),
-        ),
+        const Align(alignment: Alignment.centerLeft, child: BrandLogo(size: 60)),
         Text('Login va parol', style: GText.h1),
-        Text("Ulanish kodi bo'lmasa. 2FA kodi — telefoningizdagi autentifikator ilovada.", style: GText.caption),
+        Text(
+          "Ulanish kodi qo'lingizda bo'lmasa. Direktor va administrator ilovaga faqat ulanish kodi bilan ulanadi.",
+          style: GText.caption,
+        ),
         AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _field(_school, 'login.school', 'Maktab kodi', hint: '24-maktab'),
               _field(_username, 'login.username', 'Login', autofill: AutofillHints.username),
-              _field(_password, 'login.password', 'Parol', autofill: AutofillHints.password, obscure: true),
-              if (_needsTotp)
-                _field(_totp, 'login.totp', '2FA kodi', autofill: AutofillHints.oneTimeCode, digits: true),
+              _field(
+                _password,
+                'login.password',
+                'Parol',
+                autofill: AutofillHints.password,
+                obscure: true,
+                onSubmitted: (_) => unawaited(_submit()),
+              ),
             ],
           ),
         ),
@@ -115,6 +115,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ),
   );
 
+  /// Oxirgi maydondan boshqasida klaviaturadagi «Keyingi» keyingi maydonga o'tkazadi; parolda «Tayyor» — kirish.
   Widget _field(
     TextEditingController controller,
     String key,
@@ -122,7 +123,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     String? hint,
     String? autofill,
     bool obscure = false,
-    bool digits = false,
+    ValueChanged<String>? onSubmitted,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: GTextField(
@@ -136,8 +137,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       hideLabel: obscure ? 'Parolni yashirish' : null,
       autocorrect: false,
       enableSuggestions: false,
-      keyboardType: digits ? TextInputType.number : null,
-      inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)] : null,
+      textInputAction: onSubmitted == null ? TextInputAction.next : TextInputAction.done,
+      onSubmitted: onSubmitted,
       autofillHints: autofill == null ? null : [autofill],
     ),
   );

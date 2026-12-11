@@ -1,5 +1,5 @@
 // `/auth/me` (docs/USTOZ-AUTH-API.md): kim kirgan, qaysi maktab, telefondagi ruxsatlar va qobiqlar. `shells` faqat telefonda
-// keladi (TZ U52): `TEACHER` — dars yuklamasi yoki rahbarlik bor, `LEADER` — 2FA bilan ochilgan rahbar sessiyasi; ikkalasi
+// keladi (TZ U52): `TEACHER` — dars yuklamasi yoki rahbarlik bor, `LEADER` — panel kodi bilan ochilgan rahbar sessiyasi; ikkalasi
 // bo'lsa — rejim almashtirgich. Vakolat o'zgarsa keyingi `/me` da yangilanadi.
 
 import 'package:flutter/foundation.dart';
@@ -20,7 +20,6 @@ final class StaffMe {
     required this.shells,
     this.position,
     this.mustChangePassword = false,
-    this.totpEnabled = false,
   });
 
   /// Buzuq javob (shartnoma buzilgan) — `ProtocolFailure`.
@@ -37,7 +36,6 @@ final class StaffMe {
       permissions: _strings(json['permissions']).toSet(),
       shells: _strings(json['shells']).map(_shell).nonNulls.toSet(),
       mustChangePassword: json['mustChangePassword'] == true,
-      totpEnabled: json['totpEnabled'] == true,
     );
   }
 
@@ -54,7 +52,6 @@ final class StaffMe {
   final Set<String> permissions;
   final Set<AppShell> shells;
   final bool mustChangePassword;
-  final bool totpEnabled;
 
   bool get isLeader => shells.contains(AppShell.leader);
   bool get isTeacher => shells.contains(AppShell.teacher);

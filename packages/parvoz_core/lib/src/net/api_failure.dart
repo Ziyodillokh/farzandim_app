@@ -17,8 +17,14 @@ abstract final class ApiErrorCode {
   static const mobileNotAllowed = 'MOBILE_NOT_ALLOWED';
   static const mobileOnly = 'MOBILE_ONLY';
 
-  /// Rahbar yo'li (TZ U52), sessiya rahbar emas — masalan 2FA siz ulangan direktor.
+  /// Rahbar yo'li (TZ U52), sessiya rahbar emas.
   static const mobileLeaderOnly = 'MOBILE_LEADER_ONLY';
+
+  /// Direktor / administrator parol bilan kirmoqchi — rahbarlar ilovaga faqat paneldan berilgan kod bilan ulanadi.
+  static const leaderCodeOnly = 'LEADER_CODE_ONLY';
+
+  /// Direktorning ulanish kodini boshqa xodim so'radi — direktor kodni faqat o'zi oladi.
+  static const directorCodeSelfOnly = 'DIRECTOR_CODE_SELF_ONLY';
 
   /// Qayta tasdiq (TZ U62): sarlavha yo'q — tasdiq so'rab qayta yuboriladi.
   static const stepUpRequired = 'STEP_UP_REQUIRED';
@@ -34,9 +40,6 @@ abstract final class ApiErrorCode {
   static const notFound = 'NOT_FOUND';
   static const forbidden = 'FORBIDDEN';
   static const invalidCredentials = 'INVALID_CREDENTIALS';
-  static const totpRequired = 'TOTP_REQUIRED';
-  static const totpInvalid = 'TOTP_INVALID';
-  static const totpSetupRequired = 'TOTP_SETUP_REQUIRED';
   static const passwordChangeRequired = 'PASSWORD_CHANGE_REQUIRED';
   static const activationInvalid = 'ACTIVATION_INVALID';
   static const activationUsed = 'ACTIVATION_USED';
@@ -46,7 +49,7 @@ abstract final class ApiErrorCode {
 
 /// Sessiya nega tugadi — ulanish ekranida mos matn ko'rsatiladi.
 enum SessionEndReason {
-  /// Rahbar ilovadan chiqardi, parol tiklandi yoki 2FA o'chirildi (`SESSION_REVOKED`).
+  /// Rahbar ilovadan chiqardi yoki parol tiklandi (`SESSION_REVOKED`).
   revoked,
 
   /// 30 kun ishlatilmadi yoki o'quv yili tugadi (`SESSION_EXPIRED`).

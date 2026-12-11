@@ -1,6 +1,6 @@
 // Qaysi qobiq ochiladi (TZ U52, dizayn R00 va D02). Server `/auth/me` → `shells` beradi:
 // - faqat `TEACHER` (fan o'qituvchisi, sinf rahbari) — o'qituvchi qobig'i: Bugun · Xabarlar · Uy ishi · Sinflarim;
-// - faqat `LEADER` (2FA bilan ulangan direktor / admin) — rahbar qobig'i: Maktab · Davomat · Xabarlar · Boshqaruv;
+// - faqat `LEADER` (panel kodi bilan ulangan direktor / admin) — rahbar qobig'i: Maktab · Davomat · Xabarlar · Boshqaruv;
 // - ikkalasi — rejim almashtirgich, tanlov eslab qolinadi (standart — rahbar);
 // - bo'sh (eski server) — o'qituvchi qobig'i, avvalgidek.
 // Ilova faqat ko'rsatadi: server har so'rovda vakolatni qayta tekshiradi. Vakolat o'zgarsa — keyingi `/me` da qobiq
