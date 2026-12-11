@@ -1,8 +1,10 @@
 // «Rahbar» rejimi (TZ U52): direktor va admin «Parvoz Ustoz» ilovasida — butun maktab doirasida, lekin veb paneldagidan
-// TOR ruxsatlar to'plami bilan va faqat 2FA bilan ochilgan MOBILE sessiyada (demo do'kon tekshiruvchisi — egasi qarori
-// bilan ozod, TZ U05). Telefonga qaysi yo'llar ochilishini `mobile-routes.ts` (`leader`) belgilaydi; bu fayl — shu yo'llarda
-// rahbar qaysi ruxsat bilan butun maktabni ko'rishi. Ro'yxat TZ U53–U61 ekranlaridan; yangi ruxsat faqat o'sha ekran
-// talab qilsa qo'shiladi.
+// TOR ruxsatlar to'plami bilan. Ilovada 2FA yo'q (egasi qarori 2026-12-11): rahbar roli bilan ochilgan har qanday MOBILE
+// sessiya — rahbar sessiyasi. Ishonch zanjiri panel orqali: rahbar telefonga faqat paneldan (u yerda 2FA majburiy — Q13)
+// berilgan bir martalik kod bilan ulanadi, parol bilan zaxira kirish rahbarga yopiq (`LEADER_CODE_ONLY`, demo do'kon
+// tekshiruvchisidan tashqari). Telefonga qaysi yo'llar ochilishini `mobile-routes.ts` (`leader`) belgilaydi; bu fayl — shu
+// yo'llarda rahbar qaysi ruxsat bilan butun maktabni ko'rishi. Ro'yxat TZ U53–U61 ekranlaridan; yangi ruxsat faqat o'sha
+// ekran talab qilsa qo'shiladi.
 
 import { SchoolSessionChannel, SchoolStaffRole } from '@prisma/client';
 import { roleHas, SchoolPermission } from './permissions';
@@ -45,26 +47,18 @@ export const MOBILE_LEADER_PERMISSIONS: Record<LeaderRole, readonly SchoolPermis
   ADMIN: [...LEADER_COMMON, 'attendance.mark', 'attendance.correct', 'attendance.earlyExit'],
 };
 
-/** Rahbar sessiyasi uchun kerakli belgilar (guard, refresh va `/me` bir xil qoidani ishlatadi). */
+/** Rahbar sessiyasi uchun kerakli belgilar (guard va `/me` bir xil qoidani ishlatadi). */
 export interface LeaderSessionFacts {
   role: SchoolStaffRole;
   channel: SchoolSessionChannel;
-  mfaAt: Date | null;
-  /** Demo maktabdagi do'kon tekshiruvchisi (`isStoreReviewer`) — 2FA siz (TZ U05). */
-  reviewer: boolean;
-}
-
-/** MOBILE sessiya rahbar rejimidami: rahbar roli + 2FA bilan ochilgan (yoki demo tekshiruvchi). */
-export function isLeaderSession(facts: LeaderSessionFacts): boolean {
-  return facts.channel === 'MOBILE' && isLeaderRole(facts.role) && (facts.mfaAt !== null || facts.reviewer);
 }
 
 /**
- * 2FA siz ochilgan MOBILE sessiya, xodim esa endi rahbar (masalan, o'qituvchi admin qilindi): rahbar 2FA siz ulanmaydi —
- * sessiya yopiladi, telefon 2FA bilan qayta ulanadi.
+ * MOBILE sessiya rahbar rejimidami: rahbar roli bilan ochilgan telefon sessiyasi. 2FA belgisi (`mfaAt`) endi
+ * tekshirilmaydi; o'qituvchi rahbar qilinsa — mavjud telefoni yopilmaydi, keyingi so'rovda rahbar qobig'i ochiladi.
  */
-export function needsLeaderReconnect(facts: LeaderSessionFacts): boolean {
-  return facts.channel === 'MOBILE' && isLeaderRole(facts.role) && facts.mfaAt === null && !facts.reviewer;
+export function isLeaderSession(facts: LeaderSessionFacts): boolean {
+  return facts.channel === 'MOBILE' && isLeaderRole(facts.role);
 }
 
 /** Rahbar sessiyasida shu ruxsat butun maktab bo'yicha beriladimi (rol ruxsati ham shart). */

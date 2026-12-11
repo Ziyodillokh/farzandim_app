@@ -2492,8 +2492,8 @@ model SchoolStaffSession {
   /// MOBILE: FCM tokeni — sessiyaga bog'langan (TZ P17): sessiya yopilsa unga oddiy push ketmaydi, faqat bir martalik
   /// tozalash (`STAFF_SESSION_WIPE`), keyin token o'chiriladi.
   pushToken         String?   @map("push_token")
-  /// MOBILE: sessiya 2FA (TOTP) bilan ochilgan payt. Telefonda rahbar rejimi (TZ U52) faqat shunday sessiyada; 2FA siz
-  /// ochilgan sessiya rahbar roliga o'tsa — refreshda yopiladi.
+  /// MOBILE: eskirgan — sessiya 2FA (TOTP) bilan ochilgan payt. 2026-12-11 dan ilovada 2FA yo'q: endi yozilmaydi va
+  /// o'qilmaydi (rahbar rejimi faqat rolga bog'liq). Ustun eski yozuvlar uchun qoldirildi.
   mfaAt             DateTime? @map("mfa_at")
 
   school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)

@@ -1,5 +1,5 @@
 import { SCHOOL_ROLES, SchoolPermission } from './permissions';
-import { isLeaderSession, LEADER_ROLES, MOBILE_LEADER_PERMISSIONS, needsLeaderReconnect } from './leader';
+import { isLeaderSession, LEADER_ROLES, MOBILE_LEADER_PERMISSIONS } from './leader';
 
 describe('MOBILE_LEADER_PERMISSIONS (TZ U52)', () => {
   it.each(LEADER_ROLES)('%s phone set is a subset of the web role (never more than the panel)', (role) => {
@@ -21,22 +21,17 @@ describe('MOBILE_LEADER_PERMISSIONS (TZ U52)', () => {
   });
 });
 
-describe('leader session facts', () => {
-  const at = new Date('2026-12-09T08:00:00Z');
-
-  it('needs a leader role, a MOBILE session and 2FA — or a demo reviewer', () => {
-    expect(isLeaderSession({ role: 'DIRECTOR', channel: 'MOBILE', mfaAt: at, reviewer: false })).toBe(true);
-    expect(isLeaderSession({ role: 'ADMIN', channel: 'MOBILE', mfaAt: null, reviewer: true })).toBe(true);
-    expect(isLeaderSession({ role: 'ADMIN', channel: 'MOBILE', mfaAt: null, reviewer: false })).toBe(false);
-    expect(isLeaderSession({ role: 'HOMEROOM', channel: 'MOBILE', mfaAt: at, reviewer: false })).toBe(false);
-    expect(isLeaderSession({ role: 'DIRECTOR', channel: 'WEB', mfaAt: at, reviewer: false })).toBe(false);
+describe('leader session facts (no app 2FA, owner decision 2026-12-11)', () => {
+  it('any MOBILE session of a director or admin is a leader session — no 2FA marker needed', () => {
+    expect(isLeaderSession({ role: 'DIRECTOR', channel: 'MOBILE' })).toBe(true);
+    expect(isLeaderSession({ role: 'ADMIN', channel: 'MOBILE' })).toBe(true);
   });
 
-  it('asks to reconnect only a 2FA-less phone of a leader', () => {
-    expect(needsLeaderReconnect({ role: 'ADMIN', channel: 'MOBILE', mfaAt: null, reviewer: false })).toBe(true);
-    expect(needsLeaderReconnect({ role: 'ADMIN', channel: 'MOBILE', mfaAt: at, reviewer: false })).toBe(false);
-    expect(needsLeaderReconnect({ role: 'ADMIN', channel: 'MOBILE', mfaAt: null, reviewer: true })).toBe(false);
-    expect(needsLeaderReconnect({ role: 'TEACHER', channel: 'MOBILE', mfaAt: null, reviewer: false })).toBe(false);
-    expect(needsLeaderReconnect({ role: 'DIRECTOR', channel: 'WEB', mfaAt: null, reviewer: false })).toBe(false);
+  it('never for other roles or for the web panel', () => {
+    for (const role of ['TEACHER', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'ACCOUNTANT'] as const) {
+      expect(isLeaderSession({ role, channel: 'MOBILE' })).toBe(false);
+    }
+    expect(isLeaderSession({ role: 'DIRECTOR', channel: 'WEB' })).toBe(false);
+    expect(isLeaderSession({ role: 'ADMIN', channel: 'WEB' })).toBe(false);
   });
 });

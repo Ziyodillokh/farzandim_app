@@ -58,7 +58,6 @@ export class SchoolAuthGuard implements CanActivate {
         expiresAt: true,
         channel: true,
         devicePlatform: true,
-        mfaAt: true,
         staff: {
           select: {
             id: true,
@@ -103,7 +102,7 @@ export class SchoolAuthGuard implements CanActivate {
       ...scopeOf(staff),
       ip: request.ip,
       channel: session.channel,
-      leader: isLeaderSession({ role: staff.role, channel: session.channel, mfaAt: session.mfaAt, reviewer: isStoreReviewer(staff) }),
+      leader: isLeaderSession({ role: staff.role, channel: session.channel }),
     };
     request.schoolActor = actor;
 

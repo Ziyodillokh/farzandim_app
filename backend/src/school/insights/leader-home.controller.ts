@@ -7,7 +7,7 @@ import { LeaderHomeService } from './leader-home.service';
 
 /**
  * «Parvoz Ustoz» rahbar rejimi (TZ U53, U54): «Maktab» bosh sahifasi va davomat. Faqat rahbar sessiyasiga
- * (`@MobileAllowed('leader')`, 2FA bilan ochilgan direktor / admin) — `mobile-routes.ts` va `LEADER_PROBES` da.
+ * (`@MobileAllowed('leader')`, direktor / admin telefon sessiyasi) — `mobile-routes.ts` va `LEADER_PROBES` da.
  */
 @ApiTags('School - Leader (mobile)')
 @SchoolAuth()

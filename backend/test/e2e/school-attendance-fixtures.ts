@@ -129,8 +129,9 @@ export async function sessionFor(t: TestApp, staffId: string): Promise<Session> 
 }
 
 /**
- * «Parvoz Ustoz» ilovasi sessiyasi (MOBILE): huquq — rol ∩ vakolat (TZ U07). `mfa` — 2FA bilan ochilgan (rahbar rejimi,
- * U52); `devicePublicKey` — qurilma kaliti (qayta tasdiq imzosi, U62).
+ * «Parvoz Ustoz» ilovasi sessiyasi (MOBILE): huquq — rol ∩ vakolat (TZ U07); direktor / admin sessiyasi — rahbar rejimi
+ * (U52). `devicePublicKey` — qurilma kaliti (qayta tasdiq imzosi, U62). `mfa` — eskirgan, ta'sirsiz (2026-12-11 dan
+ * ilovada 2FA yo'q, rahbar rejimi faqat rolga bog'liq); eski chaqiruvlar uchun qoldirildi.
  */
 export async function mobileSessionFor(t: TestApp, staffId: string, options: { mfa?: boolean; devicePublicKey?: string } = {}): Promise<Session> {
   const staff = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: staffId } });
@@ -141,7 +142,6 @@ export async function mobileSessionFor(t: TestApp, staffId: string, options: { m
       channel: 'MOBILE',
       tokenHash: `e2e-mobile-${staffId}-${Date.now()}-${Math.random()}`,
       expiresAt: new Date(Date.now() + 3_600_000),
-      mfaAt: options.mfa ? new Date() : null,
       devicePublicKey: options.devicePublicKey ?? null,
     },
   });

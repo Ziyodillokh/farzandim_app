@@ -2,8 +2,8 @@
 // qatlamida. Sinf doirasi RUXSATGA bog'liq (TZ P14): fan o'qituvchisi ruxsatlari dars yuklamasi bor sinflarda, sinf
 // rahbari ruxsatlari faqat o'z sinfida — shuning uchun har bir doira so'rovi qaysi ruxsat uchun ekanini aytadi.
 // MOBILE sessiyada (TZ U07) huquq faqat vakolatdan quriladi — `actorCan` va `isSchoolWide` shuni hisobga oladi. Istisno —
-// rahbar sessiyasi (TZ U52, `leader.ts`): direktor / admin 2FA bilan ochilgan sessiyada tor ruxsatlar to'plami bilan butun
-// maktabni ko'radi.
+// rahbar sessiyasi (TZ U52, `leader.ts`): direktor / admin telefon sessiyasida tor ruxsatlar to'plami bilan butun maktabni
+// ko'radi.
 
 import { SchoolSessionChannel, SchoolStaffRole } from '@prisma/client';
 import { forbidden } from '../common/school-errors';
@@ -24,7 +24,7 @@ export interface SchoolActor {
   ip?: string;
   /** Sessiya mijozi; yo'q — panel (WEB). */
   channel?: SchoolSessionChannel;
-  /** MOBILE rahbar sessiyasi (TZ U52, `isLeaderSession`): rahbar roli + 2FA bilan ochilgan sessiya. */
+  /** MOBILE rahbar sessiyasi (TZ U52, `isLeaderSession`): rahbar roli bilan ochilgan telefon sessiyasi. */
   leader?: boolean;
 }
 
@@ -67,7 +67,7 @@ export function isSchoolWide(actor: Pick<SchoolActor, 'role' | 'channel' | 'lead
 /** Mobil sessiya rad etilishi sababi (TZ U07): psixolog ishi faqat panelda; vakolatsiz xodimga telefon sessiyasi yo'q. */
 export type MobileDenial = 'MOBILE_PANEL_ONLY' | 'MOBILE_NO_ASSIGNMENT';
 
-/** Rahbar (TZ U52) vakolatsiz ham ulanadi — rahbar rejimi bilan; 2FA talabi ulanish va sessiya qoidalarida. */
+/** Rahbar (TZ U52) vakolatsiz ham ulanadi — rahbar rejimi bilan; faqat paneldan berilgan kod bilan (`LEADER_CODE_ONLY`). */
 export function mobileDenial(role: SchoolStaffRole, bindings: ActorBindings): MobileDenial | null {
   if (PROTECTED_ROLES.includes(role)) return 'MOBILE_PANEL_ONLY';
   if (isLeaderRole(role)) return null;

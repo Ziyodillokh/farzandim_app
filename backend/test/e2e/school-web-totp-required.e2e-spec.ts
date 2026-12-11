@@ -1,11 +1,13 @@
 // Q13 (egasi qarori 2026-12-09): direktor va admin uchun panelda 2FA pilotdan oldin majburiy. 2FA yoqmagan rahbar
 // panelga kiradi, lekin faqat `/me`, parol almashtirish va 2FA yoqish yo'llari ochiq — qolgani 403 TOTP_SETUP_REQUIRED;
-// yoqilgach to'siq darhol yo'qoladi. Telefon (rahbar — allaqachon faqat 2FA bilan) va boshqa rollar o'zgarmaydi.
+// yoqilgach to'siq darhol yo'qoladi. Boshqa rollar o'zgarmaydi. Ilovada 2FA yo'q (egasi qarori 2026-12-11) — panel 2FA si
+// o'zgarishsiz qoladi: rahbar telefonga faqat shu paneldan olingan kod bilan ulanadi.
 
 import * as speakeasy from 'speakeasy';
 import { WebTotpPolicy } from '../../src/school/auth/web-totp.policy';
 import { resetDb } from './db';
-import { createSchool, createStaff, login, LoggedIn } from './school-fixtures';
+import { createSchool, createStaff, login, LoggedIn, PASSWORD } from './school-fixtures';
+import { deviceBody, newDevice } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 describe('Q13: panelda direktor va admin uchun 2FA majburiy', () => {
@@ -76,6 +78,27 @@ describe('Q13: panelda direktor va admin uchun 2FA majburiy', () => {
     expect(res.statusCode).toBe(403);
     expect(res.json()).toMatchObject({ code: 'TOTP_REQUIRED' });
     expect(await t.prisma.schoolStaff.count({ where: { schoolId, role: 'DIRECTOR', totpEnabled: true } })).toBe(1);
+  });
+
+  it("ilovadan 2FA olib tashlangach ham panel o'zgarmagan: direktor panelga faqat TOTP bilan kiradi, telefonga parol bilan — 403 LEADER_CODE_ONLY, kodni o'zi oladi", async () => {
+    const director = await login(t.app, 'direktor');
+    const setup = await call(director, 'POST', '/auth/2fa/setup');
+    const secret = setup.json().secret as string;
+    expect((await call(director, 'POST', '/auth/2fa/enable', { code: speakeasy.totp({ secret, encoding: 'base32' }) })).statusCode).toBe(204);
+
+    const creds = { school: 'test-school', username: 'direktor', password: PASSWORD };
+    const web = (payload: object) => t.app.inject({ method: 'POST', url: '/api/school/auth/login', payload });
+    expect((await web(creds)).json()).toMatchObject({ statusCode: 401, code: 'TOTP_REQUIRED' });
+    const next = speakeasy.totp({ secret, encoding: 'base32', time: Math.floor(Date.now() / 1000) + 30 });
+    const ok = await web({ ...creds, totp: next });
+    expect(ok.statusCode).toBe(200);
+
+    const phone = await t.app.inject({ method: 'POST', url: '/api/school/auth/mobile/login', payload: { ...creds, device: deviceBody(newDevice()) } });
+    expect(phone.json()).toMatchObject({ statusCode: 403, code: 'LEADER_CODE_ONLY' });
+
+    // Ishonch zanjiri: 2FA bilan kirgan panel sessiyasi o'z qatoridan ilova kodini oladi.
+    const session: LoggedIn = { token: ok.json().accessToken, cookie: '', me: ok.json().me };
+    expect((await call(session, 'POST', `/staff/${session.me.staff.id}/app-code`)).statusCode).toBe(201);
   });
 
   it("siyosat o'chiq (muhit) — avvalgidek, to'siq yo'q", async () => {

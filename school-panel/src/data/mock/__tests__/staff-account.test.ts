@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { type RoleKey, ServiceError } from '@/data/contracts';
 import { toServiceError } from '@/data/http/client';
-import { accountMenu, staffErrorKey } from '@/features/staff/account';
+import { accountMenu, appCodeMenu, staffErrorKey } from '@/features/staff/account';
+import { currentActor } from '../context';
+import { getTables } from '../db';
+import { staffService } from '../services/staff';
+import { freshDb, loginAs } from './helpers';
 
 const SELF = 'stf-director';
 const row = (id: string, role: RoleKey, username: string | null = 'login') => ({ id, role, username });
@@ -45,5 +49,49 @@ describe('xodim: xato xabarlari', () => {
     expect(staffErrorKey(new ServiceError('FORBIDDEN', 'staff.manage'))).toBe('errors.FORBIDDEN');
     expect(staffErrorKey(new ServiceError('VALIDATION', 'username: errors.form.invalidDate'))).toBe('errors.form.invalidDate');
     expect(staffErrorKey(new Error('boom'))).toBe('errors.UNKNOWN');
+  });
+});
+
+describe('xodim: «Ilovaga ulash» — direktor kodini faqat o\'zi oladi (ilovada 2FA yo\'q)', () => {
+  const app = (id: string, role: RoleKey, active = true) => ({ id, role, active });
+
+  it('direktor qatori: o\'zi uchun — mumkin, boshqa xodimga (admin) — nofaol, izoh bilan', () => {
+    expect(appCodeMenu(app(SELF, 'DIRECTOR'), SELF)).toEqual({ canIssue: true, note: null });
+    expect(appCodeMenu(app(SELF, 'DIRECTOR'), 'stf-admin')).toEqual({ canIssue: false, note: 'directorSelf' });
+    expect(appCodeMenu(app('stf-director-2', 'DIRECTOR'), SELF)).toEqual({ canIssue: false, note: 'directorSelf' });
+    expect(appCodeMenu(app(SELF, 'DIRECTOR'), null)).toEqual({ canIssue: false, note: 'directorSelf' });
+  });
+
+  it('boshqa rollar (admin ham) — kod beriladi; faolsiz xodimga — yo\'q (izohsiz)', () => {
+    for (const role of ['ADMIN', 'TEACHER', 'HOMEROOM', 'DUTY'] as const) {
+      expect(appCodeMenu(app('stf-x', role), SELF)).toEqual({ canIssue: true, note: null });
+    }
+    expect(appCodeMenu(app('stf-x', 'TEACHER', false), SELF)).toEqual({ canIssue: false, note: null });
+  });
+
+  it('server 403 DIRECTOR_CODE_SELF_ONLY — aniq xabar', () => {
+    const error = toServiceError(403, { code: 'DIRECTOR_CODE_SELF_ONLY', message: 'Only the director can issue their own app code' });
+    expect(staffErrorKey(error)).toBe('errors.detail.DIRECTOR_CODE_SELF_ONLY');
+  });
+
+  describe('demo ma\'lumot qatlami ham shu qoidada', () => {
+    beforeEach(() => freshDb());
+
+    const directorId = () => {
+      const director = getTables().staff.find((s) => s.role === 'DIRECTOR');
+      if (!director) throw new Error('seed: direktor kerak');
+      return director.id;
+    };
+
+    it('admin direktorga kod so\'rasa — 403 DIRECTOR_CODE_SELF_ONLY', async () => {
+      loginAs('ADMIN');
+      await expect(staffService.issueAppCode(directorId())).rejects.toMatchObject({ code: 'FORBIDDEN', detail: 'DIRECTOR_CODE_SELF_ONLY' });
+    });
+
+    it('direktor o\'zi uchun — qoida o\'tadi (demo\'da ilova yo\'q: demo-only)', async () => {
+      loginAs('DIRECTOR');
+      expect(currentActor().staffId).toBe(directorId());
+      await expect(staffService.issueAppCode(directorId())).rejects.toMatchObject({ code: 'UNKNOWN', message: 'demo-only' });
+    });
   });
 });

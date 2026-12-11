@@ -237,7 +237,8 @@ export class SchoolAuthService {
     ) {
       throw invalid('password: errors.auth.wrongPassword');
     }
-    // Ilova sessiyasi faqat 2FA bilan ochiladi (TZ U02) — 2FA o'chsa, telefon ham chiqariladi.
+    // Ilovada 2FA yo'q (egasi qarori 2026-12-11), lekin 2FA ni o'chirish — xavfsizlik sozlamasi o'zgarishi (parol
+    // almashtirish kabi): ehtiyot uchun telefon ham chiqariladi.
     await this.prisma.$transaction([
       this.prisma.schoolStaff.update({
         where: { id: staff.id },
@@ -340,13 +341,7 @@ export class SchoolAuthService {
     const { teachingClassIds, homeroomClassIds } = scope;
     const mobile = channel === 'MOBILE';
     const ownClass = mobile || role.scope === 'OWN_CLASS';
-    const session = mobile ? await this.prisma.schoolStaffSession.findUnique({ where: { id: sessionId }, select: { mfaAt: true } }) : null;
-    const leader = isLeaderSession({
-      role: staff.role,
-      channel,
-      mfaAt: session?.mfaAt ?? null,
-      reviewer: isStoreReviewer({ storeReviewer: staff.storeReviewer, school: { isDemo } }),
-    });
+    const leader = isLeaderSession({ role: staff.role, channel });
     const probe: SchoolActor = { staffId, schoolId: staff.schoolId, sessionId, name: staff.fullName, role: staff.role, scope: role.scope, ...scope, channel, leader };
     const teacherShell = teachingClassIds.length > 0 || homeroomClassIds.length > 0;
     return {

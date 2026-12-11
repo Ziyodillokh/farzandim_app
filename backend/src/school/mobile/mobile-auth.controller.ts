@@ -39,7 +39,7 @@ export class MobileAuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ schoolLogin: SCHOOL_LOGIN_LIMIT })
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Ilova: zaxira kirish (maktab kodi + login + parol + TOTP) va qurilma kalitini bog\'lash' })
+  @ApiOperation({ summary: 'Ilova: zaxira kirish (maktab kodi + login + parol, 2FA siz; rahbarga — 403 LEADER_CODE_ONLY) va qurilma kalitini bog\'lash' })
   login(@Body() body: unknown, @Req() req: FastifyRequest) {
     return this.mobile.login(body, meta(req));
   }
