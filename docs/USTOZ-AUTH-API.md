@@ -3,13 +3,18 @@
 TZ: U01, U02, U03, U05, U06, U07, U08, U09 (P11, P12, P17, P22). Prefiks — `/api/school`. Ilova tokenlarni **so'rov va javob
 tanasida** oladi va yuboradi (cookie yo'q). Ikkala token ham `flutter_secure_storage`da saqlanadi.
 
-Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login, parol va 2FA
-(`POST /auth/mobile/login`).
+Ulanishning asosiy yo'li — panel bergan bir martalik kod (`POST /auth/mobile/activate`). Zaxira yo'l — login va parol
+(`POST /auth/mobile/login`), faqat o'qituvchilar uchun.
+
+**Ilovada 2FA (autentifikator) yo'q** — egasi qarori (2026-12-11): ko'p o'qituvchi uni tushunmadi. Telefon hech qachon 6 xonali
+kod so'ramaydi va `TOTP_*` xato kodlarini olmaydi; so'rovdagi eski `totp` maydoni e'tiborsiz qoldiriladi. Rahbar (direktor,
+admin) telefonga faqat panel bergan kod bilan ulanadi — kodni chiqargan panel sessiyasi 2FA bilan ochilgan (Q13), ishonch
+zanjiri shu yerdan o'tadi. Direktor kodini faqat direktorning o'zi oladi (`403 DIRECTOR_CODE_SELF_ONLY`).
 
 ## Panelda 2FA majburiy (Q13)
 
-Egasi qarori (2026-12-09): direktor va admin uchun panelda (WEB) ikki bosqichli himoya majburiy. Telefonga ta'sir qilmaydi —
-rahbar sessiyasi u yerda allaqachon faqat 2FA bilan ochiladi.
+Egasi qarori (2026-12-09): direktor va admin uchun panelda (WEB) ikki bosqichli himoya majburiy. Faqat panelga taalluqli —
+ilovada 2FA yo'q (yuqorida); rahbar telefoni shu paneldan olingan kod bilan ulanadi.
 
 - 2FA yoqmagan direktor / admin panelga kiradi, lekin 2FA yoqilmaguncha faqat `GET /auth/me`, `POST /auth/password`,
   `POST /auth/2fa/setup`, `POST /auth/2fa/enable` va chiqish ishlaydi; qolgan barcha so'rovlar — `403 TOTP_SETUP_REQUIRED`.
@@ -60,17 +65,15 @@ bo'ladi.
   ham qabul qiladi.
 
 ```json
-{ "code": "ABCD-EFG-HJK", "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Redmi Note 12", "appVersion": "1.0.0" }, "totp": "123456" }
+{ "code": "ABCD-EFG-HJK", "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Redmi Note 12", "appVersion": "1.0.0" } }
 ```
 
 `200` — `mobile/login` bilan bir xil shakl (`accessToken`, `refreshToken`, `sessionId`, `me`).
 
-- O'qituvchiga parol va 2FA kerak emas: kodning o'zi bir martalik omil, qurilma kaliti esa ikkinchi omil.
-- Rahbar (direktor / admin, U52) — faqat 2FA bilan. Panel kodni faqat 2FA yoqilgan rahbarga beradi (aks holda `409
-  TOTP_SETUP_REQUIRED`). Ilova avval kodni `totp` siz yuboradi; javob `401 TOTP_REQUIRED` bo'lsa — 6 xonali kod maydonini
-  ochadi va ikkalasini qayta yuboradi. TOTP tekshiruvi kod to'g'ri chiqqandan keyin bo'ladi. `TOTP_REQUIRED`,
-  `TOTP_SETUP_REQUIRED` va `LOCKED` kodning urinishini olmaydi (TOTP tekshirilmadi); noto'g'ri TOTP esa oladi va panel
-  kirishi bilan bir hisobda (5 tadan keyin hisob 15 daqiqa bloklanadi — `429 LOCKED`).
+- Hech kimga parol va 2FA kerak emas: kodning o'zi bir martalik omil, qurilma kaliti esa ikkinchi omil. Eski ilova
+  yuboradigan `totp` e'tiborsiz qoldiriladi (to'g'ri yoki noto'g'ri — farqi yo'q, urinish ham, blok ham yo'q).
+- Rahbar (direktor / admin, U52) ham shu yo'l bilan ulanadi va darhol rahbar sessiyasini oladi (`me.shells` da `LEADER`).
+  Rahbar uchun bu yagona yo'l: zaxira kirish unga yopiq (`403 LEADER_CODE_ONLY`, quyida).
 - Panel hisobi (login) yo'q xodim ham shu yo'l bilan ulanadi.
 - Xodimning boshqa telefondagi sessiyasi yopiladi.
 
@@ -88,8 +91,6 @@ Xatolar:
 | 401 | `ACTIVATION_USED` | «Kod ishlatilgan yoki bekor qilingan — rahbardan yangisini so'rang» |
 | 401 | `ACTIVATION_EXPIRED` | «Kod muddati o'tgan — rahbardan yangisini so'rang» |
 | 401 | `ACTIVATION_LOCKED` | 5 ta xato urinish — «Kod yopildi, rahbardan yangisini so'rang» |
-| 401 | `TOTP_REQUIRED` / `TOTP_INVALID` | Rahbar: 6 xonali kodni so'raydi |
-| 403 | `TOTP_SETUP_REQUIRED` | Rahbar: «Avval Maktab panelida 2FA ni yoqing» |
 | 403 | `MOBILE_PANEL_ONLY` / `MOBILE_NO_ASSIGNMENT` / `SCHOOL_SUSPENDED` / `STAFF_INACTIVE` | to'siq ekrani (E31) |
 | 429 | `RATE_LIMITED` / `LOCKED` | `retryAfterSeconds` dan keyin |
 
@@ -100,7 +101,6 @@ Xatolar:
   "school": "24-maktab",
   "username": "n.rahimova",
   "password": "••••••••••",
-  "totp": "123456",
   "device": { "publicKey": "MFkwEwYH…", "platform": "ANDROID", "name": "Samsung Galaxy A14", "appVersion": "1.0.0" }
 }
 ```
@@ -113,11 +113,15 @@ Xatolar:
 
 - `me` — `/auth/me` bilan bir xil shakl. Telefonda `scope` doim `OWN_CLASS`. `permissions` va `classes` faqat xodimning
   vakolatidan, rahbarda — yana rahbar to'plamidan olinadi (quyida «Telefonda huquq» va «Rahbar rejimi»).
+- 2FA so'ralmaydi — xodim vebda 2FA yoqqan bo'lsa ham (`totp` yuborilsa, e'tiborsiz qoldiriladi).
+- Rahbar (direktor / admin) bu yo'l bilan kirmaydi: parol to'g'ri bo'lsa `403 LEADER_CODE_ONLY` («Leaders connect the app
+  with a one-time code from the school panel») — ilova «Rahbar ilovaga Maktab paneli bergan kod bilan ulanadi» ekranini
+  ko'rsatadi. Parol noto'g'ri bo'lsa — oddiy `401 INVALID_CREDENTIALS` (rol oshkor qilinmaydi). Sessiya ochilmaydi.
 - Xodimning boshqa telefondagi sessiyasi yopiladi: bitta xodimga bitta telefon.
 - Istisno — do'kon tekshiruvchilari (P23): «Namuna maktabi» (`school: "namuna"`) dagi `app-review` va `play-review`.
-  Ular bir necha telefonda bir vaqtda ishlaydi va 2FA kodisiz kiradi (`totp` yuborilmaydi). Parol, kirish limitlari,
-  qurilma kaliti va imzolangan refresh — oddiy qoida bo'yicha. Jurnalda «2FA siz» deb belgilanadi. Istisno faqat demo
-  maktabda amal qiladi; parol serverdagi `DEMO_REVIEWER_PASSWORD` dan.
+  Ular bir necha telefonda bir vaqtda ishlaydi; rahbar roli berilsa ham parol bilan kiradi (`LEADER_CODE_ONLY` ularga
+  tegmaydi — do'kon ko'rigi kodsiz o'tadi). Parol, kirish limitlari, qurilma kaliti va imzolangan refresh — oddiy qoida
+  bo'yicha. Istisno faqat demo maktabda amal qiladi; parol serverdagi `DEMO_REVIEWER_PASSWORD` dan.
 
 Xatolar (`code`):
 
@@ -125,8 +129,7 @@ Xatolar (`code`):
 | --- | --- | --- |
 | 400 | `VALIDATION` | Forma xatosi. `device.publicKey: errors.mobile.deviceKey` — kalit yaroqsiz |
 | 401 | `INVALID_CREDENTIALS` | «Login yoki parol noto'g'ri» |
-| 401 | `TOTP_REQUIRED` / `TOTP_INVALID` | 6 xonali kodni so'raydi |
-| 403 | `TOTP_SETUP_REQUIRED` | «Avval Maktab panelida 2FA ni yoqing» |
+| 403 | `LEADER_CODE_ONLY` | Rahbar: «Ilovaga Maktab paneli bergan bir martalik kod bilan ulaning» (QR ekraniga) |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | «Vaqtinchalik parolni Maktab panelida almashtiring» |
 | 403 | `MOBILE_PANEL_ONLY` | «Ish joyingiz — Maktab paneli» (psixolog) |
 | 403 | `MOBILE_NO_ASSIGNMENT` | «Sizga hali sinf biriktirilmagan» |
@@ -162,7 +165,8 @@ Mijoz qoidalari:
    Server oldingi sirni qabul qiladi, shuning uchun xodim tizimdan chiqmaydi.
 4. Kutish muddati o'tgan so'rov **bekor qilinadi** (dio `CancelToken`). Uning kech kelgan javobi hech qachon saqlanmaydi.
    Saqlansa, eskirgan sir keyingi refresh'da sessiyani yopadi.
-5. 2FA vebda o'chirilsa, parol almashtirilsa yoki admin parolni tiklasa, telefon sessiyasi yopiladi (`SESSION_REVOKED`).
+5. 2FA vebda o'chirilsa (xavfsizlik sozlamasi o'zgardi — ilovada 2FA bo'lmasa ham), parol almashtirilsa yoki admin parolni
+   tiklasa, telefon sessiyasi yopiladi (`SESSION_REVOKED`).
 
 Xatolar:
 
@@ -203,10 +207,14 @@ etiladi. Panelda u «Ilova» belgisi bilan ko'rinadi.
 
 ## Panel: «Ilovaga ulash» va «Ilovadan chiqarish»
 
-Ikkala yo'lning ruxsati — `staff.appAccess` (direktor, admin). Direktorga kodni faqat direktor beradi va uni faqat direktor
-chiqaradi.
+Ikkala yo'lning ruxsati — `staff.appAccess` (direktor, admin). Direktor ilova kodini **faqat o'zi** oladi (egasi qarori,
+2026-12-11: ilovada 2FA yo'q, rahbar telefoni shu kod bilan ulanadi): boshqa xodim — admin ham, boshqa direktor ham —
+`403 DIRECTOR_CODE_SELF_ONLY` («Only the director can issue their own app code») oladi, kod yaratilmaydi. Panel direktor
+qatorida «Ilovaga ulash» ni boshqalarga nofaol qiladi (izoh bilan). Direktorni ilovadan faqat direktor chiqaradi.
+Parvoz operatori (admin-web) xodim kodini bermaydi.
 
-- `POST /staff/:id/app-code` → `201`, `{ code, qrPayload, kind: FIRST | RESET, expiresAt, staff, school }`.
+- `POST /staff/:id/app-code` → `201`, `{ code, qrPayload, kind: FIRST | RESET, expiresAt, staff, school }`. Rahbar uchun
+  2FA sharti yo'q (avvalgi `409 TOTP_SETUP_REQUIRED` olib tashlandi).
   - Kodning o'zi faqat shu javobda keladi; bazada faqat HMAC xeshi saqlanadi.
   - Psixolog, vakolati yo'q yoki nofaol xodim uchun `409`, `code` maydonida sabab bilan (`MOBILE_PANEL_ONLY`,
     `MOBILE_NO_ASSIGNMENT`, `STAFF_INACTIVE`).
@@ -278,8 +286,8 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
 
 ## Rahbar rejimi (U52)
 
-- Rahbar sessiyasi — direktor yoki admin roli VA 2FA bilan ochilgan MOBILE sessiya (zaxira kirish yoki `totp` bilan QR).
-  Demo maktab tekshiruvchisi — 2FA siz. Rahbarga dars yuklamasi shart emas.
+- Rahbar sessiyasi — direktor yoki admin rolidagi xodimning istalgan MOBILE sessiyasi (2FA shart emas; rahbar telefonga
+  faqat panel kodi bilan ulanadi). Rahbarga dars yuklamasi shart emas.
 - `me.shells` — ilova ochadigan qobiqlar: `TEACHER` (dars yuklamasi yoki rahbarlik bor), `LEADER` (rahbar sessiyasi).
   Ikkalasi bo'lsa — rejim almashtirgich. Faqat telefonda keladi; har `/me` va refreshda yangilanadi (vakolat o'zgarsa
   keyingi ochilishda qobiq yangilanadi).
@@ -301,8 +309,8 @@ Do'kon talabi: hisobni ilova ichidan o'chirish mumkin bo'lishi kerak. Panel prof
 - Mavjud telefon yo'llari ham rahbar to'plamidagi ruxsat bo'yicha butun maktabda ishlaydi (panel huquqidan oshmaydi):
   `GET /attendance/classes/:id/today` (U54), admin uchun davomat belgilash, tuzatish va erta ketish ro'yxati / qarori.
   Bildirishnomalar lentasi rahbarda — «Rahbar: bosh sahifa va davomat» bo'limiga qarang.
-- 2FA siz ochilgan sessiya xodimi rahbar qilinsa — keyingi refresh `401 SESSION_REVOKED` (telefon tozalanadi), xodim 2FA
-  bilan qayta ulanadi. Vebda 2FA o'chirilsa — barcha telefon sessiyalari yopiladi (oldingidek).
+- O'qituvchi rahbar (direktor / admin) qilinsa — telefoni yopilmaydi: rol o'zgarishi `tokenVersion` ni oshiradi, keyingi
+  refreshda `me.shells` ga `LEADER` qo'shiladi. Vebda 2FA o'chirilsa — barcha telefon sessiyalari yopiladi (oldingidek).
 
 ## Rahbar: bosh sahifa va davomat (U53, U54)
 
@@ -407,7 +415,7 @@ eslatma sanalari (TZ 4.5). Telefonga to'lov tarixi, kim nima qilgani, chek saqla
 
 Faqat rahbar sessiyasiga (`403 MOBILE_LEADER_ONLY`). Ro'yxat va varaq — ikkala rahbar (`staff.view`); yangi xodim, to'xtatish
 va qayta faollashtirish — faqat direktor (`staff.manage`); chiqarish va ulanish kodi — ikkalasi (`staff.appAccess`), admin
-direktorga tegmaydi (`403`).
+direktorga tegmaydi (`403`; direktor kodi — `403 DIRECTOR_CODE_SELF_ONLY`, uni faqat direktorning o'zi oladi).
 
 - `GET /leader/staff` → `{ items: [{ id, fullName, position, role, active, appConnected, classNames }], summary: { total,
   connected, notConnected } }` — ism tartibida. Telefon, e-pochta, login, rasm va faollik — yo'q.
@@ -416,7 +424,7 @@ direktorga tegmaydi (`403`).
   qaytarilmaydi («Ustoz kafolati» saqlanadi — egasi qarori, 2026-12-07).
 - `POST /leader/staff` — `{ fullName, position, phone, role: TEACHER | HOMEROOM, classIds (≥ 1), subject? }` → `201 { staff
   (varaq), activation: { code, qrPayload, kind: FIRST, expiresAt, staff, school } }` (72 soat, bir martalik). Boshqa rol —
-  `400 role: LEADER_ROLE_PANEL_ONLY` (rahbar rollari avval panelda 2FA yoqadi, psixolog — faqat operator). `subject` —
+  `400 role: LEADER_ROLE_PANEL_ONLY` (rahbar rollari — faqat panelda, psixolog — faqat operator). `subject` —
   o'qituvchining yangi yuklamalariga.
 - `POST /leader/staff/:id/suspend` — `{ reason }` (1–300 belgi) → `200` varaq: xodim faolsizlanadi, barcha sessiyalari
   yopiladi, telefoni tozalanadi (U06), sabab varaqda va auditda (`staff.deactivate`). `POST /leader/staff/:id/resume` →
