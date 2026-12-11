@@ -204,28 +204,39 @@ String studentTitle(MissingStudent student) => nameText(student.name);
 /// O'nlik ulushlar (server bir kasr xonasigacha yaxlitlaydi).
 int _tenths(double delta) => (delta * 10).round();
 
-/// «+1,2%», «−3,3%» (U+2212), butun bo'lsa — kasrsiz («+2%»), o'zgarishsiz — «0%». Kasr — vergul bilan.
-String trendText(AttendanceTrend trend) {
-  final tenths = _tenths(trend.delta);
-  final whole = tenths.abs() ~/ 10;
-  final fraction = tenths.abs() % 10;
+/// Manfiy bo'lmagan foiz 0,1 aniqlikda: «94,3%», butun bo'lsa — kasrsiz («94%»). Kasr — vergul bilan.
+String decimalPercentText(double value) {
+  final tenths = _tenths(value).abs();
+  final fraction = tenths % 10;
+  return fraction == 0 ? '${tenths ~/ 10}%' : '${tenths ~/ 10},$fraction%';
+}
+
+/// Farq (foiz punkti): «+1,2%», «−3,3%» (U+2212), butun bo'lsa — kasrsiz («+2%»), o'zgarishsiz — «0%». «Maktabda
+/// hozir» (D03) va Hisobotlar (D17) belgisi — bir xil ko'rinish.
+String signedPercentText(double delta) {
+  final tenths = _tenths(delta);
   final sign = tenths > 0
       ? '+'
       : tenths < 0
       ? '−'
       : '';
-  return fraction == 0 ? '$sign$whole%' : '$sign$whole,$fraction%';
+  return '$sign${decimalPercentText(delta.abs())}';
 }
 
 /// Ko'paydi — yashil, kamaydi — to'q sariq, o'zgarmadi — betaraf.
-GChipKind trendKind(AttendanceTrend trend) {
-  final tenths = _tenths(trend.delta);
+GChipKind deltaKind(double delta) {
+  final tenths = _tenths(delta);
   return tenths > 0
       ? GChipKind.ok
       : tenths < 0
       ? GChipKind.warn
       : GChipKind.neutral;
 }
+
+/// Kechagi shu soatga nisbatan: «+1,2%», «−3,3%», «+2%», «0%».
+String trendText(AttendanceTrend trend) => signedPercentText(trend.delta);
+
+GChipKind trendKind(AttendanceTrend trend) => deltaKind(trend.delta);
 
 /// Ekran o'quvchi uchun: «Kechaga nisbatan 1,2 foiz ko'p». Oldingi o'quv kuni kecha bo'lmasa (dushanba, bayramdan
 /// keyin) — «Oldingi o'quv kuniga nisbatan …». [today] — `YYYY-MM-DD`.

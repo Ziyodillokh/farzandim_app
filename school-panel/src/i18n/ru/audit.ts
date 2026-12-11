@@ -159,6 +159,7 @@ export const audit: DeepString<typeof uz> = {
     staffTime_correct: 'Исправлена посещаемость сотрудника: {name}, {date}',
     staff_import: 'Импорт Excel: добавлено сотрудников — {created}, пропущено строк — {skipped}',
     staff_update: 'Сотрудник обновлён: {name}',
+    staff_update_role: 'Изменена роль сотрудника: {name} — {role}',
     staff_activate: '{name}: учётная запись активирована',
     staff_deactivate: '{name}: учётная запись деактивирована',
     staff_photo: 'Фото сотрудника обновлено: {name}',

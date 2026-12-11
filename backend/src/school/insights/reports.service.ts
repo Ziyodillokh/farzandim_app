@@ -96,6 +96,22 @@ export class ReportsService {
     };
   }
 
+  /**
+   * Davrdagi davomat yozuvlari soni (`summary` ning `attendance.rate` hisobi bilan bir xil: kelgan / hamma yozuv) —
+   * rahbar telefonida oldingi davr bilan aniq (0,1) solishtirish uchun (TZ U61). Ruxsatni chaqiruvchi tekshiradi.
+   */
+  async attendanceCounts(schoolId: string, first: string, until: string): Promise<{ attended: number; decided: number }> {
+    const rows = await this.prisma.schoolAttendance.groupBy({
+      by: ['status'],
+      where: { schoolId, date: { gte: first, lte: until } },
+      _count: { _all: true },
+    });
+    return rows.reduce(
+      (acc, r) => ({ attended: acc.attended + (CAME.has(r.status) ? r._count._all : 0), decided: acc.decided + r._count._all }),
+      { attended: 0, decided: 0 },
+    );
+  }
+
   private emptyAttendance() {
     return { rate: 0, late: 0, absent: 0, excused: 0, byClass: [], byWeekday: [] };
   }

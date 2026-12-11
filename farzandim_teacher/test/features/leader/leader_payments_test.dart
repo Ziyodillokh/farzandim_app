@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage_texts.dart' show monthTitle;
 import 'package:farzandim_teacher/features/leader/presentation/payments_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/receipt_page.dart';
 import 'package:flutter/material.dart';
@@ -83,9 +84,22 @@ void main() {
         tester.getRect(find.byKey(Key('payments.stat.$key'))),
     ];
     expect({for (final r in stats) r.width.round()}, hasLength(1));
-    expect(stats[1].right, closeTo(tester.getRect(find.byKey(const Key('payments.nearest'))).right, 1));
+    expect(stats[1].right, closeTo(tester.getRect(find.byKey(const Key('payments.note'))).right, 1));
     expect(stats[2].top, greaterThan(stats[0].top), reason: 'ikki ustun');
-    expect(find.text('42\u00a0oila'), findsOneWidget);
+    // Oy sarlavhasi va halqa: (42 − 3) / 42 = 93% — summa va «to'ladi / qarzdor» so'zlarisiz (TZ 4.5).
+    expect(
+      find.descendant(of: find.byKey(const Key('payments.month')), matching: find.text(monthTitle(DateTime.now()))),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('payments.ring')), findsOneWidget);
+    expect(find.text('93%'), findsOneWidget);
+    expect(find.text('39\u00a0/\u00a042\u00a0oila muddatida'), findsOneWidget);
+    expect(find.text("3\u00a0sanasi o'tgan\u00a0· eslatma 15\u2060-\u2060dekabr"), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('93 foiz oila muddatida')), findsOneWidget);
+    expect(find.byKey(const Key('payments.families')), findsNothing);
+    expect(find.byKey(const Key('payments.nearest')), findsNothing, reason: 'eslatma sanasi halqa yonida');
+    expect(find.textContaining("to'ladi"), findsNothing);
+    expect(find.textContaining('qarzdor'), findsNothing);
     expect(find.text('Cheklar\u00a0·\u00a02'), findsOneWidget);
     expect(find.byKey(const Key('verification.v1')), findsOneWidget);
     expect(find.byKey(const Key('verification.v1.answerButton')), findsOneWidget);
@@ -99,6 +113,19 @@ void main() {
 
     await tapVisible(tester, 'filter.overdue');
     expect(server.queries[server.calls.lastIndexOf('GET $paymentsPath')]['filter'], 'OVERDUE');
+  });
+
+  testWidgets("jadvalda oila yo'q — halqa yo'q, oilalar soni va eng yaqin eslatma qoladi", (tester) async {
+    await openManagePage(
+      tester,
+      _server(summary: () => (status: 200, body: paymentSummaryJson(families: 0, overdue: 0))),
+      AppRoutes.leaderPayments,
+    );
+    expect(find.byKey(const Key('payments.ring')), findsNothing);
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('0\u00a0oila'), findsOneWidget);
+    expect(find.byKey(const Key('payments.nearest')), findsOneWidget);
+    expect(find.byKey(const Key('payments.month')), findsOneWidget);
   });
 
   testWidgets("ochiq chek yo'q — tushunarli bo'sh holat", (tester) async {

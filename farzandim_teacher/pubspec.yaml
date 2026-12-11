@@ -10,6 +10,8 @@ environment:
   flutter: ">=3.41.0"
 
 dependencies:
+  # Rahbar «Hisobotlar» (D17): joriy ko'rinish `.xlsx` bo'lib ilovaning o'zida yasaladi (xlsx — zip ichidagi XML).
+  archive: ^4.7.1
   crypto: ^3.0.8
   device_info_plus: ^13.3.0
   firebase_core: ^3.6.0
@@ -26,6 +28,8 @@ dependencies:
     path: ../packages/parvoz_core
   # Rahbar: yangi xodimga bir martalik ulanish kodi QR ko'rinishida (dizayn D14) — ota-ona ilovasidagi bilan bir xil.
   qr_flutter: ^4.1.0
+  # Hisobot faylini tizimning «Ulashish» oynasi orqali yuborish (Telegram, pochta, fayllar).
+  share_plus: ^13.3.1
   shared_preferences: ^2.5.5
   # Rahbar: vasiyga bir bosishda qo'ng'iroq (`tel:`), dizayn D05.
   url_launcher: ^6.3.2

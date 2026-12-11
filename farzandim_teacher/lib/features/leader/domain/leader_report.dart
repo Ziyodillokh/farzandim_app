@@ -1,6 +1,7 @@
-// Rahbar «Hisobotlar»i (TZ U61, dizayn D17): hafta / oy / chorak — davomat, e'tibor talab sinflar va kayfiyat (faqat
-// maktab bo'yicha umumiy). Shakl — backend `leader-reports.service.ts`. «Ustoz kafolati»: hisobotda o'qituvchi yo'q —
-// faqat sinf va maktab darajasi. Kayfiyat 10 dan kam javobda server tomonidan yashiriladi (raqamlar `null`).
+// Rahbar «Hisobotlar»i (TZ U61, dizayn D17): hafta / oy / chorak — davomat (oldingi teng davrga nisbatan), e'tibor talab
+// sinflar va kayfiyat (faqat maktab bo'yicha umumiy). Shakl — backend `leader-reports.service.ts`. «Ustoz kafolati»:
+// hisobotda o'qituvchi yo'q — faqat sinf va maktab darajasi. Kayfiyat 10 dan kam javobda server tomonidan yashiriladi
+// (raqamlar `null`).
 
 import 'package:farzandim_teacher/features/leader/domain/leader_home.dart' show lenientList;
 import 'package:flutter/foundation.dart';
@@ -114,6 +115,49 @@ final class ReportCare {
   bool get tooFewAnswers => surveys > 0 && respondents == null;
 }
 
+/// Hisobot davri o'rtacha davomati oldingi teng davrga nisbatan (backend `leader-mobile/leader-report-trend.ts`; «Maktabda
+/// hozir»dagi kunlik `AttendanceTrend` emas): foizlar 0,1 aniqlikda, [delta] — foiz punkti. Oldingi davrda yozuv yoki
+/// davrning o'zi yo'q — [delta] `null` (belgi ko'rsatilmaydi).
+@immutable
+final class ReportAttendanceTrend {
+  const ReportAttendanceTrend({
+    required this.rate,
+    this.previousRate,
+    this.previousFirst,
+    this.previousLast,
+    this.delta,
+  });
+
+  /// Buzuq yoki yo'q — `null` (eski server ham ishlayveradi).
+  static ReportAttendanceTrend? fromJson(Object? value) {
+    if (value is! Map) return null;
+    final rate = _finite(value['rate']);
+    if (rate == null) return null;
+    final previous = value['previous'];
+    final before = previous is Map ? previous : const <Object?, Object?>{};
+    return ReportAttendanceTrend(
+      rate: rate,
+      previousRate: _finite(before['rate']),
+      previousFirst: before['first'] is String ? before['first']! as String : null,
+      previousLast: before['last'] is String ? before['last']! as String : null,
+      delta: _finite(value['delta']),
+    );
+  }
+
+  /// Joriy davr o'rtachasi (hisoblangan kunlar).
+  final double rate;
+  final double? previousRate;
+
+  /// Oldingi davr chegaralari, `YYYY-MM-DD`.
+  final String? previousFirst;
+  final String? previousLast;
+
+  /// `rate − previousRate`; musbat — o'sish.
+  final double? delta;
+}
+
+double? _finite(Object? value) => value is num && value.isFinite ? value.toDouble() : null;
+
 @immutable
 final class LeaderReport {
   const LeaderReport({
@@ -127,6 +171,7 @@ final class LeaderReport {
     this.until,
     this.attendance,
     this.care,
+    this.trend,
   });
 
   factory LeaderReport.fromJson(Map<String, Object?> json, ReportPeriod requested) => LeaderReport(
@@ -142,6 +187,7 @@ final class LeaderReport {
     attentionClasses: json['attentionClasses'] == null
         ? const []
         : lenientList(json, 'attentionClasses', AttentionClass.fromJson),
+    trend: ReportAttendanceTrend.fromJson(json['attendanceTrend']),
   );
 
   final ReportPeriod period;
@@ -162,4 +208,7 @@ final class LeaderReport {
   final ReportAttendance? attendance;
   final ReportCare? care;
   final List<AttentionClass> attentionClasses;
+
+  /// `null` — davomat yozuvi yo'q yoki eski server.
+  final ReportAttendanceTrend? trend;
 }

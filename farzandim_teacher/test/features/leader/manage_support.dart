@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:farzandim_teacher/core/export/file_sharer.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/leader/presentation/school_page.dart';
 import 'package:farzandim_teacher/features/lock/presentation/pin_confirm_page.dart';
@@ -402,10 +403,10 @@ Map<String, Object?> pageJson(
   'counts': ?counts,
 };
 
-Map<String, Object?> paymentSummaryJson({int open = 2}) => {
-  'families': 42,
+Map<String, Object?> paymentSummaryJson({int open = 2, int families = 42, int overdue = 3}) => {
+  'families': families,
   'dueSoon': 5,
-  'overdue': 3,
+  'overdue': overdue,
   'prepaid': 7,
   'paused': 1,
   'dueSoonDays': 7,
@@ -450,14 +451,17 @@ Map<String, Object?> familyJson(String id, {String guardian = 'Boboyev Anvar', b
   'openVerifications': 0,
 };
 
-/// Hafta: 4 kun, ikkita e'tibor talab sinf, kayfiyat [care] (sukut — 412 javob, 74 / 100).
+/// Hafta: 4 kun, ikkita e'tibor talab sinf, kayfiyat [care] (sukut — 412 javob, 74 / 100). [trend] — oldingi davrga
+/// nisbatan (`attendanceTrend`; sukut — yo'q, eski server kabi).
 Map<String, Object?> reportJson({
   String period = 'WEEK',
   Map<String, Object?>? care,
   List<Map<String, Object?>>? attention,
   List<Map<String, Object?>>? byWeekday,
+  Map<String, Object?>? trend,
 }) => {
   'period': period,
+  'attendanceTrend': ?trend,
   'first': '2026-12-07',
   'last': '2026-12-13',
   'until': '2026-12-08',
@@ -497,6 +501,19 @@ Map<String, Object?> reportJson({
           'reasons': ['LOW_ATTENDANCE'],
         },
       ],
+};
+
+/// `attendanceTrend` (backend `leader-mobile/leader-report-trend.ts`): [previous] `null` — oldingi davr yo'q; [delta]
+/// `null` — solishtirilmaydi.
+Map<String, Object?> trendJson({
+  double rate = 94.3,
+  double? previousRate = 93.1,
+  double? delta = 1.2,
+  bool previous = true,
+}) => {
+  'rate': rate,
+  'previous': previous ? {'period': 'WEEK', 'first': '2026-11-30', 'last': '2026-12-06', 'rate': previousRate} : null,
+  'delta': delta,
 };
 
 Map<String, Object?> careJson({
@@ -541,8 +558,8 @@ Map<String, Object?> auditEntryJson(
 // ─── Ochish va bosish ─────────────────────────────────────────────────
 
 /// Rahbar ilovasini ochib, «Boshqaruv» ichidagi sahifaga o'tadi (hub plitkasini bosmasdan).
-Future<void> openManagePage(WidgetTester tester, RecordingServer server, String location) async {
-  await pumpLeaderApp(tester, server);
+Future<void> openManagePage(WidgetTester tester, RecordingServer server, String location, {FileSharer? sharer}) async {
+  await pumpLeaderApp(tester, server, sharer: sharer);
   await goToManagePage(tester, location);
 }
 

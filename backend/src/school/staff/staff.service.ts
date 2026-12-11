@@ -293,16 +293,18 @@ export class StaffService {
       await mirrorTeachingClasses(tx, id);
       // Formadagi sinflar yuklamaga tenglashtirildi — javob haqiqiy ro'yxat bilan.
       const mirrored = await tx.schoolStaffClass.findMany({ where: { staffId: id }, select: { classId: true } });
+      // Rol o'zgarishi — alohida ko'rinish (`variant: 'role'`): panelda o'z matni, rahbar telefonida «Sezgir» filtri (U61).
+      const roleChanged = next.role !== before.role;
       await this.audit.write(
         actor,
         {
           module: 'STAFF',
           action: 'staff.update',
-          summary: `Xodim yangilandi: ${next.fullName}`,
+          summary: roleChanged ? `Xodim roli o'zgartirildi: ${next.fullName}` : `Xodim yangilandi: ${next.fullName}`,
           entityId: id,
           before: auditView(before),
           after: auditView(next),
-          params: { name: next.fullName },
+          params: roleChanged ? { name: next.fullName, variant: 'role', role: next.role } : { name: next.fullName },
         },
         tx,
       );

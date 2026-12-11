@@ -1,14 +1,19 @@
-// «Hisobotlar» (TZ U61, dizayn D17): hafta / oy / chorak — davomat, e'tibor talab sinflar va kayfiyat (faqat maktab
-// bo'yicha umumiy; 10 dan kam javobda ko'rsatkich yo'q — server raqamlarni bermaydi). «Ustoz kafolati»: o'qituvchi
-// bo'yicha son yo'q. Excel — backendda yuklab olish yo'li yo'q, shu sababli tugma ham yo'q.
+// «Hisobotlar» (TZ U61, dizayn D17): hafta / oy / chorak — davomat (oldingi teng davrga nisbatan farq bilan), e'tibor
+// talab sinflar va kayfiyat (faqat maktab bo'yicha umumiy; 10 dan kam javobda ko'rsatkich yo'q — server raqamlarni
+// bermaydi). «Ustoz kafolati»: o'qituvchi bo'yicha son yo'q. «Excel» — joriy ko'rinish ilovaning o'zida `.xlsx` bo'lib
+// yasaladi va tizimning «Ulashish» oynasiga beriladi; xato — sahifada izoh (SnackBar emas).
 
 import 'package:farzandim_teacher/app/routes.dart';
+import 'package:farzandim_teacher/core/export/file_sharer.dart';
+import 'package:farzandim_teacher/core/export/xlsx_writer.dart';
 import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/leader/application/leader_manage_providers.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_report.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage_texts.dart';
+import 'package:farzandim_teacher/features/leader/presentation/report_export.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_segments.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/leader_widgets.dart' show leaderStateChildren;
+import 'package:farzandim_teacher/features/leader/presentation/widgets/manage_top_bar.dart';
 import 'package:farzandim_teacher/features/leader/presentation/widgets/report_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +28,10 @@ class LeaderReportsPage extends ConsumerStatefulWidget {
 }
 
 class _LeaderReportsPageState extends ConsumerState<LeaderReportsPage> {
+  final GlobalKey _excelAnchor = GlobalKey();
   ReportPeriod _period = ReportPeriod.week;
+  bool _exporting = false;
+  bool _exportFailed = false;
 
   void _close() => context.canPop() ? context.pop() : context.go(AppRoutes.leaderManage);
 
@@ -36,34 +44,90 @@ class _LeaderReportsPageState extends ConsumerState<LeaderReportsPage> {
     }
   }
 
+  void _selectPeriod(ReportPeriod period) => setState(() {
+    _period = period;
+    _exportFailed = false;
+  });
+
+  /// Ekrandagi hisobot (shu davr) — `.xlsx`; «Ulashish» oynasi iPad'da tugmaga bog'lanadi.
+  Future<void> _export(LeaderReport report) async {
+    final box = _excelAnchor.currentContext?.findRenderObject();
+    final origin = box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+    final sharer = ref.read(fileSharerProvider);
+    setState(() {
+      _exporting = true;
+      _exportFailed = false;
+    });
+    var failed = false;
+    try {
+      await sharer.share(
+        encodeXlsx(reportSheet(report)),
+        fileName: reportFileName(report),
+        mimeType: xlsxMimeType,
+        origin: origin,
+      );
+    } on Exception {
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _exporting = false;
+      _exportFailed = failed;
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: GColors.bg,
-    body: GScreen(
-      onRefresh: _refresh,
-      top: GTopBar(
-        title: 'Hisobotlar',
-        leading: GTopBar.back(label: 'Orqaga', onPressed: _close),
+  Widget build(BuildContext context) {
+    final value = ref.watch(leaderReportProvider(_period));
+    // Faqat ekranda turgan, yangi yuklangan hisobot (yuklanish yoki xatoda eski qiymat ulashilmaydi).
+    final report = value.isLoading || value.hasError ? null : value.valueOrNull;
+    return Scaffold(
+      backgroundColor: GColors.bg,
+      body: GScreen(
+        onRefresh: _refresh,
+        top: ManageTopBar(
+          title: 'Hisobotlar',
+          onBack: _close,
+          action: KeyedSubtree(
+            key: _excelAnchor,
+            child: GButton(
+              key: const Key('reports.excel'),
+              label: 'Excel',
+              icon: GIcons.downloadSimple,
+              kind: GButtonKind.ghost,
+              size: GButtonSize.md,
+              expand: false,
+              loading: _exporting,
+              onPressed: report == null ? null : () => _export(report),
+            ),
+          ),
+        ),
+        children: [
+          LeaderSegments<ReportPeriod>(
+            key: const Key('reports.period'),
+            options: ReportPeriod.values,
+            selected: _period,
+            onChanged: _selectPeriod,
+            labelOf: periodLabel,
+            keyOf: (period) => period.name,
+          ),
+          if (_exportFailed)
+            const GNote(
+              key: Key('reports.export.error'),
+              kind: GNoteKind.warn,
+              text: "Excel faylni ulashib bo'lmadi. Qayta urinib ko'ring.",
+            ),
+          ...leaderStateChildren<LeaderReport>(
+            value: value,
+            keyPrefix: 'reports',
+            generatedAt: (report) => report.generatedAt,
+            onRetry: () async => ref.invalidate(leaderReportProvider(_period)),
+            content: _content,
+          ),
+        ],
       ),
-      children: [
-        LeaderSegments<ReportPeriod>(
-          key: const Key('reports.period'),
-          options: ReportPeriod.values,
-          selected: _period,
-          onChanged: (period) => setState(() => _period = period),
-          labelOf: periodLabel,
-          keyOf: (period) => period.name,
-        ),
-        ...leaderStateChildren<LeaderReport>(
-          value: ref.watch(leaderReportProvider(_period)),
-          keyPrefix: 'reports',
-          generatedAt: (report) => report.generatedAt,
-          onRetry: () async => ref.invalidate(leaderReportProvider(_period)),
-          content: _content,
-        ),
-      ],
-    ),
-  );
+    );
+  }
 
   List<Widget> _content(LeaderReport report) {
     final attendance = report.attendance;
@@ -86,7 +150,7 @@ class _LeaderReportsPageState extends ConsumerState<LeaderReportsPage> {
             text: 'Bu davrda davomat belgilanmagan — foiz hisoblanmaydi.',
           )
         else
-          ReportAttendanceCard(attendance: attendance),
+          ReportAttendanceCard(attendance: attendance, period: report.period, trend: report.trend),
       if (attendance != null && !attendance.isEmpty) _attention(report.attentionClasses),
       if (care != null) _care(care),
     ];

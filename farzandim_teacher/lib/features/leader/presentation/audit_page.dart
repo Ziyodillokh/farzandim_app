@@ -1,6 +1,7 @@
-// «Audit jurnali» (TZ U61, dizayn D18): telefon va paneldagi har amal — kanal bo'yicha filtr, kunlar bo'yicha guruh,
-// sahifalab. Yozuvlar faqat o'qiladi. «Ustoz kafolati»: xodim bo'yicha filtr / qidiruv yo'q, oddiy xodim — roli (server).
-// «Sezgir» filtri — backendda yo'q, shu sababli ko'rsatilmaydi.
+// «Audit jurnali» (TZ U61, dizayn D18): telefon va paneldagi har amal — filtr (hammasi, «Sezgir», kanal), kunlar bo'yicha
+// guruh, sahifalab. Yozuvlar faqat o'qiladi. «Sezgir» — yuqori xavfli amallar, ro'yxati serverda (karta bloki, favqulodda,
+// xodim kirishi va roli, shoshilinch e'lon, chek javobi, sozlamalar). «Ustoz kafolati»: xodim bo'yicha filtr / qidiruv
+// yo'q, oddiy xodim — roli (server).
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
@@ -17,8 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parvoz_core/parvoz_core.dart';
 
-const List<AuditChannel?> _channels = [null, AuditChannel.mobile, AuditChannel.panel, AuditChannel.system];
-
 class LeaderAuditPage extends ConsumerStatefulWidget {
   const LeaderAuditPage({super.key});
 
@@ -27,16 +26,16 @@ class LeaderAuditPage extends ConsumerStatefulWidget {
 }
 
 class _LeaderAuditPageState extends ConsumerState<LeaderAuditPage> {
-  AuditChannel? _channel;
+  AuditFilter _filter = AuditFilter.all;
   String? _moreError;
 
   void _close() => context.canPop() ? context.pop() : context.go(AppRoutes.leaderManage);
 
   Future<void> _refresh() async {
     setState(() => _moreError = null);
-    ref.invalidate(auditListProvider(_channel));
+    ref.invalidate(auditListProvider(_filter));
     try {
-      await ref.read(auditListProvider(_channel).future);
+      await ref.read(auditListProvider(_filter).future);
     } on ApiFailure {
       return;
     }
@@ -45,7 +44,7 @@ class _LeaderAuditPageState extends ConsumerState<LeaderAuditPage> {
   Future<void> _loadMore() async {
     setState(() => _moreError = null);
     try {
-      await ref.read(auditListProvider(_channel).notifier).loadMore();
+      await ref.read(auditListProvider(_filter).notifier).loadMore();
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _moreError = failureText(failure));
     }
@@ -53,7 +52,7 @@ class _LeaderAuditPageState extends ConsumerState<LeaderAuditPage> {
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(auditListProvider(_channel));
+    final list = ref.watch(auditListProvider(_filter));
     final myName = ref.watch(staffMeProvider).valueOrNull?.fullName;
     return Scaffold(
       backgroundColor: GColors.bg,
@@ -64,29 +63,35 @@ class _LeaderAuditPageState extends ConsumerState<LeaderAuditPage> {
           leading: GTopBar.back(label: 'Orqaga', onPressed: _close),
         ),
         children: [
-          LeaderFilterChips<AuditChannel?>(
+          LeaderFilterChips<AuditFilter>(
             key: const Key('audit.channel'),
-            options: _channels,
-            selected: _channel,
-            onChanged: (channel) => setState(() {
-              _channel = channel;
+            options: AuditFilter.values,
+            selected: _filter,
+            onChanged: (filter) => setState(() {
+              _filter = filter;
               _moreError = null;
             }),
-            labelOf: channelFilterLabel,
-            keyOf: (channel) => channel?.name ?? 'all',
+            labelOf: auditFilterLabel,
+            keyOf: (filter) => filter.name,
           ),
           ...leaderListChildren(
             list,
             keyPrefix: 'audit',
             errorText: "Audit jurnalini yuklab bo'lmadi.",
-            onRetry: () => ref.invalidate(auditListProvider(_channel)),
+            onRetry: () => ref.invalidate(auditListProvider(_filter)),
             content: (page) => [
               if (page.items.isEmpty)
                 GNote(
                   key: const Key('audit.empty'),
                   kind: GNoteKind.plain,
                   icon: GIcons.clipboardText,
-                  text: _channel == null ? "Jurnalda hali yozuv yo'q." : "Bu bo'limda yozuv yo'q.",
+                  text: switch (_filter) {
+                    AuditFilter.all => "Jurnalda hali yozuv yo'q.",
+                    AuditFilter.sensitive =>
+                      "Sezgir amal yo'q: karta bloki, favqulodda rejim, School Mode istisnosi, xodim kirishi va "
+                          "roli, shoshilinch e'lon, chek javobi va sozlamalar o'zgarmagan.",
+                    _ => "Bu bo'limda yozuv yo'q.",
+                  },
                 ),
               for (final day in _byDay(page.items))
                 GSection(

@@ -161,6 +161,7 @@ export const audit = {
     staffTime_correct: 'Xodim davomati tuzatildi: {name}, {date}',
     staff_import: 'Excel import: {created} ta xodim qo\'shildi, {skipped} ta qator o\'tkazib yuborildi',
     staff_update: 'Xodim yangilandi: {name}',
+    staff_update_role: 'Xodim roli o\'zgartirildi: {name} — {role}',
     staff_activate: '{name} faollashtirildi',
     staff_deactivate: '{name} faolsizlantirildi',
     staff_photo: 'Xodim rasmi yangilandi: {name}',

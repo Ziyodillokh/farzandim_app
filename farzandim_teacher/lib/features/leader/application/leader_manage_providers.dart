@@ -1,5 +1,5 @@
 // «Boshqaruv» → To'lovlar (D16), Hisobotlar (D17) va Audit (D18) holati: bitta so'rovli ko'rinishlar va sahifalangan
-// ro'yxatlar (cheklar holat bo'yicha, oilalar filtr bo'yicha, audit kanal bo'yicha); o'quvchilar ro'yxati (sinf yoki
+// ro'yxatlar (cheklar holat bo'yicha, oilalar filtr bo'yicha, audit filtr bo'yicha); o'quvchilar ro'yxati (sinf yoki
 // qidiruv bo'yicha).
 
 import 'dart:typed_data';
@@ -65,19 +65,20 @@ final AutoDisposeFutureProviderFamily<Uint8List, String> receiptProvider = Futur
 final AutoDisposeFutureProviderFamily<LeaderReport, ReportPeriod> leaderReportProvider = FutureProvider.autoDispose
     .family<LeaderReport, ReportPeriod>((ref, period) => ref.watch(leaderReportsRepositoryProvider).report(period));
 
-class AuditListController extends LeaderPagedController<AuditEntry, AuditChannel?> {
+class AuditListController extends LeaderPagedController<AuditEntry, AuditFilter> {
   @override
-  Future<LeaderPage<AuditEntry>> fetch(AuditChannel? arg, int page) =>
-      ref.read(leaderReportsRepositoryProvider).audit(channel: arg, page: page);
+  Future<LeaderPage<AuditEntry>> fetch(AuditFilter arg, int page) =>
+      ref.read(leaderReportsRepositoryProvider).audit(filter: arg, page: page);
 
   @override
   String idOf(AuditEntry item) => item.id;
 }
 
-/// Audit: kanal bo'yicha (`null` — hammasi, yangisi birinchi).
-final AutoDisposeAsyncNotifierProviderFamily<AuditListController, LeaderPage<AuditEntry>, AuditChannel?>
-auditListProvider = AsyncNotifierProvider.autoDispose
-    .family<AuditListController, LeaderPage<AuditEntry>, AuditChannel?>(AuditListController.new);
+/// Audit: filtr bo'yicha (hammasi, «Sezgir» yoki kanal; yangisi birinchi).
+final AutoDisposeAsyncNotifierProviderFamily<AuditListController, LeaderPage<AuditEntry>, AuditFilter>
+auditListProvider = AsyncNotifierProvider.autoDispose.family<AuditListController, LeaderPage<AuditEntry>, AuditFilter>(
+  AuditListController.new,
+);
 
 // ─── O'quvchilar (sinf ro'yxati va qidiruv) ───────────────────────────
 

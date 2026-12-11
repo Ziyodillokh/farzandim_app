@@ -165,6 +165,7 @@ const LEADER_PROBES: LeaderProbe[] = [
     request: () => ({ method: 'GET', url: '/leader/reports?period=MONTH' }),
     verify: (w, body) => {
       expect(body).toMatchObject({ period: 'MONTH', first: '2026-10-01', last: '2026-10-31' });
+      expect(body).toHaveProperty('attendanceTrend');
       const classes = (body as { attendance: { byClass: Array<{ classId: string }> } }).attendance.byClass.map((c) => c.classId).sort();
       expect(classes).toEqual([w.classA, w.classB].sort());
     },
@@ -220,6 +221,12 @@ const LEADER_PROBES: LeaderProbe[] = [
   {
     route: 'GET /api/school/leader/audit',
     request: () => ({ method: 'GET', url: '/leader/audit' }),
+    verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
+  },
+  // «Sezgir» filtri (D18) — o'sha yo'l, o'sha ruxsat.
+  {
+    route: 'GET /api/school/leader/audit',
+    request: () => ({ method: 'GET', url: '/leader/audit?sensitive=true&channel=MOBILE' }),
     verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
   },
   {
