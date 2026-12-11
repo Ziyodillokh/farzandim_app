@@ -11,7 +11,7 @@ class _MapLayer extends StatefulWidget {
     required this.points,
     required this.stops,
     required this.child,
-    required this.routeSegments,
+    required this.routeLines,
     required this.controller,
     required this.openDwellIndex,
     required this.onDwellTap,
@@ -25,12 +25,13 @@ class _MapLayer extends StatefulWidget {
   /// Oxirgi nuqta pin'i uchun bola (avatar). `null` bo'lsa fallback pin.
   final Child? child;
 
-  /// Ko'chalarga yopishtirilgan yo'l — HAR BO'LAK alohida chiziq.
+  /// Yo'l bo'laklari — HAR BO'LAK alohida chiziq.
   ///
   /// Alohida bo'laklar MUHIM: signal uzilgan/telefon o'chgan joyni bir-biriga
   /// ulab qo'ymaslik kerak (avval butun kun bitta chiziq edi va uzilishlar
-  /// shahar bo'ylab to'g'ri chiziq bo'lib chizilardi).
-  final List<List<ll.LatLng>> routeSegments;
+  /// shahar bo'ylab to'g'ri chiziq bo'lib chizilardi). Ko'chaga
+  /// yopishtirilgani yaxlit, taxminiysi punktir chiziladi.
+  final List<RouteLine> routeLines;
   final MapController controller;
   final int? openDwellIndex;
   final void Function(int idx) onDwellTap;
@@ -65,14 +66,6 @@ class _MapLayerState extends State<_MapLayer> {
     final chronological = widget.points;
     final start = chronological.first;
     final end = chronological.last;
-    // Chiziq bo'laklari: road-matched yo'l bo'lsa uni, aks holda tozalangan
-    // nuqtalardan bitta bo'lak (fallback).
-    final lineSegments = widget.routeSegments.isNotEmpty
-        ? widget.routeSegments
-        : <List<ll.LatLng>>[
-            if (chronological.length >= 2)
-              [for (final p in chronological) _ll(p.latitude, p.longitude)],
-          ];
 
     final circles = <CircleMarker>[];
     final markers = <Marker>[];
@@ -166,12 +159,28 @@ class _MapLayerState extends State<_MapLayer> {
       ),
       children: [
         TileLayer(urlTemplate: mapTileUrl, userAgentPackageName: kMapUserAgent),
-        // Har bo'lak ALOHIDA chiziq — bo'laklar orasi ulanmaydi.
+        // Har bo'lak ALOHIDA chiziq — bo'laklar orasi ulanmaydi. Ko'cha
+        // bo'ylab yopishtirilgani yaxlit; taxminiysi (internet yo'q / hali
+        // yuklanmoqda / yo'l topilmadi) ingichka punktir — aniq ko'cha deb
+        // o'ylanmasin.
         PolylineLayer(
           polylines: [
-            for (final seg in lineSegments)
-              if (seg.length >= 2)
-                Polyline(points: seg, color: AppColors.primary, strokeWidth: 4),
+            for (final line in widget.routeLines)
+              if (line.points.length >= 2)
+                line.isSnapped
+                    ? Polyline(
+                        points: line.points,
+                        color: AppColors.primary,
+                        strokeWidth: 4,
+                      )
+                    : Polyline(
+                        points: line.points,
+                        color: AppColors.primary.withValues(alpha: 0.55),
+                        strokeWidth: 3,
+                        pattern: StrokePattern.dashed(
+                          segments: const [10.0, 8.0],
+                        ),
+                      ),
           ],
         ),
         CircleLayer(circles: circles),

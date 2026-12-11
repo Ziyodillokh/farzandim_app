@@ -14,6 +14,7 @@ import 'package:farzandim/features/geo_zones/data/models/geo_zone.dart';
 import 'package:farzandim/features/geo_zones/presentation/providers/geo_zones_provider.dart';
 import 'package:farzandim/features/location/data/models/child_location.dart';
 import 'package:farzandim/features/location/data/models/location_stop.dart';
+import 'package:farzandim/features/location/data/models/route_line.dart';
 import 'package:farzandim/features/location/data/repositories/backend_location_repository.dart';
 import 'package:farzandim/features/location/data/services/parent_location_service.dart';
 import 'package:farzandim/features/location/data/services/track_cleaner.dart';
@@ -371,17 +372,12 @@ class _LocationMapScreenState extends ConsumerState<LocationMapScreen> {
     final track =
         ref.watch(locationHistoryProvider(todayQuery)).valueOrNull ??
         const <ChildLocation>[];
-    // Ko'chalarga yopishtirilgan yo'l (OSRM). Tayyor bo'lmasa — xom trek
-    // (to'g'ri chiziq) bilan ko'rsatamiz.
-    final roadRoute = ref.watch(roadRouteProvider(todayQuery)).valueOrNull;
-    // Bo'laklar: road-matched bo'lsa o'shani, aks holda tozalangan xom trek.
-    // Har bo'lak ALOHIDA chiziq — uzilishlar bir-biriga ulanmaydi.
-    final routeSegments = (roadRoute != null && roadRoute.isNotEmpty)
-        ? roadRoute
-        : <List<ll.LatLng>>[
-            for (final seg in TrackCleaner.process(track).movements)
-              [for (final p in seg.points) ll.LatLng(p.latitude, p.longitude)],
-          ];
+    // Ko'chalar bo'ylab yo'l (OSRM). Tayyor bo'lguncha — tozalangan harakat
+    // bo'laklari taxminiy chiziladi. Har bo'lak ALOHIDA chiziq — uzilishlar
+    // bir-biriga ulanmaydi.
+    final routeLines =
+        ref.watch(roadRouteProvider(todayQuery)).valueOrNull ??
+        approximateRouteLines(TrackCleaner.process(track));
 
     // Bugungi to'xtashlar (backend stop-detection). Xaritada FAQAT 10 daqiqa+
     // to'xtagan joylarga "tochka" (dot) qo'yamiz — qisqa to'xtashlar (3–9 daq)
@@ -444,7 +440,7 @@ class _LocationMapScreenState extends ConsumerState<LocationMapScreen> {
                   location: location,
                   child: child,
                   zones: zones,
-                  routeSegments: routeSegments,
+                  routeLines: routeLines,
                   stops: longStops,
                   myLocation: _myLocation,
                   controller: _mapController,
@@ -550,7 +546,7 @@ class _MapLayer extends StatelessWidget {
     required this.location,
     required this.child,
     required this.zones,
-    required this.routeSegments,
+    required this.routeLines,
     required this.stops,
     required this.myLocation,
     required this.controller,
@@ -562,9 +558,9 @@ class _MapLayer extends StatelessWidget {
   final Child child;
   final List<GeoZone> zones;
 
-  /// Ko'chalarga yopishtirilgan bugungi yo'l — HAR BO'LAK alohida chiziq
-  /// (uzilishlar bir-biriga ulanmasin).
-  final List<List<ll.LatLng>> routeSegments;
+  /// Bugungi yo'l — HAR BO'LAK alohida chiziq (uzilishlar bir-biriga
+  /// ulanmasin). Ko'chaga yopishtirilmagani taxminiy, xira chiziladi.
+  final List<RouteLine> routeLines;
 
   /// Bugungi 10 daqiqa+ to'xtashlar — har biriga xaritada "tochka" qo'yiladi.
   final List<LocationStop> stops;
@@ -589,15 +585,19 @@ class _MapLayer extends StatelessWidget {
     // yaqin bo'lsa (150 m). Avval shartsiz ulanardi: bola tushdan beri
     // uydagi bo'lsa ham, ertalabki trek oxiri hozirgi nuqtaga uzun to'g'ri
     // chiziq bilan tortilardi ("keraksiz chiziq").
-    final lines = <List<ll.LatLng>>[
-      for (final seg in routeSegments)
-        if (seg.length >= 2) seg,
+    final lines = <RouteLine>[
+      for (final line in routeLines)
+        if (line.points.length >= 2) line,
     ];
     if (lines.isNotEmpty) {
-      final last = lines.last.last;
+      final tail = lines.last;
+      final last = tail.points.last;
       const dist = ll.Distance();
       if (last != here && dist.as(ll.LengthUnit.Meter, last, here) <= 150) {
-        lines[lines.length - 1] = [...lines.last, here];
+        lines[lines.length - 1] = RouteLine([
+          ...tail.points,
+          here,
+        ], isSnapped: tail.isSnapped);
       }
     }
     return FlutterMap(
@@ -621,15 +621,26 @@ class _MapLayer extends StatelessWidget {
           userAgentPackageName: kMapUserAgent,
         ),
         // Bugungi yo'l — har bo'lak alohida chiziq (uzilishlar ulanmaydi).
+        // Ko'cha bo'ylab bo'lak — dizayndagi ko'k punktir; taxminiy bo'lak
+        // (yo'lga yopishtirilmagan) — ingichka, xira nuqtali chiziq.
         PolylineLayer(
           polylines: [
-            for (final seg in lines)
-              Polyline(
-                points: seg,
-                color: _blue,
-                strokeWidth: 4,
-                pattern: StrokePattern.dashed(segments: const [18.0, 10.0]),
-              ),
+            for (final line in lines)
+              line.isSnapped
+                  ? Polyline(
+                      points: line.points,
+                      color: _blue,
+                      strokeWidth: 4,
+                      pattern: StrokePattern.dashed(
+                        segments: const [18.0, 10.0],
+                      ),
+                    )
+                  : Polyline(
+                      points: line.points,
+                      color: _blue.withValues(alpha: 0.5),
+                      strokeWidth: 3,
+                      pattern: const StrokePattern.dotted(),
+                    ),
           ],
         ),
         // Aniqlik halosi + geo-zona doiralari (metrda).
