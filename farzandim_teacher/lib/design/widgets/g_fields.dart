@@ -5,8 +5,23 @@ import 'package:farzandim_teacher/design/tokens.dart';
 import 'package:farzandim_teacher/design/typography.dart';
 import 'package:farzandim_teacher/design/widgets/g_buttons.dart';
 import 'package:farzandim_teacher/design/widgets/g_glass.dart';
+import 'package:farzandim_teacher/design/widgets/g_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+/// Fokuslangan maydon atrofida qoldiriladigan joy (Flutter odatiy qiymati — 20).
+const _revealGap = 20.0;
+
+/// Maydon ostidagi xato / izoh qatori uchun qo'shimcha joy — u ham dock ostida qolmasin.
+const _belowFieldText = 28.0;
+
+/// Fokus yoki klaviatura ochilganda maydon [GScreen] dock / menyu / klaviatura ustiga chiqariladi.
+EdgeInsets _scrollPadding(BuildContext context, {bool textBelow = false}) => EdgeInsets.fromLTRB(
+  _revealGap,
+  _revealGap,
+  _revealGap,
+  _revealGap + GScrollInset.of(context) + (textBelow ? _belowFieldText : 0),
+);
 
 /// Maydon qobig'i: fon, chegara va tashqi fokus/xato halqasi.
 class _FieldShell extends StatelessWidget {
@@ -170,6 +185,10 @@ class _GTextFieldState extends State<GTextField> {
         enableSuggestions: widget.enableSuggestions,
         keyboardType: widget.multiline ? TextInputType.multiline : widget.keyboardType,
         keyboardAppearance: Brightness.dark,
+        scrollPadding: _scrollPadding(
+          context,
+          textBelow: (hasError && widget.error!.isNotEmpty) || widget.helper != null,
+        ),
         textInputAction: widget.textInputAction,
         textCapitalization: widget.textCapitalization,
         onChanged: widget.onChanged,
@@ -384,6 +403,7 @@ class _GCodeFieldState extends State<GCodeField> {
                     autofocus: widget.autofocus,
                     keyboardType: TextInputType.number,
                     keyboardAppearance: Brightness.dark,
+                    scrollPadding: _scrollPadding(context),
                     autofillHints: const [AutofillHints.oneTimeCode],
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,

@@ -1,4 +1,4 @@
-// Rahbar yo'llari (TZ U53, U54) — faqat rahbar sessiyasiga (2FA bilan ulangan direktor / admin; boshqa telefonga
+// Rahbar yo'llari (TZ U53, U54) — faqat rahbar sessiyasiga (panel kodi bilan ulangan direktor / admin; boshqa telefonga
 // `403 MOBILE_LEADER_ONLY`), butun maktab bo'yicha. Javob shakli — docs/USTOZ-AUTH-API.md «Rahbar: bosh sahifa va
 // davomat».
 

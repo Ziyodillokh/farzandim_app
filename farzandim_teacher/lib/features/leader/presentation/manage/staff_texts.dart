@@ -83,8 +83,6 @@ String staffFailureText(ApiFailure failure) => switch (failure) {
   ValidationFailure(:final field) when field == 'classIds' => "Sinflar topilmadi — ro'yxatni yangilab, qayta tanlang.",
   ValidationFailure(:final field) when field == 'role' => "Bu rolni faqat Maktab panelida qo'shish mumkin.",
   ValidationFailure(:final field) when field == 'reason' => 'Sababni yozing (300 belgigacha).',
-  RequestFailure(code: ApiErrorCode.totpSetupRequired) =>
-    'Rahbarga kod berishdan oldin u Maktab panelida ikki bosqichli himoyani yoqishi kerak.',
   RequestFailure(statusCode: 409, :final message) when message == 'homeroom' =>
     'Tanlangan sinfda sinf rahbari bor — boshqa sinfni tanlang yoki panelda almashtiring.',
   RequestFailure(statusCode: 409) => "Xodim holati o'zgargan — varaqni yangilang.",

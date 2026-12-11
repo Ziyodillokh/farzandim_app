@@ -48,46 +48,64 @@ void main() {
     expect(server.count('POST', _loginPath), 0);
   });
 
-  testWidgets("2FA so'ralsa — kod maydoni ochiladi, kod bilan kirib bosh sahifaga o'tadi", (tester) async {
-    var attempts = 0;
+  testWidgets("login va parol (2FA siz) — bosh sahifaga o'tadi", (tester) async {
     final server = FakeServer()
-      ..on(
-        'POST',
-        _loginPath,
-        () => ++attempts == 1
-            ? FakeServer.error(401, ApiErrorCode.totpRequired)
-            : (status: 200, body: FakeServer.grant()),
-      )
+      ..on('POST', _loginPath, () => (status: 200, body: FakeServer.grant()))
       ..on('GET', '/school/auth/me', () => (status: 200, body: FakeServer.me()));
     final store = MemoryStore();
     await openLogin(tester, server, store: store);
-    expect(find.byKey(const Key('login.totp')), findsNothing);
 
     await fillCredentials(tester);
     await tester.tap(find.byKey(const Key('login.submit')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('login.totp')), findsOneWidget);
-    expect(find.textContaining('6 xonali kodni kiriting'), findsOneWidget);
-    expect(server.lastBody('POST', _loginPath)?['totp'], isNull);
-
-    await tester.tap(find.byKey(const Key('login.submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('6 xonali kodni kiriting.'), findsOneWidget);
-    expect(attempts, 1);
-
-    await tester.enterText(find.byKey(const Key('login.totp')), '12a34567');
-    expect(find.text('123456'), findsOneWidget, reason: "faqat raqam, ko'pi bilan 6 ta");
-    await tester.tap(find.byKey(const Key('login.submit')));
-    await tester.pumpAndSettle();
-
     final body = server.lastBody('POST', _loginPath);
+    expect(body?.keys, unorderedEquals(['school', 'username', 'password', 'device']));
     expect(body, containsPair('school', 'tekshiruv'));
     expect(body, containsPair('username', 'karimova'));
-    expect(body, containsPair('totp', '123456'));
-    expect(body?['device'], isA<Map<Object?, Object?>>());
     expect(find.byType(HomePage), findsOneWidget);
     expect(store.value?.sessionId, 'sid-1');
+  });
+
+  testWidgets("rahbar parol bilan — ulanish kodi yo'li tushuntiriladi, kirish ekranida qoladi", (tester) async {
+    final server = FakeServer()..on('POST', _loginPath, () => FakeServer.error(403, ApiErrorCode.leaderCodeOnly));
+    await openLogin(tester, server);
+
+    await fillCredentials(tester);
+    await tester.tap(find.byKey(const Key('login.submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.textContaining('«Ilovaga ulash»'), findsOneWidget);
+    expect(find.textContaining('2FA'), findsNothing);
+  });
+
+  testWidgets("klaviatura: «Keyingi» keyingi maydonga o'tadi, parolda «Tayyor» kiritadi", (tester) async {
+    final server = FakeServer()
+      ..on('POST', _loginPath, () => (status: 200, body: FakeServer.grant()))
+      ..on('GET', '/school/auth/me', () => (status: 200, body: FakeServer.me()));
+    await openLogin(tester, server);
+
+    bool focused(String key) => tester
+        .widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)))
+        .focusNode
+        .hasFocus;
+
+    await tester.enterText(find.byKey(const Key('login.school')), 'tekshiruv');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(focused('login.username'), isTrue);
+
+    await tester.enterText(find.byKey(const Key('login.username')), 'karimova');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(focused('login.password'), isTrue);
+
+    await tester.enterText(find.byKey(const Key('login.password')), 'Parol-2026');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(server.count('POST', _loginPath), 1);
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets("noto'g'ri parol — tushunarli xato, kirish ekranida qoladi", (tester) async {

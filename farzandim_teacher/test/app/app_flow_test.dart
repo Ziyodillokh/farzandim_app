@@ -54,7 +54,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('connect.submit')));
     await tester.pumpAndSettle();
-    expect(find.text('Ulanish kodini kiriting.'), findsOneWidget);
+    expect(find.text('Ulanish kodini kiriting yoki QR kodni skanerlang.'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('connect.code')), 'ABCD-EFG-HJK');
     await tester.tap(find.byKey(const Key('connect.submit')));
@@ -145,7 +145,7 @@ void main() {
     await pumpApp(tester, fakeCore(server), signedIn: false);
 
     expect(find.byType(ConnectPage), findsOneWidget);
-    expect(codeField(tester), 'ABCDEFGHJK');
+    expect(codeField(tester), 'ABCD-EFG-HJK');
     expect(server.count('POST', '/school/auth/mobile/activate'), 0);
   });
 

@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Parvoz Employees</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Rahbaringiz bergan QR kodni skanerlab ilovani ulash uchun kamera kerak.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

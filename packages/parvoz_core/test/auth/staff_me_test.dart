@@ -29,7 +29,6 @@ void main() {
     expect(me.schoolName, 'Tekshiruv maktabi');
     expect(me.can('staff.manage'), isTrue);
     expect(me.can('payments.manage'), isFalse);
-    expect(me.totpEnabled, isTrue);
   });
 
   test("`shells` yo'q (veb sessiya) — bo'sh; buzuq javob — ProtocolFailure", () {
@@ -38,29 +37,26 @@ void main() {
     expect(() => StaffMe.fromJson(const {'scope': 'OWN_CLASS'}), throwsA(isA<ProtocolFailure>()));
   });
 
-  test("activate: rahbar uchun 6 xonali `totp` (401 TOTP_REQUIRED dan keyin) so'rovga qo'shiladi", () async {
+  test("activate: faqat kod va qurilma yuboriladi — ilovada 2FA yo'q (rahbar ham kod bilan ulanadi)", () async {
     final http = FakeHttp();
     final core = buildCore(http: http);
     http.on('POST', '/school/auth/mobile/activate', (_) => FakeResponse(200, grantJson()));
 
-    await core.session.activate('ABCD-EFG-HJK', totp: ' 123456 ');
+    await core.session.activate(' ABCD-EFG-HJK ');
 
     final body = http.to('POST', '/school/auth/mobile/activate').single.json;
-    expect(body['totp'], '123456');
+    expect(body.keys, unorderedEquals(['code', 'device']));
     expect(body['code'], 'ABCD-EFG-HJK');
   });
 
-  test('activate: totp berilmasa maydon yuborilmaydi', () async {
-    final http = FakeHttp();
-    final core = buildCore(http: http);
-    http.on('POST', '/school/auth/mobile/activate', (_) => FakeResponse(200, grantJson()));
-
-    await core.session.activate('ABCD-EFG-HJK');
-
-    expect(http.to('POST', '/school/auth/mobile/activate').single.json.containsKey('totp'), isFalse);
+  test('zaxira kirish: maktab kodi, login va parol — boshqa maydon yuborilmaydi', () {
+    const credentials = LoginCredentials(school: ' tekshiruv ', username: ' akmal ', password: ' p ');
+    expect(credentials.toJson(), {'school': 'tekshiruv', 'username': 'akmal', 'password': ' p '});
   });
 
-  test('rahbar rejimi va qayta tasdiq xato kodlari', () {
+  test('rahbar rejimi, kod bilan ulanish va qayta tasdiq xato kodlari', () {
+    expect(ApiErrorCode.leaderCodeOnly, 'LEADER_CODE_ONLY');
+    expect(ApiErrorCode.directorCodeSelfOnly, 'DIRECTOR_CODE_SELF_ONLY');
     expect(ApiErrorCode.mobileLeaderOnly, 'MOBILE_LEADER_ONLY');
     expect(ApiErrorCode.stepUpRequired, 'STEP_UP_REQUIRED');
     expect(ApiErrorCode.stepUpInvalid, 'STEP_UP_INVALID');

@@ -64,24 +64,19 @@ void main() {
       expect(http.to('POST', _refresh), isEmpty);
     });
 
-    test("zaxira kirish: login, parol, 2FA va qurilma bitta so'rovda", () async {
+    test("zaxira kirish: login, parol va qurilma bitta so'rovda (2FA yo'q)", () async {
       final core = buildCore(http: http, key: key);
       http.on('POST', _login, (_) => FakeResponse(200, grantJson()));
 
       await core.session.login(
-        const LoginCredentials(
-          school: ' 24-maktab ',
-          username: 'n.rahimova ',
-          password: 'Parol-2026',
-          totp: ' 123456 ',
-        ),
+        const LoginCredentials(school: ' 24-maktab ', username: 'n.rahimova ', password: 'Parol-2026'),
       );
 
       final body = http.to('POST', _login).single.json;
+      expect(body.keys, unorderedEquals(['school', 'username', 'password', 'device']));
       expect(body['school'], '24-maktab');
       expect(body['username'], 'n.rahimova');
       expect(body['password'], 'Parol-2026');
-      expect(body['totp'], '123456');
       expect((body['device']! as Map)['platform'], 'ANDROID');
     });
 

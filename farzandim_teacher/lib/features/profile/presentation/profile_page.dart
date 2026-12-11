@@ -1,6 +1,7 @@
 // Profil (TZ U06, U08, dizayn E27/E28; rahbar — D19): qulf sozlamalari, «Qurilmalarim», ilovadan chiqish va hisobni
-// o'chirish, «Sozlamalar» (sokin vaqt, shoshilinch — barcha xodimlar). Rahbarda qo'shimcha: lavozim va «Xavfsizlik» (2FA
-// holati — Maktab panelida yoqiladi). Ikki vakolatli xodimda — «Rejim» (Rahbar ↔ Ustoz).
+// o'chirish, «Sozlamalar» (sokin vaqt, shoshilinch — barcha xodimlar). Rahbarda qo'shimcha: lavozim; qulf bo'limi
+// «Xavfsizlik» deb ataladi (ilovada 2FA yo'q — rahbar rejimini PIN va qayta tasdiq himoyalaydi). Ikki vakolatli xodimda —
+// «Rejim» (Rahbar ↔ Ustoz).
 //
 // `await` dan keyin `ref` ishlatilmaydi: so'rov ketayotganda sahifa yopilishi mumkin (orqaga, yoki server tozalash pushi
 // sessiyani tugatib, router ulanish ekraniga o'tkazadi) — kerakli obyektlar so'rovdan oldin olinadi.
@@ -8,8 +9,7 @@
 import 'package:farzandim_teacher/app/providers.dart';
 import 'package:farzandim_teacher/core/errors/failure_text.dart';
 import 'package:farzandim_teacher/design/design.dart';
-import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart'
-    show WordSafeText, usesLargeText;
+import 'package:farzandim_teacher/features/classes/presentation/widgets/class_widgets.dart' show WordSafeText;
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode.dart';
 import 'package:farzandim_teacher/features/leader/shell/shell_mode_sheet.dart';
@@ -100,7 +100,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             title: leader ? 'Xavfsizlik' : 'Qulf',
             child: GList(
               children: [
-                if (me != null && leader) _TotpRow(enabled: me.totpEnabled),
                 GListItem(
                   key: const Key('profile.changePin'),
                   leading: const GTile(icon: GIcons.password, hue: GHue.slate, size: 40),
@@ -167,28 +166,6 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// 2FA holati (faqat ko'rish): Maktab panelida yoqiladi — direktor va administrator uchun majburiy. Katta shriftda holat
-/// izohga tushadi (sarlavha so'z o'rtasidan uzilmasin).
-class _TotpRow extends StatelessWidget {
-  const _TotpRow({required this.enabled});
-
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final state = enabled ? 'Yoqilgan' : "O'chiq";
-    final hint = enabled ? 'Maktab paneliga kirishda' : 'Maktab panelida yoqiladi';
-    final large = usesLargeText(context);
-    return GListItem(
-      key: const Key('profile.totp'),
-      leading: const GTile(icon: GIcons.shieldCheck, hue: GHue.green, size: 40),
-      title: 'Ikki bosqichli kirish (2FA)',
-      subtitle: large ? '$state · $hint' : hint,
-      trailing: large ? null : GChip(label: state, kind: enabled ? GChipKind.ok : GChipKind.warn),
     );
   }
 }

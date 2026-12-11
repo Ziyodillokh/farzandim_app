@@ -23,6 +23,9 @@ dependencies:
   go_router: ^14.6.2
   # Shriftlar ilova ichida (assets/google_fonts) — tarmoqdan yuklanmaydi (bootstrap: allowRuntimeFetching = false).
   google_fonts: ^6.2.1
+  # Ulanish ekranida QR skaner (rahbar bergan varaqdagi kod). ML Kit ilova ichida (bundled) — Google xizmatlarisiz
+  # telefonlarda ham ishlaydi.
+  mobile_scanner: ^7.5.0
   package_info_plus: ^10.2.2
   parvoz_core:
     path: ../packages/parvoz_core
@@ -45,4 +48,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/brand/
     - assets/google_fonts/

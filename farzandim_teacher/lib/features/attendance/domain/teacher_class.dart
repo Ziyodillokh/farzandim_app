@@ -62,7 +62,7 @@ final class TeacherClasses {
   final List<TeacherClass> classes;
   final Set<String> permissions;
 
-  /// Rahbar sessiyasi (2FA bilan admin / direktor) — ruxsatlar butun maktabda.
+  /// Rahbar sessiyasi (panel kodi bilan ulangan admin / direktor) — ruxsatlar butun maktabda.
   final bool isLeader;
 
   TeacherClass? byId(String classId) {

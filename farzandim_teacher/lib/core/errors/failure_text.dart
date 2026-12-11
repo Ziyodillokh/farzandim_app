@@ -27,13 +27,14 @@ String _requestText(String? code) => switch (code) {
   ApiErrorCode.activationExpired => "Kod muddati o'tgan — $_askNewCode.",
   ApiErrorCode.activationLocked => "Kod 5 marta noto'g'ri kiritilgani uchun yopildi — $_askNewCode.",
   ApiErrorCode.invalidCredentials => "Maktab kodi, login yoki parol noto'g'ri.",
-  ApiErrorCode.totpRequired => 'Telefoningizdagi autentifikator ilovasidan 6 xonali kodni kiriting.',
-  ApiErrorCode.totpInvalid => "Kod noto'g'ri yoki eskirgan. Ilovadagi yangi kodni kiriting.",
-  ApiErrorCode.totpSetupRequired => 'Avval Maktab panelida ikki bosqichli himoyani (2FA) yoqing.',
+  ApiErrorCode.leaderCodeOnly =>
+    'Direktor va administrator ilovaga parol bilan emas, ulanish kodi bilan ulanadi: Maktab panelida '
+        "«Xodimlar va rollar» → o'zingiz → «Ilovaga ulash», so'ng QR kodni skanerlang.",
+  ApiErrorCode.directorCodeSelfOnly => "Direktorning ulanish kodini faqat direktorning o'zi oladi.",
   ApiErrorCode.passwordChangeRequired => 'Vaqtinchalik parolni avval Maktab panelida almashtiring.',
   ApiErrorCode.stepUpRequired || ApiErrorCode.stepUpInvalid => 'Amalni barmoq izi yoki PIN bilan qayta tasdiqlang.',
   ApiErrorCode.mobileLeaderOnly =>
-    "Bu bo'lim rahbar rejimida — ilovaga 2FA bilan ulaning (Maktab panelidagi autentifikator kodi).",
+    "Bu bo'lim rahbar rejimida. Rahbar rejimi uchun ilovani Maktab panelidan olingan ulanish kodi bilan ulang.",
   _ => _generic,
 };
 
