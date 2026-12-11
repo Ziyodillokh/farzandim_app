@@ -1,4 +1,3 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:farzandim/core/map/map_tiles.dart';
 import 'package:farzandim/core/theme/app_colors.dart';
@@ -10,6 +9,7 @@ import 'package:farzandim/features/child_management/data/models/child_model.dart
 import 'package:farzandim/features/child_management/presentation/providers/children_provider.dart';
 import 'package:farzandim/features/location/data/models/child_location.dart';
 import 'package:farzandim/features/location/data/models/location_stop.dart';
+import 'package:farzandim/features/location/data/models/route_line.dart';
 import 'package:farzandim/features/location/data/services/dwell_detector.dart';
 import 'package:farzandim/features/location/data/services/geocoding_service.dart';
 import 'package:farzandim/features/location/data/services/track_cleaner.dart';
@@ -178,11 +178,12 @@ class _LocationHistoryScreenState extends ConsumerState<LocationHistoryScreen> {
     final track = _memoizedTrack(
       historyAsync.valueOrNull ?? const <ChildLocation>[],
     );
-    // Ko'chalarга yopishtirilган (road-matched) yo'l — polyline uchun.
-    // Tayyor bo'lmasa `_MapLayer` tozalанган trekдан to'g'ri chiziq chizadi.
-    final routeSegments =
+    // Ko'chalar bo'ylab yo'l — polyline uchun. Tayyor bo'lguncha (yoki
+    // xato bo'lsa) faqat harakat bo'laklari taxminiy (punktir) chiziladi —
+    // turgan joylar va uzilishlar bir-biriga ulanmaydi.
+    final routeLines =
         ref.watch(roadRouteProvider(query)).valueOrNull ??
-        const <List<ll.LatLng>>[];
+        approximateRouteLines(_cleanedMemo);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -217,7 +218,7 @@ class _LocationHistoryScreenState extends ConsumerState<LocationHistoryScreen> {
                   points: shown,
                   stops: stops,
                   child: child,
-                  routeSegments: routeSegments,
+                  routeLines: routeLines,
                   controller: _mapController,
                   openDwellIndex: _openDwellIndex,
                   onDwellTap: (idx) {
