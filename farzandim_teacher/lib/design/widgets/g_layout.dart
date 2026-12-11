@@ -321,7 +321,11 @@ class _GScreenState extends State<GScreen> {
               child: Stack(
                 children: [
                   Positioned.fill(child: GBackground(theme: widget.theme)),
-                  Positioned.fill(child: _content(padding)),
+                  // Fokuslangan maydon dock / menyu / klaviatura ostida qolmasin: maydonlar shu balandlikni
+                  // `scrollPadding` ga qo'shadi (Flutter odatda faqat 20 px qoldiradi — dock ustiga chiqmaydi).
+                  Positioned.fill(
+                    child: GScrollInset(bottom: contentBottom, child: _content(padding)),
+                  ),
                   if (widget.panel != null)
                     Positioned(
                       left: 0,
@@ -429,6 +433,19 @@ class _GScreenState extends State<GScreen> {
       child: scroll,
     );
   }
+}
+
+/// [GScreen] kontentining pastini yopib turgan qism (dock, menyu, xavfsiz zona, ekran o'zi ko'rgan klaviatura) balandligi.
+/// Matn maydonlari uni `scrollPadding` ga qo'shadi — fokuslangan maydon shu qism ustida ko'rinadi.
+class GScrollInset extends InheritedWidget {
+  const GScrollInset({required this.bottom, required super.child, super.key});
+
+  final double bottom;
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<GScrollInset>()?.bottom ?? 0;
+
+  @override
+  bool updateShouldNotify(GScrollInset oldWidget) => oldWidget.bottom != bottom;
 }
 
 /// Bolasining o'lchamini har layout'dan keyin xabar qiladi (dock balandligi uchun).
