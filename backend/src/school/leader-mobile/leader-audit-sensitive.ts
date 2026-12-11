@@ -22,9 +22,13 @@ export const SENSITIVE_AUDIT_RULES: readonly SensitiveAuditRule[] = [
   { module: 'STUDENTS', action: 'card.unblock' },
   { module: 'STAFF', action: 'staffCard.block' },
   { module: 'STAFF', action: 'staffCard.unblock' },
-  // Favqulodda rejim.
+  // Favqulodda rejim (ota-onalarga xabar yetmagani ham; yetgani — «Shoshilinch» e'lon sifatida pastda) va School Mode
+  // istisnosi (o'quvchiga cheklovsiz ruxsat va uni bekor qilish).
   { module: 'SCHOOL_MODE', action: 'emergency.on' },
   { module: 'SCHOOL_MODE', action: 'emergency.off' },
+  { module: 'SCHOOL_MODE', action: 'emergency.parentMessage' },
+  { module: 'SCHOOL_MODE', action: 'exception.create' },
+  { module: 'SCHOOL_MODE', action: 'exception.revoke' },
   // Xodim kirishi: to'xtatish / qayta yoqish, telefonni uzish, ilova kodi, panel hisobi, rol.
   { module: 'STAFF', action: 'staff.deactivate' },
   { module: 'STAFF', action: 'staff.activate' },

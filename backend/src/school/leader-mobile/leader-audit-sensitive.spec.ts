@@ -15,7 +15,7 @@ const key = (r: { module: string; action: string; param?: { key: string; equals:
   `${r.module} ${r.action}${r.param ? ` [${r.param.key}=${r.param.equals}]` : ''}`;
 
 describe('«Sezgir» audit amallari (TZ U61, D18)', () => {
-  it("ro'yxat — aniq: karta bloki, favqulodda, xodim kirishi va roli, shoshilinch e'lon, chek javobi, sozlamalar, 2FA", () => {
+  it("ro'yxat — aniq: karta bloki, favqulodda va istisno, xodim kirishi va roli, shoshilinch e'lon, chek javobi, sozlamalar, 2FA", () => {
     expect(SENSITIVE_AUDIT_RULES.map(key)).toEqual([
       'STUDENTS card.block',
       'STUDENTS card.unblock',
@@ -23,6 +23,9 @@ describe('«Sezgir» audit amallari (TZ U61, D18)', () => {
       'STAFF staffCard.unblock',
       'SCHOOL_MODE emergency.on',
       'SCHOOL_MODE emergency.off',
+      'SCHOOL_MODE emergency.parentMessage',
+      'SCHOOL_MODE exception.create',
+      'SCHOOL_MODE exception.revoke',
       'STAFF staff.deactivate',
       'STAFF staff.activate',
       'STAFF staff.mobileRevoke',

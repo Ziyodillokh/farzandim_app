@@ -88,8 +88,8 @@ class _LeaderAuditPageState extends ConsumerState<LeaderAuditPage> {
                   text: switch (_filter) {
                     AuditFilter.all => "Jurnalda hali yozuv yo'q.",
                     AuditFilter.sensitive =>
-                      "Sezgir amal yo'q: karta bloki, favqulodda rejim, xodim kirishi va roli, "
-                          "shoshilinch e'lon, chek javobi va sozlamalar o'zgarmagan.",
+                      "Sezgir amal yo'q: karta bloki, favqulodda rejim, School Mode istisnosi, xodim kirishi va "
+                          "roli, shoshilinch e'lon, chek javobi va sozlamalar o'zgarmagan.",
                     _ => "Bu bo'limda yozuv yo'q.",
                   },
                 ),
