@@ -27,6 +27,18 @@ export function accountMenu(row: Pick<StaffRow, 'id' | 'role' | 'username'>, sel
   };
 }
 
+/** «Ilovaga ulash» amali; `note` — nofaol amal ostidagi izoh. */
+export type AppCodeMenu = { canIssue: boolean; note: 'directorSelf' | null };
+
+/**
+ * Direktor ilova kodini faqat o'zi oladi (server ham 403 DIRECTOR_CODE_SELF_ONLY): ilovada 2FA yo'q,
+ * rahbar telefoni shu kod bilan ulanadi — uni boshqa xodim (admin) chiqara olmaydi. Faolsiz xodimga kod yo'q.
+ */
+export function appCodeMenu(row: Pick<StaffRow, 'id' | 'role' | 'active'>, selfId: string | null): AppCodeMenu {
+  const directorOther = row.role === 'DIRECTOR' && row.id !== selfId;
+  return { canIssue: row.active && !directorOther, note: directorOther ? 'directorSelf' : null };
+}
+
 /**
  * Xodim amallari xatosi → tarjima kaliti: band login (409 'username') va tarjimasi bor aniq sabab (`errors.detail.*`:
  * psixolog ilovaga ulanmaydi, vakolat yo'q …) — aniq xabar, boshqa 409 — umumiy.

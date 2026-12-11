@@ -14,6 +14,7 @@ export const errors = {
     CARD_STUDENT_HAS_ACTIVE: 'O\'quvchida boshqa faol karta bor — avval uni bloklang',
     GUARDIAN_ALREADY_LINKED: 'Bu ota-ona (shu telefon raqami) allaqachon shu o\'quvchiga bog\'langan',
     MOBILE_PANEL_ONLY: 'Psixolog «Parvoz Employees» ilovasini ishlatmaydi — uning ish joyi Maktab paneli',
+    DIRECTOR_CODE_SELF_ONLY: 'Direktorning ilova kodini faqat direktorning o\'zi oladi',
     MOBILE_NO_ASSIGNMENT: 'Xodimga hali sinf rahbarligi yoki dars yuklamasi biriktirilmagan — avval «Dars yuklamasi»da belgilang',
     STAFF_INACTIVE: 'Xodim faol emas — avval uni faollashtiring',
     NOT_LINKED: 'Oʻquvchi hali Parvoz bola profiliga ulanmagan',

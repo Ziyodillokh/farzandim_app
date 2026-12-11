@@ -31,7 +31,7 @@ import type { StaffRow } from "@/data/mock/services/staff";
 import { isHttpMode } from "@/data/source";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { accountMenu } from "../account";
+import { accountMenu, appCodeMenu } from "../account";
 import { RoleBadge } from "./role-badge";
 
 const MAX_CLASS_BADGES = 3;
@@ -79,14 +79,28 @@ function RowMenu({ row, actions }: { row: StaffRow; actions: StaffActions }) {
 
 function AppItems({ row, actions }: { row: StaffRow; actions: StaffActions }) {
   const { t } = useI18n();
+  // Direktor kodini faqat o'zi oladi (server ham 403 DIRECTOR_CODE_SELF_ONLY) — boshqaga nofaol, izoh bilan.
+  const appCode = appCodeMenu(row, actions.selfId);
   return (
     <>
       <DropdownMenuItem
-        disabled={!row.active}
+        disabled={!appCode.canIssue}
         onClick={() => actions.onAppCode(row)}
+        className="items-start"
       >
-        <QrCode className="h-4 w-4" />
-        {t("staff.app.connect")}
+        {appCode.note ? (
+          <Lock className="mt-0.5 h-4 w-4" />
+        ) : (
+          <QrCode className="mt-0.5 h-4 w-4" />
+        )}
+        <span className="grid">
+          {t("staff.app.connect")}
+          {appCode.note && (
+            <span className="max-w-[220px] text-2xs font-normal text-muted-foreground">
+              {t("staff.app.directorSelfOnly")}
+            </span>
+          )}
+        </span>
       </DropdownMenuItem>
       {row.appConnected && (
         <DropdownMenuItem

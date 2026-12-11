@@ -311,9 +311,18 @@ export const staffService = {
     throw new ServiceError('UNKNOWN', 'demo-only');
   },
 
-  /** «Parvoz Ustoz»ga ulash va undan chiqarish — faqat haqiqiy rejimda (kod haqiqiy ilova uchun; demo'da ilova yo'q). */
+  /**
+   * «Parvoz Ustoz»ga ulash va undan chiqarish — faqat haqiqiy rejimda (kod haqiqiy ilova uchun; demo'da ilova yo'q).
+   * Server qoidasi demo'da ham: direktor kodini faqat o'zi oladi (403 DIRECTOR_CODE_SELF_ONLY).
+   */
   async issueAppCode(id: string): Promise<AppCodeView> {
-    void id;
+    const actor = currentActor();
+    assertCan(actor, 'staff.appAccess');
+    const target = getTables().staff.find((s) => s.id === id);
+    if (!target) throw new ServiceError('NOT_FOUND', id);
+    if (target.role === 'DIRECTOR' && target.id !== actor.staffId) {
+      throw new ServiceError('FORBIDDEN', 'Only the director can issue their own app code', 'DIRECTOR_CODE_SELF_ONLY');
+    }
     throw new ServiceError('UNKNOWN', 'demo-only');
   },
 

@@ -36,6 +36,7 @@ export const staff: DeepString<typeof uz> = {
   },
   app: {
     connect: 'Подключить к приложению',
+    directorSelfOnly: 'Код для приложения директор получает только сам',
     revoke: 'Отключить от приложения',
     badge: 'В приложении',
     badgeHint: 'Подключён к приложению «Parvoz Employees»',

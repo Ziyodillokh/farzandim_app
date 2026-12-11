@@ -33,6 +33,7 @@ export const staff = {
   },
   app: {
     connect: 'Ilovaga ulash',
+    directorSelfOnly: 'Direktor ilova kodini faqat o\'zi oladi',
     revoke: 'Ilovadan chiqarish',
     badge: 'Ilovada',
     badgeHint: '«Parvoz Employees» ilovasiga ulangan',
