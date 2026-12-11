@@ -1,9 +1,9 @@
 // O'quvchi kartasi (TZ U59, dizayn D15) — sinf ichidan (D05, sinf o'quvchilari) yoki qidiruvdan ochiladi, faqat
-// ko'rish: karta holati va vasiylar (bir bosishda qo'ng'iroq). «Kartani bloklash» — sabab bir bosishda (Yo'qoldi /
-// Singan / Boshqa) → PIN / barmoq izi; karta kioskda darhol rad etiladi, yangi karta — Maktab panelida. Direktor
-// davomat belgilamaydi.
-//
-// Dizayndagi «Otasiga xabar ketadi» yo'q: server bloklashda vasiyga xabar yubormaydi.
+// ko'rish: sinf va o'quvchi kodi («9-A · P-0912»), bugungi kirish («Kirish · 08:41 · karta», «Kartasiz · 08:41,
+// navbatchi» yoki «Bugun kirmagan»), karta holati va vasiylar (bir bosishda qo'ng'iroq; Parvoz Parents ilovasidagisi —
+// «ilovada»). «Kartani bloklash» — sabab bir bosishda (Yo'qoldi / Singan / Boshqa) → PIN / barmoq izi; karta kioskda
+// darhol rad etiladi, yangi karta — Maktab panelida. Ilovadagi vasiy bo'lsa — server unga push yuboradi (SMS yo'q),
+// oynada «Ota-onaga xabar ketadi · ilova orqali». Direktor davomat belgilamaydi.
 
 import 'package:farzandim_teacher/app/routes.dart';
 import 'package:farzandim_teacher/design/design.dart';
@@ -55,7 +55,11 @@ class _LeaderStudentPageState extends ConsumerState<LeaderStudentPage> {
   Future<void> _block(LeaderStudent student, StudentCardInfo card) async {
     final choice = await showGSheet<CardBlockChoice>(
       context,
-      builder: (_) => _BlockSheet(studentName: student.fullName, className: student.className),
+      builder: (_) => _BlockSheet(
+        studentName: student.fullName,
+        className: student.className,
+        notifiesParent: student.hasGuardianInApp,
+      ),
     );
     if (choice == null || !mounted) return;
     setState(() {
@@ -109,6 +113,22 @@ class _LeaderStudentPageState extends ConsumerState<LeaderStudentPage> {
     return [
       _Header(student: student),
       GSection(
+        title: 'Bugun',
+        child: GList(
+          children: [
+            GListItem(
+              key: const Key('student.entry'),
+              leading: GTile(
+                icon: GIcons.signIn,
+                hue: student.entryToday == null ? GHue.rose : GHue.green,
+                size: 40,
+              ),
+              title: entryTodayText(student.entryToday),
+            ),
+          ],
+        ),
+      ),
+      GSection(
         title: student.cards.length > 1 ? 'Kartalar' : 'Karta',
         child: student.cards.isEmpty
             ? const GNote(
@@ -153,7 +173,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final className = student.className;
+    final place = studentPlaceLine(student.className, student.studentCode);
     return GGlass(
       key: const Key('student.header'),
       kind: GGlassKind.feat,
@@ -172,9 +192,9 @@ class _Header extends StatelessWidget {
                   style: GText.h3,
                   maxLines: usesLargeText(context) ? 2 : 1,
                 ),
-                if (className != null && className.isNotEmpty) ...[
+                if (place.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(classLabel(className), style: GText.caption),
+                  Text(place, key: const Key('student.place'), style: GText.caption),
                 ],
               ],
             ),
@@ -252,7 +272,11 @@ class _GuardianRow extends ConsumerWidget {
       key: Key('student.guardian.${guardian.id}'),
       studentId: guardian.id,
       name: name,
-      subtitle: [if (relation.isNotEmpty && name != relation) relation, phoneText(guardian.phone)].join(dot),
+      subtitle: [
+        if (relation.isNotEmpty && name != relation) relation,
+        phoneText(guardian.phone),
+        if (guardian.inApp) 'ilovada',
+      ].join(dot),
       status: guardian.phone.isEmpty
           ? null
           : GIconButton(
@@ -267,10 +291,13 @@ class _GuardianRow extends ConsumerWidget {
 
 /// Bloklash sababi (bir bosishda) va oqibati; «Bloklash» — sabab tanlangach.
 class _BlockSheet extends StatefulWidget {
-  const _BlockSheet({required this.studentName, required this.className});
+  const _BlockSheet({required this.studentName, required this.className, required this.notifiesParent});
 
   final String studentName;
   final String? className;
+
+  /// Ilovadagi vasiy bor — server unga push yuboradi.
+  final bool notifiesParent;
 
   @override
   State<_BlockSheet> createState() => _BlockSheetState();
@@ -310,6 +337,15 @@ class _BlockSheetState extends State<_BlockSheet> {
           icon: GIcons.prohibit,
           text: 'Karta darhol ishlamaydi — kiosk rad etadi. Yangi karta — Maktab panelida.',
         ),
+        if (widget.notifiesParent) ...[
+          const SizedBox(height: 8),
+          const GNote(
+            key: Key('block.parentNote'),
+            kind: GNoteKind.plain,
+            icon: GIcons.bell,
+            text: blockParentNote,
+          ),
+        ],
         const SizedBox(height: 16),
         GButton(
           key: const Key('block.confirm'),

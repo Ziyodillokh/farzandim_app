@@ -4,6 +4,7 @@
 
 import { Module } from '@nestjs/common';
 import { FcmModule } from '../../common/fcm/fcm.module';
+import { CommsModule } from '../comms/comms.module';
 import { SchoolCoreModule } from '../school-core.module';
 import { SchoolModeControlService } from './school-mode-control.service';
 import { SchoolModeMorningCron } from './school-mode-morning.cron';
@@ -14,7 +15,8 @@ import { SchoolModeSyncService } from './school-mode-sync.service';
 import { SchoolModeController } from './school-mode.controller';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule],
+  // CommsModule — favqulodda bilan birga ota-onalarga shoshilinch e'lon (`AnnouncementSendService`).
+  imports: [SchoolCoreModule, FcmModule, CommsModule],
   controllers: [SchoolModeController],
   providers: [SchoolModeStore, SchoolModeSyncService, SchoolModeReadsService, SchoolModePolicyService, SchoolModeControlService, SchoolModeMorningCron],
   exports: [SchoolModeSyncService, SchoolModeReadsService],

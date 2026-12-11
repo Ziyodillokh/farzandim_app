@@ -63,7 +63,8 @@ final class StaffListItem {
 
 @immutable
 final class StaffDirectory {
-  const StaffDirectory({required this.items, required this.total, required this.connected});
+  const StaffDirectory({required this.items, required this.total, required this.connected, int? inAppToday})
+    : inAppToday = inAppToday ?? connected;
 
   factory StaffDirectory.fromJson(Map<String, Object?> json) {
     final summary = json.requireObject('summary');
@@ -71,12 +72,16 @@ final class StaffDirectory {
       items: lenientList(json, 'items', StaffListItem.fromJson),
       total: summary.requireInt('total'),
       connected: summary.requireInt('connected'),
+      inAppToday: summary.optionalInt('inAppToday'),
     );
   }
 
   final List<StaffListItem> items;
   final int total;
   final int connected;
+
+  /// Bugun ilovani ochganlar — faqat umumiy son (kim qachon kirgani ko'rsatilmaydi). Eski server — [connected].
+  final int inAppToday;
 }
 
 /// To'xtatilgan xodim: sabab faqat direktorga keladi (admin — `null`).

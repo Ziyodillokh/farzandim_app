@@ -26,9 +26,11 @@ import 'package:farzandim_teacher/features/leader/presentation/escalation_page.d
 import 'package:farzandim_teacher/features/leader/presentation/leader_messages_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/class_students_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/emergency_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/exceptions_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/leader_student_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/manage_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/new_staff_page.dart';
+import 'package:farzandim_teacher/features/leader/presentation/manage/reminders_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/staff_detail_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/staff_page.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/student_search_page.dart';
@@ -255,9 +257,12 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
 );
 
 /// «Boshqaruv» ichi (menyu ustida, to'liq ekran): favqulodda (D11), xodimlar (D12–D14), o'quvchi qidiruvi va kartasi
-/// (D15), to'lovlar (D16), hisobotlar (D17) va audit jurnali (D18). `staff/new` — `staff/:staffId` dan oldin.
+/// (D15), to'lovlar (D16), hisobotlar (D17), audit jurnali (D18), School Mode istisnolari va faol eslatmalar.
+/// `staff/new` — `staff/:staffId` dan oldin.
 List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
   GoRoute(path: 'emergency', parentNavigatorKey: rootKey, builder: (context, state) => const EmergencyPage()),
+  GoRoute(path: 'exceptions', parentNavigatorKey: rootKey, builder: (context, state) => const ExceptionsPage()),
+  GoRoute(path: 'reminders', parentNavigatorKey: rootKey, builder: (context, state) => const RemindersPage()),
   GoRoute(
     path: 'students',
     parentNavigatorKey: rootKey,

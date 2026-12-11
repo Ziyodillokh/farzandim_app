@@ -1,10 +1,28 @@
 // School Mode holati (TZ U57, dizayn D10, D11) — `GET /school/school-mode/overview`: siyosat yoqilganmi, bugungi bayram,
 // favqulodda rejim, smenalarning hozirgi bosqichi, telefonlar soni va sinflar (sinf rahbari ismi bilan — «Yangi xodim»
-// formasi rahbari bor sinflarni shundan biladi). Favqulodda yoqish / o'chirish javobi — faqat `emergency` qismi.
+// formasi rahbari bor sinflarni shundan biladi). Favqulodda yoqish / o'chirish javobi — faqat `emergency` qismi (yoqishda
+// «Ota-onalarga xabar» so'ralgan bo'lsa — uning natijasi bilan). Faol istisnolar — `GET /school/school-mode/exceptions`.
 
 import 'package:farzandim_teacher/features/leader/domain/leader_home.dart' show lenientList;
 import 'package:flutter/foundation.dart';
 import 'package:parvoz_core/parvoz_core.dart';
+
+/// Favqulodda yoqilganda ota-onalarga ketgan shoshilinch e'lon natijasi. Yuborilmasa ham rejim yoqilgan.
+@immutable
+final class EmergencyParentMessage {
+  const EmergencyParentMessage({required this.sent, required this.recipients});
+
+  static EmergencyParentMessage? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final map = jsonObject(json, 'parentMessage');
+    return EmergencyParentMessage(sent: map['status'] == 'SENT', recipients: map.optionalInt('recipients') ?? 0);
+  }
+
+  final bool sent;
+
+  /// E'lon yetadigan vasiylar (ilovadagilar va ilovasizlar).
+  final int recipients;
+}
 
 /// Favqulodda rejim: telefonlardagi cheklov to'xtatilgan (butun maktab yoki sinflar). Muddati — shu kun oxiri (Toshkent):
 /// ertasi kuni School Mode o'zi qaytadi.
@@ -18,6 +36,7 @@ final class EmergencyState {
     this.byName,
     this.at,
     this.until,
+    this.parentMessage,
   });
 
   factory EmergencyState.fromJson(Map<String, Object?> json) {
@@ -30,6 +49,7 @@ final class EmergencyState {
       byName: json.optionalString('byName'),
       at: json.optionalDateTime('at'),
       until: json.optionalDateTime('until'),
+      parentMessage: EmergencyParentMessage.fromJson(json['parentMessage']),
     );
   }
 
@@ -46,6 +66,40 @@ final class EmergencyState {
   final String? byName;
   final DateTime? at;
   final DateTime? until;
+
+  /// Faqat yoqish javobida va xabar so'ralganda.
+  final EmergencyParentMessage? parentMessage;
+}
+
+/// Faol School Mode istisnosi («Istisnolar · N»): kimga, qaysi sinf, qachongacha, nega va kim berdi.
+@immutable
+final class ModeException {
+  const ModeException({
+    required this.id,
+    required this.studentName,
+    required this.className,
+    required this.until,
+    required this.reason,
+    required this.byName,
+  });
+
+  factory ModeException.fromJson(Map<String, Object?> json) => ModeException(
+    id: json.requireString('id'),
+    studentName: json['studentName'] is String ? json['studentName']! as String : '',
+    className: json['className'] is String ? json['className']! as String : '',
+    until: json.requireDateTime('until'),
+    reason: json['reason'] is String ? json['reason']! as String : '',
+    byName: json['byName'] is String ? json['byName']! as String : '',
+  );
+
+  final String id;
+  final String studentName;
+
+  /// «7-A»; sinfsiz — «—» (server shunday beradi).
+  final String className;
+  final DateTime until;
+  final String reason;
+  final String byName;
 }
 
 /// Smena qo'ng'iroq jadvali bo'yicha hozirgi bosqich (siyosat va favqulodda holatsiz).

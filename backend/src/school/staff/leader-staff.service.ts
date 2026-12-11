@@ -7,7 +7,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SchoolStaff, SchoolStaffRole, SchoolSubjectKey } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
-import { tashkentDay } from '../../common/time/tashkent';
+import { tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
 import { actorCan, assertCan, SchoolActor } from '../auth/school-actor';
 import { compareUz } from '../common/list-query';
 import { conflict, forbidden, invalid, notFound } from '../common/school-errors';
@@ -47,12 +47,17 @@ export class LeaderStaffService {
   /** Butun maktab xodimlari (anonimlashtirilganlarsiz): rol, faollik, «ilovada» belgisi va sinflar. */
   async list(actor: SchoolActor) {
     assertCan(actor, 'staff.view');
-    const [staff, classes] = await Promise.all([
+    const where = { schoolId: actor.schoolId, anonymizedAt: null };
+    const [staff, classes, inAppToday] = await Promise.all([
       this.prisma.schoolStaff.findMany({
-        where: { schoolId: actor.schoolId, anonymizedAt: null },
+        where,
         select: { id: true, fullName: true, position: true, role: true, active: true, classes: { select: { classId: true } }, sessions: activeMobileSession() },
       }),
       this.classNames(actor.schoolId),
+      // «Bugun ilovada · X / Y» — faqat umumiy son (kim qachon kirgani ko'rsatilmaydi, «Ustoz kafolati»).
+      this.prisma.schoolStaff.count({
+        where: { ...where, sessions: { some: { channel: 'MOBILE', lastUsedAt: { gte: tashkentDayStart(tashkentDay()) } } } },
+      }),
     ]);
     const items = staff
       .map((s) => ({
@@ -66,7 +71,7 @@ export class LeaderStaffService {
       }))
       .sort((a, b) => compareUz(a.fullName, b.fullName));
     const connected = items.filter((s) => s.appConnected).length;
-    return { items, summary: { total: items.length, connected, notConnected: items.length - connected } };
+    return { items, summary: { total: items.length, connected, notConnected: items.length - connected, inAppToday } };
   }
 
   /** Xodim varag'i: vakolatlar (rahbarlik sinflari, dars yuklamasi fan bilan), to'xtatish sababi. Faollik sonlari yo'q. */

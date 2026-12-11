@@ -45,6 +45,32 @@ async function bekCard(t: TestApp, w: World): Promise<string> {
   return card.id;
 }
 
+/** 7-A dagi Vali'ga hozir faol School Mode istisnosi (direktor bergan) — ro'yxat va bekor qilish probasi uchun. */
+async function valiException(t: TestApp, w: World): Promise<string> {
+  const now = Date.now();
+  const exception = await t.prisma.schoolModeException.create({
+    data: {
+      schoolId: w.schoolId,
+      studentId: w.vali,
+      classId: w.classA,
+      from: new Date(now - 3_600_000),
+      until: new Date(now + 3_600_000),
+      reason: 'Shifokor qabuli',
+      byStaffId: w.director.staffId,
+    },
+  });
+  return exception.id;
+}
+
+/** Faol (yaqin) va to'xtatilgan eslatma: telefonda faqat faoli ko'rinadi. */
+async function seedReminders(t: TestApp, w: World): Promise<void> {
+  const audience = { kind: 'SCHOOL', classIds: [], guardianIds: [], includeStudents: false };
+  const base = { schoolId: w.schoolId, kind: 'MEETING', body: 'x', audience, byStaffId: w.director.staffId };
+  await t.prisma.schoolReminder.deleteMany();
+  await t.prisma.schoolReminder.create({ data: { ...base, title: 'Majlis', sendAt: new Date(Date.now() + 86_400_000) } });
+  await t.prisma.schoolReminder.create({ data: { ...base, title: 'Pauzada', sendAt: new Date(Date.now() + 86_400_000), active: false } });
+}
+
 const LEADER_PROBES: LeaderProbe[] = [
   {
     route: 'GET /api/school/school-mode/overview',
@@ -207,6 +233,42 @@ const LEADER_PROBES: LeaderProbe[] = [
     request: () => ({ method: 'POST', url: '/school-mode/emergency/off' }),
     verify: (_w, body) => expect(body).toMatchObject({ active: false }),
   },
+  // «Istisnolar · N» — butun maktab; bekor qilish qayta tasdiq bilan (U62).
+  {
+    route: 'GET /api/school/school-mode/exceptions',
+    prepare: valiException,
+    request: () => ({ method: 'GET', url: '/school-mode/exceptions' }),
+    verify: (w, body) => {
+      const { items, counts } = body as { items: Array<Record<string, unknown>>; counts: { ACTIVE: number } };
+      expect(counts.ACTIVE).toBeGreaterThanOrEqual(1);
+      expect(items[0]).toMatchObject({ studentId: w.vali, className: '7-A', reason: 'Shifokor qabuli', status: 'ACTIVE', byName: expect.any(String) });
+    },
+  },
+  {
+    route: 'POST /api/school/school-mode/exceptions/:id/revoke',
+    stepUp: true,
+    prepare: valiException,
+    request: (_w, id) => ({ method: 'POST', url: `/school-mode/exceptions/${String(id)}/revoke` }),
+    verify: (w, body) => expect(body).toMatchObject({ studentId: w.vali, revokedAt: expect.any(String) }),
+  },
+  // «Eslatmalar · N faol» — faqat ko'rish, to'xtatilgani ko'rinmaydi.
+  {
+    route: 'GET /api/school/leader/reminders',
+    prepare: seedReminders,
+    request: () => ({ method: 'GET', url: '/leader/reminders' }),
+    verify: (_w, body) => {
+      const { items, pagination } = body as { items: Array<{ title: string }>; pagination: { total: number } };
+      expect(items.map((r) => r.title)).toEqual(['Majlis']);
+      expect(pagination.total).toBe(1);
+    },
+  },
+  {
+    route: 'GET /api/school/leader/students/summary',
+    prepare: bekCard,
+    request: () => ({ method: 'GET', url: '/leader/students/summary' }),
+    // Butun maktab: 3 o'quvchi, faqat Bek'da faol karta.
+    verify: (_w, body) => expect(body).toEqual({ total: 3, withoutCard: 2 }),
+  },
   {
     route: 'GET /api/school/leader/students',
     request: (w) => ({ method: 'GET', url: `/leader/students?classId=${w.classA}` }),
@@ -221,7 +283,14 @@ const LEADER_PROBES: LeaderProbe[] = [
     prepare: bekCard,
     request: (w) => ({ method: 'GET', url: `/leader/students/${w.bek}` }),
     verify: (w, body) => {
-      expect(body).toMatchObject({ id: w.bek, classId: w.classB, className: '8-B', cards: [{ number: '1000000001', status: 'ACTIVE' }] });
+      expect(body).toMatchObject({
+        id: w.bek,
+        studentCode: expect.any(String),
+        classId: w.classB,
+        className: '8-B',
+        entryToday: null,
+        cards: [{ number: '1000000001', status: 'ACTIVE' }],
+      });
       expect(JSON.stringify(body)).not.toContain('04A1B2C3D4E5F6');
       expect(Object.keys((body as { cards: object[] }).cards[0]!).sort()).toEqual(['blockedAt', 'blockedReason', 'id', 'number', 'status']);
     },
@@ -241,8 +310,11 @@ const LEADER_PROBES: LeaderProbe[] = [
     route: 'GET /api/school/leader/staff',
     request: () => ({ method: 'GET', url: '/leader/staff' }),
     verify: (w, body) => {
-      const ids = (body as { items: Array<{ id: string }> }).items.map((s) => s.id);
-      expect(ids).toEqual(expect.arrayContaining([w.teacher.staffId, w.homeroom.staffId, w.duty.staffId]));
+      const { items, summary } = body as { items: Array<{ id: string }>; summary: { total: number; inAppToday: number } };
+      expect(items.map((s) => s.id)).toEqual(expect.arrayContaining([w.teacher.staffId, w.homeroom.staffId, w.duty.staffId]));
+      // Rahbarning o'zi hozir telefonda — kamida 1; faqat umumiy son.
+      expect(summary.inAppToday).toBeGreaterThanOrEqual(1);
+      expect(summary.inAppToday).toBeLessThanOrEqual(summary.total);
     },
   },
   {

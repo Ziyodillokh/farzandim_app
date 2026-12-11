@@ -1,6 +1,7 @@
-// Katta shrift (egasi qoidasi «Matn buzilmaydi»): 1.6× va 2.0× da «Boshqaruv» ekranlari — hub, favqulodda, xodimlar,
-// xodim varag'i (kod bilan), yangi xodim, o'quvchi kartasi va bloklash varag'i, «Maktab» tez amallari — toshib ketish
-// yo'q, uzun ismlar so'z o'rtasidan uzilmaydi, matn qirqilmaydi. Ilova shriftlari bilan.
+// Katta shrift (egasi qoidasi «Matn buzilmaydi»): 1.6× va 2.0× da «Boshqaruv» ekranlari — hub, favqulodda (ota-onalarga
+// xabar bilan), xodimlar, xodim varag'i (kod bilan), yangi xodim, o'quvchi kartasi va bloklash varag'i, istisnolar,
+// eslatmalar, «Maktab» tez amallari — toshib ketish yo'q, uzun ismlar so'z o'rtasidan uzilmaydi, matn qirqilmaydi.
+// Ilova shriftlari bilan.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,15 +51,55 @@ RecordingServer _longServer({bool emergency = false}) {
         body: {
           ...leaderStudentJson(),
           'fullName': "Nurmuhammedova Shahrizoda Abdug'aniyevna",
+          'studentCode': 'P-10912',
+          'entryToday': entryJson('08:41', method: 'KIOSK'),
           'guardians': [
             {
               'id': 'g1',
               'fullName': "Nurmuhammedova Zulfiyaxon Abdug'aniyevna",
               'relation': 'MOTHER',
               'phone': '+998901234567',
+              'inApp': true,
             },
           ],
         },
+      ),
+    )
+    ..on('GET', studentsSummaryPath, () => (status: 200, body: studentsSummaryJson(total: 1248, withoutCard: 115)))
+    ..on('GET', paymentsSummaryPath, () => (status: 200, body: paymentSummaryJson(open: 128)))
+    ..on(
+      'GET',
+      exceptionsPath,
+      () => (
+        status: 200,
+        body: exceptionsJson([
+          exceptionJson(
+            'ex-1',
+            student: "Nurmuhammedova Shahrizoda Abdug'aniyevna",
+            className: '11-A',
+            until: '2026-12-31T12:45:00.000Z',
+            reason: 'Shifokor qabuli: tish shifokori, ota-onasi maktabga yozma ariza bilan murojaat qilgan',
+            byName: _longName,
+          ),
+        ]),
+      ),
+    )
+    ..on(
+      'GET',
+      remindersPath,
+      () => (
+        status: 200,
+        body: remindersJson([
+          reminderJson(
+            'r1',
+            kind: 'SCHEDULE_CHANGE',
+            title: "Ota-onalar umumiy yig'ilishi: chorak yakunlari va qishki ta'til tartibi muhokamasi",
+            repeat: 'MONTHLY',
+            audienceKind: 'CLASSES',
+            audienceNames: const ['10-A', '10-B', '11-A', '11-B', '11-V'],
+            recipients: 1248,
+          ),
+        ]),
       ),
     );
   return server;
@@ -100,14 +141,27 @@ void main() {
       expect(find.byKey(const Key('manage.mode')), findsOneWidget);
       await _checkWholeScreen(tester);
 
-      // D11.
+      // D11 — «Boshqa» izohi va ota-onalarga xabar matni bilan.
       await tapKey(tester, 'manage.emergency');
       await tapKey(tester, 'emergency.reason.other');
+      await tapKey(tester, 'emergency.parents.switch');
+      expect(find.byKey(const Key('emergency.parentText')), findsOneWidget);
       await _checkWholeScreen(tester);
       await goBack(tester);
 
-      // D12.
+      // Istisnolar va eslatmalar.
+      await tapKey(tester, 'manage.mode.exceptions');
+      expect(find.byKey(const Key('exceptions.item.ex-1')), findsOneWidget);
+      await _checkWholeScreen(tester);
+      await goBack(tester);
+      await tapKey(tester, 'manage.tile.reminders');
+      expect(find.byKey(const Key('reminders.item.r1')), findsOneWidget);
+      await _checkWholeScreen(tester);
+      await goBack(tester);
+
+      // D12 — «Bugun ilovada» va filtrlar.
       await tapKey(tester, 'manage.tile.staff');
+      expect(find.byKey(const Key('staff.summary.connected')), findsOneWidget);
       await _checkWholeScreen(tester);
 
       // D13 kod bilan.
@@ -152,10 +206,46 @@ void main() {
       await openTab(tester, 'Davomat');
       await tapKey(tester, 'attendance.class.c-6b');
       await tapKey(tester, 'class.student.s1');
+      expect(find.byKey(const Key('student.entry')), findsOneWidget);
       await _checkWholeScreen(tester);
       await tapKey(tester, 'student.block');
+      expect(find.byKey(const Key('block.parentNote')), findsOneWidget);
       _expectReadable(tester);
 
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('$scale× shrift: favqulodda yoqilgach — ota-onalarga xabar natijasi toshmaydi', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      var active = false;
+      final server = _longServer()
+        ..on('GET', overviewPath, () => (status: 200, body: overviewJson(emergency: active)))
+        ..on('POST', emergencyOnPath, () {
+          active = true;
+          return (
+            status: 200,
+            body: {
+              ...emergencyJson(active: true),
+              'parentMessage': {'status': 'FAILED', 'announcementId': null, 'recipients': 0},
+            },
+          );
+        });
+      await pumpLeaderApp(tester, server);
+      await openTab(tester, 'Boshqaruv');
+      await tapKey(tester, 'manage.emergency');
+      await tapKey(tester, 'emergency.parents.switch');
+
+      final hold = find.byKey(const Key('emergency.hold'));
+      await scrollTo(tester, hold);
+      final gesture = await tester.startGesture(tester.getCenter(hold));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 3100));
+      await gesture.up();
+      await settle(tester);
+
+      expect(find.byKey(const Key('emergency.parentResult')), findsOneWidget);
+      await _checkWholeScreen(tester);
       expect(tester.takeException(), isNull);
     });
   }

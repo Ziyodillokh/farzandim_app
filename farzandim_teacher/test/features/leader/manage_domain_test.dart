@@ -1,8 +1,9 @@
 // «Boshqaruv» domeni: telefon shakli, amal kaliti (`Idempotency-Key`), School Mode sarlavhasi, xodim holati va karta
-// raqami.
+// raqami; server javobidagi yangi maydonlar (bugun ilovada, o'quvchi kodi va kirishi, ota-onalarga xabar natijasi).
 
 import 'package:farzandim_teacher/features/leader/application/action_key.dart';
 import 'package:farzandim_teacher/features/leader/domain/leader_staff.dart';
+import 'package:farzandim_teacher/features/leader/domain/leader_student.dart';
 import 'package:farzandim_teacher/features/leader/domain/school_mode.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/school_mode_texts.dart';
 import 'package:farzandim_teacher/features/leader/presentation/manage/staff_texts.dart';
@@ -84,5 +85,59 @@ void main() {
   test("karta raqami guruhlab, bo'linmaydi", () {
     expect(cardNumberText('0024001912'), '0024 0019 12');
     expect(cardNumberText('ABC'), 'ABC');
+  });
+
+  group('server javobi', () {
+    test('xodimlar: «bugun ilovada» — server sonidan; eski serverda — ulanganlar soni', () {
+      final directory = StaffDirectory.fromJson(staffListJson(inAppToday: 1));
+      expect((directory.total, directory.connected, directory.inAppToday), (5, 3, 1));
+
+      final old = staffListJson();
+      (old['summary']! as Map<String, Object?>).remove('inAppToday');
+      expect(StaffDirectory.fromJson(old).inAppToday, 3);
+    });
+
+    test("o'quvchi: kod, bugungi kirish, ilovadagi vasiy", () {
+      final student = LeaderStudent.fromJson(leaderStudentJson());
+      expect(student.studentCode, 'P-0912');
+      expect(student.entryToday?.time, '08:41');
+      expect(student.entryToday?.method, EntryMethod.card);
+      expect(student.guardians.single.inApp, isTrue);
+      expect(student.hasGuardianInApp, isTrue);
+
+      final offline = LeaderStudent.fromJson(leaderStudentJson(guardianInApp: false, entry: null));
+      expect(offline.entryToday, isNull);
+      expect(offline.hasGuardianInApp, isFalse);
+
+      final legacy = leaderStudentJson()..remove('studentCode');
+      (legacy['guardians']! as List).cast<Map<String, Object?>>().single.remove('inApp');
+      final parsed = LeaderStudent.fromJson(legacy);
+      expect(parsed.studentCode, isNull);
+      expect(parsed.hasGuardianInApp, isFalse, reason: "noma'lum — xabar va'da qilinmaydi");
+    });
+
+    test("o'quvchilar soni va kartasizlar", () {
+      final summary = StudentsSummary.fromJson(studentsSummaryJson(total: 30, withoutCard: 2));
+      expect((summary.total, summary.withoutCard), (30, 2));
+    });
+
+    test("favqulodda: ota-onalarga xabar natijasi faqat so'ralganda", () {
+      expect(EmergencyState.fromJson(emergencyJson(active: true)).parentMessage, isNull);
+      final state = EmergencyState.fromJson({
+        ...emergencyJson(active: true),
+        'parentMessage': const {'status': 'SENT', 'announcementId': 'an-1', 'recipients': 2},
+      });
+      expect(state.parentMessage?.sent, isTrue);
+      expect(state.parentMessage?.recipients, 2);
+    });
+
+    test('istisno: ism, sinf, muddat, sabab, kim berdi', () {
+      final exception = ModeException.fromJson(exceptionJson('ex-1'));
+      expect(exception.studentName, 'Aliyev Ali');
+      expect(exception.className, '6-B');
+      expect(exception.until, DateTime.utc(2026, 12, 9, 9, 30));
+      expect(exception.reason, 'Shifokor qabuli');
+      expect(exception.byName, 'Tosheva Malika');
+    });
   });
 }

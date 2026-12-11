@@ -1,14 +1,18 @@
 // School Mode tezkor amallari: o'quvchiga vaqtinchalik istisno (sabab
 // majburiy, muddat — shu kun oxirigacha) va favqulodda o'chirish (butun
 // maktab yoki sinflar). O'zgarish bola qurilmasiga darhol yetkaziladi.
+// Favqulodda bilan birga ixtiyoriy ota-onalarga xabar — rejim yoqilgandan
+// KEYIN shoshilinch e'lon (mavjud e'lon yo'li va jurnali); xabar ketmasa ham
+// rejim yoqilgan qoladi (log + jurnal), push javobni kutmaydi.
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../common/database/prisma.service';
 import { addDays, tashkentDay, tashkentDayStart } from '../../common/time/tashkent';
 import { assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
+import { AnnouncementSendService } from '../comms/announcement-send.service';
 import { toExceptionView } from '../students/student-view';
 import { effectiveEmergency, SchoolModeStore, toEmergencyView } from './school-mode-store';
 import { SchoolModeSyncService } from './school-mode-sync.service';
@@ -18,6 +22,17 @@ import { emergencyInputSchema, exceptionInputSchema, smMsg } from './school-mode
 /** Istisno kamida shuncha davom etadi. */
 export const MIN_EXCEPTION_MS = 5 * 60_000;
 
+/** Ota-onalarga favqulodda xabar sarlavhasi (matni — rahbar yozgani). */
+export const EMERGENCY_PARENT_TITLE = 'Maktabda favqulodda holat';
+
+/** `parentMessage` so'ralganda javobdagi natija: `FAILED` — rejim yoqilgan, xabar ketmadi (rahbar e'lonni qo'lda yuboradi). */
+export interface EmergencyParentMessage {
+  status: 'SENT' | 'FAILED';
+  announcementId: string | null;
+  /** Auditoriyadagi vasiylar (ilovasi borlariga push, qolganlari — ilovani ochganda). */
+  recipients: number;
+}
+
 /** "HH:MM" — bugungi Toshkent vaqti; aks holda ISO sana-vaqt. */
 export function resolveUntil(value: string, now: Date): Date {
   return /^\d{2}:\d{2}$/.test(value) ? tashkentInstant(tashkentDay(now), hhmmToMinutes(value)) : new Date(value);
@@ -25,11 +40,14 @@ export function resolveUntil(value: string, now: Date): Date {
 
 @Injectable()
 export class SchoolModeControlService {
+  private readonly logger = new Logger(SchoolModeControlService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly store: SchoolModeStore,
     private readonly sync: SchoolModeSyncService,
     private readonly audit: SchoolAuditService,
+    private readonly announcements: AnnouncementSendService,
   ) {}
 
   async createException(actor: SchoolActor, input: unknown) {
@@ -159,7 +177,38 @@ export class SchoolModeControlService {
       return updated;
     });
     void this.sync.resync(actor.schoolId, next.scope === 'CLASS' ? { classIds: next.classIds } : {});
-    return toEmergencyView(next);
+    const view = toEmergencyView(next);
+    if (data.parentMessage === undefined) return view;
+    return { ...view, parentMessage: await this.notifyParents(actor, data.parentMessage, requested) };
+  }
+
+  /**
+   * Yoqilgan favqulodda haqida ota-onalarga shoshilinch e'lon: butun maktab yoki so'ralgan sinflar vasiylariga, darhol
+   * (tanaffus kutilmaydi), mavjud e'lon yo'li va jurnali bilan. Takrorlanmaslik — so'rovning `Idempotency-Key`i (qayta
+   * yuborilgan so'rov saqlangan javobni oladi). Xato yutiladi: log + jurnal, natija `FAILED`.
+   */
+  private async notifyParents(actor: SchoolActor, body: string, classIds: string[]): Promise<EmergencyParentMessage> {
+    const audience = { kind: classIds.length === 0 ? 'SCHOOL' : 'CLASSES', classIds, guardianIds: [], includeStudents: false };
+    try {
+      const sent = await this.announcements.send(
+        actor,
+        { title: EMERGENCY_PARENT_TITLE, body, priority: 'IMPORTANT', audience },
+        undefined,
+        { urgent: true, pushInBackground: true },
+      );
+      return { status: 'SENT', announcementId: sent.id, recipients: sent.stats.recipients };
+    } catch (err) {
+      this.logger.error(`favqulodda: ota-onalarga xabar yuborilmadi (${actor.schoolId}): ${String(err)}`);
+      await this.audit
+        .write(actor, {
+          module: 'SCHOOL_MODE',
+          action: 'emergency.parentMessage',
+          summary: 'Favqulodda: ota-onalarga xabar yuborilmadi',
+          params: { variant: 'failed' },
+        })
+        .catch((auditErr: unknown) => this.logger.error(`favqulodda xabar jurnali yozilmadi: ${String(auditErr)}`));
+      return { status: 'FAILED', announcementId: null, recipients: 0 };
+    }
   }
 
   /** Cheklovni qayta yoqish (jadval bo'yicha davom etadi). */

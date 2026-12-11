@@ -548,11 +548,21 @@ class GTopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: GText.topTitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  // Katta shriftda bitta uzun so'z («Favqulodda») qatorga sig'masa — so'z o'rtasidan uzilmaydi,
+                  // shrift biroz kichrayadi.
+                  LayoutBuilder(
+                    builder: (context, constraints) => Text(
+                      title,
+                      style: _wordFitStyle(
+                        title,
+                        GText.topTitle,
+                        maxWidth: constraints.maxWidth,
+                        scaler: MediaQuery.textScalerOf(context),
+                        direction: Directionality.of(context),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 1),
@@ -567,6 +577,46 @@ class GTopBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sarlavha so'zi kichrayishi mumkin bo'lgan eng past ulush.
+const double _minTitleShrink = 0.72;
+
+/// [style] — [text] ning eng uzun so'zi [maxWidth] ga sig'adigan qilib kichraytirilgan (sig'sa — o'zi).
+TextStyle _wordFitStyle(
+  String text,
+  TextStyle style, {
+  required double maxWidth,
+  required TextScaler scaler,
+  required TextDirection direction,
+}) {
+  final base = style.fontSize;
+  final words = text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).join('\n');
+  if (base == null || words.isEmpty || !maxWidth.isFinite) return style;
+  double widest(double size) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: words,
+        style: style.copyWith(fontSize: size),
+      ),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  final floor = base * _minTitleShrink;
+  var size = base;
+  var width = widest(size);
+  while (width > maxWidth && size > floor) {
+    final fitted = size * maxWidth / width;
+    final next = fitted < size - 0.5 ? fitted : size - 0.5;
+    size = next < floor ? floor : next;
+    width = widest(size);
+  }
+  return size == base ? style : style.copyWith(fontSize: size);
 }
 
 /// Bo'lim: kichik katta-harfli sarlavha + ixtiyoriy «Hammasi» havolasi + kontent.

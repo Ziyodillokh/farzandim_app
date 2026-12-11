@@ -55,6 +55,10 @@ abstract final class AppRoutes {
   static const leaderReports = '$leaderManage/reports';
   static const leaderAudit = '$leaderManage/audit';
 
+  /// «Boshqaruv»: School Mode istisnolari («Istisnolar · N», bekor qilish) va faol eslatmalar (faqat ko'rish).
+  static const leaderExceptions = '$leaderManage/exceptions';
+  static const leaderReminders = '$leaderManage/reminders';
+
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';

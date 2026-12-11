@@ -1,5 +1,7 @@
-// O'quvchi kartasi (TZ U59, dizayn D15) — `GET /school/leader/students/:id`: kartalar (avval faollari) va vasiylar. Chip
-// UID, taklif kodi va o'quvchi tarixi telefonga kelmaydi. Kartani bloklash — `POST /school/cards/:id/block`.
+// O'quvchi kartasi (TZ U59, dizayn D15) — `GET /school/leader/students/:id`: o'quvchi kodi, bugungi kirish, kartalar
+// (avval faollari) va vasiylar (Parvoz Parents ilovasidami). Chip UID, taklif kodi va o'quvchi tarixi telefonga
+// kelmaydi. Kartani bloklash — `POST /school/cards/:id/block` (ilovadagi vasiyga push ketadi).
+// Hub yig'masi — `GET /school/leader/students/summary`: o'quvchilar va faol kartasizlar soni.
 //
 // Ro'yxat — `GET /school/leader/students`: sinf o'quvchilari (`classId`) yoki ism bo'yicha qidiruv (`search`, kamida 2
 // belgi; butun maktab ro'yxati yo'q). Qatorda faqat ism, sinf va faol karta bor-yo'qligi.
@@ -63,19 +65,51 @@ final class StudentCardInfo {
 
 @immutable
 final class StudentGuardian {
-  const StudentGuardian({required this.id, required this.fullName, required this.relation, required this.phone});
+  const StudentGuardian({
+    required this.id,
+    required this.fullName,
+    required this.relation,
+    required this.phone,
+    this.inApp = false,
+  });
 
   factory StudentGuardian.fromJson(Map<String, Object?> json) => StudentGuardian(
     id: json.requireString('id'),
     fullName: json['fullName'] is String ? json['fullName']! as String : '',
     relation: GuardianRelation.parse(json.optionalString('relation')),
     phone: json['phone'] is String ? json['phone']! as String : '',
+    inApp: json['inApp'] == true,
   );
 
   final String id;
   final String fullName;
   final GuardianRelation relation;
   final String phone;
+
+  /// Parvoz Parents ilovasida bog'langan — maktab xabarlari (karta bloki ham) shu yerga boradi.
+  final bool inApp;
+}
+
+/// Bugungi kirish usuli: karta, darvozada navbatchi (kod bilan), bola ilovasi QR yoki qo'lda belgi.
+enum EntryMethod { card, kiosk, qr, manual }
+
+/// Bugungi (Toshkent kuni) birinchi kirish.
+@immutable
+final class StudentEntry {
+  const StudentEntry({required this.time, required this.method});
+
+  /// Noma'lum usul — qo'lda deb olinadi (karta deb ko'rsatish noto'g'ri bo'lardi).
+  static StudentEntry? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final map = jsonObject(json, 'entryToday');
+    final time = map.optionalString('time');
+    if (time == null || time.isEmpty) return null;
+    return StudentEntry(time: time, method: enumFromWire(EntryMethod.values, map['method']) ?? EntryMethod.manual);
+  }
+
+  /// Toshkent vaqti «08:41».
+  final String time;
+  final EntryMethod method;
 }
 
 @immutable
@@ -86,12 +120,16 @@ final class LeaderStudent {
     required this.cards,
     required this.guardians,
     this.className,
+    this.studentCode,
+    this.entryToday,
   });
 
   factory LeaderStudent.fromJson(Map<String, Object?> json) => LeaderStudent(
     id: json.requireString('id'),
     fullName: json['fullName'] is String ? json['fullName']! as String : '',
     className: json.optionalString('className'),
+    studentCode: json.optionalString('studentCode'),
+    entryToday: StudentEntry.fromJson(json['entryToday']),
     cards: lenientList(json, 'cards', StudentCardInfo.fromJson),
     guardians: lenientList(json, 'guardians', StudentGuardian.fromJson),
   );
@@ -99,11 +137,32 @@ final class LeaderStudent {
   final String id;
   final String fullName;
   final String? className;
+
+  /// Maktab ichidagi kod («P-0912»); eski server bermasa — `null`.
+  final String? studentCode;
+
+  /// Bugun kirmagan — `null`.
+  final StudentEntry? entryToday;
   final List<StudentCardInfo> cards;
   final List<StudentGuardian> guardians;
 
   /// Bloklanadigan karta (server faollarini birinchi beradi).
   StudentCardInfo? get activeCard => cards.where((card) => card.isActive).firstOrNull;
+
+  /// Kamida bitta vasiy Parvoz Parents ilovasida — bloklashda xabar shunga boradi.
+  bool get hasGuardianInApp => guardians.any((guardian) => guardian.inApp);
+}
+
+/// «Boshqaruv» plitkasi uchun: doiradagi o'quvchilar va ulardan faol kartasizlar soni.
+@immutable
+final class StudentsSummary {
+  const StudentsSummary({required this.total, required this.withoutCard});
+
+  factory StudentsSummary.fromJson(Map<String, Object?> json) =>
+      StudentsSummary(total: json.requireInt('total'), withoutCard: json.requireInt('withoutCard'));
+
+  final int total;
+  final int withoutCard;
 }
 
 /// Qidiruv kamida shuncha belgi (server ham shuni talab qiladi — kamida bo'lsa 400).

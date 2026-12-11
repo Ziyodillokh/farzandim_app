@@ -85,9 +85,14 @@ Future<RecordingServer> _openNew(WidgetTester tester, {List<Reply? Function()>? 
 void main() {
   group("ro'yxat (D12)", () {
     testWidgets('holatlar, saralash va qidiruv', (tester) async {
-      await _openStaff(tester, manageServer());
+      await _openStaff(
+        tester,
+        manageServer()..on('GET', staffListPath, () => (status: 200, body: staffListJson(inAppToday: 2))),
+      );
 
-      expect(find.text('Ilovada\u00A0· 3\u00A0/\u00A05'), findsOneWidget);
+      // Bugun ilovani ochganlar — faqat umumiy son (kim qachon kirgani yo'q).
+      expect(find.text('Bugun ilovada\u00A0· 2\u00A0/\u00A05'), findsOneWidget);
+      expect(find.text('Telefoni ulangan\u00A0· 3\u00A0/\u00A05'), findsOneWidget);
       for (final id in ['st-dir', 'st-adm', 'st-hr', 'st-new', 'st-duty']) {
         expect(find.byKey(Key('staff.row.$id'), skipOffstage: false), findsOneWidget, reason: id);
       }
@@ -103,6 +108,13 @@ void main() {
       expect(find.byKey(const Key('staff.row.st-new')), findsOneWidget);
       expect(find.byKey(const Key('staff.row.st-hr')), findsNothing);
 
+      // «Navbatchi · 1» — navbatchilar (to'xtatilgani ham).
+      expect(find.text('Navbatchi\u00A0· 1'), findsOneWidget);
+      await tapKey(tester, 'staff.filter.duty');
+      expect(find.byKey(const Key('staff.row.st-duty')), findsOneWidget);
+      expect(find.byKey(const Key('staff.row.st-hr')), findsNothing);
+      expect(find.byKey(const Key('staff.row.st-new')), findsNothing);
+
       await tapKey(tester, 'staff.filter.all');
       await tester.enterText(_field('staff.search'), '6-b');
       await tester.pump();
@@ -112,6 +124,16 @@ void main() {
       await tester.enterText(_field('staff.search'), 'yoq');
       await tester.pump();
       expect(find.byKey(const Key('staff.empty')), findsOneWidget);
+    });
+
+    testWidgets("navbatchi yo'q — «Navbatchi» filtri ko'rinmaydi; eski server — ulanganlar soni", (tester) async {
+      final items = (staffListJson()['items']! as List).cast<Map<String, Object?>>();
+      final body = staffListJson(items: items.where((row) => row['role'] != 'DUTY').toList());
+      (body['summary']! as Map<String, Object?>).remove('inAppToday');
+      await _openStaff(tester, manageServer()..on('GET', staffListPath, () => (status: 200, body: body)));
+
+      expect(find.byKey(const Key('staff.filter.duty')), findsNothing);
+      expect(find.text('Bugun ilovada\u00A0· 3\u00A0/\u00A04'), findsOneWidget);
     });
 
     testWidgets("admin: «Yangi xodim» yo'q (faqat direktor)", (tester) async {

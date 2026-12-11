@@ -6,7 +6,13 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 abstract final class LeaderPermission {
   static const schoolModeView = 'schoolMode.view';
+
+  /// Istisnoni bekor qilish (yaratish — panelda).
+  static const schoolModeException = 'schoolMode.exception';
   static const emergency = 'schoolMode.emergency';
+
+  /// Eslatmalar — telefonda faqat ro'yxat.
+  static const remindersManage = 'reminders.manage';
   static const staffView = 'staff.view';
   static const staffManage = 'staff.manage';
   static const staffAppAccess = 'staff.appAccess';

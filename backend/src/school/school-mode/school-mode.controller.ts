@@ -66,7 +66,10 @@ export class SchoolModeController {
     return this.policies.updateShift(actor, id, body);
   }
 
+  /** Ilovada — rahbar («Istisnolar · N», TZ U57): o'quvchi, sinf, muddat, sabab, kim berdi. */
   @Get('exceptions')
+  @MobileAllowed('leader')
+  @SchoolPermissions('schoolMode.view')
   exceptions(@Actor() actor: SchoolActor, @Query() query: Record<string, unknown>) {
     return this.reads.exceptions(actor, query);
   }
@@ -76,13 +79,20 @@ export class SchoolModeController {
     return this.control.createException(actor, body);
   }
 
+  /** Ilovada — rahbar, qayta tasdiq bilan (TZ U62): o'quvchi telefoni darhol cheklovga qaytadi. */
   @Post('exceptions/:id/revoke')
+  @MobileAllowed('leader')
+  @StepUp()
+  @SchoolPermissions('schoolMode.exception')
   @HttpCode(HttpStatus.OK)
   revokeException(@Actor() actor: SchoolActor, @Param('id') id: string) {
     return this.control.revokeException(actor, id);
   }
 
-  /** Ilovada — rahbar, 3 soniya bosib turish bilan; qayta tasdiqsiz — tezlik muhim (TZ U57, U62 istisnosi). */
+  /**
+   * Ilovada — rahbar, 3 soniya bosib turish bilan; qayta tasdiqsiz — tezlik muhim (TZ U57, U62 istisnosi). Ixtiyoriy
+   * `parentMessage` — yoqilgach ta'sir doirasidagi ota-onalarga shoshilinch e'lon (yuborilmasa ham rejim yoqilgan qoladi).
+   */
   @Post('emergency')
   @MobileAllowed('leader')
   @SchoolPermissions('schoolMode.emergency')

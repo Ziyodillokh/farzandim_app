@@ -74,8 +74,14 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/school-mode/overview', access: 'leader' },
   { route: 'POST /api/school/school-mode/emergency', access: 'leader' },
   { route: 'POST /api/school/school-mode/emergency/off', access: 'leader', stepUp: true },
+  // «Istisnolar · N»: ro'yxat (kim, qachongacha, nega, kim berdi); bekor qilish — qayta tasdiq bilan (U62). Yaratish — panelda.
+  { route: 'GET /api/school/school-mode/exceptions', access: 'leader' },
+  { route: 'POST /api/school/school-mode/exceptions/:id/revoke', access: 'leader', stepUp: true },
+  // «Eslatmalar · N faol»: faqat ko'rish (faol va kelgusi); yaratish / tahrirlash — panelda.
+  { route: 'GET /api/school/leader/reminders', access: 'leader' },
   // O'quvchi kartasi (U59): kartalar va vasiylar; kartani bloklash — qayta tasdiq bilan (U62).
   { route: 'GET /api/school/leader/students', access: 'leader' },
+  { route: 'GET /api/school/leader/students/summary', access: 'leader' },
   { route: 'GET /api/school/leader/students/:id', access: 'leader' },
   { route: 'POST /api/school/cards/:id/block', access: 'leader', stepUp: true },
   // «Maktab» bosh sahifasi va davomat (U53, U54): yig'ma (oldingi o'quv kuni shu soatiga nisbatan trend bilan), «Diqqat»,

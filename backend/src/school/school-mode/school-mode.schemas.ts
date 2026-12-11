@@ -78,11 +78,16 @@ export const exceptionInputSchema = z.object({
   reason: requiredText(300),
 });
 
+/** Favqulodda bilan birga ota-onalarga ketadigan matn (ilovada — «Bolalar xavfsiz joyda»). */
+export const EMERGENCY_PARENT_MESSAGE_MAX = 300;
+
 export const emergencyInputSchema = z
   .object({
     scope: z.enum(['SCHOOL', 'CLASS']),
     classIds: z.array(z.string().min(1)).default([]),
     reason: requiredText(300),
+    /** Ixtiyoriy: yoqilgach ta'sir doirasidagi ota-onalarga shoshilinch e'lon. */
+    parentMessage: requiredText(EMERGENCY_PARENT_MESSAGE_MAX).optional(),
   })
   .refine((v) => v.scope === 'SCHOOL' || v.classIds.length > 0, { message: msg.atLeastOne, path: ['classIds'] });
 
