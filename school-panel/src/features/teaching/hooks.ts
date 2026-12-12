@@ -19,8 +19,8 @@ export const teachingKeys = {
   customSubjects: ['customSubjects'] as const,
 };
 
-export function useTeachingAssignments(filter: TeachingFilter) {
-  return useQuery({ queryKey: teachingKeys.list(filter), queryFn: () => api.teaching.list(filter), placeholderData: keepPreviousData });
+export function useTeachingAssignments(filter: TeachingFilter, enabled = true) {
+  return useQuery({ queryKey: teachingKeys.list(filter), queryFn: () => api.teaching.list(filter), placeholderData: keepPreviousData, enabled });
 }
 
 /** Faol fan o'qituvchilari va sinf rahbarlari (filtr va «Yuklama qo'shish» oynasi uchun). */

@@ -12,7 +12,7 @@ const lesson = (weekday: number, periodNo: number, subject: string): TimetableLe
 
 const A = toVisibleGrid([lesson(1, 1, 'math'), lesson(2, 2, 'english')], PERIODS);
 const B = toVisibleGrid([lesson(1, 1, 'history')], PERIODS);
-const edit = (grid: typeof A) => setCell(grid, 3, 1, { subject: 'physics', room: '', teacherName: '' });
+const edit = (grid: typeof A) => setCell(grid, 3, 1, { subject: 'physics', room: '', teacherName: '', teacherStaffId: '' });
 
 describe('reconcileDraft', () => {
   it('birinchi ma\'lumot — qoralama serverdagiga teng, o\'zgarmagan', () => {

@@ -271,11 +271,11 @@ describe('sozlamalar', () => {
 describe('xodimlar tanlovi (options)', () => {
   beforeEach(freshDb);
 
-  it('faqat id, ism va rol qaytaradi; sinf rahbari va psixologga yopiq', async () => {
+  it('faqat id, ism, rol va lavozim qaytaradi; sinf rahbari va psixologga yopiq', async () => {
     loginAs('ADMIN');
     const options = await staffService.options('HOMEROOM');
     expect(options.length).toBeGreaterThan(10);
-    expect(Object.keys(options[0] ?? {}).sort()).toEqual(['fullName', 'id', 'role']);
+    expect(Object.keys(options[0] ?? {}).sort()).toEqual(['fullName', 'id', 'position', 'role']);
     expect(options.every((o) => o.role === 'HOMEROOM')).toBe(true);
     loginAs('HOMEROOM');
     await expect(staffService.options()).rejects.toMatchObject({ code: 'FORBIDDEN' });

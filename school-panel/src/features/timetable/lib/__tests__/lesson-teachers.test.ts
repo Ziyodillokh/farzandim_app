@@ -32,7 +32,7 @@ describe('teacherCells', () => {
   });
 
   it("tahrirlangan yoki o'chirilgan katakda — yo'q (o'qituvchi saqlangandan keyin aniqlanadi)", () => {
-    const edited = setCell(toGrid(lessons), 1, 1, { subject: 'algebra', room: '', teacherName: '' });
+    const edited = setCell(toGrid(lessons), 1, 1, { subject: 'algebra', room: '', teacherName: '', teacherStaffId: '' });
     const cleared = setCell(edited, 2, 1, null);
     const cells = teacherCells(lessons, cleared);
     expect(cells[cellKey(1, 1)]).toBeUndefined();

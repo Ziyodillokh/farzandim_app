@@ -2,22 +2,32 @@
 // o'zgartirish: `timetable.manage` — butun haftani atomik almashtiradi.
 // Darsning o'qituvchisi (TZ P16): o'qishda faol dars yuklamalaridan aniqlanadi (`lesson-teacher.ts`); `teaching.manage`
 // egasi qo'lda bog'lashi mumkin — bu bog'lanish haftalik saqlashda shu katakda (fan o'zgarmagan bo'lsa) qoladi.
+// Haftalik saqlashda katakning o'qituvchisi aniq (`teacherStaffId`) yuborilishi mumkin: `teaching.manage` egasi saqlasa,
+// sinfning dars yuklamasi shu tanlovlarga moslanadi (`timetable-teaching-apply.ts`); sinf rahbari esa faqat sinfda
+// allaqachon dars beradigan o'qituvchini tanlay oladi (jadval huquq bermaydi).
 
 import { Injectable } from '@nestjs/common';
 import { Prisma, SchoolClass, SchoolShift, SchoolTimetableLesson } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
-import { assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
+import { tashkentDay } from '../../common/time/tashkent';
+import { actorCan, assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
 import { compareUz } from '../common/list-query';
 import { SchoolAuditService } from '../common/school-audit.service';
-import { conflict, notFound } from '../common/school-errors';
+import { conflict, invalid, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
+import { lockSchoolTeaching } from '../staff/teaching-sync';
 import { toShiftView } from '../structure/school-info.service';
+import { TEACHING_ROLES } from '../teaching/teaching-rules';
 import { normalizeText, resolveLessonTeacher, TeachingCandidate } from './lesson-teacher';
 import { teachingCandidatesOf } from './teaching-candidates';
+import { NO_TEACHING_SYNC, syncTeachingFromTimetable } from './timetable-teaching-apply';
 import { assertLessonsFitShift, normalizeSubject, parsePeriods } from './timetable-rules';
 import { LessonInput, lessonTeacherInputSchema, timetableInputSchema } from './timetable.schemas';
 
 type ClassWithShift = SchoolClass & { shift: SchoolShift };
+
+/** Katakdagi o'qituvchini tanlab bo'lmaydi (boshqa maktab, faol emas yoki — sinf rahbari uchun — shu sinfda yuklamasi yo'q). */
+export const INVALID_TEACHER = 'errors.form.invalidTeacher';
 
 /** Jurnal uchun: saqlangan qator (avtomatik tanlov emas). */
 const toAuditView = (l: SchoolTimetableLesson) => ({
@@ -85,7 +95,10 @@ export class TimetableService {
     return this.view(cls, await this.lessonsOf(this.prisma, classId));
   }
 
-  /** Sinfning butun haftasini almashtirish (bo'sh ro'yxat — jadvalni tozalaydi). */
+  /**
+   * Sinfning butun haftasini almashtirish (bo'sh ro'yxat — jadvalni tozalaydi). Javob — jadval ko'rinishi va
+   * `teachingSync` (jadvaldan qo'shilgan / tugatilgan dars yuklamalari soni; sinf rahbari uchun — nol).
+   */
   async replace(actor: SchoolActor, classId: string, body: unknown) {
     assertCan(actor, 'timetable.manage');
     const { lessons } = parseOrThrow(timetableInputSchema, body ?? {});
@@ -93,9 +106,14 @@ export class TimetableService {
     assertClassInScope(actor, 'timetable.manage', classId);
     const normalized = lessons.map((l) => ({ ...l, subject: normalizeSubject(l.subject) }));
     assertLessonsFitShift(normalized, { weekdays: cls.shift.weekdays, periods: parsePeriods(cls.shift.periods) });
-    const saved = await this.prisma.$transaction(async (tx) => {
+    const canSync = actorCan(actor, 'teaching.manage');
+    const today = tashkentDay();
+    const { saved, teachingSync } = await this.prisma.$transaction(async (tx) => {
       // Ikki xodim bir vaqtda saqlasa — navbat bilan (unikal cheklov to'qnashuvisiz).
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${`timetable:${classId}`}, 0))`;
+      // Yuklama sahifasi va xodim formasi bilan bir navbatda (jadval qulfidan keyin — teskari tartib hech qayerda yo'q).
+      if (canSync) await lockSchoolTeaching(tx, actor.schoolId);
+      await this.assertTeachers(tx, actor, classId, normalized, canSync, today);
       const before = await this.lessonsOf(tx, classId);
       // Qo'lda bog'langan o'qituvchi shu katakda, fan o'zgarmagan bo'lsa, saqlanadi (panel uni yubormaydi).
       const pins = new Map(before.filter((l) => l.teacherPinned).map((l) => [slotKey(l), l]));
@@ -117,9 +135,49 @@ export class TimetableService {
         },
         tx,
       );
-      return after;
+      const teachingSync = canSync
+        ? await syncTeachingFromTimetable(
+            tx,
+            this.audit,
+            actor,
+            cls,
+            normalized.map((l) => ({ subject: l.subject, teacherStaffId: typeof l.teacherStaffId === 'string' ? l.teacherStaffId : null })),
+            today,
+          )
+        : NO_TEACHING_SYNC;
+      return { saved: after, teachingSync };
     });
-    return this.view(cls, saved);
+    return { ...(await this.view(cls, saved)), teachingSync };
+  }
+
+  /**
+   * Aniq tanlangan o'qituvchilar: `teaching.manage` egasi uchun — maktabning faol fan o'qituvchisi yoki sinf rahbari
+   * (yuklama jadvaldan beriladi); qolganlar uchun — shu sinfda faol dars yuklamasi borlar. Xato — katak yo'li bilan
+   * (`lessons.N.teacherStaffId`), panel uni katakka bog'laydi.
+   */
+  private async assertTeachers(
+    tx: Prisma.TransactionClient,
+    actor: SchoolActor,
+    classId: string,
+    lessons: readonly LessonInput[],
+    canSync: boolean,
+    today: string,
+  ): Promise<void> {
+    const ids = [...new Set(lessons.flatMap((l) => (typeof l.teacherStaffId === 'string' ? [l.teacherStaffId] : [])))];
+    if (ids.length === 0) return;
+    const allowed = canSync
+      ? (
+          await tx.schoolStaff.findMany({
+            where: { id: { in: ids }, schoolId: actor.schoolId, active: true, anonymizedAt: null, role: { in: [...TEACHING_ROLES] } },
+            select: { id: true },
+          })
+        ).map((s) => s.id)
+      : ((await teachingCandidatesOf(tx, actor.schoolId, [classId], today)).get(classId) ?? []).map((c) => c.staffId);
+    const known = new Set(allowed);
+    const errors = lessons.flatMap((l, index) =>
+      typeof l.teacherStaffId === 'string' && !known.has(l.teacherStaffId) ? [`lessons.${index}.teacherStaffId: ${INVALID_TEACHER}`] : [],
+    );
+    if (errors.length > 0) throw invalid(errors.join('; '));
   }
 
   /** Darsning o'qituvchisini qo'lda bog'lash yoki avtomatikka qaytarish (TZ P16). */
@@ -178,7 +236,21 @@ export class TimetableService {
     l: LessonInput,
     pin: SchoolTimetableLesson | undefined,
   ): Prisma.SchoolTimetableLessonCreateManyInput {
-    // Ikkala fan ham `normalizeSubject` dan o'tgan; `normalizeText` qo'shimcha tutuq belgilarini tenglashtiradi
+    // Aniq tanlov (`teacherStaffId` yuborilgan): id — bog'langan, `null` — bog'lanmagan (avtomatik).
+    if (l.teacherStaffId !== undefined) {
+      return {
+        schoolId,
+        classId,
+        weekday: l.weekday,
+        periodNo: l.periodNo,
+        subject: l.subject,
+        room: l.room,
+        teacherName: l.teacherName,
+        teacherPinned: l.teacherStaffId !== null,
+        teacherStaffId: l.teacherStaffId,
+      };
+    }
+    // Eski tartib. Ikkala fan ham `normalizeSubject` dan o'tgan; `normalizeText` qo'shimcha tutuq belgilarini tenglashtiradi
     // («Oʻzbek tili» = «O'zbek tili») — bog'lanish qoladi, yangi yozilishi saqlanadi.
     const keepPin = pin !== undefined && normalizeText(pin.subject) === normalizeText(l.subject);
     return {

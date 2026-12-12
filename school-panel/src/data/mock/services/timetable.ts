@@ -1,6 +1,8 @@
+import { roleHas } from '@/auth/permissions';
 import type {
   ClassTimetable,
-  LessonTeacherInput,
+  RoleKey,
+  SavedClassTimetable,
   TimetableInput,
   TimetableLessonView,
   TimetableStoredLesson,
@@ -8,7 +10,7 @@ import type {
   TimetableWeekday,
 } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
-import { lessonTeacherInputSchema, timetableInputSchema } from '@/data/schemas/timetable';
+import { timetableInputSchema } from '@/data/schemas/timetable';
 import { parseOrThrow } from '@/data/schemas/validate';
 import { clockToday } from '../clock';
 import { assertCan, assertClassInScope, currentActor, latency, writeAudit } from '../context';
@@ -16,28 +18,22 @@ import { getTables, transact } from '../db';
 import { normalizeText, resolveLessonTeacher, type TeachingCandidate } from '../lesson-teacher';
 import type { Tables } from '../tables';
 import { isTeachingActive } from '../teaching';
+import { syncTeachingFromTimetable } from './teaching';
 import { substitutionMethods } from './timetable-substitutions';
 
 /**
  * Sinf dars jadvali. Ko'rish — `classes.view` (sinf rahbari/o'qituvchi: faqat o'z sinfi),
  * tahrirlash — `timetable.manage` (direktor/admin: butun maktab, sinf rahbari: o'z sinfi).
  * `PUT` haftani to'liq almashtiradi; kun/davr noto'g'ri yoki takror bo'lsa — VALIDATION.
- * Darsning o'qituvchisi (TZ P16, backend bilan bir xil): o'qishda faol dars yuklamalaridan aniqlanadi; `teaching.manage`
- * egasi qo'lda bog'laydi (`pinTeacher`) — bog'lanish haftalik saqlashda shu katakda (fan o'zgarmasa) qoladi.
+ * Darsning o'qituvchisi (TZ P16, backend bilan bir xil): katakda tanlangan xodim (`teacherStaffId`) qo'lda bog'lanadi, aks holda
+ * o'qishda faol dars yuklamalaridan aniqlanadi. `teaching.manage` egasi saqlasa — dars yuklamasi jadvaldan tuziladi
+ * (`syncTeachingFromTimetable`); sinf rahbari faqat shu sinfda dars beradiganni tanlay oladi (jadval huquq bermaydi).
  * Dars o'rinbosarlari (TZ U37) — `timetable-substitutions.ts`.
  */
 
 /** Mock darsining id'si — sinf va katakdan (backend'da — qator id'si). */
 const LESSON_ID_PREFIX = 'ttl';
 const lessonIdOf = (classId: string, l: { weekday: number; periodNo: number }) => `${LESSON_ID_PREFIX}~${classId}~${l.weekday}~${l.periodNo}`;
-
-function parseLessonId(lessonId: string): { classId: string; weekday: number; periodNo: number } | null {
-  const [prefix, classId, weekday, periodNo, ...rest] = lessonId.split('~');
-  if (prefix !== LESSON_ID_PREFIX || !classId || rest.length > 0) return null;
-  const day = Number(weekday);
-  const no = Number(periodNo);
-  return Number.isInteger(day) && Number.isInteger(no) ? { classId, weekday: day, periodNo: no } : null;
-}
 
 /** Sinfning faol dars yuklamalari, faqat faol xodimlar (backend `teachingCandidatesOf`). */
 function candidatesOf(t: Tables, classId: string): TeachingCandidate[] {
@@ -86,6 +82,9 @@ function snapshot(t: Tables, classId: string): ClassTimetable {
   };
 }
 
+/** Darsga bog'lanadigan rollar (backend `TEACHING_ROLES`). */
+const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
+
 const sameSlot = (a: { weekday: number; periodNo: number }, b: { weekday: number; periodNo: number }) => a.weekday === b.weekday && a.periodNo === b.periodNo;
 
 export const timetableService = {
@@ -99,13 +98,14 @@ export const timetableService = {
     return snapshot(t, classId);
   },
 
-  async save(classId: string, input: TimetableInput): Promise<ClassTimetable> {
+  async save(classId: string, input: TimetableInput): Promise<SavedClassTimetable> {
     await latency();
     const actor = currentActor();
     assertCan(actor, 'timetable.manage');
     if (!getTables().classes.some((c) => c.id === classId)) throw new ServiceError('NOT_FOUND', classId);
     assertClassInScope(actor, 'timetable.manage', classId);
     const data = parseOrThrow(timetableInputSchema, input);
+    const canAssign = roleHas(actor.role, 'teaching.manage');
     return transact((t) => {
       const before = snapshot(t, classId);
       const stored = t.timetables.find((r) => r.classId === classId)?.lessons ?? [];
@@ -113,17 +113,29 @@ export const timetableService = {
       data.lessons.forEach((lesson, index) => {
         if (!lessonNos.has(lesson.periodNo)) throw new ServiceError('VALIDATION', `lessons.${index}.periodNo: invalid period`);
       });
+      // Tanlangan o'qituvchi — maktabning faol o'qituvchisi; sinf rahbari uchun — shu sinfda faol yuklamasi borlardan.
+      const candidates = candidatesOf(t, classId);
+      const invalid = data.lessons.flatMap((lesson, index) => {
+        const staffId = lesson.teacherStaffId;
+        if (typeof staffId !== 'string') return [];
+        const staff = t.staff.find((s) => s.id === staffId && s.active && TEACHING_ROLES.includes(s.role));
+        const allowed = staff && (canAssign || candidates.some((c) => c.staffId === staffId));
+        return allowed ? [] : [`lessons.${index}.teacherStaffId: errors.form.invalidTeacher`];
+      });
+      if (invalid.length > 0) throw new ServiceError('VALIDATION', invalid.join('; '));
       const lessons = data.lessons.map((l): TimetableStoredLesson => {
-        // Qo'lda bog'lanish shu katakda qoladi, agar fan o'zgarmagan bo'lsa.
-        const pin = stored.find((s) => s.teacherPinned && sameSlot(s, l) && normalizeText(s.subject) === normalizeText(l.subject));
-        return {
+        const base: TimetableStoredLesson = {
           weekday: l.weekday as TimetableWeekday,
           periodNo: l.periodNo,
           subject: l.subject,
           ...(l.room && { room: l.room }),
           ...(l.teacherName && { teacherName: l.teacherName }),
-          ...(pin && { teacherPinned: true, teacherStaffId: pin.teacherStaffId ?? null }),
         };
+        if (l.teacherStaffId === null) return base;
+        if (typeof l.teacherStaffId === 'string') return { ...base, teacherPinned: true, teacherStaffId: l.teacherStaffId };
+        // Eski mijoz (o'qituvchi yuborilmagan): qo'lda bog'lanish shu katakda qoladi, agar fan o'zgarmagan bo'lsa.
+        const pin = stored.find((s) => s.teacherPinned && sameSlot(s, l) && normalizeText(s.subject) === normalizeText(l.subject));
+        return pin ? { ...base, teacherPinned: true, teacherStaffId: pin.teacherStaffId ?? null } : base;
       });
       t.timetables = [...t.timetables.filter((r) => r.classId !== classId), { classId, lessons }];
       const className = t.classes.find((c) => c.id === classId)?.name ?? classId;
@@ -131,37 +143,17 @@ export const timetableService = {
         class: className,
         count: lessons.length,
       });
-      return snapshot(t, classId);
-    });
-  },
-
-  /** Darsning o'qituvchisi (`teaching.manage`): qo'lda bog'lash, «o'qituvchisiz» yoki avtomatikka qaytarish. Darhol saqlanadi. */
-  async pinTeacher(lessonId: string, input: LessonTeacherInput): Promise<TimetableLessonView> {
-    await latency();
-    const actor = currentActor();
-    assertCan(actor, 'teaching.manage');
-    const ref = parseLessonId(lessonId);
-    const exists = ref && getTables().timetables.some((r) => r.classId === ref.classId && r.lessons.some((l) => sameSlot(l, ref)));
-    if (!ref || !exists) throw new ServiceError('NOT_FOUND', lessonId);
-    assertClassInScope(actor, 'teaching.manage', ref.classId);
-    const data = parseOrThrow(lessonTeacherInputSchema, input);
-    return transact((t) => {
-      const record = t.timetables.find((r) => r.classId === ref.classId);
-      const lesson = record?.lessons.find((l) => sameSlot(l, ref));
-      if (!record || !lesson) throw new ServiceError('NOT_FOUND', lessonId);
-      const candidates = candidatesOf(t, ref.classId);
-      const staffId = data.mode === 'PINNED' ? data.staffId : null;
-      if (staffId !== null && !candidates.some((c) => c.staffId === staffId)) {
-        throw new ServiceError('CONFLICT', 'timetable.teacher: staff has no active teaching assignment in this class');
-      }
-      const updated: TimetableStoredLesson = { ...lesson, teacherPinned: data.mode === 'PINNED', teacherStaffId: staffId };
-      t.timetables = t.timetables.map((r) => (r === record ? { ...r, lessons: r.lessons.map((l) => (l === lesson ? updated : l)) } : r));
-      const className = t.classes.find((c) => c.id === ref.classId)?.name ?? ref.classId;
-      const teacherName = staffId ? candidates.find((c) => c.staffId === staffId)?.fullName : undefined;
-      const summary =
-        data.mode === 'AUTO' ? `${className}: dars o'qituvchisi avtomatik tanlovga qaytarildi` : `${className}: dars o'qituvchisi — ${teacherName ?? "yo'q"}`;
-      writeAudit(t, actor, 'CLASSES', 'timetable.teacher', summary, lessonId, lesson, updated, { name: className, weekday: lesson.weekday, periodNo: lesson.periodNo });
-      return lessonView(ref.classId, updated, candidates);
+      const teachingSync = canAssign
+        ? syncTeachingFromTimetable(
+            t,
+            actor,
+            classId,
+            // Yuklama faqat shu so'rovda aniq tanlangan o'qituvchidan (backend kabi; eski bog'lanish hisobga olinmaydi).
+            data.lessons.map((l) => ({ subject: l.subject, teacherStaffId: typeof l.teacherStaffId === 'string' ? l.teacherStaffId : null })),
+            clockToday(),
+          )
+        : { created: 0, ended: 0 };
+      return { ...snapshot(t, classId), teachingSync };
     });
   },
 

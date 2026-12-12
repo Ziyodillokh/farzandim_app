@@ -1,4 +1,4 @@
-import type { BellPeriod, TimetableLesson, TimetableWeekday } from '@/data/contracts';
+import type { BellPeriod, TimetableLesson, TimetableLessonView, TimetableWeekday } from '@/data/contracts';
 import {
   TIMETABLE_ROOM_MAX,
   TIMETABLE_SUBJECT_KEYS,
@@ -13,14 +13,17 @@ import {
  * Hammasi sof funksiyalar va o'zgarmas (immutable) — UI holati va testlar uchun qulay.
  */
 
-/** Bitta katakcha: fan (kalit yoki erkin matn), xona, o'qituvchi (tahrir uchun hammasi satr). */
-export type CellValue = { subject: string; room: string; teacherName: string };
+/**
+ * Bitta katakcha: fan (kalit yoki erkin matn), xona, o'qituvchi (tahrir uchun hammasi satr). `teacherStaffId` — tanlangan
+ * o'qituvchi (xodim id; `''` — tanlanmagan, o'qituvchi avtomatik aniqlanadi), `teacherName` — uning ismi (jadvalda ko'rinadi).
+ */
+export type CellValue = { subject: string; room: string; teacherName: string; teacherStaffId: string };
 
 /** Faqat TO'LDIRILGAN kataklar saqlanadi: kalit — `"kun:davr"`. */
 export type Grid = Readonly<Record<string, CellValue>>;
 
 export const WEEKDAYS: readonly TimetableWeekday[] = TIMETABLE_WEEKDAYS;
-export const EMPTY_CELL: CellValue = { subject: '', room: '', teacherName: '' };
+export const EMPTY_CELL: CellValue = { subject: '', room: '', teacherName: '', teacherStaffId: '' };
 
 export function cellKey(weekday: number, periodNo: number): string {
   return `${weekday}:${periodNo}`;
@@ -38,19 +41,33 @@ export function lessonPeriods(periods: readonly BellPeriod[]): BellPeriod[] {
 }
 
 function normalize(value: Partial<CellValue>): CellValue {
-  return { subject: (value.subject ?? '').trim(), room: (value.room ?? '').trim(), teacherName: (value.teacherName ?? '').trim() };
+  return {
+    subject: (value.subject ?? '').trim(),
+    room: (value.room ?? '').trim(),
+    teacherName: (value.teacherName ?? '').trim(),
+    teacherStaffId: (value.teacherStaffId ?? '').trim(),
+  };
 }
 
 export function isCellEmpty(value: CellValue | undefined): boolean {
-  return !value || (!value.subject.trim() && !value.room.trim() && !value.teacherName.trim());
+  return !value || (!value.subject.trim() && !value.room.trim() && !value.teacherName.trim() && !value.teacherStaffId.trim());
+}
+
+/**
+ * Darsga qo'lda bog'langan o'qituvchi: `GET` javobida — amaldagi bog'lanish (`teacher.source = PINNED`), yuborilgan darsda —
+ * `teacherStaffId`. Avtomatik aniqlangan yoki «o'qituvchisiz» — `''` (tanlanmagan).
+ */
+function pinnedStaffOf(lesson: TimetableLesson | TimetableLessonView): string {
+  if ('teacher' in lesson) return lesson.teacher?.source === 'PINNED' ? lesson.teacher.staffId : '';
+  return lesson.teacherStaffId ?? '';
 }
 
 /** API darslari → to'r. Noto'g'ri kun e'tiborsiz; bir katakka ikki dars kelsa — oxirgisi. */
-export function toGrid(lessons: readonly TimetableLesson[]): Grid {
+export function toGrid(lessons: readonly (TimetableLesson | TimetableLessonView)[]): Grid {
   const grid: Record<string, CellValue> = {};
   for (const lesson of lessons) {
     if (!isWeekday(lesson.weekday)) continue;
-    const value = normalize({ subject: lesson.subject, room: lesson.room ?? '', teacherName: lesson.teacherName ?? '' });
+    const value = normalize({ subject: lesson.subject, room: lesson.room ?? '', teacherName: lesson.teacherName ?? '', teacherStaffId: pinnedStaffOf(lesson) });
     if (!isCellEmpty(value)) grid[cellKey(lesson.weekday, lesson.periodNo)] = value;
   }
   return grid;
@@ -61,7 +78,7 @@ export function toGrid(lessons: readonly TimetableLesson[]): Grid {
  * ("yetim") darslar to'rga kirmaydi — aks holda saqlashdan keyin (`toLessons` ularni tashlaydi) qoralama
  * serverdagidan abadiy farq qilib turardi.
  */
-export function toVisibleGrid(lessons: readonly TimetableLesson[], periods: readonly BellPeriod[]): Grid {
+export function toVisibleGrid(lessons: readonly (TimetableLesson | TimetableLessonView)[], periods: readonly BellPeriod[]): Grid {
   const known = new Set(lessonPeriods(periods).map((p) => p.no));
   return toGrid(lessons.filter((l) => known.has(l.periodNo)));
 }
@@ -76,8 +93,9 @@ export function toLessons(grid: Grid, periods: readonly BellPeriod[]): Timetable
     for (const period of lessonPeriods(periods)) {
       const cell = grid[cellKey(weekday, period.no)];
       if (!cell || !cell.subject.trim()) continue;
-      const { subject, room, teacherName } = normalize(cell);
-      lessons.push({ weekday, periodNo: period.no, subject, ...(room && { room }), ...(teacherName && { teacherName }) });
+      const { subject, room, teacherName, teacherStaffId } = normalize(cell);
+      // O'qituvchi doim aniq yuboriladi: tanlangan — id (qo'lda bog'lanadi), tanlanmagan — `null` (avtomatik).
+      lessons.push({ weekday, periodNo: period.no, subject, ...(room && { room }), ...(teacherName && { teacherName }), teacherStaffId: teacherStaffId || null });
     }
   }
   return lessons;
@@ -138,7 +156,7 @@ export function filledCount(grid: Grid): number {
 
 export function sameCell(a: CellValue | undefined, b: CellValue | undefined): boolean {
   if (!a || !b) return !a && !b;
-  return a.subject === b.subject && a.room === b.room && a.teacherName === b.teacherName;
+  return a.subject === b.subject && a.room === b.room && a.teacherName === b.teacherName && a.teacherStaffId === b.teacherStaffId;
 }
 
 export function gridsEqual(a: Grid, b: Grid): boolean {
@@ -181,6 +199,7 @@ export type CellErrorKind =
   | 'subjectTooLong'
   | 'roomTooLong'
   | 'teacherTooLong'
+  | 'teacherInvalid'
   | 'duplicate'
   | 'invalidPeriod'
   | 'invalidWeekday'
@@ -225,6 +244,7 @@ const REVERSED_PAIR_RE = /period(?:\s*no)?\D{0,4}(\d{1,2})\D{1,60}?weekday\D{0,4
 
 function kindOf(segment: string): CellErrorKind {
   if (/duplic|takror|unique|already/i.test(segment)) return 'duplicate';
+  if (/teacher/i.test(segment)) return 'teacherInvalid';
   if (/period|davr/i.test(segment)) return 'invalidPeriod';
   if (/weekday|hafta kun/i.test(segment)) return 'invalidWeekday';
   if (/subject|fan/i.test(segment)) return /empty|required|majburiy|bo'sh/i.test(segment) ? 'subjectRequired' : 'subjectTooLong';

@@ -13,11 +13,12 @@ import { PageHeader } from '@/components/common/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type LessonTeacherInput, ServiceError } from '@/data/contracts';
+import { ServiceError } from '@/data/contracts';
+import { useTeachingAssignments, useTeachingStaffOptions } from '@/features/teaching/hooks';
 import { useI18n } from '@/i18n';
 import { errorKey } from '@/lib/errors';
 import { useUnsavedChangesGuard } from '@/lib/unsaved-changes';
-import { usePinLessonTeacher, useSaveTimetable, useTimetable, useTimetableClasses } from '../hooks';
+import { useSaveTimetable, useTimetable, useTimetableClasses } from '../hooks';
 import {
   type CellErrorKind,
   cellKey,
@@ -33,7 +34,7 @@ import {
 } from '../lib/grid';
 import { type TeacherCell, teacherCells, unresolvedCount } from '../lib/lesson-teachers';
 import { useTimetableDraft } from '../use-timetable-draft';
-import { CellEditorDialog, type CellTarget } from './cell-editor-dialog';
+import { CellEditorDialog, type CellTarget, type CellTeachers } from './cell-editor-dialog';
 import { CopyDayDialog } from './copy-day-dialog';
 import { SubstitutionsSection } from './substitutions-section';
 import { TimetableGrid } from './timetable-grid';
@@ -43,22 +44,25 @@ const NO_ERRORS: Readonly<Record<string, CellErrorKind>> = {};
 const NO_TEACHERS: Readonly<Record<string, TeacherCell>> = {};
 
 /**
- * Sinf dars jadvali: ko'rish (`classes.view`), tahrirlash (`timetable.manage`), darsning o'qituvchisi (`teaching.manage`),
- * dars o'rinbosarlari (`timetable.manage` shu sinf uchun: rahbariyat — har sinf, sinf rahbari — faqat o'z sinfi).
+ * Sinf dars jadvali: ko'rish (`classes.view`), tahrirlash (`timetable.manage`), dars o'rinbosarlari (`timetable.manage` shu sinf
+ * uchun: rahbariyat — har sinf, sinf rahbari — faqat o'z sinfi). Katakda fan va o'qituvchi tanlanadi; `teaching.manage` egasi
+ * saqlasa, dars yuklamasi jadvaldan o'zi tuziladi (sinf rahbari — faqat shu sinfda dars beradiganlardan tanlaydi).
  */
 export function TimetablePage() {
   const { t } = useI18n();
   const can = useCan();
   const session = useSession();
   const canManage = can('timetable.manage');
-  const canPin = can('teaching.manage');
+  const canAssign = can('teaching.manage');
   const classes = useTimetableClasses();
   const [pickedClass, setPickedClass] = useState<string | null>(null);
   const classId = pickedClass ?? classes.data?.[0]?.id ?? null;
   const timetable = useTimetable(classId);
   const draft = useTimetableDraft(classId, timetable.data);
   const save = useSaveTimetable(classId);
-  const pin = usePinLessonTeacher();
+  // O'qituvchi tanlovi: maktabning o'qituvchilari va ochiq yuklamalari (faqat `teaching.manage` — sinf rahbariga sinf o'qituvchilari).
+  const staffOptions = useTeachingStaffOptions(canAssign);
+  const assignments = useTeachingAssignments({ status: 'active' }, canAssign);
   const guard = useUnsavedChangesGuard(draft.isDirty);
 
   const [editing, setEditing] = useState<CellTarget | null>(null);
@@ -76,7 +80,20 @@ export function TimetablePage() {
   );
   const teacherMap = useMemo(() => (timetable.data ? teacherCells(timetable.data.lessons, draft.draft) : NO_TEACHERS), [timetable.data, draft.draft]);
   const unresolved = useMemo(() => (timetable.data ? unresolvedCount(timetable.data.lessons, timetable.data.shift.periods) : 0), [timetable.data]);
-  const classTeachers = timetable.data?.teachers ?? [];
+  const classTeachers = useMemo(() => timetable.data?.teachers ?? [], [timetable.data]);
+  const cellTeachers = useMemo<CellTeachers | null>(
+    () =>
+      editing
+        ? {
+            resolved: teacherMap[cellKey(editing.weekday, editing.period.no)],
+            classTeachers,
+            staff: canAssign ? staffOptions.data : undefined,
+            assignments: canAssign ? assignments.data : undefined,
+            draft: draft.draft,
+          }
+        : null,
+    [editing, teacherMap, classTeachers, canAssign, staffOptions.data, assignments.data, draft.draft],
+  );
 
   const switchClass = (id: string) => {
     setPickedClass(id);
@@ -109,28 +126,16 @@ export function TimetablePage() {
     }
     const lessons = toLessons(draft.draft, timetable.data.shift.periods);
     try {
-      await save.mutateAsync(lessons);
+      const saved = await save.mutateAsync(lessons);
       setSaveErrors(null);
-      toast.success(t('timetable.saved'));
+      const sync = saved.teachingSync;
+      toast.success(t('timetable.saved'), {
+        description: sync && sync.created + sync.ended > 0 ? t('timetable.loadSynced', { created: sync.created, ended: sync.ended }) : undefined,
+      });
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'VALIDATION') {
         setSaveErrors(mapSaveError(error.message, lessons));
         toast.error(t('timetable.saveFailed'));
-      } else {
-        toast.error(t(errorKey(error)));
-      }
-    }
-  };
-
-  /** Darsning o'qituvchisi darhol saqlanadi (qoralamaga tegmaydi); yuklamasi tugagan xodim — ro'yxat yangilanadi. */
-  const onPinTeacher = async (lessonId: string, input: LessonTeacherInput) => {
-    try {
-      await pin.mutateAsync({ lessonId, input });
-      toast.success(t('timetable.teacher.saved'));
-    } catch (error) {
-      if (error instanceof ServiceError && error.code === 'CONFLICT') {
-        toast.error(t('timetable.teacher.conflict'));
-        void timetable.refetch();
       } else {
         toast.error(t(errorKey(error)));
       }
@@ -189,7 +194,7 @@ export function TimetablePage() {
             {t(Object.keys(saveErrors.cells).length > 0 ? 'timetable.saveFailed' : 'timetable.saveFailedGeneral')}
           </p>
         )}
-        {canPin && unresolved > 0 && (
+        {canAssign && unresolved > 0 && (
           <p role="status" className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
             <UserRoundX className="h-4 w-4 shrink-0" aria-hidden />
             {t(classTeachers.length === 0 ? 'timetable.unresolvedNoTeachers' : 'timetable.unresolved', { count: unresolved })}
@@ -222,13 +227,8 @@ export function TimetablePage() {
           key={cellKey(editing.weekday, editing.period.no)}
           target={editing}
           value={editingValue}
-          appTeacher={{
-            cell: teacherMap[cellKey(editing.weekday, editing.period.no)],
-            teachers: classTeachers,
-            canPin,
-            isPinning: pin.isPending,
-            onPin: (lessonId, input) => void onPinTeacher(lessonId, input),
-          }}
+          teachers={cellTeachers ?? { resolved: undefined, classTeachers, draft: draft.draft }}
+          canAssign={canAssign}
           onApply={(next) => onApplyCell(editing, next)}
           onClose={() => setEditing(null)}
         />

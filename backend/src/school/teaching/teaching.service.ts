@@ -31,7 +31,7 @@ import {
 import { teachingCreateSchema, teachingListQuerySchema, teachingMsg, teachingPatchSchema } from './teaching.schemas';
 
 type Tx = Prisma.TransactionClient;
-type TeachingRow = Prisma.SchoolTeachingAssignmentGetPayload<{ include: typeof teachingInclude }>;
+export type TeachingRow = Prisma.SchoolTeachingAssignmentGetPayload<{ include: typeof teachingInclude }>;
 
 /** 409: shu xodim × sinf × fan × guruh uchun muddati kesishadigan yuklama bor (panel shu qatorni ko'rsatadi). */
 export const teachingDuplicate = (duplicateId: string) =>
@@ -40,10 +40,11 @@ export const teachingDuplicate = (duplicateId: string) =>
 /** Audit uchun fan nomi: maktab fani — nomi, lug'atdagi — kaliti. */
 const subjectOf = (row: Pick<TeachingRow, 'subject' | 'customSubject'>) => row.customSubject?.name ?? row.subject;
 
-const describeRow = (row: TeachingRow) =>
+/** Audit matni: «Xodim — sinf, fan (guruh)». Dars jadvalidan yaratilgan yuklamalar ham shu ko'rinishda. */
+export const describeTeachingRow = (row: TeachingRow) =>
   `${row.staff.fullName} — ${row.class.name}, ${subjectOf(row) ?? 'fan belgilanmagan'}${row.groupName ? ` (${row.groupName})` : ''}`;
 
-const auditParams = (row: TeachingRow) => ({ staff: row.staff.fullName, className: row.class.name, subject: subjectOf(row) ?? '' });
+export const teachingAuditParams = (row: TeachingRow) => ({ staff: row.staff.fullName, className: row.class.name, subject: subjectOf(row) ?? '' });
 
 @Injectable()
 export class TeachingService {
@@ -106,10 +107,10 @@ export class TeachingService {
         {
           module: 'STAFF',
           action: 'teaching.assign',
-          summary: `Dars yuklamasi berildi: ${describeRow(row)}`,
+          summary: `Dars yuklamasi berildi: ${describeTeachingRow(row)}`,
           entityId: row.id,
           after: teachingAuditView(row),
-          params: auditParams(row),
+          params: teachingAuditParams(row),
         },
         tx,
       );
@@ -145,11 +146,11 @@ export class TeachingService {
         {
           module: 'STAFF',
           action: endedOn ? 'teaching.end' : 'teaching.update',
-          summary: endedOn ? `Dars yuklamasi tugatildi (${endedOn}): ${describeRow(row)}` : `Dars yuklamasi yangilandi: ${describeRow(row)}`,
+          summary: endedOn ? `Dars yuklamasi tugatildi (${endedOn}): ${describeTeachingRow(row)}` : `Dars yuklamasi yangilandi: ${describeTeachingRow(row)}`,
           entityId: row.id,
           before: teachingAuditView(before),
           after: teachingAuditView(row),
-          params: { ...auditParams(row), ...(endedOn ? { endsOn: endedOn } : {}) },
+          params: { ...teachingAuditParams(row), ...(endedOn ? { endsOn: endedOn } : {}) },
         },
         tx,
       );

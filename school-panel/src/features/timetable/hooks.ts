@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/data/api';
-import type { LessonTeacherInput, SubstitutionInput, TimetableLesson } from '@/data/contracts';
+import type { SubstitutionInput, TimetableLesson } from '@/data/contracts';
+import { teachingKeys } from '@/features/teaching/hooks';
 
 export const timetableKeys = {
   all: ['timetable'] as const,
@@ -27,23 +28,20 @@ export function useTimetable(classId: string | null) {
 }
 
 /**
- * Haftani to'liq almashtirish. Javob tanasiga tayanmaymiz — muvaffaqiyatda so'rovlar yangilanadi.
+ * Haftani to'liq almashtirish. Javobdan faqat `teachingSync` (yuklama xulosasi) olinadi — muvaffaqiyatda so'rovlar yangilanadi.
  * Xatolar (jumladan 400 → katakchalar) chaqiruvchida qayta ishlanadi.
  */
 export function useSaveTimetable(classId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (lessons: TimetableLesson[]) => api.timetable.save(classId ?? '', { lessons }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: timetableKeys.all }),
-  });
-}
-
-/** Darsning o'qituvchisi (`teaching.manage`) — darhol saqlanadi, hafta qoralamasidan alohida; muvaffaqiyatda jadval yangilanadi. */
-export function usePinLessonTeacher() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ lessonId, input }: { lessonId: string; input: LessonTeacherInput }) => api.timetable.pinTeacher(lessonId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: timetableKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: timetableKeys.all });
+      // Jadvaldan dars yuklamasi (va kerak bo'lsa maktab fani) tuziladi — yuklama, xodim sinflari va fanlar ro'yxatlari yangilanadi.
+      void queryClient.invalidateQueries({ queryKey: teachingKeys.all });
+      void queryClient.invalidateQueries({ queryKey: teachingKeys.customSubjects });
+      void queryClient.invalidateQueries({ queryKey: ['staff'] });
+    },
   });
 }
 

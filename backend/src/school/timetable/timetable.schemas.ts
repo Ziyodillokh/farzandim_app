@@ -35,6 +35,12 @@ export const lessonInputSchema = z.object({
   subject: z.string({ error: msg.required }).trim().min(1, msg.required).max(MAX_SUBJECT, msg.tooLong),
   room: optionalName(MAX_ROOM),
   teacherName: optionalName(MAX_TEACHER),
+  /**
+   * Darsning o'qituvchisi (xodim): yuborilmasa — eski tartib (shu katakdagi qo'lda bog'lanish, fan o'zgarmagan bo'lsa,
+   * qoladi); `null` — bog'lanmagan (avtomatik); id — qo'lda bog'langan. `teaching.manage` egasi saqlasa, sinfning dars
+   * yuklamasi shu tanlovlarga moslanadi (`timetable-teaching-sync.ts`).
+   */
+  teacherStaffId: z.string().trim().min(1, msg.required).max(64, msg.tooLong).nullish(),
 });
 
 export const timetableInputSchema = z.object({
