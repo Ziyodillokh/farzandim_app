@@ -3,6 +3,7 @@
 // 1. `teaching.manage` egasi qo'lda bog'lagan (pin) — o'sha xodimning shu sinfda faol yuklamasi bo'lsa;
 // 2. aks holda avtomatik, shu tartibda (har bosqichda faqat BITTA xodim topilsa):
 //    a) jadvaldagi ism (to'liq yoki «Familiya I.», «Sh.», «Oʻ.» kabi bosh harflar) — eng aniq belgi;
+//    a') maktabning o'z fani: jadvaldagi fan nomi yuklamadagi maktab fani nomiga teng («Arab tili»);
 //    b) fanning aniq kaliti (`algebra` -> ALGEBRA, `math` -> MATH);
 //    c) fanning keng to'plami (`math` -> MATH / ALGEBRA / GEOMETRY);
 //    d) a)–c) HECH KIMNI topmasa (ikki ma'noli emas) — sinfning yagona boshlang'ich (PRIMARY) o'qituvchisi: 1–4-sinflarda
@@ -12,11 +13,16 @@
 // Avtomatik bog'lanish saqlanmaydi: yuklama o'zgarsa (o'qituvchi almashsa) jadval o'zi to'g'ri ko'rsatadi.
 
 import { SchoolSubjectKey } from '@prisma/client';
+import { normalizeText } from '../common/school-subjects';
+
+export { normalizeText };
 
 export interface TeachingCandidate {
   staffId: string;
   fullName: string;
   subject: SchoolSubjectKey | null;
+  /** Maktabning o'z fani nomi (`subject = OTHER`); lug'atdagi fan — `null`. */
+  customName: string | null;
 }
 
 export interface LessonTeacherSource {
@@ -69,15 +75,6 @@ const SUBJECT_ALIASES: ReadonlyMap<string, readonly SchoolSubjectKey[]> = new Ma
 
 const SCHOOL_KEYS: ReadonlySet<string> = new Set(Object.values(SchoolSubjectKey));
 
-/** Matnni solishtirish uchun: kichik harf, tutuq belgilari bitta, ortiqcha bo'shliqsiz. */
-export function normalizeText(value: string): string {
-  return value
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[ʻʼ‘’`´]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 /** Fan kalitlari: birinchisi — aniq kalit, qolganlari — keng to'plam (bo'sh — erkin nom, mos kalit yo'q). */
 export function subjectKeysOf(subject: string): readonly SchoolSubjectKey[] {
@@ -117,11 +114,13 @@ export function resolveLessonTeacher(lesson: LessonTeacherSource, candidates: re
   }
   const keys = subjectKeysOf(lesson.subject);
   const name = lesson.teacherName;
+  const lessonSubject = normalizeText(lesson.subject);
   const byName = name ? candidates.filter((c) => nameMatches(name, c.fullName)) : [];
+  const custom = candidates.filter((c) => c.customName !== null && normalizeText(c.customName) === lessonSubject);
   const exact = keys.length > 0 ? candidates.filter((c) => c.subject === keys[0]) : [];
   const broad = candidates.filter((c) => c.subject !== null && keys.includes(c.subject));
-  const nobodyFound = byName.length === 0 && exact.length === 0 && broad.length === 0;
+  const nobodyFound = byName.length === 0 && custom.length === 0 && exact.length === 0 && broad.length === 0;
   const primary = nobodyFound ? candidates.filter((c) => c.subject === K.PRIMARY) : [];
-  const auto = single(byName) ?? single(exact) ?? single(broad) ?? single(primary);
+  const auto = single(byName) ?? single(custom) ?? single(exact) ?? single(broad) ?? single(primary);
   return auto ? { staffId: auto, source: 'AUTO' } : null;
 }

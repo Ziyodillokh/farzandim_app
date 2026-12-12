@@ -15,6 +15,12 @@ describe('teachingCreateSchema', () => {
     expect(() => parseOrThrow(teachingCreateSchema, { ...base, subject: 'ASTROLOGY' })).toThrow('subject: errors.form.required');
   });
 
+  it("accepts a school subject only together with OTHER", () => {
+    expect(parseOrThrow(teachingCreateSchema, { ...base, subject: 'OTHER', customSubjectId: ' cs-1 ' })).toMatchObject({ subject: 'OTHER', customSubjectId: 'cs-1' });
+    expect(() => parseOrThrow(teachingCreateSchema, { ...base, customSubjectId: 'cs-1' })).toThrow('customSubjectId: errors.form.required');
+    expect(() => parseOrThrow(teachingCreateSchema, { ...base, subject: 'OTHER', customSubjectId: '' })).toThrow('customSubjectId: errors.form.required');
+  });
+
   it('rejects an impossible start date and a too long group name', () => {
     expect(() => parseOrThrow(teachingCreateSchema, { ...base, startsOn: '2026-02-31' })).toThrow('startsOn: errors.form.invalidDate');
     expect(() => parseOrThrow(teachingCreateSchema, { ...base, startsOn: '04.12.2026' })).toThrow('startsOn: errors.form.invalidDate');
@@ -33,6 +39,13 @@ describe('teachingPatchSchema', () => {
     expect(parseOrThrow(teachingPatchSchema, { subject: 'MATH' })).toEqual({ subject: 'MATH' });
     expect(parseOrThrow(teachingPatchSchema, { subject: null })).toEqual({ subject: null });
     expect(() => parseOrThrow(teachingPatchSchema, { subject: 'ASTROLOGY' })).toThrow('subject: errors.form.required');
+  });
+
+  it('accepts a school subject id alone, with OTHER or null; not with a catalogue subject', () => {
+    expect(parseOrThrow(teachingPatchSchema, { customSubjectId: 'cs-1' })).toEqual({ customSubjectId: 'cs-1' });
+    expect(parseOrThrow(teachingPatchSchema, { subject: 'OTHER', customSubjectId: 'cs-1' })).toEqual({ subject: 'OTHER', customSubjectId: 'cs-1' });
+    expect(parseOrThrow(teachingPatchSchema, { subject: 'MATH', customSubjectId: null })).toEqual({ subject: 'MATH', customSubjectId: null });
+    expect(() => parseOrThrow(teachingPatchSchema, { subject: 'MATH', customSubjectId: 'cs-1' })).toThrow('customSubjectId: errors.form.required');
   });
 
   it('accepts end: true (server-computed end date) and nothing else for it', () => {

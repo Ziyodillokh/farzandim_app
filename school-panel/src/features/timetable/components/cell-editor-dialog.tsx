@@ -6,16 +6,15 @@ import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { BellPeriod, LessonTeacherInput, TimetableTeacherOption, TimetableWeekday } from '@/data/contracts';
-import { TIMETABLE_ROOM_MAX, TIMETABLE_SUBJECT_KEYS, TIMETABLE_SUBJECT_MAX, TIMETABLE_TEACHER_MAX } from '@/data/schemas/timetable';
+import { TIMETABLE_ROOM_MAX, TIMETABLE_TEACHER_MAX } from '@/data/schemas/timetable';
+import { SubjectSelect } from '@/features/teaching/components/subject-select';
+import { useCustomSubjects } from '@/features/teaching/hooks';
+import { choiceOfTimetableText, type SubjectChoice, timetableTextOfChoice } from '@/features/teaching/subject-choice';
 import { useI18n } from '@/i18n';
-import { type CellValue, isCellEmpty, subjectChoice, validateCell } from '../lib/grid';
+import { type CellValue, isCellEmpty, validateCell } from '../lib/grid';
 import type { TeacherCell } from '../lib/lesson-teachers';
 import { LessonTeacherSection } from './lesson-teacher-section';
-
-/** «Boshqa…» tanlovi: fan nomi erkin matn sifatida kiritiladi. */
-const OTHER = '__other__';
 
 export type CellTarget = { weekday: TimetableWeekday; period: BellPeriod };
 
@@ -29,7 +28,8 @@ export type CellTeacherProps = {
 };
 
 /**
- * Bitta katakni tahrirlash: fan (ma'lum fanlar yoki «Boshqa…» + erkin matn), xona, o'qituvchi.
+ * Bitta katakni tahrirlash: fan (lug'atdagi fan, maktab fani yoki ro'yxat oxiridagi «Yangi fan qo'shish»), xona, o'qituvchi.
+ * Fan katakka matn bo'lib yoziladi (`timetableTextOfChoice`); ro'yxatda yo'q eski matn tanlov sifatida saqlanib turadi.
  * Hammasi bo'sh qoldirilsa — katak tozalanadi. Faqat `onApply` jadval qoralamasini o'zgartiradi.
  * Pastda — «Ilovadagi o'qituvchi» (`appTeacher`): u alohida, darhol saqlanadi.
  */
@@ -47,14 +47,15 @@ export function CellEditorDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const initial = subjectChoice(value?.subject ?? '');
-  const [selected, setSelected] = useState(initial.kind === 'known' ? initial.key : initial.kind === 'custom' ? OTHER : '');
-  const [custom, setCustom] = useState(initial.kind === 'custom' ? initial.text : '');
+  const customs = useCustomSubjects();
+  // `undefined` — fan hali o'zgartirilmagan: katak matni maktab fanlari ro'yxati yuklangach ham to'g'ri tanib olinsin.
+  const [picked, setPicked] = useState<SubjectChoice | null | undefined>(undefined);
+  const subject = picked !== undefined ? picked : choiceOfTimetableText(value?.subject ?? '', customs.data ?? []);
   const [room, setRoom] = useState(value?.room ?? '');
   const [teacher, setTeacher] = useState(value?.teacherName ?? '');
   const [showErrors, setShowErrors] = useState(false);
 
-  const next: CellValue = { subject: selected === OTHER ? custom.trim() : selected, room: room.trim(), teacherName: teacher.trim() };
+  const next: CellValue = { subject: timetableTextOfChoice(subject), room: room.trim(), teacherName: teacher.trim() };
   const error = validateCell(next);
   const subjectError = showErrors && error && (error === 'subjectRequired' || error === 'subjectTooLong') ? t(`timetable.errors.${error}`) : undefined;
   const roomError = showErrors && error === 'roomTooLong' ? t('timetable.errors.roomTooLong') : undefined;
@@ -77,34 +78,9 @@ export function CellEditorDialog({
           <DialogDescription>{t('timetable.editor.description', { start: target.period.start, end: target.period.end })}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4" noValidate>
-          <FormField label={t('timetable.editor.subject')} error={selected === OTHER ? undefined : subjectError ? { message: subjectError } : undefined}>
-            <Select value={selected} onValueChange={setSelected}>
-              <SelectTrigger aria-label={t('timetable.editor.subject')} aria-invalid={Boolean(subjectError) || undefined}>
-                <SelectValue placeholder={t('timetable.editor.subjectPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {TIMETABLE_SUBJECT_KEYS.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {t(`timetable.subjects.${key}`)}
-                  </SelectItem>
-                ))}
-                <SelectItem value={OTHER}>{t('timetable.editor.other')}</SelectItem>
-              </SelectContent>
-            </Select>
+          <FormField label={t('timetable.editor.subject')} error={subjectError ? { message: subjectError } : undefined}>
+            <SubjectSelect value={subject} onChange={setPicked} invalid={Boolean(subjectError)} />
           </FormField>
-          {selected === OTHER && (
-            <FormField label={t('timetable.editor.customSubject')} htmlFor="tt-custom" error={subjectError ? { message: subjectError } : undefined}>
-              <Input
-                id="tt-custom"
-                value={custom}
-                maxLength={TIMETABLE_SUBJECT_MAX}
-                placeholder={t('timetable.editor.customPlaceholder')}
-                aria-invalid={Boolean(subjectError) || undefined}
-                onChange={(e) => setCustom(e.target.value)}
-                autoFocus
-              />
-            </FormField>
-          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={t('timetable.editor.room')} htmlFor="tt-room" error={roomError ? { message: roomError } : undefined} optional>
               <Input id="tt-room" value={room} maxLength={TIMETABLE_ROOM_MAX} placeholder={t('timetable.editor.roomPlaceholder')} onChange={(e) => setRoom(e.target.value)} />

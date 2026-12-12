@@ -12,12 +12,15 @@ export const TEACHING_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM'
 export const teachingInclude = {
   staff: { select: { fullName: true, role: true } },
   class: { select: { name: true, grade: true, letter: true } },
+  customSubject: { select: { name: true } },
 } satisfies Prisma.SchoolTeachingAssignmentInclude;
 
 export interface TeachingKey {
   staffId: string;
   classId: string;
   subject: SchoolSubjectKey | null;
+  /** Maktabning o'z fani (`subject = OTHER`); turli maktab fanlari — turli yuklama. */
+  customSubjectId: string | null;
   groupName: string | null;
 }
 
@@ -32,6 +35,7 @@ export interface TeachingRowLike extends TeachingKey, TeachingSpan {
   createdAt: Date;
   staff: { fullName: string; role: SchoolStaffRole };
   class: { name: string; grade: number; letter: string };
+  customSubject: { name: string } | null;
 }
 
 export interface TeachingView {
@@ -42,6 +46,9 @@ export interface TeachingView {
   classId: string;
   className: string;
   subject: SchoolSubjectKey | null;
+  customSubjectId: string | null;
+  /** Maktabning o'z fani nomi; lug'atdagi fan — `null` (nomi panel tarjimasida). */
+  subjectName: string | null;
   groupName: string | null;
   startsOn: string;
   endsOn: string | null;
@@ -85,9 +92,15 @@ export function spansOverlap(a: TeachingSpan, b: TeachingSpan): boolean {
 
 const groupKey = (groupName: string | null) => (groupName ?? '').trim().toLowerCase();
 
-/** Bir xil yuklama: xodim, sinf, fan va guruh (guruh — registrsiz, `null` = bo'sh). */
+/** Bir xil yuklama: xodim, sinf, fan (maktab fani ham) va guruh (guruh — registrsiz, `null` = bo'sh). */
 export function sameTeachingKey(a: TeachingKey, b: TeachingKey): boolean {
-  return a.staffId === b.staffId && a.classId === b.classId && a.subject === b.subject && groupKey(a.groupName) === groupKey(b.groupName);
+  return (
+    a.staffId === b.staffId &&
+    a.classId === b.classId &&
+    a.subject === b.subject &&
+    a.customSubjectId === b.customSubjectId &&
+    groupKey(a.groupName) === groupKey(b.groupName)
+  );
 }
 
 /**
@@ -101,15 +114,32 @@ export function findDuplicate<T extends TeachingKey & TeachingSpan & { id: strin
   return rows.find((row) => row.id !== candidate.id && sameTeachingKey(row, candidate) && spansOverlap(row, candidate));
 }
 
-export type TeachingChanges = Partial<Pick<TeachingKey & TeachingSpan, 'subject' | 'groupName' | 'endsOn'>>;
+export type TeachingChanges = Partial<Pick<TeachingKey & TeachingSpan, 'subject' | 'customSubjectId' | 'groupName' | 'endsOn'>>;
+
+export interface TeachingPatch {
+  subject?: SchoolSubjectKey | null;
+  customSubjectId?: string | null;
+  groupName?: string | null;
+  endsOn?: string | null;
+}
+
+/**
+ * PATCH dan keyingi fan: maktab fani (id) berilsa — `OTHER` + o'sha fan; aks holda yuborilgan (yoki avvalgi) fan.
+ * Maktab fani faqat `OTHER` bilan yashaydi: lug'atdagi fan yoki «belgilanmagan» tanlansa — olib tashlanadi.
+ */
+function nextSubjectOf(before: TeachingKey, patch: TeachingPatch): Pick<TeachingKey, 'subject' | 'customSubjectId'> {
+  if (typeof patch.customSubjectId === 'string') return { subject: SchoolSubjectKey.OTHER, customSubjectId: patch.customSubjectId };
+  const subject = patch.subject !== undefined ? patch.subject : before.subject;
+  if (subject !== SchoolSubjectKey.OTHER) return { subject, customSubjectId: null };
+  return { subject, customSubjectId: patch.customSubjectId === null ? null : before.customSubjectId };
+}
 
 /** PATCH tanasidan faqat haqiqatan o'zgargan maydonlar (yuborilmagan — `undefined` — o'zgarmaydi). */
-export function teachingChanges(
-  before: TeachingKey & TeachingSpan,
-  patch: { subject?: SchoolSubjectKey | null; groupName?: string | null; endsOn?: string | null },
-): TeachingChanges {
+export function teachingChanges(before: TeachingKey & TeachingSpan, patch: TeachingPatch): TeachingChanges {
+  const next = nextSubjectOf(before, patch);
   return {
-    ...(patch.subject !== undefined && patch.subject !== before.subject && { subject: patch.subject }),
+    ...(next.subject !== before.subject && { subject: next.subject }),
+    ...(next.customSubjectId !== before.customSubjectId && { customSubjectId: next.customSubjectId }),
     ...(patch.groupName !== undefined && patch.groupName !== before.groupName && { groupName: patch.groupName }),
     ...(patch.endsOn !== undefined && patch.endsOn !== before.endsOn && { endsOn: patch.endsOn }),
   };
@@ -125,11 +155,12 @@ export function needsDuplicateCheck(before: TeachingKey & TeachingSpan, next: Te
   return next.endsOn === null || next.endsOn > before.endsOn;
 }
 
-/** Panel tartibi: sinf (raqam, harf) → fan (belgilanmagani birinchi) → xodim ismi → guruh → boshlanish. */
+/** Panel tartibi: sinf (raqam, harf) → fan (belgilanmagani birinchi; maktab fanlari — nomi bo'yicha) → xodim ismi → guruh → boshlanish. */
 export function compareTeachingRows(a: TeachingRowLike, b: TeachingRowLike): number {
   return (
     compareClasses(a.class, b.class) ||
     compareSubjects(a.subject, b.subject) ||
+    compareUz(a.customSubject?.name ?? '', b.customSubject?.name ?? '') ||
     compareUz(a.staff.fullName, b.staff.fullName) ||
     compareUz(a.groupName ?? '', b.groupName ?? '') ||
     a.startsOn.localeCompare(b.startsOn)
@@ -145,6 +176,8 @@ export function toTeachingView(row: TeachingRowLike, today: string): TeachingVie
     classId: row.classId,
     className: row.class.name,
     subject: row.subject,
+    customSubjectId: row.customSubjectId,
+    subjectName: row.customSubject?.name ?? null,
     groupName: row.groupName,
     startsOn: row.startsOn,
     endsOn: row.endsOn,
@@ -159,6 +192,7 @@ export function teachingAuditView(row: TeachingKey & TeachingSpan) {
     staffId: row.staffId,
     classId: row.classId,
     subject: row.subject,
+    customSubjectId: row.customSubjectId,
     groupName: row.groupName,
     startsOn: row.startsOn,
     endsOn: row.endsOn,

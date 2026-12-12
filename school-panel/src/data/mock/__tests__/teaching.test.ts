@@ -347,3 +347,62 @@ describe('xodim formasi: o\'tish qoidasi (backend `syncTeachingAssignments`)', (
     expect(rowsOf('stf-homeroom-7a')).toEqual(before);
   });
 });
+
+describe('maktab fanlari', () => {
+  beforeEach(fresh);
+
+  it("qo'shish: nom yig'iladi, takror yaratilmaydi, lug'atdagi fan nomi — SUBJECT_BUILTIN", async () => {
+    loginAs('DIRECTOR');
+    const arab = await teachingService.createCustomSubject({ name: '  Arab   tili ' });
+    expect(arab).toMatchObject({ name: 'Arab tili', inUse: false });
+    await expect(teachingService.createCustomSubject({ name: 'ARAB TILI' })).resolves.toEqual(arab);
+    await expect(teachingService.createCustomSubject({ name: 'Matematika' })).rejects.toMatchObject({ code: 'CONFLICT', detail: 'SUBJECT_BUILTIN' });
+    await expect(teachingService.createCustomSubject({ name: 'Информатика' })).rejects.toMatchObject({ code: 'CONFLICT', detail: 'SUBJECT_BUILTIN' });
+    await expect(teachingService.createCustomSubject({ name: 'A' })).rejects.toMatchObject({ code: 'VALIDATION' });
+    expect((await teachingService.customSubjects()).map((s) => s.name)).toEqual(['Arab tili']);
+  });
+
+  it("ruxsat: sinf rahbari (jadval) qo'sha oladi, o'chira olmaydi; fan o'qituvchisi — hech biri", async () => {
+    loginAs('HOMEROOM');
+    const created = await teachingService.createCustomSubject({ name: 'Shaxmat' });
+    await expect(teachingService.customSubjects()).resolves.toHaveLength(1);
+    await expect(teachingService.deleteCustomSubject(created.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    loginAsStaff(TEACHER, 'TEACHER');
+    await expect(teachingService.customSubjects()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(teachingService.createCustomSubject({ name: 'Robototexnika' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it("yuklamada: OTHER + maktab fani, nomi ko'rinadi; boshqa maktab fani takror emas; ishlatilgani o'chirilmaydi", async () => {
+    loginAs('DIRECTOR');
+    const arab = await teachingService.createCustomSubject({ name: 'Arab tili' });
+    const chess = await teachingService.createCustomSubject({ name: 'Shaxmat' });
+    const row = await teachingService.create({ staffId: TEACHER, classId: 'cls-8a', subject: 'OTHER', customSubjectId: arab.id });
+    expect(row).toMatchObject({ subject: 'OTHER', customSubjectId: arab.id, subjectName: 'Arab tili' });
+    await expect(teachingService.create({ staffId: TEACHER, classId: 'cls-8a', subject: 'OTHER', customSubjectId: arab.id })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      detail: 'TEACHING_DUPLICATE',
+    });
+    await expect(teachingService.create({ staffId: TEACHER, classId: 'cls-8a', subject: 'OTHER', customSubjectId: chess.id })).resolves.toMatchObject({
+      subjectName: 'Shaxmat',
+    });
+    await expect(teachingService.create({ staffId: TEACHER, classId: 'cls-8b', subject: 'MATH', customSubjectId: arab.id })).rejects.toMatchObject({ code: 'VALIDATION' });
+    await expect(teachingService.create({ staffId: TEACHER, classId: 'cls-8b', subject: 'OTHER', customSubjectId: 'yoq' })).rejects.toMatchObject({ code: 'VALIDATION' });
+
+    expect((await teachingService.customSubjects()).find((s) => s.id === arab.id)?.inUse).toBe(true);
+    await expect(teachingService.deleteCustomSubject(arab.id)).rejects.toMatchObject({ code: 'CONFLICT', detail: 'SUBJECT_IN_USE' });
+
+    // Lug'at faniga o'tilsa maktab fani olib tashlanadi — endi o'chirish mumkin.
+    const moved = await teachingService.update(row.id, { subject: 'PHYSICS', customSubjectId: null });
+    expect(moved).toMatchObject({ subject: 'PHYSICS', customSubjectId: null, subjectName: null });
+    await expect(teachingService.deleteCustomSubject(arab.id)).resolves.toBeUndefined();
+    expect((await teachingService.customSubjects()).map((s) => s.name)).toEqual(['Shaxmat']);
+  });
+
+  it("tahrirda bir maktab fanidan boshqasiga o'tish", async () => {
+    loginAs('DIRECTOR');
+    const arab = await teachingService.createCustomSubject({ name: 'Arab tili' });
+    const chess = await teachingService.createCustomSubject({ name: 'Shaxmat' });
+    const row = await teachingService.create({ staffId: TEACHER, classId: 'cls-8a', subject: 'OTHER', customSubjectId: arab.id });
+    await expect(teachingService.update(row.id, { subject: 'OTHER', customSubjectId: chess.id })).resolves.toMatchObject({ customSubjectId: chess.id, subjectName: 'Shaxmat' });
+  });
+});

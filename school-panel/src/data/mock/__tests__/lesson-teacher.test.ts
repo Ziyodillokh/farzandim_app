@@ -38,6 +38,15 @@ describe('nameMatches', () => {
 });
 
 describe('resolveLessonTeacher', () => {
+  it("maktab fani: jadvaldagi nom (registrsiz) shu fan yuklamasi bor yagona o'qituvchiga; ism undan ustun", () => {
+    const arab: TeachingCandidate = { staffId: 'arab', fullName: 'Yusupov Anvar', subject: 'OTHER', customName: 'Arab tili' };
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: 'PRIMARY' };
+    expect(resolveLessonTeacher(lesson({ subject: ' arab  TILI ' }), [arab, primary, malika])).toEqual({ staffId: 'arab', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: 'Arab tili', teacherName: 'Tosheva M.' }), [arab, malika])).toEqual({ staffId: 'malika', source: 'AUTO' });
+    // Ikki o'qituvchi bir xil maktab fanida — ikki ma'noli: hech kim (boshlang'ich o'qituvchiga ham emas).
+    expect(resolveLessonTeacher(lesson({ subject: 'Arab tili' }), [arab, { ...arab, staffId: 'arab2' }, primary])).toBeNull();
+  });
+
   it("avtomatik: jadvaldagi ism → aniq fan kaliti → keng to'plam, faqat bir ma'noli", () => {
     expect(resolveLessonTeacher(lesson(), [malika, jasur])).toEqual({ staffId: 'malika', source: 'AUTO' });
     expect(resolveLessonTeacher(lesson({ subject: 'algebra' }), [malika, dilnoza])).toEqual({ staffId: 'dilnoza', source: 'AUTO' });

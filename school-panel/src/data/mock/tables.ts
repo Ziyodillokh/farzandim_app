@@ -120,12 +120,17 @@ export type MockTeachingAssignment = {
   staffId: string;
   classId: string;
   subject: SubjectKey | null;
+  /** Maktab fani (`subject = OTHER`). Eski saqlangan bazada yo'q — `null` deb o'qiladi. */
+  customSubjectId?: string | null;
   groupName: string | null;
   startsOn: string;
   endsOn: string | null;
   createdAt: string;
   createdById: string | null;
 };
+
+/** Maktabning o'z fani (mock, backend `school_custom_subjects`). `nameKey` — takrorni aniqlash uchun normallashtirilgan nom. */
+export type MockCustomSubject = { id: string; name: string; nameKey: string; createdAt: string; createdById: string | null };
 
 /**
  * Dars o'rinbosari (mock, backend `school_substitutions`, TZ U37): sinf × sana × dars raqami — bitta o'rinbosar. O'tgan kunlarniki
@@ -209,6 +214,8 @@ export type Tables = {
   staffSim?: { date: string };
   /** Dars yuklamasi (TZ P14) — fan o'qituvchisi sinf doirasi shu jadvaldan (`staff-scope.ts`). */
   teachingAssignments: MockTeachingAssignment[];
+  /** Maktab fanlari (lug'atda yo'q). Eski saqlangan bazada yo'q — bo'sh ro'yxat deb o'qiladi. */
+  customSubjects?: MockCustomSubject[];
   /** Dars o'rinbosarlari (TZ U37). Eski saqlangan bazada yo'q — bo'sh ro'yxat deb o'qiladi. */
   substitutions?: MockSubstitution[];
   /** Simulyator holati: qaysi sana va qaysi daqiqagacha qayta ishlangan. */

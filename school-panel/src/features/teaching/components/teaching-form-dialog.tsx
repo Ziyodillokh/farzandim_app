@@ -7,20 +7,20 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { SubjectKey } from '@/data/contracts';
 import { clockToday } from '@/data/mock/clock';
 import { TEACHING_GROUP_MAX, teachingCreateSchema } from '@/data/schemas/teaching';
 import { useClassOptions } from '@/features/students/hooks';
 import { useI18n } from '@/i18n';
 import { useCreateTeaching, useTeachingStaffOptions } from '../hooks';
+import { type SubjectChoice, teachingFieldsOf } from '../subject-choice';
 import { SubjectSelect } from './subject-select';
 
 type Field = 'staffId' | 'classId' | 'subject' | 'groupName' | 'startsOn';
 type FieldErrors = Partial<Record<Field, string>>;
 
-type Draft = { staffId: string; classId: string; subject: SubjectKey | ''; groupName: string; startsOn: string };
+type Draft = { staffId: string; classId: string; subject: SubjectChoice | null; groupName: string; startsOn: string };
 
-const emptyDraft = (): Draft => ({ staffId: '', classId: '', subject: '', groupName: '', startsOn: clockToday() });
+const emptyDraft = (): Draft => ({ staffId: '', classId: '', subject: null, groupName: '', startsOn: clockToday() });
 
 /** «Yuklama qo'shish»: o'qituvchi (faol fan o'qituvchisi / sinf rahbari), sinf, fan, ixtiyoriy guruh va boshlanish sanasi. */
 export function TeachingFormDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -44,15 +44,21 @@ export function TeachingFormDialog({ open, onOpenChange }: { open: boolean; onOp
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const parsed = teachingCreateSchema.safeParse({ ...draft, subject: draft.subject || undefined, startsOn: draft.startsOn || undefined });
+    const fields = draft.subject ? teachingFieldsOf(draft.subject) : null;
+    const parsed = teachingCreateSchema.safeParse({
+      ...draft,
+      subject: fields?.subject,
+      customSubjectId: fields?.customSubjectId ?? undefined,
+      startsOn: draft.startsOn || undefined,
+    });
     if (!parsed.success) {
       const next: FieldErrors = {};
-      for (const issue of parsed.error.issues) next[issue.path[0] as Field] ??= issue.message;
+      for (const issue of parsed.error.issues) next[(issue.path[0] === 'customSubjectId' ? 'subject' : issue.path[0]) as Field] ??= issue.message;
       setErrors(next);
       return;
     }
-    const { groupName, ...rest } = parsed.data;
-    create.mutate({ ...rest, ...(groupName ? { groupName } : {}) }, { onSuccess: () => onOpenChange(false) });
+    const { groupName, customSubjectId, ...rest } = parsed.data;
+    create.mutate({ ...rest, ...(customSubjectId ? { customSubjectId } : {}), ...(groupName ? { groupName } : {}) }, { onSuccess: () => onOpenChange(false) });
   };
 
   const error = (field: Field) => (errors[field] ? { message: errors[field] === 'errors.form.tooLong' ? t('errors.form.tooLong', { max: TEACHING_GROUP_MAX }) : errors[field] } : undefined);

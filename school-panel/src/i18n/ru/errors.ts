@@ -31,6 +31,8 @@ export const errors: DeepString<typeof uz> = {
     ALREADY_ENROLLED:
       'Этот ребёнок уже подключён к другому активному ученику — подтвердить нельзя. Можно отклонить запрос и освободить место ученика',
     TEACHING_DUPLICATE: 'Этот учитель уже ведёт этот предмет в этом классе (в этой группе)',
+    SUBJECT_BUILTIN: 'Этот предмет уже есть в списке — выберите его из списка',
+    SUBJECT_IN_USE: 'Предмет используется в учебной нагрузке — сначала измените предмет в нагрузке',
   },
   parentThread: {
     alreadyLeadership: 'Вы — руководство: передавать эту переписку не нужно, она уже у вас',
@@ -47,6 +49,7 @@ export const errors: DeepString<typeof uz> = {
     required: 'Обязательное поле',
     tooShort: 'Минимум {min} символов',
     tooLong: 'Максимум {max} символов',
+    customSubjectLimit: 'Предметов школы должно быть не больше 100',
     invalidPhone: 'Телефон: +998 XX XXX XX XX',
     invalidEmail: 'Неверный email',
     invalidHandle: 'Например: @maktab14 или t.me/maktab14 (3–40 букв, цифр, _ или .)',

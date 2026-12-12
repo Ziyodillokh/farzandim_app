@@ -28,6 +28,8 @@ export const errors = {
     ALREADY_ENROLLED:
       'Bu bola allaqachon boshqa faol oʻquvchiga ulangan — tasdiqlab boʻlmaydi. Soʻrovni rad etib, oʻquvchi oʻrnini boʻshatishingiz mumkin',
     TEACHING_DUPLICATE: 'Bu oʻqituvchi shu sinfda shu fandan (shu guruhda) allaqachon dars beradi',
+    SUBJECT_BUILTIN: 'Bu fan roʻyxatda bor — uni roʻyxatdan tanlang',
+    SUBJECT_IN_USE: 'Bu fan dars yuklamasida ishlatilgan — avval yuklamadagi fanni oʻzgartiring',
   },
   parentThread: {
     alreadyLeadership: 'Siz rahbariyatsiz — bu suhbatni bildirish shart emas, u allaqachon sizda',
@@ -45,6 +47,7 @@ export const errors = {
     required: 'Majburiy maydon',
     tooShort: 'Kamida {min} ta belgi',
     tooLong: 'Ko\'pi bilan {max} ta belgi',
+    customSubjectLimit: 'Maktab fanlari 100 tadan oshmasligi kerak',
     invalidPhone: 'Telefon: +998 XX XXX XX XX',
     invalidEmail: 'Email noto\'g\'ri',
     invalidUrl: 'Havola https:// bilan boshlanishi kerak',

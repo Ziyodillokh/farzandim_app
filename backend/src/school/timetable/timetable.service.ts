@@ -7,6 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, SchoolClass, SchoolShift, SchoolTimetableLesson } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { assertCan, assertClassInScope, SchoolActor } from '../auth/school-actor';
+import { compareUz } from '../common/list-query';
 import { SchoolAuditService } from '../common/school-audit.service';
 import { conflict, notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
@@ -54,14 +55,18 @@ const byDayAndPeriod = (a: SchoolTimetableLesson, b: SchoolTimetableLesson) =>
 
 const slotKey = (l: { weekday: number; periodNo: number }) => `${l.weekday}:${l.periodNo}`;
 
-/** Sinf o'qituvchilari (qo'lda bog'lash tanlovi uchun): har xodim bir marta, barcha fanlari bilan, ism bo'yicha. */
+/**
+ * Sinf o'qituvchilari (qo'lda bog'lash tanlovi uchun): har xodim bir marta, barcha fanlari bilan, ism bo'yicha.
+ * `customSubjects` — maktabning o'z fanlari nomlari (`subjects` da ular `OTHER` bo'lib turadi).
+ */
 const teacherOptions = (candidates: readonly TeachingCandidate[]) => {
   const staffIds = [...new Set(candidates.map((c) => c.staffId))];
   return staffIds
     .map((staffId) => {
       const rows = candidates.filter((c) => c.staffId === staffId);
       const subjects = [...new Set(rows.flatMap((c) => (c.subject ? [c.subject] : [])))].sort();
-      return { staffId, fullName: rows[0].fullName, subjects };
+      const customSubjects = [...new Set(rows.flatMap((c) => (c.customName ? [c.customName] : [])))].sort(compareUz);
+      return { staffId, fullName: rows[0].fullName, subjects, customSubjects };
     })
     .sort((a, b) => a.fullName.localeCompare(b.fullName) || a.staffId.localeCompare(b.staffId));
 };

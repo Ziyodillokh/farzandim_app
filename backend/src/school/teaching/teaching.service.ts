@@ -37,10 +37,13 @@ type TeachingRow = Prisma.SchoolTeachingAssignmentGetPayload<{ include: typeof t
 export const teachingDuplicate = (duplicateId: string) =>
   new ConflictException({ code: 'TEACHING_DUPLICATE', message: 'Teaching assignment already exists', duplicateId });
 
-const describeRow = (row: { staff: { fullName: string }; class: { name: string }; subject: string | null; groupName: string | null }) =>
-  `${row.staff.fullName} — ${row.class.name}, ${row.subject ?? 'fan belgilanmagan'}${row.groupName ? ` (${row.groupName})` : ''}`;
+/** Audit uchun fan nomi: maktab fani — nomi, lug'atdagi — kaliti. */
+const subjectOf = (row: Pick<TeachingRow, 'subject' | 'customSubject'>) => row.customSubject?.name ?? row.subject;
 
-const auditParams = (row: TeachingRow) => ({ staff: row.staff.fullName, className: row.class.name, subject: row.subject ?? '' });
+const describeRow = (row: TeachingRow) =>
+  `${row.staff.fullName} — ${row.class.name}, ${subjectOf(row) ?? 'fan belgilanmagan'}${row.groupName ? ` (${row.groupName})` : ''}`;
+
+const auditParams = (row: TeachingRow) => ({ staff: row.staff.fullName, className: row.class.name, subject: subjectOf(row) ?? '' });
 
 @Injectable()
 export class TeachingService {
@@ -88,8 +91,10 @@ export class TeachingService {
       if (!staff) throw invalid(`staffId: ${teachingMsg.staff}`);
       const cls = await tx.schoolClass.findFirst({ where: { id: data.classId, schoolId: actor.schoolId }, select: { id: true } });
       if (!cls) throw notFound(data.classId);
+      const customSubjectId = data.customSubjectId ?? null;
+      if (customSubjectId) await assertCustomSubject(tx, actor.schoolId, customSubjectId);
 
-      const key: TeachingKey = { staffId: staff.id, classId: cls.id, subject: data.subject, groupName: data.groupName };
+      const key: TeachingKey = { staffId: staff.id, classId: cls.id, subject: data.subject, customSubjectId, groupName: data.groupName };
       await assertNoDuplicate(tx, { ...key, startsOn, endsOn: null });
       const row = await tx.schoolTeachingAssignment.create({
         data: { schoolId: actor.schoolId, ...key, startsOn, createdById: actor.staffId },
@@ -127,6 +132,7 @@ export class TeachingService {
 
       const changes = teachingChanges(before, data.end ? { ...data, endsOn: endingDate(before, today) } : data);
       if (Object.keys(changes).length === 0) return toTeachingView(before, today);
+      if (changes.customSubjectId) await assertCustomSubject(tx, actor.schoolId, changes.customSubjectId);
       const next = { ...before, ...changes };
       if (needsDuplicateCheck(before, next)) await assertNoDuplicate(tx, next);
 
@@ -152,11 +158,17 @@ export class TeachingService {
   }
 }
 
+/** Maktab fani shu maktabniki (boshqa maktabning fani — forma xatosi, mavjudligi oshkor qilinmaydi). */
+async function assertCustomSubject(tx: Tx, schoolId: string, id: string): Promise<void> {
+  const subject = await tx.schoolCustomSubject.findFirst({ where: { id, schoolId }, select: { id: true } });
+  if (!subject) throw invalid('customSubjectId: errors.form.required');
+}
+
 /** Maktab yuklamalari yozuvi ketma-ket: parallel so'rovlar takror tekshiruvidan birga o'tib ketmasin. */
 async function assertNoDuplicate(tx: Tx, candidate: TeachingKey & TeachingSpan & { id?: string }): Promise<void> {
   const rows = await tx.schoolTeachingAssignment.findMany({
-    where: { staffId: candidate.staffId, classId: candidate.classId, subject: candidate.subject },
-    select: { id: true, staffId: true, classId: true, subject: true, groupName: true, startsOn: true, endsOn: true },
+    where: { staffId: candidate.staffId, classId: candidate.classId, subject: candidate.subject, customSubjectId: candidate.customSubjectId },
+    select: { id: true, staffId: true, classId: true, subject: true, customSubjectId: true, groupName: true, startsOn: true, endsOn: true },
   });
   const duplicate = findDuplicate(candidate, rows);
   if (duplicate) throw teachingDuplicate(duplicate.id);

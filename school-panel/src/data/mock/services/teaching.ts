@@ -1,13 +1,21 @@
-import type { RoleKey, SubjectKey, TeachingAssignment, TeachingFilter } from '@/data/contracts';
+import type { CustomSubject, RoleKey, SubjectKey, TeachingAssignment, TeachingFilter } from '@/data/contracts';
 import { ServiceError, SUBJECT_KEYS } from '@/data/contracts';
-import { teachingCreateSchema, teachingUpdateSchema, type TeachingCreateInput, type TeachingUpdateInput } from '@/data/schemas/teaching';
+import {
+  type CustomSubjectCreateInput,
+  customSubjectCreateSchema,
+  teachingCreateSchema,
+  teachingUpdateSchema,
+  type TeachingCreateInput,
+  type TeachingUpdateInput,
+} from '@/data/schemas/teaching';
 import { parseOrThrow } from '@/data/schemas/validate';
+import { builtinSubjectOf, subjectNameKey } from '@/lib/school-subjects';
 import { toLocalIso } from '../calendar';
 import { clockNow, clockToday } from '../clock';
-import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
+import { type Actor, assertCan, assertCanAny, currentActor, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
 import { compareClasses } from '../lookups';
-import type { MockTeachingAssignment, Tables } from '../tables';
+import type { MockCustomSubject, MockTeachingAssignment, Tables } from '../tables';
 import { isTeachingActive, isTeachingOpen, sameTeachingGroup, syncTeacherClassIds, teachingEndFor, teachingSpansOverlap } from '../teaching';
 
 /**
@@ -17,8 +25,30 @@ import { isTeachingActive, isTeachingOpen, sameTeachingGroup, syncTeacherClassId
 const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
 const DUPLICATE = 'TEACHING_DUPLICATE';
 const SUBJECT_ORDER = new Map<SubjectKey, number>(SUBJECT_KEYS.map((k, i) => [k, i]));
+/** Maktab fanlari chegarasi (backend bilan bir xil). */
+const MAX_CUSTOM_SUBJECTS = 100;
 
 type AuditAction = 'teaching.assign' | 'teaching.update' | 'teaching.end';
+
+const customSubjectsOf = (t: Tables): MockCustomSubject[] => t.customSubjects ?? [];
+const customIdOf = (a: Pick<MockTeachingAssignment, 'customSubjectId'>): string | null => a.customSubjectId ?? null;
+const customNameOf = (t: Tables, id: string | null): string | null => (id ? (customSubjectsOf(t).find((s) => s.id === id)?.name ?? null) : null);
+
+/** Maktab fani shu maktabda bormi (yo'q — 400, backend bilan bir xil). */
+function assertCustomSubject(t: Tables, id: string | null | undefined): void {
+  if (id && !customSubjectsOf(t).some((s) => s.id === id)) throw new ServiceError('VALIDATION', 'customSubjectId: errors.form.required');
+}
+
+/** Qatorning maktab fani: lug'atdagi fanga o'tilsa — olib tashlanadi (`customSubjectId` faqat `OTHER` bilan). */
+function nextCustomId(before: MockTeachingAssignment, data: { subject?: SubjectKey | null; customSubjectId?: string | null }): string | null {
+  const subject = data.subject !== undefined ? data.subject : before.subject;
+  if (subject !== 'OTHER') return null;
+  return data.customSubjectId !== undefined ? data.customSubjectId : data.subject !== undefined && data.subject !== before.subject ? null : customIdOf(before);
+}
+
+function toCustomView(t: Tables, s: MockCustomSubject): CustomSubject {
+  return { id: s.id, name: s.name, inUse: t.teachingAssignments.some((a) => customIdOf(a) === s.id) };
+}
 
 /** Fan tartibi: belgilanmagan birinchi, keyin lug'at tartibida (backend enum tartibi). */
 const subjectRank = (subject: SubjectKey | null): number => (subject === null ? -1 : (SUBJECT_ORDER.get(subject) ?? SUBJECT_KEYS.length));
@@ -35,6 +65,8 @@ function toView(t: Tables, a: MockTeachingAssignment, today: string): TeachingAs
     classId: a.classId,
     className: cls.name,
     subject: a.subject,
+    customSubjectId: customIdOf(a),
+    subjectName: customNameOf(t, customIdOf(a)),
     groupName: a.groupName,
     startsOn: a.startsOn,
     endsOn: a.endsOn,
@@ -57,6 +89,7 @@ function compareRows(t: Tables) {
     return (
       (ca && cb ? compareClasses(ca, cb) : a.className.localeCompare(b.className, 'uz')) ||
       subjectRank(a.subject) - subjectRank(b.subject) ||
+      (a.subjectName ?? '').localeCompare(b.subjectName ?? '', 'uz') ||
       a.staffName.localeCompare(b.staffName, 'uz') ||
       (a.groupName ?? '').localeCompare(b.groupName ?? '', 'uz') ||
       a.startsOn.localeCompare(b.startsOn)
@@ -64,7 +97,7 @@ function compareRows(t: Tables) {
   };
 }
 
-type Candidate = Pick<MockTeachingAssignment, 'staffId' | 'classId' | 'subject' | 'groupName' | 'startsOn' | 'endsOn'> & { id?: string };
+type Candidate = Pick<MockTeachingAssignment, 'staffId' | 'classId' | 'subject' | 'customSubjectId' | 'groupName' | 'startsOn' | 'endsOn'> & { id?: string };
 
 /**
  * Takror (409 `TEACHING_DUPLICATE`): bir xil xodim, sinf, fan va guruh (katta-kichik harfsiz; `null` — butun sinf) va muddatlari
@@ -77,6 +110,7 @@ function assertNotDuplicate(t: Tables, row: Candidate): void {
       a.staffId === row.staffId &&
       a.classId === row.classId &&
       a.subject === row.subject &&
+      customIdOf(a) === customIdOf(row) &&
       sameTeachingGroup(a.groupName, row.groupName) &&
       teachingSpansOverlap(a, row),
   );
@@ -94,6 +128,7 @@ const auditView = (a: MockTeachingAssignment) => ({
   staffId: a.staffId,
   classId: a.classId,
   subject: a.subject,
+  customSubjectId: customIdOf(a),
   groupName: a.groupName,
   startsOn: a.startsOn,
   endsOn: a.endsOn,
@@ -104,8 +139,9 @@ function audit(t: Tables, actor: Actor, action: AuditAction, before: MockTeachin
   const staff = t.staff.find((s) => s.id === after.staffId)?.fullName ?? after.staffId;
   const className = t.classes.find((c) => c.id === after.classId)?.name ?? after.classId;
   const ended = action === 'teaching.end' && after.endsOn ? after.endsOn : null;
-  const params = { staff, className, subject: after.subject ?? '', ...(ended && { endsOn: ended }) };
-  const what = `${staff} — ${className}, ${after.subject ?? 'fan belgilanmagan'}${after.groupName ? ` (${after.groupName})` : ''}`;
+  const subject = customNameOf(t, customIdOf(after)) ?? after.subject;
+  const params = { staff, className, subject: subject ?? '', ...(ended && { endsOn: ended }) };
+  const what = `${staff} — ${className}, ${subject ?? 'fan belgilanmagan'}${after.groupName ? ` (${after.groupName})` : ''}`;
   const summary =
     action === 'teaching.assign' ? `Dars yuklamasi berildi: ${what}` : ended ? `Dars yuklamasi tugatildi (${ended}): ${what}` : `Dars yuklamasi yangilandi: ${what}`;
   writeAudit(t, actor, 'STAFF', action, summary, after.id, before && auditView(before), auditView(after), params);
@@ -116,7 +152,7 @@ function audit(t: Tables, actor: Actor, action: AuditAction, before: MockTeachin
  * uzaydi (tugash olib tashlandi yoki keyinroq). Qisqartirish (tugatish) yangi kesishma yaratmaydi.
  */
 function needsDuplicateCheck(before: MockTeachingAssignment, next: MockTeachingAssignment): boolean {
-  if (before.subject !== next.subject || !sameTeachingGroup(before.groupName, next.groupName)) return true;
+  if (before.subject !== next.subject || customIdOf(before) !== customIdOf(next) || !sameTeachingGroup(before.groupName, next.groupName)) return true;
   return before.endsOn !== null && (next.endsOn === null || next.endsOn > before.endsOn);
 }
 
@@ -146,7 +182,13 @@ export const teachingService = {
       assertEligibleStaff(t, data.staffId);
       if (!t.classes.some((c) => c.id === data.classId)) throw new ServiceError('NOT_FOUND', data.classId);
       const today = clockToday();
-      const draft: Candidate = { staffId: data.staffId, classId: data.classId, subject: data.subject, groupName: data.groupName, startsOn: data.startsOn ?? today, endsOn: null };
+      assertCustomSubject(t, data.customSubjectId);
+      const draft: Candidate = {
+        staffId: data.staffId,
+        classId: data.classId,
+        subject: data.subject,
+        customSubjectId: data.subject === 'OTHER' ? (data.customSubjectId ?? null) : null,
+        groupName: data.groupName, startsOn: data.startsOn ?? today, endsOn: null };
       assertNotDuplicate(t, draft);
       const row: MockTeachingAssignment = { id: newId('ta'), ...draft, createdAt: toLocalIso(clockNow()), createdById: actor.staffId };
       t.teachingAssignments = [...t.teachingAssignments, row];
@@ -166,14 +208,18 @@ export const teachingService = {
       const before = t.teachingAssignments.find((a) => a.id === id);
       if (!before) throw new ServiceError('NOT_FOUND', id);
       const today = clockToday();
+      assertCustomSubject(t, data.customSubjectId);
       const next: MockTeachingAssignment = {
         ...before,
         ...(data.subject !== undefined && { subject: data.subject }),
+        customSubjectId: nextCustomId(before, data),
         ...(data.groupName !== undefined && { groupName: data.groupName }),
         ...(data.endsOn !== undefined && { endsOn: data.endsOn }),
         ...(data.end && { endsOn: teachingEndFor(before, today) }),
       };
-      if (next.subject === before.subject && next.groupName === before.groupName && next.endsOn === before.endsOn) return viewOrThrow(t, before, today);
+      const unchanged =
+        next.subject === before.subject && next.customSubjectId === customIdOf(before) && next.groupName === before.groupName && next.endsOn === before.endsOn;
+      if (unchanged) return viewOrThrow(t, before, today);
       if (needsDuplicateCheck(before, next)) assertNotDuplicate(t, next);
       t.teachingAssignments = t.teachingAssignments.map((a) => (a.id === id ? next : a));
       syncTeacherClassIds(t, next.staffId, today);
@@ -181,6 +227,52 @@ export const teachingService = {
       const ended = next.endsOn !== before.endsOn && next.endsOn !== null;
       audit(t, actor, ended ? 'teaching.end' : 'teaching.update', before, next);
       return viewOrThrow(t, next, today);
+    });
+  },
+
+  /** Maktab fanlari (lug'atda yo'q), nomi bo'yicha. Dars yuklamasi yoki jadvalini boshqaruvchilar ko'radi. */
+  async customSubjects(): Promise<CustomSubject[]> {
+    await latency(40, 100);
+    assertCanAny(currentActor(), ['teaching.manage', 'timetable.manage']);
+    const t = getTables();
+    return customSubjectsOf(t)
+      .map((s) => toCustomView(t, s))
+      .sort((a, b) => a.name.localeCompare(b.name, 'uz'));
+  },
+
+  /**
+   * Maktab fani qo'shish. Shu nomli fan bor bo'lsa — o'sha qaytadi (takror yaratilmaydi); lug'atdagi fan nomi — 409
+   * `SUBJECT_BUILTIN` (lug'atdan tanlanadi).
+   */
+  async createCustomSubject(input: CustomSubjectCreateInput): Promise<CustomSubject> {
+    await latency();
+    const actor = currentActor();
+    assertCanAny(actor, ['teaching.manage', 'timetable.manage']);
+    const { name } = parseOrThrow(customSubjectCreateSchema, input);
+    return transact((t) => {
+      if (builtinSubjectOf(name)) throw new ServiceError('CONFLICT', 'subject builtin', 'SUBJECT_BUILTIN');
+      const nameKey = subjectNameKey(name);
+      const existing = customSubjectsOf(t).find((s) => s.nameKey === nameKey);
+      if (existing) return toCustomView(t, existing);
+      if (customSubjectsOf(t).length >= MAX_CUSTOM_SUBJECTS) throw new ServiceError('VALIDATION', 'name: errors.form.customSubjectLimit');
+      const row: MockCustomSubject = { id: newId('subj'), name, nameKey, createdAt: toLocalIso(clockNow()), createdById: actor.staffId };
+      t.customSubjects = [...customSubjectsOf(t), row];
+      writeAudit(t, actor, 'STAFF', 'subject.create', `Maktab fani qo'shildi: ${name}`, row.id, null, { name }, { name });
+      return toCustomView(t, row);
+    });
+  },
+
+  /** Maktab fanini o'chirish (`teaching.manage`): dars yuklamasida ishlatilgan bo'lsa — 409 `SUBJECT_IN_USE`. Jadval kataklari matn — tegilmaydi. */
+  async deleteCustomSubject(id: string): Promise<void> {
+    await latency();
+    const actor = currentActor();
+    assertCan(actor, 'teaching.manage');
+    transact((t) => {
+      const row = customSubjectsOf(t).find((s) => s.id === id);
+      if (!row) throw new ServiceError('NOT_FOUND', id);
+      if (t.teachingAssignments.some((a) => customIdOf(a) === id)) throw new ServiceError('CONFLICT', 'subject in use', 'SUBJECT_IN_USE');
+      t.customSubjects = customSubjectsOf(t).filter((s) => s.id !== id);
+      writeAudit(t, actor, 'STAFF', 'subject.delete', `Maktab fani o'chirildi: ${row.name}`, id, { name: row.name }, null, { name: row.name });
     });
   },
 };

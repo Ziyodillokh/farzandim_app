@@ -25,10 +25,15 @@ export async function teachingCandidatesOf(
       ...activeTeachingWhere(today),
       staff: { active: true, anonymizedAt: null },
     },
-    select: { classId: true, staffId: true, subject: true, staff: { select: { fullName: true } } },
+    select: { classId: true, staffId: true, subject: true, staff: { select: { fullName: true } }, customSubject: { select: { name: true } } },
   });
   for (const row of rows) {
-    byClass.get(row.classId)?.push({ staffId: row.staffId, fullName: row.staff.fullName, subject: row.subject });
+    byClass.get(row.classId)?.push({
+      staffId: row.staffId,
+      fullName: row.staff.fullName,
+      subject: row.subject,
+      customName: row.customSubject?.name ?? null,
+    });
   }
   return byClass;
 }

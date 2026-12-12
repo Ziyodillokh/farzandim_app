@@ -1,13 +1,16 @@
 import { hashString } from '@/lib/rng';
 import type { useI18n } from '@/i18n';
 import { TIMETABLE_SUBJECT_KEYS } from '@/data/schemas/timetable';
+import { builtinSubjectOf } from '@/lib/school-subjects';
 import { isKnownSubject } from './grid';
 
 type T = ReturnType<typeof useI18n>['t'];
 
-/** Ma'lum fan kaliti → tarjima; erkin matn o'zi ko'rsatiladi. */
+/** Ma'lum fan kaliti → tarjima; lug'at fanining nomi («Algebra») — joriy tilda; boshqa matn (maktab fani) o'zi ko'rsatiladi. */
 export function subjectLabel(t: T, subject: string): string {
-  return isKnownSubject(subject) ? t(`timetable.subjects.${subject}`) : subject;
+  if (isKnownSubject(subject)) return t(`timetable.subjects.${subject}`);
+  const builtin = builtinSubjectOf(subject);
+  return builtin ? t(`enums.schoolSubject.${builtin}`) : subject;
 }
 
 /** Katak foni: fan bo'yicha barqaror rang (to'liq klass satrlari — Tailwind skaneri uchun). */

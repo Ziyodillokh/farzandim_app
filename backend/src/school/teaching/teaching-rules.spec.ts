@@ -20,12 +20,14 @@ const row = (id: string, over: Partial<TeachingRowLike> = {}): TeachingRowLike =
   staffId: 't1',
   classId: 'c-7a',
   subject: 'MATH',
+  customSubjectId: null,
   groupName: null,
   startsOn: '2026-09-01',
   endsOn: null,
   createdAt: new Date('2026-09-01T03:00:00Z'),
   staff: { fullName: 'Rasulov Botir', role: 'TEACHER' },
   class: { name: '7-A', grade: 7, letter: 'A' },
+  customSubject: null,
   ...over,
 });
 
@@ -97,10 +99,17 @@ describe('sameTeachingKey', () => {
     expect(sameTeachingKey(row('a'), row('b', { classId: 'c-8b' }))).toBe(false);
     expect(sameTeachingKey(row('a'), row('b', { staffId: 't2' }))).toBe(false);
   });
+
+  it("tells the school's own subjects apart (same custom subject — same key)", () => {
+    const arabic = { subject: 'OTHER' as const, customSubjectId: 'cs-arabic' };
+    expect(sameTeachingKey(row('a', arabic), row('b', arabic))).toBe(true);
+    expect(sameTeachingKey(row('a', arabic), row('b', { ...arabic, customSubjectId: 'cs-robotics' }))).toBe(false);
+    expect(sameTeachingKey(row('a', arabic), row('b', { ...arabic, customSubjectId: null }))).toBe(false);
+  });
 });
 
 describe('findDuplicate', () => {
-  const candidate = { staffId: 't1', classId: 'c-7a', subject: 'MATH' as const, groupName: null, startsOn: TODAY, endsOn: null };
+  const candidate = { staffId: 't1', classId: 'c-7a', subject: 'MATH' as const, customSubjectId: null, groupName: null, startsOn: TODAY, endsOn: null };
 
   it('finds an active or future assignment with the same key', () => {
     expect(findDuplicate(candidate, [row('active')])?.id).toBe('active');
@@ -118,6 +127,12 @@ describe('findDuplicate', () => {
     expect(findDuplicate(candidate, rows)).toBeUndefined();
     expect(findDuplicate({ ...candidate, id: 'self' }, [row('self')])).toBeUndefined();
   });
+
+  it("a different school subject is not a duplicate, the same one is", () => {
+    const arabic = { ...candidate, subject: 'OTHER' as const, customSubjectId: 'cs-arabic' };
+    expect(findDuplicate(arabic, [row('robotics', { subject: 'OTHER', customSubjectId: 'cs-robotics' })])).toBeUndefined();
+    expect(findDuplicate(arabic, [row('arabic', { subject: 'OTHER', customSubjectId: 'cs-arabic' })])?.id).toBe('arabic');
+  });
 });
 
 describe('teachingChanges', () => {
@@ -133,12 +148,30 @@ describe('teachingChanges', () => {
     expect(teachingChanges(row('a', { endsOn: '2026-12-03' }), { endsOn: null })).toEqual({ endsOn: null });
     expect(teachingChanges(row('a'), { subject: null })).toEqual({ subject: null });
   });
+
+  it("a school subject id makes the subject OTHER (also when subject is not sent)", () => {
+    expect(teachingChanges(row('a'), { customSubjectId: 'cs-arabic' })).toEqual({ subject: 'OTHER', customSubjectId: 'cs-arabic' });
+    expect(teachingChanges(before, { subject: 'OTHER', customSubjectId: 'cs-arabic' })).toEqual({ subject: 'OTHER', customSubjectId: 'cs-arabic' });
+    const arabic = row('a', { subject: 'OTHER', customSubjectId: 'cs-arabic' });
+    expect(teachingChanges(arabic, { customSubjectId: 'cs-robotics' })).toEqual({ customSubjectId: 'cs-robotics' });
+    expect(teachingChanges(arabic, { customSubjectId: 'cs-arabic' })).toEqual({});
+  });
+
+  it('a catalogue subject or "not set" drops the school subject; plain OTHER keeps it unless null is sent', () => {
+    const arabic = row('a', { subject: 'OTHER', customSubjectId: 'cs-arabic' });
+    expect(teachingChanges(arabic, { subject: 'MATH' })).toEqual({ subject: 'MATH', customSubjectId: null });
+    expect(teachingChanges(arabic, { subject: null })).toEqual({ subject: null, customSubjectId: null });
+    expect(teachingChanges(arabic, { subject: 'OTHER' })).toEqual({});
+    expect(teachingChanges(arabic, { subject: 'OTHER', customSubjectId: null })).toEqual({ customSubjectId: null });
+    expect(teachingChanges(arabic, { groupName: '1-guruh' })).toEqual({ groupName: '1-guruh' });
+  });
 });
 
 describe('needsDuplicateCheck', () => {
-  it('checks when the subject or group changes', () => {
+  it('checks when the subject (school subject too) or group changes', () => {
     expect(needsDuplicateCheck(row('a', { subject: null }), row('a'))).toBe(true);
     expect(needsDuplicateCheck(row('a'), row('a', { groupName: '1-guruh' }))).toBe(true);
+    expect(needsDuplicateCheck(row('a', { subject: 'OTHER', customSubjectId: 'x' }), row('a', { subject: 'OTHER', customSubjectId: 'y' }))).toBe(true);
   });
 
   it('checks when the span grows (end removed or moved later), not when it shrinks', () => {
@@ -171,6 +204,12 @@ describe('compareTeachingRows', () => {
       '10a-math',
     ]);
   });
+
+  it("orders the school's own subjects (OTHER) by name", () => {
+    const other = (id: string, name: string) => row(id, { subject: 'OTHER', customSubjectId: id, customSubject: { name } });
+    const rows = [other('robotics', 'Robototexnika'), other('arabic', 'Arab tili'), row('math')];
+    expect([...rows].sort(compareTeachingRows).map((r) => r.id)).toEqual(['math', 'arabic', 'robotics']);
+  });
 });
 
 describe('toTeachingView', () => {
@@ -183,6 +222,8 @@ describe('toTeachingView', () => {
       classId: 'c-7a',
       className: '7-A',
       subject: 'MATH',
+      customSubjectId: null,
+      subjectName: null,
       groupName: '1-guruh',
       startsOn: '2026-09-01',
       endsOn: null,
@@ -190,5 +231,10 @@ describe('toTeachingView', () => {
       createdAt: '2026-09-01T03:00:00.000Z',
     });
     expect(toTeachingView(row('b', { endsOn: '2026-12-03' }), TODAY).active).toBe(false);
+  });
+
+  it("exposes the school subject's id and name", () => {
+    const view = toTeachingView(row('a', { subject: 'OTHER', customSubjectId: 'cs-arabic', customSubject: { name: 'Arab tili' } }), TODAY);
+    expect(view).toMatchObject({ subject: 'OTHER', customSubjectId: 'cs-arabic', subjectName: 'Arab tili' });
   });
 });
