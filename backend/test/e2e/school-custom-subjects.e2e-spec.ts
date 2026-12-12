@@ -103,8 +103,15 @@ describe('School maktab fanlari', () => {
     await teaching(w.director, 'PATCH', `/${row.id}`, { end: true });
     expect((await subjects(w.director, 'DELETE', `/${arabic.id}`)).statusCode).toBe(409);
 
-    const audit = await t.prisma.schoolAuditLog.findFirstOrThrow({ where: { schoolId: w.schoolId, action: 'teaching.assign' } });
-    expect(audit.params).toMatchObject({ subject: 'Arab tili' });
+    // Ikki «teaching.assign» yozuvi bor (Arab tili, Robototexnika): tartibi kafolatlanmagan.
+    const audit = await t.prisma.schoolAuditLog.findMany({ where: { schoolId: w.schoolId, action: 'teaching.assign' } });
+    expect(audit.map((a) => a.params)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ subject: 'Arab tili' }),
+        expect.objectContaining({ subject: 'Robototexnika' }),
+      ]),
+    );
+    expect(audit).toHaveLength(2);
   });
 
   it('boshqa maktab: fani ko\'rinmaydi, yuklamaga berilmaydi va o\'chirilmaydi', async () => {
