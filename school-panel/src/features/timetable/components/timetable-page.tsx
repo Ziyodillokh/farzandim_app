@@ -35,6 +35,7 @@ import {
 import { type TeacherCell, teacherCells, unresolvedCount } from '../lib/lesson-teachers';
 import { useTimetableDraft } from '../use-timetable-draft';
 import { CellEditorDialog, type CellTarget, type CellTeachers } from './cell-editor-dialog';
+import { CopyClassDialog } from './copy-class-dialog';
 import { CopyDayDialog } from './copy-day-dialog';
 import { SubstitutionsSection } from './substitutions-section';
 import { TimetableGrid } from './timetable-grid';
@@ -67,6 +68,7 @@ export function TimetablePage() {
 
   const [editing, setEditing] = useState<CellTarget | null>(null);
   const [copying, setCopying] = useState(false);
+  const [copyingClass, setCopyingClass] = useState(false);
   const [pendingClass, setPendingClass] = useState<string | null>(null);
   const [saveErrors, setSaveErrors] = useState<SaveErrorMap | null>(null);
 
@@ -75,6 +77,7 @@ export function TimetablePage() {
   const orphans = useMemo(() => (timetable.data ? orphanLessons(timetable.data.lessons, timetable.data.shift.periods).length : 0), [timetable.data]);
   const selectedClass = classes.data?.find((c) => c.id === classId);
   const className = selectedClass?.name ?? '';
+  const otherClasses = useMemo(() => (classes.data ?? []).filter((c) => c.id !== classId), [classes.data, classId]);
   const canSubstitute = Boolean(
     canManage && session && selectedClass && (ROLES[session.role].scope === 'SCHOOL' || selectedClass.homeroomStaffId === session.staffId),
   );
@@ -180,6 +183,7 @@ export function TimetablePage() {
           isDirty={draft.isDirty}
           isSaving={save.isPending}
           onCopy={() => setCopying(true)}
+          onCopyClass={otherClasses.length > 0 && ready ? () => setCopyingClass(true) : undefined}
           onDiscard={() => {
             draft.discard();
             setSaveErrors(null);
@@ -241,6 +245,22 @@ export function TimetablePage() {
           onApply={(next) => {
             changeGrid(() => next);
             setCopying(false);
+          }}
+        />
+      )}
+      {copyingClass && timetable.data && (
+        <CopyClassDialog
+          classes={otherClasses}
+          targetName={className}
+          targetPeriods={timetable.data.shift.periods}
+          targetTeachers={classTeachers}
+          currentCount={filledCount(draft.draft)}
+          canAssign={canAssign}
+          onClose={() => setCopyingClass(false)}
+          onApply={(next, sourceName) => {
+            changeGrid(() => next);
+            setCopyingClass(false);
+            toast.success(t('timetable.copyClass.done', { source: sourceName }));
           }}
         />
       )}
