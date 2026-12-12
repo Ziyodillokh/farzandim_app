@@ -29,6 +29,8 @@ const PERIODS: BellPeriod[] = [
   { no: 3, start: '09:45', end: '10:30', kind: 'LESSON' },
 ];
 const NOS = [1, 2, 3];
+/** `toLessons` har darsda o'qituvchi tanlovini aniq yuboradi (`null` — tanlanmagan, avtomatik). */
+const unpinned = (lessons: TimetableLesson[]) => lessons.map((l) => ({ ...l, teacherStaffId: null }));
 
 const LESSONS: TimetableLesson[] = [
   { weekday: 1, periodNo: 1, subject: 'math', room: '205', teacherName: 'Rasulova M.' },
@@ -45,22 +47,27 @@ describe('lessonPeriods', () => {
 
 describe('toGrid ↔ toLessons', () => {
   it('aylanib kelganda ma\'lumot o\'zgarmaydi (kun, davr tartibida)', () => {
-    expect(toLessons(toGrid(LESSONS), PERIODS)).toEqual(LESSONS);
+    expect(toLessons(toGrid(LESSONS), PERIODS)).toEqual(unpinned(LESSONS));
+  });
+
+  it('tanlangan o\'qituvchi saqlanadi (jadval ko\'rinishidan — faqat qo\'lda bog\'langani)', () => {
+    const pinned: TimetableLesson[] = [{ weekday: 1, periodNo: 1, subject: 'math', teacherStaffId: 'stf-1' }];
+    expect(toLessons(toGrid(pinned), PERIODS)).toEqual(pinned);
   });
 
   it('bo\'sh xona va o\'qituvchi yuborilmaydi; matn kesiladi', () => {
     const grid = toGrid([{ weekday: 3, periodNo: 1, subject: '  history  ', room: '   ', teacherName: null }]);
-    expect(toLessons(grid, PERIODS)).toEqual([{ weekday: 3, periodNo: 1, subject: 'history' }]);
+    expect(toLessons(grid, PERIODS)).toEqual([{ weekday: 3, periodNo: 1, subject: 'history', teacherStaffId: null }]);
   });
 
   it('fani bo\'sh katak (faqat xona) yuborilmaydi', () => {
-    const grid = setCell({}, 1, 1, { subject: '', room: '101', teacherName: '' });
+    const grid = setCell({}, 1, 1, { subject: '', room: '101', teacherName: '', teacherStaffId: '' });
     expect(toLessons(grid, PERIODS)).toEqual([]);
   });
 
   it('smenada yo\'q davr yoki noto\'g\'ri kun jadvalga tushmaydi, orphan sifatida topiladi', () => {
     const lessons: TimetableLesson[] = [...LESSONS, { weekday: 1, periodNo: 9, subject: 'math' }, { weekday: 7 as never, periodNo: 1, subject: 'math' }];
-    expect(toLessons(toGrid(lessons), PERIODS)).toEqual(LESSONS);
+    expect(toLessons(toGrid(lessons), PERIODS)).toEqual(unpinned(LESSONS));
     expect(orphanLessons(lessons, PERIODS)).toHaveLength(2);
     expect(orphanLessons(LESSONS, PERIODS)).toEqual([]);
   });
@@ -73,11 +80,11 @@ describe('toGrid ↔ toLessons', () => {
 describe('setCell', () => {
   it('yangi grid qaytaradi, asl o\'zgarmaydi; bo\'sh qiymat katakni olib tashlaydi', () => {
     const base = toGrid(LESSONS);
-    const next = setCell(base, 4, 2, { subject: 'physics', room: '', teacherName: '' });
+    const next = setCell(base, 4, 2, { subject: 'physics', room: '', teacherName: '', teacherStaffId: '' });
     expect(base[cellKey(4, 2)]).toBeUndefined();
     expect(next[cellKey(4, 2)]?.subject).toBe('physics');
     expect(setCell(next, 4, 2, null)[cellKey(4, 2)]).toBeUndefined();
-    expect(setCell(next, 4, 2, { subject: ' ', room: '', teacherName: '' })[cellKey(4, 2)]).toBeUndefined();
+    expect(setCell(next, 4, 2, { subject: ' ', room: '', teacherName: '', teacherStaffId: '' })[cellKey(4, 2)]).toBeUndefined();
   });
 });
 
@@ -90,7 +97,7 @@ describe('copyDay (dushanbani boshqa kunlarga)', () => {
   it('maqsad kunlarni manba kun bilan to\'liq almashtiradi', () => {
     const grid = { ...monday, ...toGrid([{ weekday: 2, periodNo: 3, subject: 'history' }]) };
     const next = copyDay(grid, 1, [2, 3], NOS);
-    expect(next[cellKey(2, 1)]).toEqual({ subject: 'math', room: '205', teacherName: '' });
+    expect(next[cellKey(2, 1)]).toEqual({ subject: 'math', room: '205', teacherName: '', teacherStaffId: '' });
     expect(next[cellKey(3, 2)]?.subject).toBe('native');
     // Manbada 3-dars yo'q — Seshanbadagi 3-dars ham bo'shaydi.
     expect(next[cellKey(2, 3)]).toBeUndefined();
@@ -133,7 +140,7 @@ describe('gridsEqual (o\'zgarish nazorati)', () => {
     const a = toGrid(LESSONS);
     const b = toGrid([...LESSONS].reverse());
     expect(gridsEqual(a, b)).toBe(true);
-    expect(gridsEqual(a, setCell(a, 5, 1, { subject: 'math', room: '', teacherName: '' }))).toBe(false);
+    expect(gridsEqual(a, setCell(a, 5, 1, { subject: 'math', room: '', teacherName: '', teacherStaffId: '' }))).toBe(false);
     expect(gridsEqual(a, setCell(a, 1, 1, { ...a[cellKey(1, 1)]!, room: '206' }))).toBe(false);
   });
 });
@@ -141,16 +148,16 @@ describe('gridsEqual (o\'zgarish nazorati)', () => {
 describe('validatePeriod / validateGrid', () => {
   it('fansiz to\'ldirilgan katak va uzun matn xato; bo\'sh katak xato emas', () => {
     expect(validateCell(undefined)).toBeNull();
-    expect(validateCell({ subject: '', room: '', teacherName: '' })).toBeNull();
-    expect(validateCell({ subject: '', room: '12', teacherName: '' })).toBe('subjectRequired');
-    expect(validateCell({ subject: 'x'.repeat(61), room: '', teacherName: '' })).toBe('subjectTooLong');
-    expect(validateCell({ subject: 'x'.repeat(60), room: '', teacherName: '' })).toBeNull();
-    expect(validateCell({ subject: 'math', room: 'r'.repeat(21), teacherName: '' })).toBe('roomTooLong');
-    expect(validateCell({ subject: 'math', room: '', teacherName: 't'.repeat(81) })).toBe('teacherTooLong');
+    expect(validateCell({ subject: '', room: '', teacherName: '', teacherStaffId: '' })).toBeNull();
+    expect(validateCell({ subject: '', room: '12', teacherName: '', teacherStaffId: '' })).toBe('subjectRequired');
+    expect(validateCell({ subject: 'x'.repeat(61), room: '', teacherName: '', teacherStaffId: '' })).toBe('subjectTooLong');
+    expect(validateCell({ subject: 'x'.repeat(60), room: '', teacherName: '', teacherStaffId: '' })).toBeNull();
+    expect(validateCell({ subject: 'math', room: 'r'.repeat(21), teacherName: '', teacherStaffId: '' })).toBe('roomTooLong');
+    expect(validateCell({ subject: 'math', room: '', teacherName: 't'.repeat(81), teacherStaffId: '' })).toBe('teacherTooLong');
   });
 
   it('faqat smena davrlaridagi kataklar tekshiriladi', () => {
-    const grid = { ...toGrid(LESSONS), [cellKey(2, 1)]: { subject: '', room: '5', teacherName: '' }, [cellKey(2, 9)]: { subject: '', room: '5', teacherName: '' } };
+    const grid = { ...toGrid(LESSONS), [cellKey(2, 1)]: { subject: '', room: '5', teacherName: '', teacherStaffId: '' }, [cellKey(2, 9)]: { subject: '', room: '5', teacherName: '', teacherStaffId: '' } };
     expect(validateGrid(grid, PERIODS)).toEqual({ [cellKey(2, 1)]: 'subjectRequired' });
     expect(isCellEmpty(grid[cellKey(2, 9)])).toBe(false);
   });

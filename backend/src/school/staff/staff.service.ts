@@ -106,7 +106,7 @@ export class StaffService {
     assertCanAny(actor, ['staff.view', 'classes.manage']);
     const staff = await this.prisma.schoolStaff.findMany({
       where: { schoolId: actor.schoolId, active: true, ...(role && { role }) },
-      select: { id: true, fullName: true, role: true },
+      select: { id: true, fullName: true, role: true, position: true },
     });
     return staff.sort((a, b) => compareUz(a.fullName, b.fullName));
   }

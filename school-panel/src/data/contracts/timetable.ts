@@ -15,6 +15,11 @@ export type TimetableLesson = {
   subject: string;
   room?: string | null;
   teacherName?: string | null;
+  /**
+   * `PUT` da — darsning o'qituvchisi: xodim id — qo'lda bog'lanadi (`teaching.manage` egasi saqlasa, dars yuklamasi jadvaldan
+   * o'zi tuziladi); `null` — bog'lanmagan (avtomatik aniqlanadi); yo'q — eski xatti-harakat (fan o'zgarmasa bog'lanish qoladi).
+   */
+  teacherStaffId?: Id | null;
 };
 
 export type TimetableShift = { id: Id; name: string; periods: BellPeriod[] };
@@ -31,7 +36,7 @@ export type TimetableLessonTeacher = { staffId: Id; fullName: string; source: 'P
  */
 export type TimetableLessonView = TimetableLesson & { id: Id; teacher: TimetableLessonTeacher | null; teacherPinned: boolean };
 
-/** Sinfda faol dars yuklamasi bor o'qituvchi — qo'lda bog'lash tanlovi (har xodim bir marta, ism bo'yicha). */
+/** Sinfda faol dars yuklamasi bor o'qituvchi (har xodim bir marta, ism bo'yicha) — katakdagi o'qituvchi tanlovi uchun. */
 export type TimetableTeacherOption = {
   staffId: Id;
   fullName: string;
@@ -43,11 +48,11 @@ export type TimetableTeacherOption = {
 /** `GET /school/timetable/classes/:classId`. */
 export type ClassTimetable = { classId: Id; shift: TimetableShift; lessons: TimetableLessonView[]; teachers: TimetableTeacherOption[] };
 
-/**
- * `PATCH /school/timetable/lessons/:lessonId/teacher` (`teaching.manage`): `AUTO` — avtomatik tanlovga qaytarish; `PINNED` —
- * shu sinfda faol yuklamasi bor xodimga (aks holda `CONFLICT`) yoki `staffId: null` — «o'qituvchisiz». Darhol saqlanadi.
- */
-export type LessonTeacherInput = { mode: 'AUTO' } | { mode: 'PINNED'; staffId: Id | null };
+/** Jadval saqlanganda dars yuklamasidagi o'zgarish (faqat `teaching.manage` egasi saqlasa; aks holda nollar). */
+export type TimetableTeachingSync = { created: number; ended: number };
+
+/** `PUT` javobi: jadval + jadvaldan tuzilgan dars yuklamasi xulosasi (eski backend yubormaydi). */
+export type SavedClassTimetable = ClassTimetable & { teachingSync?: TimetableTeachingSync };
 
 /** `PUT /school/timetable/classes/:classId` — haftani to'liq almashtiradi. */
 export type TimetableInput = { lessons: TimetableLesson[] };

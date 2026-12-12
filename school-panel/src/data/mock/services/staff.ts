@@ -48,7 +48,8 @@ export type StaffSummary = { total: number; active: number; inactive: number; de
 
 export type AuditFilter = ListQuery & { module?: AuditModule; actorId?: string; from?: string; to?: string };
 
-export type StaffOption = { id: string; fullName: string; role: RoleKey };
+/** `position` — lavozim («Matematika oʻqituvchisi»): jadvalda o'qituvchini fani bo'yicha taklif qilish uchun (eski backend yubormaydi). */
+export type StaffOption = { id: string; fullName: string; role: RoleKey; position?: string };
 
 const EXPORT_PAGE_LIMIT = 500;
 const OPTIONS_PERMISSIONS: readonly Permission[] = ['staff.view', 'classes.manage'];
@@ -168,7 +169,7 @@ export const staffService = {
     assertCanAny(actor, OPTIONS_PERMISSIONS);
     return getTables()
       .staff.filter((s) => s.active && (!role || s.role === role))
-      .map((s) => ({ id: s.id, fullName: s.fullName, role: s.role }))
+      .map((s) => ({ id: s.id, fullName: s.fullName, role: s.role, position: s.position }))
       .sort((a, b) => a.fullName.localeCompare(b.fullName, 'uz'));
   },
 

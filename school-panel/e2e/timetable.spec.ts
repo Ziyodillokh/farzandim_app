@@ -75,3 +75,37 @@ test('direktor: har qanday sinfni tanlaydi; o\'zgarmagan jadvalda chiqish ogohla
   await expect(page).toHaveURL(/\/school\/classes\/?$/);
   expect(errors).toEqual([]);
 });
+
+test("direktor: fan tanlansa — shu fan o'qituvchilari; boshqa o'qituvchi tanlansa, saqlashda «Dars yuklamasi»ga o'zi qo'shiladi", async ({ page }) => {
+  const errors = trackErrors(page);
+  await login(page, 'direktor', 'Direktor2026');
+  await page.goto(url('/timetable'));
+  await page.getByRole('combobox', { name: 'Sinf' }).click();
+  await page.getByRole('option', { name: '9-B' }).click();
+  await expect(page.getByRole('grid')).toHaveAttribute('aria-label', /9-B/);
+
+  await page.locator('[data-cell="1:1"]').click();
+  const dialog = page.getByRole('dialog').filter({ has: page.getByLabel(/Xona/) });
+  await dialog.getByRole('combobox', { name: 'Fan' }).click();
+  await page.getByRole('option', { name: 'Fizika', exact: true }).click();
+  await expect(dialog.getByText(/Dars yuklamasi.+o.zi qo.shiladi/)).toBeVisible();
+
+  const teacherSelect = dialog.getByRole('combobox', { name: /O.qituvchi/ });
+  await teacherSelect.click();
+  await expect(page.getByRole('group').filter({ hasText: /Shu fan o.qituvchilari/ })).toBeVisible();
+  await page.getByRole('group').filter({ hasText: /Boshqa o.qituvchilar/ }).getByRole('option').first().click();
+  const teacher = (await teacherSelect.innerText()).trim();
+  expect(teacher.length).toBeGreaterThan(3);
+  await dialog.getByRole('button', { name: /Qo.llash/ }).click();
+  await expect(page.locator('[data-cell="1:1"]')).toContainText('Fizika');
+
+  await page.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(page.getByText(/Dars yuklamasi yangilandi: 1 ta qo.shildi/)).toBeVisible();
+  await expect(page.getByText('Hammasi saqlangan')).toBeVisible();
+  await expect(page.locator('[data-cell="1:1"]')).toContainText(teacher.split(' ')[0] ?? teacher);
+
+  await page.goto(url('/teaching'));
+  const row = page.getByRole('row').filter({ hasText: teacher }).filter({ hasText: '9-B' });
+  await expect(row).toContainText('Fizika');
+  expect(errors).toEqual([]);
+});

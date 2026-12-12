@@ -22,6 +22,24 @@ export function uzSubjectName(key: SubjectKey): string {
   return uzEnums.schoolSubject[key];
 }
 
+export function ruSubjectName(key: SubjectKey): string {
+  return ruEnums.schoolSubject[key];
+}
+
+/** Bir-birini qoplaydigan fanlar (backend `subjectKeysOf`): «Matematika» darsini «Algebra» o'qituvchisi ham o'tishi mumkin. */
+const RELATED_SUBJECTS: Readonly<Partial<Record<SubjectKey, readonly SubjectKey[]>>> = {
+  MATH: ['MATH', 'ALGEBRA', 'GEOMETRY'],
+  ALGEBRA: ['ALGEBRA', 'MATH'],
+  GEOMETRY: ['GEOMETRY', 'MATH'],
+  NATIVE: ['NATIVE', 'UZBEK'],
+  UZBEK: ['UZBEK', 'NATIVE'],
+};
+
+/** Fanning o'zi va unga yaqin fanlar (birinchisi — o'zi). */
+export function relatedSubjectKeys(key: SubjectKey): readonly SubjectKey[] {
+  return RELATED_SUBJECTS[key] ?? [key];
+}
+
 const KEY_BY_NAME: ReadonlyMap<string, SubjectKey> = new Map(
   SUBJECT_KEYS.flatMap((key) => [
     [subjectNameKey(uzEnums.schoolSubject[key]), key] as const,

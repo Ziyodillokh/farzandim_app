@@ -48,6 +48,7 @@ export const errors = {
     tooShort: 'Kamida {min} ta belgi',
     tooLong: 'Ko\'pi bilan {max} ta belgi',
     customSubjectLimit: 'Maktab fanlari 100 tadan oshmasligi kerak',
+    invalidTeacher: 'Bu oʻqituvchini tanlab boʻlmaydi',
     invalidPhone: 'Telefon: +998 XX XXX XX XX',
     invalidEmail: 'Email noto\'g\'ri',
     invalidUrl: 'Havola https:// bilan boshlanishi kerak',

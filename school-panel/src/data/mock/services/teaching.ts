@@ -1,6 +1,8 @@
-import type { CustomSubject, RoleKey, SubjectKey, TeachingAssignment, TeachingFilter } from '@/data/contracts';
+import type { CustomSubject, IsoDate, RoleKey, SubjectKey, TeachingAssignment, TeachingFilter, TimetableTeachingSync } from '@/data/contracts';
 import { ServiceError, SUBJECT_KEYS } from '@/data/contracts';
 import {
+  CUSTOM_SUBJECT_MAX,
+  CUSTOM_SUBJECT_MIN,
   type CustomSubjectCreateInput,
   customSubjectCreateSchema,
   teachingCreateSchema,
@@ -17,6 +19,7 @@ import { getTables, transact } from '../db';
 import { compareClasses } from '../lookups';
 import type { MockCustomSubject, MockTeachingAssignment, Tables } from '../tables';
 import { isTeachingActive, isTeachingOpen, sameTeachingGroup, syncTeacherClassIds, teachingEndFor, teachingSpansOverlap } from '../teaching';
+import { lessonSubjectTarget, planTeachingSync, type SyncLesson } from '../timetable-teaching-sync';
 
 /**
  * «Dars yuklamasi» (demo): backend `GET/POST/PATCH /school/teaching-assignments` bilan bir xil qoidalar. Faqat `teaching.manage`
@@ -136,7 +139,7 @@ const auditView = (a: MockTeachingAssignment) => ({
 });
 
 /** Audit (backend bilan bir xil): `teaching.assign` / `teaching.update` / `teaching.end`, modul STAFF, `{ staff, className, subject[, endsOn] }`. */
-function audit(t: Tables, actor: Actor, action: AuditAction, before: MockTeachingAssignment | null, after: MockTeachingAssignment): void {
+function audit(t: Tables, actor: Actor, action: AuditAction, before: MockTeachingAssignment | null, after: MockTeachingAssignment, note = ''): void {
   const staff = t.staff.find((s) => s.id === after.staffId)?.fullName ?? after.staffId;
   const className = t.classes.find((c) => c.id === after.classId)?.name ?? after.classId;
   const ended = action === 'teaching.end' && after.endsOn ? after.endsOn : null;
@@ -145,7 +148,68 @@ function audit(t: Tables, actor: Actor, action: AuditAction, before: MockTeachin
   const what = `${staff} — ${className}, ${subject ?? 'fan belgilanmagan'}${after.groupName ? ` (${after.groupName})` : ''}`;
   const summary =
     action === 'teaching.assign' ? `Dars yuklamasi berildi: ${what}` : ended ? `Dars yuklamasi tugatildi (${ended}): ${what}` : `Dars yuklamasi yangilandi: ${what}`;
-  writeAudit(t, actor, 'STAFF', action, summary, after.id, before && auditView(before), auditView(after), params);
+  writeAudit(t, actor, 'STAFF', action, `${summary}${note}`, after.id, before && auditView(before), auditView(after), params);
+}
+
+/**
+ * Dars jadvalidan dars yuklamasi (backend `TimetableService.replace`, faqat `teaching.manage`; qoidalar — `timetable-teaching-sync.ts`).
+ * Aniq o'qituvchili darsning fani lug'atda ham, maktab fanlarida ham bo'lmasa — maktab fani yaratiladi. `t` — `transact` qoralamasi.
+ */
+export function syncTeachingFromTimetable(
+  t: Tables,
+  actor: Actor,
+  classId: string,
+  lessons: readonly { subject: string; teacherStaffId: string | null }[],
+  today: IsoDate,
+): TimetableTeachingSync {
+  // Avval aniq o'qituvchili darslar uchun yetishmagan maktab fanlari (backend kabi), keyin barcha darslar yangi ro'yxat bilan.
+  lessons.forEach((lesson, index) => {
+    const target = lesson.teacherStaffId ? lessonSubjectTarget(lesson.subject, customSubjectsOf(t)) : null;
+    if (!target || !('newCustomName' in target)) return;
+    const name = target.newCustomName;
+    if (name.length < CUSTOM_SUBJECT_MIN) throw new ServiceError('VALIDATION', `lessons.${index}.subject: errors.form.tooShort`);
+    if (name.length > CUSTOM_SUBJECT_MAX) throw new ServiceError('VALIDATION', `lessons.${index}.subject: errors.form.tooLong`);
+    if (customSubjectsOf(t).length >= MAX_CUSTOM_SUBJECTS) throw new ServiceError('VALIDATION', `lessons.${index}.subject: errors.form.customSubjectLimit`);
+    const row: MockCustomSubject = { id: newId('subj'), name, nameKey: subjectNameKey(name), createdAt: toLocalIso(clockNow()), createdById: actor.staffId };
+    t.customSubjects = [...customSubjectsOf(t), row];
+    writeAudit(t, actor, 'STAFF', 'subject.create', `Maktab fani qo'shildi: ${name} (dars jadvalidan)`, row.id, null, { name }, { name });
+  });
+  const synced = lessons.flatMap((lesson): SyncLesson[] => {
+    const target = lessonSubjectTarget(lesson.subject, customSubjectsOf(t));
+    return target && !('newCustomName' in target) ? [{ teacherStaffId: lesson.teacherStaffId, target }] : [];
+  });
+  const open = t.teachingAssignments.filter((a) => a.classId === classId && isTeachingOpen(a, today));
+  const plan = planTeachingSync({ lessons: synced, open, today });
+  const note = ' (dars jadvalidan)';
+  const created = plan.create.map(
+    (c): MockTeachingAssignment => ({
+      id: newId('ta'),
+      staffId: c.staffId,
+      classId,
+      subject: c.subject,
+      customSubjectId: c.customSubjectId,
+      groupName: null,
+      startsOn: today,
+      endsOn: null,
+      createdAt: toLocalIso(clockNow()),
+      createdById: actor.staffId,
+    }),
+  );
+  const ending = new Set(plan.end);
+  const endedRows: { before: MockTeachingAssignment; after: MockTeachingAssignment }[] = [];
+  t.teachingAssignments = [
+    ...t.teachingAssignments.map((a) => {
+      if (!ending.has(a.id)) return a;
+      const after = { ...a, endsOn: teachingEndFor(a, today) };
+      endedRows.push({ before: a, after });
+      return after;
+    }),
+    ...created,
+  ];
+  for (const row of created) audit(t, actor, 'teaching.assign', null, row, note);
+  for (const { before, after } of endedRows) audit(t, actor, 'teaching.end', before, after, note);
+  for (const staffId of new Set([...created, ...endedRows.map((e) => e.after)].map((a) => a.staffId))) syncTeacherClassIds(t, staffId, today);
+  return { created: created.length, ended: endedRows.length };
 }
 
 /**

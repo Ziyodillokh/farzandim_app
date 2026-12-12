@@ -167,46 +167,71 @@ describe("dars jadvali: darsning o'qituvchisi (P16)", () => {
     ]);
   });
 
-  it("qo'lda bog'lash, «o'qituvchisiz» va avtomatikka qaytarish; jurnalda", async () => {
-    await timetableService.save(CLS, { lessons: [lesson(1, 3, 'Robototexnika')] });
-    const { id } = await slot(1, 3);
+  const withTeacher = (l: TimetableLesson, teacherStaffId: string | null): TimetableLesson => ({ ...l, teacherStaffId });
+  const englishRows = () => getTables().teachingAssignments.filter((a) => a.classId === CLS && a.subject === 'ENGLISH');
 
-    const pinned = await timetableService.pinTeacher(id, { mode: 'PINNED', staffId: DILNOZA });
-    expect(pinned).toMatchObject({ teacher: { staffId: DILNOZA, source: 'PINNED' }, teacherPinned: true });
-    expect(getTables().audit.at(-1)).toMatchObject({ action: 'timetable.teacher' });
-
-    expect(await timetableService.pinTeacher(id, { mode: 'PINNED', staffId: null })).toMatchObject({ teacher: null, teacherPinned: true });
-    expect(await timetableService.pinTeacher(id, { mode: 'AUTO' })).toMatchObject({ teacher: null, teacherPinned: false });
-  });
-
-  it("faqat shu sinfda yuklamasi bor xodimga (CONFLICT); teaching.manage yo'q — FORBIDDEN; noma'lum dars — NOT_FOUND", async () => {
-    await timetableService.save(CLS, { lessons: [lesson(1, 1, 'math')] });
-    const { id } = await slot(1, 1);
-
-    await expect(timetableService.pinTeacher(id, { mode: 'PINNED', staffId: 'stf-homeroom-7a' })).rejects.toMatchObject({ code: 'CONFLICT' });
-    await expect(timetableService.pinTeacher('yoq', { mode: 'AUTO' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    loginAs('HOMEROOM');
-    await expect(timetableService.pinTeacher(id, { mode: 'PINNED', staffId: MALIKA })).rejects.toMatchObject({ code: 'FORBIDDEN' });
-  });
-
-  it("yuklamasi tugagan xodimga bog'lanish amalda emas: teacherPinned — false, o'qituvchi avtomatik (bo'lmasa — aniqlanmagan)", async () => {
-    await timetableService.save(CLS, { lessons: [lesson(1, 3, 'Robototexnika')] });
-    await timetableService.pinTeacher((await slot(1, 3)).id, { mode: 'PINNED', staffId: DILNOZA });
-    transact((t) => {
-      t.teachingAssignments = t.teachingAssignments.map((a) => (a.staffId === DILNOZA ? { ...a, endsOn: '2026-09-02' } : a));
-    });
-
-    expect(await slot(1, 3)).toMatchObject({ teacher: null, teacherPinned: false });
-  });
-
-  it("haftalik saqlashda bog'lanish shu katakda qoladi (fan o'zgarmasa); fan o'zgarsa — tushadi", async () => {
-    await timetableService.save(CLS, { lessons: [lesson(1, 1, 'math'), lesson(1, 2, 'math')] });
-    await timetableService.pinTeacher((await slot(1, 1)).id, { mode: 'PINNED', staffId: DILNOZA });
-    await timetableService.pinTeacher((await slot(1, 2)).id, { mode: 'PINNED', staffId: DILNOZA });
+  it("o'qituvchi tanlash: id — bog'lanadi, null — avtomatik, berilmasa — eski bog'lanish qoladi (fan o'zgarmasa)", async () => {
+    await timetableService.save(CLS, { lessons: [withTeacher(lesson(1, 1, 'math'), DILNOZA)] });
+    expect(await slot(1, 1)).toMatchObject({ teacher: { staffId: DILNOZA, source: 'PINNED' }, teacherPinned: true });
 
     await timetableService.save(CLS, { lessons: [{ ...lesson(1, 1, 'math'), room: '12' }, lesson(1, 2, 'english')] });
-
     expect((await slot(1, 1)).teacher).toMatchObject({ staffId: DILNOZA, source: 'PINNED' });
-    expect(await slot(1, 2)).toMatchObject({ teacher: { staffId: DILNOZA, source: 'AUTO' }, teacherPinned: false });
+
+    await timetableService.save(CLS, { lessons: [withTeacher(lesson(1, 1, 'math'), null)] });
+    expect(await slot(1, 1)).toMatchObject({ teacherPinned: false, teacher: { source: 'AUTO' } });
+  });
+
+  it("teaching.manage: tanlangan o'qituvchiga yuklama qo'shiladi, fanni to'liq olgani almashtirilganniki tugaydi; takror saqlash — o'zgarishsiz", async () => {
+    const week = [withTeacher(lesson(1, 1, 'english'), MALIKA), withTeacher(lesson(2, 1, 'english'), MALIKA), withTeacher(lesson(1, 2, 'math'), MALIKA)];
+
+    const saved = await timetableService.save(CLS, { lessons: week });
+
+    expect(saved.teachingSync).toEqual({ created: 1, ended: 1 });
+    expect(englishRows().find((a) => a.staffId === MALIKA)).toMatchObject({ endsOn: null, groupName: null });
+    expect(englishRows().find((a) => a.staffId === DILNOZA)?.endsOn).not.toBeNull();
+    const actions = getTables().audit.map((a) => a.action);
+    expect(actions).toEqual(expect.arrayContaining(['teaching.assign', 'teaching.end']));
+    expect(saved.lessons.every((l) => l.teacher?.staffId === MALIKA)).toBe(true);
+    expect((await timetableService.save(CLS, { lessons: week })).teachingSync).toEqual({ created: 0, ended: 0 });
+  });
+
+  it("fanning bir darsi o'qituvchisiz qolsa — eski yuklama tugamaydi", async () => {
+    const saved = await timetableService.save(CLS, { lessons: [withTeacher(lesson(1, 1, 'english'), MALIKA), lesson(2, 1, 'english')] });
+
+    expect(saved.teachingSync).toEqual({ created: 1, ended: 0 });
+    expect(englishRows().find((a) => a.staffId === DILNOZA)?.endsOn).toBeNull();
+  });
+
+  it("yangi fan nomi + o'qituvchi — maktab fani va yuklama; o'qituvchisiz nom va umumiy «Boshqa» — yuklamasiz", async () => {
+    const saved = await timetableService.save(CLS, {
+      lessons: [lesson(1, 1, 'Shaxmat'), withTeacher(lesson(1, 2, 'Robototexnika'), DILNOZA), withTeacher(lesson(1, 3, 'other'), MALIKA)],
+    });
+
+    expect(saved.teachingSync).toEqual({ created: 1, ended: 0 });
+    const customs = getTables().customSubjects ?? [];
+    const robo = customs.find((c) => c.name === 'Robototexnika');
+    expect(robo).toBeDefined();
+    expect(customs.some((c) => c.name === 'Shaxmat')).toBe(false);
+    expect(getTables().teachingAssignments.find((a) => a.classId === CLS && a.customSubjectId === robo?.id)).toMatchObject({ staffId: DILNOZA, subject: 'OTHER' });
+  });
+
+  it("noma'lum yoki nofaol xodim — VALIDATION (indeks bilan), jadval o'zgarmaydi", async () => {
+    const before = (await timetableService.get(CLS)).lessons;
+    await expect(timetableService.save(CLS, { lessons: [lesson(1, 1), withTeacher(lesson(1, 2), 'yoq')] })).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: 'lessons.1.teacherStaffId: errors.form.invalidTeacher',
+    });
+    expect((await timetableService.get(CLS)).lessons).toEqual(before);
+  });
+
+  it("sinf rahbari: faqat shu sinfda yuklamasi bor o'qituvchini tanlaydi, yuklamaga tegmaydi", async () => {
+    loginAs('HOMEROOM');
+    await expect(timetableService.save(CLS, { lessons: [withTeacher(lesson(1, 1), 'stf-homeroom-7a')] })).rejects.toMatchObject({ code: 'VALIDATION' });
+
+    const saved = await timetableService.save(CLS, { lessons: [withTeacher(lesson(1, 1, 'english'), MALIKA), withTeacher(lesson(1, 2, 'english'), MALIKA)] });
+
+    expect(saved.teachingSync).toEqual({ created: 0, ended: 0 });
+    expect(englishRows().map((a) => [a.staffId, a.endsOn])).toEqual([[DILNOZA, null]]);
+    expect(await slot(1, 1)).toMatchObject({ teacher: { staffId: MALIKA, source: 'PINNED' } });
   });
 });

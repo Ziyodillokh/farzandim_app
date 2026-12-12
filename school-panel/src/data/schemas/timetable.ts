@@ -40,6 +40,8 @@ const lessonSchema = z.object({
   subject: z.string({ required_error: msg.required }).trim().min(1, msg.required).max(TIMETABLE_SUBJECT_MAX, msg.tooLong),
   room: optionalField(TIMETABLE_ROOM_MAX),
   teacherName: optionalField(TIMETABLE_TEACHER_MAX),
+  // Yo'q (`undefined`) — eski xatti-harakat; `null` — bog'lanmagan; satr — qo'lda bog'langan xodim (backend bilan bir xil).
+  teacherStaffId: z.string().trim().min(1, msg.required).max(64, msg.tooLong).nullish(),
 });
 
 /** `PUT` tanasi: dars ro'yxati; (kun, davr) juftligi takrorlanmasligi shart. */
@@ -55,12 +57,6 @@ export const timetableInputSchema = z
   });
 
 export type TimetableParsed = z.output<typeof timetableInputSchema>;
-
-/** `PATCH .../lessons/:id/teacher` tanasi (backend `lessonTeacherInputSchema`): avtomatik yoki qo'lda (`null` — o'qituvchisiz). */
-export const lessonTeacherInputSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('AUTO') }),
-  z.object({ mode: z.literal('PINNED'), staffId: z.string().trim().min(1, msg.required).max(64, msg.tooLong).nullable() }),
-]);
 
 /** O'rinbosarni bugundan shuncha kun oldinga tayinlash mumkin (backend `SUBSTITUTION_DAYS_AHEAD`). */
 export const SUBSTITUTION_DAYS_AHEAD = 60;
