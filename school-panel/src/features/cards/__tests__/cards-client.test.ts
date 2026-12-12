@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { ServiceError } from '@/data/contracts';
 import { normalizeCardUid } from '@/data/schemas/cards';
+import { fitFontSize } from '@/features/attendance/components/kiosk/fit-name';
 import { outcomeFromTap, toneFor } from '@/features/attendance/components/kiosk/kiosk-card';
+import { formatCardUid } from '@/lib/card-number';
 import { cardReadFrom, createRepeatFilter } from '../nfc';
 import { enqueueTap, kioskId, loadQueue, saveQueue } from '../tap-queue';
 import { flushQueue, isRetryable } from '../use-tap-queue';
@@ -46,7 +48,9 @@ describe('kiosk natijasi', () => {
     expect(outcomeFromTap({ ...base, result: 'NONE' })).toMatchObject({ kind: 'success', already: true });
     expect(outcomeFromTap({ ...base, result: 'OUT' })).toEqual({ kind: 'left', name: 'Aliyev Vali', className: '7-A', time: '07:52', photoUrl: null });
     expect(outcomeFromTap({ ...base, result: 'BLOCKED' })).toEqual({ kind: 'card', result: 'BLOCKED', name: 'Aliyev Vali' });
-    expect(outcomeFromTap({ ...base, student: null, status: null, result: 'UNKNOWN' })).toEqual({ kind: 'card', result: 'UNKNOWN', name: null });
+    expect(outcomeFromTap({ ...base, student: null, status: null, result: 'UNKNOWN' })).toEqual({ kind: 'card', result: 'UNKNOWN', name: null, code: null });
+    // Tanilmagan karta — kodi bilan (rahbar panelda shu kodni tanlab biriktiradi).
+    expect(outcomeFromTap({ ...base, student: null, status: null, cardNumber: null, uid: 'C1D2E3F4', result: 'UNKNOWN' })).toEqual({ kind: 'card', result: 'UNKNOWN', name: null, code: 'C1D2E3F4' });
     // Bola rasm qo'ygan bo'lsa — navbatchi ekranida.
     const photoUrl = 'https://farzandimedu.uz/api/children/c1/avatar/image?exp=1&sig=x';
     expect(outcomeFromTap({ ...base, student: { ...student, photoUrl }, result: 'IN' })).toMatchObject({ kind: 'success', photoUrl });
@@ -85,5 +89,20 @@ describe('oflayn navbat', () => {
 
   it('kiosk belgisi bir xil qoladi', () => {
     expect(kioskId()).toBe(kioskId());
+  });
+});
+
+describe('navbatchi ekrani: uzun ism va karta kodi', () => {
+  it('shrift sig\'guncha kichrayadi, chegaradan pastga tushmaydi', () => {
+    expect(fitFontSize(48, 20, () => true)).toBe(48);
+    expect(fitFontSize(48, 20, (px) => px <= 36)).toBe(36);
+    expect(fitFontSize(48, 20, () => false)).toBe(20);
+    expect(fitFontSize(47, 20, (px) => px <= 30)).toBe(29);
+  });
+
+  it('karta kodi baytlarga bo\'lib ko\'rsatiladi', () => {
+    expect(formatCardUid('04A1B2C3D4E5F6')).toBe('04 A1 B2 C3 D4 E5 F6');
+    expect(formatCardUid('C1D2E3F4')).toBe('C1 D2 E3 F4');
+    expect(formatCardUid('salom')).toBe('salom');
   });
 });

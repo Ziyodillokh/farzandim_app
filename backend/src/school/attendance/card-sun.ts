@@ -133,3 +133,13 @@ export function normalizeUid(raw: string): string | null {
   if (!/^[0-9a-f]+$/i.test(compact) || !UID_HEX_LENGTHS.has(compact.length)) return null;
   return compact.toUpperCase();
 }
+
+/**
+ * Bitta chipning ikki yozilishi: o'zi va baytlari teskari tartibda. USB o'qigichlarning bir qismi
+ * seriya raqamini teskari tartibda beradi (telefon va ta'minotchi fayli — to'g'ri tartibda), shuning
+ * uchun bir qurilmada biriktirilib, boshqasida tegizilgan karta ham tanilishi kerak.
+ */
+export function uidVariants(uid: string): string[] {
+  const reversed = (uid.match(/../g) ?? []).reverse().join('');
+  return reversed === uid ? [uid] : [uid, reversed];
+}

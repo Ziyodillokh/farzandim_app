@@ -1,5 +1,5 @@
 import { createCipheriv, randomBytes } from 'node:crypto';
-import { aesCmac, deriveMetaKey, deriveTagKey, normalizeUid, parseSunParams, sunMac, verifySun } from './card-sun';
+import { aesCmac, deriveMetaKey, deriveTagKey, normalizeUid, parseSunParams, sunMac, uidVariants, verifySun } from './card-sun';
 
 const hex = (s: string) => Buffer.from(s, 'hex');
 const ZERO = Buffer.alloc(16);
@@ -98,5 +98,13 @@ describe('parseSunParams va normalizeUid', () => {
     expect(normalizeUid(' 04de5f1eacc040 ')).toBe('04DE5F1EACC040');
     expect(normalizeUid('04:de')).toBeNull();
     expect(normalizeUid('salom')).toBeNull();
+  });
+});
+
+describe('uidVariants (o\'qigichlar orasida bayt tartibi)', () => {
+  it('o\'zi va teskari tartibdagisi; simmetrik UID — bitta', () => {
+    expect(uidVariants('04A1B2C3D4E5F6')).toEqual(['04A1B2C3D4E5F6', 'F6E5D4C3B2A104']);
+    expect(uidVariants('11223344')).toEqual(['11223344', '44332211']);
+    expect(uidVariants('AABBBBAA')).toEqual(['AABBBBAA']);
   });
 });

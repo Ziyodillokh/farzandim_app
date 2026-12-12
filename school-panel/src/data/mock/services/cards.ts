@@ -11,7 +11,7 @@ import { getTables, transact } from '../db';
 import { studentName } from '../lookups';
 import type { MockCard, MockCardReservation, MockCardTap, Tables } from '../tables';
 import { recordArrival } from './attendance';
-import { assertChipFree, nextCardNumber } from '../card-ids';
+import { assertChipFree, nextCardNumber, uidVariants } from '../card-ids';
 import { staffCardTap } from './staff-time';
 
 /**
@@ -77,13 +77,14 @@ function logTap(t: Tables, tap: Omit<MockCardTap, 'id'>): void {
 
 /** Xodim kartasi (backend `CardTapService.staffTap`): keldi / ketdi / qaytdi; ota-onaga xabar yo'q. */
 function staffTap(t: Tables, uid: string, kioskId: string, base: CardTapView, now: Date, today: string, minute: number): CardTapView {
-  const card = (t.staffCards ?? []).find((c) => c.uid === uid);
+  const variants = uidVariants(uid);
+  const card = variants.map((v) => (t.staffCards ?? []).find((c) => c.uid === v)).find(Boolean);
   const log = (view: CardTapView, holderStaffId: string | null) => {
     logTap(t, { tappedAt: now.toISOString(), cardId: card?.id ?? null, studentId: null, uid, result: view.result, suspicious: view.suspicious, kioskId, holderStaffId });
     if (card) card.lastTapAt = now.toISOString();
     return view;
   };
-  if (!card) return log({ ...base, result: 'UNKNOWN' }, null);
+  if (!card) return log({ ...base, uid, result: 'UNKNOWN' }, null);
   const staff = t.staff.find((s) => s.id === card.staffId);
   const known: CardTapView = {
     ...base,
@@ -200,9 +201,10 @@ export const cardsService = {
         result: tap.result,
         suspicious: tap.suspicious,
         uid: tap.uid,
-        cardNumber: t.cards.find((c) => c.id === tap.cardId)?.number ?? null,
+        cardNumber: [...t.cards, ...(t.staffCards ?? [])].find((c) => c.id === tap.cardId)?.number ?? null,
         studentId: tap.studentId,
         studentName: student ? studentName(student) : null,
+        staffName: (tap.holderStaffId && t.staff.find((s) => s.id === tap.holderStaffId)?.fullName) || null,
         className: (student && t.classes.find((c) => c.id === student.classId)?.name) || '',
       }));
   },
@@ -219,14 +221,14 @@ export const cardsService = {
     const minute = clockMinute();
     const today = clockToday();
     return transact((t) => {
-      const base: CardTapView = { result: 'INVALID', time: minutesToHhmm(Math.floor(minute)), suspicious: false, cardNumber: null, student: null, staff: null, className: '', status: null };
+      const base: CardTapView = { result: 'INVALID', time: minutesToHhmm(Math.floor(minute)), suspicious: false, cardNumber: null, uid: null, student: null, staff: null, className: '', status: null };
       const done = (view: CardTapView, card?: MockCard) => {
         logTap(t, { tappedAt: now.toISOString(), cardId: card?.id ?? null, studentId: card?.studentId ?? null, uid, result: view.result, suspicious: view.suspicious, kioskId });
         if (card) card.lastTapAt = now.toISOString();
         return view;
       };
       if (!uid) return done(base);
-      const card = t.cards.find((c) => c.uid === uid);
+      const card = uidVariants(uid).map((v) => t.cards.find((c) => c.uid === v)).find(Boolean);
       if (!card) return staffTap(t, uid, kioskId, base, now, today, minute);
       const student = t.students.find((s) => s.id === card.studentId);
       const cls = student ? t.classes.find((c) => c.id === student.classId) : undefined;

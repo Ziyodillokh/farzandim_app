@@ -59,6 +59,7 @@ export const cards = {
     suspicious: 'Shubhali',
     suspiciousHint: 'Bir o\'qigichda 3 soniya ichida ikki xil karta — bitta bola bir nechta kartani tegizgan bo\'lishi mumkin',
     unknownCard: 'Noma\'lum karta',
+    staff: 'Xodim',
   },
   kiosk: {
     title: 'NFC karta',
@@ -76,6 +77,8 @@ export const cards = {
     queued: 'Navbatda: {count}',
     demoTap: 'Demo: karta tegizish',
     leftTitle: 'Xayr! Chiqish qayd etildi',
+    unknownCode: 'Karta kodi: {code}',
+    unknownStaffHint: 'Xodim kartasi bo\'lsa: rahbar panelda «Xodimlar davomati» → «Kartalar» → «Karta biriktirish» oynasida shu kodni tanlab biriktiradi.',
     suspicious: 'Diqqat: bir necha karta ketma-ket tegizildi — navbatchi tekshirsin',
     queuedTitle: 'Internet yo\'q — tegish saqlandi',
     queuedText: 'Internet qaytgach avtomatik yuboriladi.',

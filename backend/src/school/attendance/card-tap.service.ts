@@ -20,6 +20,7 @@ import { classNames } from './attendance-lookups';
 import { studentName } from './attendance-view';
 import { AttendanceClock, hhmmToMinutes, isSchoolDay, minutesToHhmm, tashkentMinute } from './attendance-time';
 import { CardKeyService } from './card-keys.service';
+import { uidVariants } from './card-sun';
 import { cardTapSchema } from './cards.schemas';
 import { StaffDaysService } from './staff-days.service';
 
@@ -39,6 +40,8 @@ export interface CardTapView {
   time: string;
   suspicious: boolean;
   cardNumber: string | null;
+  /** Tanilmagan karta (UNKNOWN) seriya raqami — panelda xodim yoki o'quvchiga biriktirish uchun; boshqa holatlarda `null`. */
+  uid: string | null;
   /** `photoUrl` — bola Parvoz ilovasida rasm qo'ygan bo'lsa (navbatchi ekranida, imzolangan qisqa muddatli havola). */
   student: { id: string; firstName: string; lastName: string; studentCode: string; photoUrl: string | null } | null;
   /** Xodim kartasi: ism, lavozim va rasm (navbatchi kartani boshqa odam tegizmaganini ko'radi). */
@@ -57,7 +60,11 @@ const staffTapSelect = {
   portrait: true,
   active: true,
 } as const;
-type StaffCardTap = Prisma.SchoolStaffCardGetPayload<{ include: { staff: { select: typeof staffTapSelect } } }>;
+const staffCardInclude = { staff: { select: staffTapSelect } } as const;
+type StaffCardTap = Prisma.SchoolStaffCardGetPayload<{ include: typeof staffCardInclude }>;
+const studentCardInclude = {
+  student: { include: { class: { include: { shift: true } }, school: { select: { lateAfterMinutes: true } }, child: { select: { id: true, photoPath: true } } } },
+} as const;
 
 @Injectable()
 export class CardTapService {
@@ -77,24 +84,16 @@ export class CardTapService {
     const now = this.clock.now();
     const tappedAt = this.tapTime(data.tappedAt, now);
     const kioskId = data.kioskId || actor.staffId;
-    const base = { time: minutesToHhmm(Math.floor(tashkentMinute(tappedAt))), suspicious: false, cardNumber: null, student: null, staff: null, className: '', status: null };
+    const base = { time: minutesToHhmm(Math.floor(tashkentMinute(tappedAt))), suspicious: false, cardNumber: null, uid: null, student: null, staff: null, className: '', status: null };
 
     const identity = await this.keys.identify(actor.schoolId, data);
     if (!identity) return this.log(actor, { ...base, result: 'INVALID' }, { tappedAt, kioskId });
 
-    const card = await this.prisma.schoolCard.findUnique({
-      where: { schoolId_uid: { schoolId: actor.schoolId, uid: identity.uid } },
-      include: {
-        student: { include: { class: { include: { shift: true } }, school: { select: { lateAfterMinutes: true } }, child: { select: { id: true, photoPath: true } } } },
-      },
-    });
+    const card = await this.findStudentCard(actor.schoolId, identity.uid);
     const meta = { tappedAt, kioskId, uid: identity.uid };
     if (!card) {
-      const staffCard = await this.prisma.schoolStaffCard.findUnique({
-        where: { schoolId_uid: { schoolId: actor.schoolId, uid: identity.uid } },
-        include: { staff: { select: staffTapSelect } },
-      });
-      if (!staffCard) return this.log(actor, { ...base, result: 'UNKNOWN' }, meta);
+      const staffCard = await this.findStaffCard(actor.schoolId, identity.uid);
+      if (!staffCard) return this.log(actor, { ...base, uid: identity.uid, result: 'UNKNOWN' }, meta);
       return this.staffTap(actor, staffCard, identity, base, meta);
     }
 
@@ -189,6 +188,24 @@ export class CardTapService {
     });
     await this.prisma.schoolStaffCard.update({ where: { id: card.id }, data: { lastTapAt: meta.tappedAt } });
     return { ...known, suspicious, result, status: day?.status ?? null, lateMinutes: day?.lateMinutes ?? 0 };
+  }
+
+  /** O'quvchi kartasi: avval aynan shu UID, topilmasa — teskari tartibdagisi (karta boshqa o'qigichda biriktirilgan). */
+  private async findStudentCard(schoolId: string, uid: string) {
+    for (const variant of uidVariants(uid)) {
+      const card = await this.prisma.schoolCard.findUnique({ where: { schoolId_uid: { schoolId, uid: variant } }, include: studentCardInclude });
+      if (card) return card;
+    }
+    return null;
+  }
+
+  /** Xodim kartasi — o'quvchi kartasi kabi ikkala tartibda. */
+  private async findStaffCard(schoolId: string, uid: string): Promise<StaffCardTap | null> {
+    for (const variant of uidVariants(uid)) {
+      const card = await this.prisma.schoolStaffCard.findUnique({ where: { schoolId_uid: { schoolId, uid: variant } }, include: staffCardInclude });
+      if (card) return card;
+    }
+    return null;
   }
 
   /** Oflayn navbat vaqti: 12 soatdan eski — rad; kelajakdagi (soat farqi) — hozir. */

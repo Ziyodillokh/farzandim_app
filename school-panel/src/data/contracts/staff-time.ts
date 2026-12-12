@@ -103,3 +103,6 @@ export type StaffDayCorrection =
   | { kind: 'TIMES'; inAt: string; outAt?: string; note?: string }
   | { kind: 'EXCUSED'; excuse: StaffExcuse; note?: string }
   | { kind: 'CLEAR' };
+
+/** Kioskda yaqinda tegizilgan, hali hech kimga biriktirilmagan karta (backend `StaffCardsService.recentUnknown`). */
+export type UnknownCardTap = { uid: string; lastTappedAt: IsoDateTime; taps: number };

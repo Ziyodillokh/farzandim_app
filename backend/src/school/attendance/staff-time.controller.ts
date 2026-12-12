@@ -62,6 +62,12 @@ export class StaffTimeController {
     return this.cards.list(actor);
   }
 
+  /** Kioskda yaqinda tegizilgan tanilmagan kartalar — xodimga biriktirishda tanlash uchun. */
+  @Get('cards/unknown-taps')
+  recentUnknownCards(@Actor() actor: SchoolActor) {
+    return this.cards.recentUnknown(actor);
+  }
+
   @Post('cards')
   assignCard(@Actor() actor: SchoolActor, @Body() body: unknown) {
     return this.cards.assign(actor, body);

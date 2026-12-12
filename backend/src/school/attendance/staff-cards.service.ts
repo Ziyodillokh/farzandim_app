@@ -12,6 +12,7 @@ import { notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { AttendanceClock } from './attendance-time';
 import { CardIdentity, CardKeyService } from './card-keys.service';
+import { uidVariants } from './card-sun';
 import { cardBlockSchema, staffCardAssignSchema } from './cards.schemas';
 import { assertChipFree, cardConflict, freshCardNumbers, REPLACED_REASON } from './cards.service';
 
@@ -38,6 +39,13 @@ export function toStaffCardView(card: StaffCardWithOwner) {
 
 const include = { staff: { select: staffCardOwnerSelect } } as const;
 
+/** «Kioskda tegizilgan tanilmagan kartalar»: shuncha vaqt ichidagi tegishlar ko'rsatiladi. */
+export const RECENT_UNKNOWN_WINDOW_MS = 24 * 3_600_000;
+/** Ro'yxatdagi eng ko'p karta (eng yangisi birinchi). */
+export const RECENT_UNKNOWN_LIMIT = 20;
+/** Shuncha oxirgi tanilmagan tegish ko'rib chiqiladi (bir karta ko'p marta tegizilgan bo'lishi mumkin). */
+const RECENT_UNKNOWN_SCAN = 500;
+
 @Injectable()
 export class StaffCardsService {
   constructor(
@@ -55,6 +63,40 @@ export class StaffCardsService {
       orderBy: [{ status: 'asc' }, { issuedAt: 'desc' }],
     });
     return { items: cards.map(toStaffCardView) };
+  }
+
+  /**
+   * Kioskda yaqinda tegizilgan, hali hech kimga biriktirilmagan kartalar (eng yangisi birinchi). Xodim kirishda kartasini
+   * tegizadi («Karta tanilmadi»), rahbar panelda shu ro'yxatdan tanlab biriktiradi — panel kompyuterida o'qigich shart emas.
+   */
+  async recentUnknown(actor: SchoolActor) {
+    assertCan(actor, 'staffTime.manage');
+    const since = new Date(this.clock.now().getTime() - RECENT_UNKNOWN_WINDOW_MS);
+    const taps = await this.prisma.schoolCardTap.findMany({
+      where: { schoolId: actor.schoolId, result: 'UNKNOWN', uid: { not: null }, tappedAt: { gte: since } },
+      orderBy: { tappedAt: 'desc' },
+      take: RECENT_UNKNOWN_SCAN,
+      select: { uid: true, tappedAt: true },
+    });
+    const byUid = new Map<string, { uid: string; lastTappedAt: Date; taps: number }>();
+    for (const tap of taps) {
+      if (!tap.uid) continue;
+      const seen = byUid.get(tap.uid);
+      if (seen) seen.taps += 1;
+      else byUid.set(tap.uid, { uid: tap.uid, lastTappedAt: tap.tappedAt, taps: 1 });
+    }
+    // Keyin biriktirilganlari (o'quvchi yoki xodimga, istalgan bayt tartibida) ro'yxatdan chiqadi.
+    const candidates = [...byUid.keys()].flatMap(uidVariants);
+    const [students, staff] = await Promise.all([
+      this.prisma.schoolCard.findMany({ where: { schoolId: actor.schoolId, uid: { in: candidates } }, select: { uid: true } }),
+      this.prisma.schoolStaffCard.findMany({ where: { schoolId: actor.schoolId, uid: { in: candidates } }, select: { uid: true } }),
+    ]);
+    const bound = new Set([...students, ...staff].map((c) => c.uid));
+    const items = [...byUid.values()]
+      .filter((entry) => !uidVariants(entry.uid).some((uid) => bound.has(uid)))
+      .slice(0, RECENT_UNKNOWN_LIMIT)
+      .map((entry) => ({ uid: entry.uid, lastTappedAt: entry.lastTappedAt.toISOString(), taps: entry.taps }));
+    return { items };
   }
 
   /** Kartani xodimga berish: xodimning faol kartasi «almashtirildi» deb bloklanadi. */

@@ -18,6 +18,7 @@ import { AttendanceClock } from './attendance-time';
 import { studentName } from './attendance-view';
 import { CardIdentity, CardKeyService } from './card-keys.service';
 import { randomCardNumber } from './card-number';
+import { uidVariants } from './card-sun';
 import { cardAssignSchema, cardBlockSchema, cardListQuerySchema, cardTapsQuerySchema } from './cards.schemas';
 
 /** Tasodifiy raqam band bo'lsa — qayta urinishlar (1 mlrd ichida to'qnashuv deyarli yo'q). */
@@ -216,7 +217,7 @@ export class CardsService {
     });
   }
 
-  /** Kiosk tegishlari (eng yangisi birinchi); `suspicious=true` — faqat shubhalilar. */
+  /** Kiosk tegishlari (eng yangisi birinchi); `suspicious=true` — faqat shubhalilar. Xodim kartasi tegishi — xodim ismi bilan. */
   async taps(actor: SchoolActor, query: unknown) {
     assertCan(actor, 'students.view');
     const { suspicious, limit } = parseOrThrow(cardTapsQuerySchema, query ?? {});
@@ -233,14 +234,19 @@ export class CardsService {
       orderBy: { tappedAt: 'desc' },
       take: limit,
     });
-    const studentIds = [...new Set(rows.map((r) => r.studentId).filter((v): v is string => Boolean(v)))];
-    const cardIds = [...new Set(rows.map((r) => r.cardId).filter((v): v is string => Boolean(v)))];
-    const [students, cards] = await Promise.all([
+    const present = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))];
+    const studentIds = present(rows.map((r) => r.studentId));
+    const holderIds = present(rows.map((r) => r.holderStaffId));
+    const cardIds = present(rows.map((r) => r.cardId));
+    const [students, holders, cards, staffCards] = await Promise.all([
       this.prisma.schoolStudent.findMany({ where: { id: { in: studentIds } }, select: cardStudentSelect }),
+      this.prisma.schoolStaff.findMany({ where: { id: { in: holderIds }, schoolId: actor.schoolId }, select: { id: true, fullName: true } }),
       this.prisma.schoolCard.findMany({ where: { id: { in: cardIds } }, select: { id: true, number: true } }),
+      this.prisma.schoolStaffCard.findMany({ where: { id: { in: cardIds } }, select: { id: true, number: true } }),
     ]);
     const byStudent = new Map(students.map((s) => [s.id, s]));
-    const numbers = new Map(cards.map((c) => [c.id, c.number]));
+    const staffNames = new Map(holders.map((s) => [s.id, s.fullName]));
+    const numbers = new Map([...cards, ...staffCards].map((c) => [c.id, c.number]));
     const classes = await classNames(
       this.prisma,
       actor.schoolId,
@@ -258,6 +264,7 @@ export class CardsService {
           cardNumber: (r.cardId && numbers.get(r.cardId)) || null,
           studentId: r.studentId,
           studentName: student ? studentName(student) : null,
+          staffName: (r.holderStaffId && staffNames.get(r.holderStaffId)) || null,
           className: (student?.classId && classes.get(student.classId)) || '',
         };
       }),
@@ -308,9 +315,11 @@ async function nextCardNumber(tx: Prisma.TransactionClient): Promise<string> {
 
 /** Chip maktabda bo'sh: o'quvchi kartasi ham, xodim kartasi ham emas (`school-card:<maktab>` qulfi ostida chaqiriladi). */
 export async function assertChipFree(tx: Prisma.TransactionClient, schoolId: string, uid: string): Promise<void> {
+  // Teskari tartibda yozilgani ham — o'sha chip (boshqa o'qigichda biriktirilgan).
+  const uids = { in: uidVariants(uid) };
   const [student, staff] = await Promise.all([
-    tx.schoolCard.findUnique({ where: { schoolId_uid: { schoolId, uid } }, select: { student: { select: { lastName: true, firstName: true } } } }),
-    tx.schoolStaffCard.findUnique({ where: { schoolId_uid: { schoolId, uid } }, select: { staff: { select: { fullName: true } } } }),
+    tx.schoolCard.findFirst({ where: { schoolId, uid: uids }, select: { student: { select: { lastName: true, firstName: true } } } }),
+    tx.schoolStaffCard.findFirst({ where: { schoolId, uid: uids }, select: { staff: { select: { fullName: true } } } }),
   ]);
   if (student) throw cardConflict('CARD_TAKEN', `Card already assigned to ${student.student.lastName} ${student.student.firstName}`);
   if (staff) throw cardConflict('CARD_TAKEN', `Card already assigned to ${staff.staff.fullName}`);

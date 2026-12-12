@@ -31,6 +31,9 @@ export function outcomeFromTap(view: CardTapView): KioskOutcome {
       return { kind: 'card', result: 'UNKNOWN', name };
     case 'OUT':
       return { kind: 'left', name: name ?? '', className: view.className, time: view.time, photoUrl };
+    case 'UNKNOWN':
+      // Kod — rahbar panelda shu kartani ro'yxatdan tanib, xodim yoki o'quvchiga biriktiradi.
+      return { kind: 'card', result: 'UNKNOWN', name, code: view.uid ?? null };
     default:
       return { kind: 'card', result: view.result, name };
   }

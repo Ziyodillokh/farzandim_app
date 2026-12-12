@@ -56,3 +56,8 @@ export function randomCardNumber(random: () => number = Math.random): string {
 export function formatCardNumber(value: string): string {
   return /^\d{10}$/.test(value) ? `${value.slice(0, 5)} ${value.slice(5)}` : value;
 }
+
+/** Chip seriya raqami (UID) ko'rsatish uchun: "04A1B2C3" → "04 A1 B2 C3" — kioskdagi kod panel ro'yxatidagi bilan bir xil ko'rinadi. */
+export function formatCardUid(uid: string): string {
+  return /^[0-9A-F]+$/.test(uid) && uid.length % 2 === 0 ? (uid.match(/../g) ?? []).join(' ') : uid;
+}
