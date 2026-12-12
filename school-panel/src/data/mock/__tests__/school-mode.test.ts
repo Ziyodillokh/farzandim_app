@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { SchoolModeException } from '@/data/contracts';
 import { smMsg } from '@/data/schemas/school-mode';
-import { getTables, transact } from '../db';
+import { createFreshSnapshot, getTables, migrate, transact } from '../db';
 import { classModeState } from '../school-mode-state';
 import { schoolModeService as sm } from '../services/school-mode';
 import { exceptionStatus } from '../services/school-mode-model';
@@ -132,6 +132,36 @@ describe('School Mode: validatsiya', () => {
     await expect(sm.updatePolicy({ blockedCategories: [] })).rejects.toMatchObject({ code: 'VALIDATION' });
     await sm.addAllowedApp({ name: 'Wikipedia', category: 'EDU' });
     await expect(sm.addAllowedApp({ name: 'wikipedia', category: 'EDU' })).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('siyosat: kamera bayrog\'i standart o\'chiq, yoqiladi va auditga yoziladi', async () => {
+    expect(getTables().policies[0]?.blockCamera).toBe(false);
+    await expect(sm.updatePolicy({ blockCamera: 'ha' as unknown as boolean })).rejects.toMatchObject({ code: 'VALIDATION' });
+    const on = await sm.updatePolicy({ blockCamera: true });
+    expect(on.blockCamera).toBe(true);
+    expect(lastAudit()).toMatchObject({ action: 'policy.update', module: 'SCHOOL_MODE' });
+    // Boshqa maydon o'zgarsa kamera holati saqlanadi.
+    expect((await sm.updatePolicy({ relaxDuringBreaks: true })).blockCamera).toBe(true);
+    expect((await sm.updatePolicy({ blockCamera: false })).blockCamera).toBe(false);
+  });
+
+  it('migratsiya: kamera bayrog\'isiz eski siyosat o\'chiq bo\'lib o\'qiladi; takroran o\'zgartirmaydi', () => {
+    const fresh = createFreshSnapshot(new Date(2026, 9, 12, 10));
+    const legacy = {
+      ...fresh,
+      tables: {
+        ...fresh.tables,
+        policies: fresh.tables.policies.map((p) => {
+          const { blockCamera, ...rest } = p;
+          void blockCamera;
+          return rest;
+        }),
+      },
+    } as unknown as typeof fresh;
+    const migrated = migrate(legacy);
+    expect(migrated.tables.policies.every((p) => p.blockCamera === false)).toBe(true);
+    expect(migrate(migrated)).toBe(migrated);
+    expect(migrate(fresh)).toBe(fresh);
   });
 
   it('favqulodda o\'chirish uchun sabab majburiy', async () => {

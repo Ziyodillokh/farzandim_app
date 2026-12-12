@@ -23,6 +23,8 @@ export const MAX_ALLOWED_APPS = 100;
 export const policyPatchSchema = z.object({
   blockedCategories: z.array(z.enum(BLOCKABLE_CATEGORIES)).min(1, msg.atLeastOne).optional(),
   relaxDuringBreaks: z.boolean().optional(),
+  /** Dars vaqtida kamera (faqat Android — iOS'da Apple ruxsat bermaydi). */
+  blockCamera: z.boolean().optional(),
   enabled: z.boolean().optional(),
   shiftIds: z.array(z.string().min(1)).optional(),
 });

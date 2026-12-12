@@ -261,6 +261,13 @@ function withStaffTime(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, school, staffCards: buildStaffCards(db.tables.staff), staffDays: [] } };
 }
 
+/** Kamera bayrog'i qo'shilishidan oldingi siyosatlar — o'chiq (serverdagi standart bilan bir xil). */
+function withCameraPolicy(db: DbSnapshot): DbSnapshot {
+  if (db.tables.policies.every((p) => typeof p.blockCamera === 'boolean')) return db;
+  const policies = db.tables.policies.map((p) => (typeof p.blockCamera === 'boolean' ? p : { ...p, blockCamera: false }));
+  return { ...db, tables: { ...db.tables, policies } };
+}
+
 const MIGRATIONS: readonly Migration[] = [
   withPortraits,
   withAssessments,
@@ -279,6 +286,7 @@ const MIGRATIONS: readonly Migration[] = [
   withAccountant,
   withDemoTeacher,
   withStaffTime,
+  withCameraPolicy,
 ];
 
 export function migrate(db: DbSnapshot): DbSnapshot {

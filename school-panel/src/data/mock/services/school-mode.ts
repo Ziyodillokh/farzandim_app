@@ -95,6 +95,7 @@ const schoolModeWrites = {
         ...before,
         blockedCategories: patch.blockedCategories ?? before.blockedCategories,
         relaxDuringBreaks: patch.relaxDuringBreaks ?? before.relaxDuringBreaks,
+        blockCamera: patch.blockCamera ?? before.blockCamera,
         enabled: patch.enabled ?? before.enabled,
         shiftIds: patch.shiftIds ?? before.shiftIds,
       };

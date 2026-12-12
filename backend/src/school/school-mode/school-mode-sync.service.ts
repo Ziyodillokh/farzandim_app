@@ -52,6 +52,11 @@ export interface SchoolModeMeta {
   allowedApps: string[];
   /** Doim `null` (karta rejimi) — eski ilovalar uchun maydon saqlanadi. */
   zone: SchoolZone | null;
+  /**
+   * Oynada kamera ham yopiladi: Android ilovasi kamera ilovalarini va boshqa ilovada ochilgan kamerani
+   * bloklaydi. Eski ilovalar maydonni bilmaydi (kamera ochiq qoladi); iOS'da Apple API'si yo'q.
+   */
+  blockCamera: boolean;
 }
 
 export interface VirtualRoutine {
@@ -196,6 +201,7 @@ export class SchoolModeSyncService {
       blockedCategories: [...ctx.policy.blockedCategories],
       allowedApps: allowedAppsOf(ctx.policy).map((a) => a.name),
       zone: null,
+      blockCamera: ctx.policy.blockCamera,
     };
     return {
       schoolId: student.schoolId,

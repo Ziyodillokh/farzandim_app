@@ -21,6 +21,7 @@ export function buildPolicies(): SchoolModePolicy[] {
       shiftIds: [SHIFT_1, SHIFT_2],
       enabled: true,
       relaxDuringBreaks: false,
+      blockCamera: false,
     },
   ];
 }

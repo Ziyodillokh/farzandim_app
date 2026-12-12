@@ -16,6 +16,8 @@ export type SchoolModePolicy = {
   enabled: boolean;
   /** Tanaffusda cheklovni vaqtincha ochish. */
   relaxDuringBreaks: boolean;
+  /** Cheklov vaqtida kamera ham yopiladi (faqat Android — iOS'da Apple API'si yo'q). */
+  blockCamera: boolean;
 };
 
 export type SchoolModeException = {

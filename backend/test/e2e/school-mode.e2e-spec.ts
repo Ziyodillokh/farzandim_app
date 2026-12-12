@@ -92,7 +92,7 @@ describe('School Mode', () => {
   it('siyosat: standart o\'chiq; yoqish, validatsiya, ruxsat va audit', async () => {
     await lessonAroundNow();
     const policy = (await call(director, 'GET', '/policy')).json();
-    expect(policy).toMatchObject({ enabled: false, alwaysAllowCalls: true, blockedCategories: ['GAME', 'SOCIAL', 'VIDEO'], shiftIds: [shiftId] });
+    expect(policy).toMatchObject({ enabled: false, alwaysAllowCalls: true, blockedCategories: ['GAME', 'SOCIAL', 'VIDEO'], shiftIds: [shiftId], blockCamera: false });
     expect((await call(director, 'GET', '/overview')).json().classes[0].state.kind).toBe('DISABLED');
 
     expect((await call(director, 'PUT', '/policy', { blockedCategories: [] })).json().message).toBe('blockedCategories: errors.form.selectAtLeastOne');
@@ -392,7 +392,16 @@ describe('School Mode', () => {
     expect(routine).toMatchObject({ type: 'SCHOOL', isActive: true, source: 'SCHOOL_MODE' });
     expect(routine.blockedApps).toEqual(['com.supercell.clashofclans', 'org.telegram.messenger']);
     // Qurilma uchun: toifalar (yangi o'yin server ro'yxatiga tushmasdan ham bloklanadi), ruxsat etilganlar, hudud yo'q.
-    expect(routine.schoolMode).toEqual({ blockedCategories: ['GAME', 'SOCIAL', 'VIDEO'], allowedApps: ['YouTube'], zone: null });
+    expect(routine.schoolMode).toEqual({ blockedCategories: ['GAME', 'SOCIAL', 'VIDEO'], allowedApps: ['YouTube'], zone: null, blockCamera: false });
+    // Kamera: siyosatda yoqilsa qurilma jadvaliga yetib boradi (bola telefoniga jim push bilan).
+    spy.mockClear();
+    expect((await call(director, 'PUT', '/policy', { blockCamera: 'ha' })).statusCode).toBe(400);
+    expect((await call(director, 'PUT', '/policy', { blockCamera: true })).json()).toMatchObject({ blockCamera: true });
+    await settle();
+    expect(spy).toHaveBeenCalledWith(kid.userId);
+    expect((await schoolRoutines())[0].schoolMode).toMatchObject({ blockCamera: true });
+    await call(director, 'PUT', '/policy', { blockCamera: false });
+    expect((await schoolRoutines())[0].schoolMode).toMatchObject({ blockCamera: false });
     const nowMin = tashkentMinute(new Date());
     expect(routine.startHour * 60 + routine.startMinute).toBeLessThanOrEqual(nowMin);
     expect(routine.endHour * 60 + routine.endMinute).toBeGreaterThan(nowMin);

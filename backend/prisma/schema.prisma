@@ -3379,6 +3379,8 @@ model SchoolModePolicy {
   shiftIds          String[] @map("shift_ids")
   enabled           Boolean  @default(true)
   relaxDuringBreaks Boolean  @default(true) @map("relax_during_breaks")
+  /// `true` — cheklov oynasida kamera ham yopiladi (Android: kamera ilovalari va boshqa ilovada ochilgan kamera).
+  blockCamera       Boolean  @default(false) @map("block_camera")
   /// `true` — dars vaqtida FAQAT telefon maktab hududida bo'lsa bloklanadi (qurilma o'zi aniqlaydi).
   zoneRequired      Boolean  @default(false) @map("zone_required")
   /// `true` — bola maktabga kirganini qayd etgan zahoti (karta, QR, kiosk) dars tugaguncha bloklanadi.

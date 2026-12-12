@@ -9,7 +9,7 @@ import { useCan } from '@/auth/use-session';
 import type { SchoolModePolicy } from '@/data/contracts';
 import { AllowedApps } from '@/features/school-mode/components/allowed-apps';
 import { PlatformExplainer } from '@/features/school-mode/components/platform-explainer';
-import { CardTriggerInfo, CategorySettings, GeneralSettings } from '@/features/school-mode/components/policy-settings';
+import { CameraSettings, CardTriggerInfo, CategorySettings, GeneralSettings } from '@/features/school-mode/components/policy-settings';
 import { SafetyCallout } from '@/features/school-mode/components/safety-callout';
 import { useSmPolicy, useSmShifts, useUpdatePolicy } from '@/features/school-mode/hooks';
 import { TILE } from '@/features/school-mode/lib';
@@ -53,6 +53,7 @@ export default function SchoolModePoliciesPage() {
     ...policy.data,
     enabled: pending?.enabled ?? policy.data.enabled,
     relaxDuringBreaks: pending?.relaxDuringBreaks ?? policy.data.relaxDuringBreaks,
+    blockCamera: pending?.blockCamera ?? policy.data.blockCamera === true,
     blockedCategories: pending?.blockedCategories ?? policy.data.blockedCategories,
     shiftIds: pending?.shiftIds ?? policy.data.shiftIds,
   };
@@ -75,6 +76,7 @@ export default function SchoolModePoliciesPage() {
         </div>
         <div className="space-y-6">
           <CategorySettings policy={view} canManage={canManage} onChange={onChange} />
+          <CameraSettings policy={view} canManage={canManage} onChange={onChange} />
           <AllowedApps apps={view.allowedApps} canManage={canManage} />
         </div>
       </div>

@@ -60,6 +60,7 @@ export function toPolicyView(policy: SchoolModePolicy) {
     shiftIds: policy.shiftIds,
     enabled: policy.enabled,
     relaxDuringBreaks: policy.relaxDuringBreaks,
+    blockCamera: policy.blockCamera,
   };
 }
 
