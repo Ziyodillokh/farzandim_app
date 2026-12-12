@@ -30,12 +30,16 @@ test('sinf rahbari: dars jadvalini tahrirlaydi, nusxalaydi, saqlaydi; chiqishda 
   await page.getByRole('dialog').getByRole('button', { name: 'Nusxalash' }).click();
   await expect(page.locator('[data-cell="3:1"]')).toHaveAttribute('aria-label', new RegExp(`\\): ${mondaySubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,|$)`));
 
-  // «Boshqa…» fan + xona.
+  // Ro'yxat ostidagi «Yangi fan qo'shish» — maktab fani qo'shiladi va katakda darhol tanlanadi; + xona.
   await page.locator(EMPTY_CELL).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog').filter({ has: page.getByLabel(/Xona/) });
   await dialog.getByRole('combobox', { name: 'Fan' }).click();
-  await page.getByRole('option', { name: /Boshqa/ }).click();
-  await dialog.getByLabel('Fan nomi').fill('Shaxmat toʻgaragi');
+  await page.getByRole('option', { name: /Yangi fan qo/ }).click();
+  const newSubject = page.getByRole('dialog', { name: 'Yangi fan', exact: true });
+  await newSubject.getByLabel('Fan nomi').fill('Shaxmat toʻgaragi');
+  await newSubject.getByRole('button', { name: /^Qo.shish$/ }).click();
+  await expect(newSubject).toBeHidden();
+  await expect(dialog.getByRole('combobox', { name: 'Fan' })).toContainText('Shaxmat');
   await dialog.getByLabel(/Xona/).fill('Kab. 12');
   await dialog.getByRole('button', { name: /Qo.llash/ }).click();
   await expect(page.locator(EMPTY_CELL)).toContainText('Shaxmat');
