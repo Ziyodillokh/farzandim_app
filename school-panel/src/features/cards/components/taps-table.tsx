@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle } from 'lucide-react';
-import { formatCardNumber } from '@/lib/card-number';
+import { formatCardNumber, formatCardUid } from '@/lib/card-number';
 import { useMemo } from 'react';
 
 import { DataTable, type Column } from '@/components/common/data-table';
@@ -19,7 +19,7 @@ const RESULT_VARIANT: Record<CardTapResult, 'success' | 'info' | 'outline' | 'wa
   INVALID: 'destructive',
 };
 
-/** Kiosk tegishlari jurnali: vaqt, o'quvchi / karta, natija va «shubhali» belgisi. */
+/** Kiosk tegishlari jurnali: vaqt, o'quvchi yoki xodim / karta, natija va «shubhali» belgisi. */
 export function TapsTable({ rows, loading }: { rows: CardTapLog[] | undefined; loading?: boolean }) {
   const { t, formatDate } = useI18n();
 
@@ -36,8 +36,10 @@ export function TapsTable({ rows, loading }: { rows: CardTapLog[] | undefined; l
         header: t('cards.columns.student'),
         cell: (r) => (
           <div className="min-w-0">
-            <p className="whitespace-nowrap font-medium">{r.studentName ?? t('cards.taps.unknownCard')}</p>
-            <p className="font-mono text-2xs text-muted-foreground">{[r.className, r.cardNumber ? formatCardNumber(r.cardNumber) : r.uid].filter(Boolean).join(' · ')}</p>
+            <p className="whitespace-nowrap font-medium">{r.studentName ?? r.staffName ?? t('cards.taps.unknownCard')}</p>
+            <p className="font-mono text-2xs text-muted-foreground">
+              {[r.staffName ? t('cards.taps.staff') : r.className, r.cardNumber ? formatCardNumber(r.cardNumber) : r.uid ? formatCardUid(r.uid) : null].filter(Boolean).join(' · ')}
+            </p>
           </div>
         ),
       },

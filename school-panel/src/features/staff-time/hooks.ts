@@ -20,7 +20,11 @@ export const staffTimeKeys = {
   month: (month: string | undefined) => ['staff-time', 'month', month ?? 'current'] as const,
   mine: (month: string | undefined) => ['staff-time', 'mine', month ?? 'current'] as const,
   cards: ['staff-time', 'cards'] as const,
+  unknownTaps: ['staff-time', 'cards', 'unknown-taps'] as const,
 };
+
+/** Biriktirish oynasi ochiq turganda kirishda tegizilgan karta tez ko'rinsin. */
+const UNKNOWN_TAPS_MS = 5_000;
 
 export function useStaffDay(date?: IsoDate) {
   return useQuery({ queryKey: staffTimeKeys.day(date), queryFn: () => api.staffTime.day(date), refetchInterval: LIVE_MS, placeholderData: keepPreviousData });
@@ -36,6 +40,11 @@ export function useMyStaffMonth(month?: string, enabled = true) {
 
 export function useStaffCards() {
   return useQuery({ queryKey: staffTimeKeys.cards, queryFn: () => api.staffTime.cards() });
+}
+
+/** Kioskda yaqinda tegizilgan tanilmagan kartalar — faqat biriktirish oynasi ochiq bo'lganda so'raladi. */
+export function useUnknownCardTaps(enabled: boolean) {
+  return useQuery({ queryKey: staffTimeKeys.unknownTaps, queryFn: () => api.staffTime.unknownTaps(), enabled, refetchInterval: enabled ? UNKNOWN_TAPS_MS : false });
 }
 
 /** O'zgarish — butun bo'lim (kun, tabel, kartalar) yangilanadi; xato toast bilan. */

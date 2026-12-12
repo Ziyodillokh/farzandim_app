@@ -16,11 +16,58 @@ import { staffCardAssignSchema } from '@/data/schemas/staff-time';
 import { useCardWedge } from '@/features/cards/card-wedge';
 import { type CardRead, useNfcReader } from '@/features/cards/nfc';
 import { useI18n } from '@/i18n';
-import { useAssignStaffCard } from '../hooks';
+import { formatCardUid } from '@/lib/card-number';
+import { cn } from '@/lib/utils';
+import { useAssignStaffCard, useUnknownCardTaps } from '../hooks';
 
 type FieldErrors = { staffId?: string; uid?: string };
 
-/** Xodimga karta: NFC'li telefonda tegizib, USB o'qigich bilan yoki seriya raqamini qo'lda kiritib. */
+/**
+ * Kirishda tegizilgan, hali biriktirilmagan kartalar: xodim kioskda kartasini tegizadi («Karta tanilmadi», kod bilan),
+ * rahbar shu ro'yxatdan kodni tanlaydi — panel kompyuterida o'qigich bo'lmasa ham. Har 5 soniyada yangilanadi.
+ */
+function RecentUnknownCards({ enabled, selectedUid, onPick }: { enabled: boolean; selectedUid: string; onPick: (uid: string) => void }) {
+  const { t, formatDate } = useI18n();
+  const recent = useUnknownCardTaps(enabled);
+  const items = recent.data ?? [];
+  const selected = normalizeReaderUid(selectedUid);
+  return (
+    <section className="grid gap-2" aria-label={t('staffTime.cards.recentTitle')}>
+      <p className="text-sm font-medium">{t('staffTime.cards.recentTitle')}</p>
+      {items.length === 0 ? (
+        <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">{t('staffTime.cards.recentEmpty')}</p>
+      ) : (
+        <ul className="grid max-h-44 gap-1.5 overflow-y-auto">
+          {items.map((item) => {
+            const code = formatCardUid(item.uid);
+            const active = selected === item.uid;
+            return (
+              <li key={item.uid}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={t('staffTime.cards.recentPick', { code })}
+                  onClick={() => onPick(item.uid)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors',
+                    active ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/60',
+                  )}
+                >
+                  <span className="font-mono font-semibold">{code}</span>
+                  <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+                    {t('staffTime.cards.recentItem', { time: formatDate(new Date(item.lastTappedAt), 'd MMM, HH:mm'), count: item.taps })}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Xodimga karta: kirishda tegizilgan tanilmagan kartani tanlab, NFC'li telefonda, USB o'qigich bilan yoki seriya raqamini qo'lda kiritib. */
 export function AssignStaffCardDialog({ open, onOpenChange, cards }: { open: boolean; onOpenChange: (open: boolean) => void; cards: readonly StaffCard[] }) {
   const { t } = useI18n();
   const assign = useAssignStaffCard();
@@ -92,6 +139,16 @@ export function AssignStaffCardDialog({ open, onOpenChange, cards }: { open: boo
               </SelectContent>
             </Select>
           </FormField>
+
+          <RecentUnknownCards
+            enabled={open}
+            selectedUid={uid}
+            onPick={(cardUid) => {
+              setUid(cardUid);
+              setUrl(undefined);
+              setErrors((e) => ({ ...e, uid: undefined }));
+            }}
+          />
 
           {nfc.state !== 'unsupported' && (
             <Button type="button" variant={nfc.state === 'scanning' ? 'soft' : 'outline'} onClick={() => void nfc.start()} loading={nfc.state === 'starting'}>

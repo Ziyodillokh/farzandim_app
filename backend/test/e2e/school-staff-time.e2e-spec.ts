@@ -109,6 +109,54 @@ describe('Xodimlar davomati', () => {
     expect((await api(w.teacher, 'GET', '/staff-time/day')).statusCode).toBe(403);
   });
 
+  it('tanilmagan karta: kioskda kodi ko\'rinadi, rahbar ro\'yxatdan tanlab biriktiradi, keyin kiosk taniydi', async () => {
+    setNow(t, at(DAY, '07:40'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'UNKNOWN', uid: '04AABBCCDDEE01', staff: null, student: null });
+    await tap(UID_T);
+    setNow(t, at(DAY, '07:41'));
+    expect((await tap(UID_H)).json()).toMatchObject({ result: 'UNKNOWN', uid: '04AABBCCDDEE02' });
+
+    const recent = await api(w.director, 'GET', '/staff-time/cards/unknown-taps');
+    expect(recent.statusCode).toBe(200);
+    expect(recent.json().items).toEqual([
+      { uid: '04AABBCCDDEE02', lastTappedAt: at(DAY, '07:41').toISOString(), taps: 1 },
+      { uid: '04AABBCCDDEE01', lastTappedAt: at(DAY, '07:40').toISOString(), taps: 2 },
+    ]);
+    expect((await api(w.duty, 'GET', '/staff-time/cards/unknown-taps')).statusCode).toBe(403);
+    expect((await api(accountant, 'GET', '/staff-time/cards/unknown-taps')).statusCode).toBe(403);
+
+    // Ro'yxatdan tanlab biriktirildi — ro'yxatdan chiqadi, kiosk endi o'qituvchini taniydi.
+    expect((await api(w.director, 'POST', '/staff-time/cards', { staffId: w.teacher.staffId, uid: '04AABBCCDDEE01' })).statusCode).toBe(201);
+    expect((await api(w.director, 'GET', '/staff-time/cards/unknown-taps')).json().items.map((i: { uid: string }) => i.uid)).toEqual(['04AABBCCDDEE02']);
+    setNow(t, at(DAY, '07:45'));
+    expect((await tap(UID_T)).json()).toMatchObject({ result: 'IN', uid: null, staff: { id: w.teacher.staffId } });
+
+    // Kartalar jurnali: xodim tegishi «noma'lum karta» emas — ismi va karta raqami bilan.
+    const teacher = await t.prisma.schoolStaff.findUniqueOrThrow({ where: { id: w.teacher.staffId } });
+    const journal = (await api(w.director, 'GET', '/cards/taps')).json().items;
+    expect(journal[0]).toMatchObject({ result: 'IN', studentName: null, staffName: teacher.fullName, cardNumber: expect.stringMatching(/^[1-9]\d{9}$/) });
+    expect(journal[1]).toMatchObject({ result: 'UNKNOWN', staffName: null, uid: '04AABBCCDDEE02' });
+  });
+
+  it('bayt tartibi: boshqa o\'qigichda teskari yozilgan karta ham taniladi, chip ikkinchi egaga berilmaydi', async () => {
+    // Telefonda biriktirilgan (to'g'ri tartib), kirishdagi USB o'qigich teskari tartibda yuboradi.
+    expect((await api(w.director, 'POST', '/staff-time/cards', { staffId: w.teacher.staffId, uid: '04A1B2C3D4E5F6' })).statusCode).toBe(201);
+    expect((await api(w.director, 'POST', '/cards', { studentId: w.vali, uid: '11223344' })).statusCode).toBe(201);
+    setNow(t, at(DAY, '07:40'));
+    expect((await tap('F6E5D4C3B2A104')).json()).toMatchObject({ result: 'IN', staff: { id: w.teacher.staffId } });
+    setNow(t, at(DAY, '07:41'));
+    expect((await tap('44332211')).json()).toMatchObject({ result: 'IN', student: { id: w.vali } });
+
+    for (const [url, body] of [
+      ['/staff-time/cards', { staffId: w.homeroom.staffId, uid: 'F6E5D4C3B2A104' }],
+      ['/cards', { studentId: w.malika, uid: '44332211' }],
+    ] as const) {
+      const dup = await api(w.director, 'POST', url, body);
+      expect(dup.statusCode).toBe(409);
+      expect(dup.json()).toMatchObject({ code: 'CARD_TAKEN' });
+    }
+  });
+
   it('tuzatish: sababli kun, qo\'lda vaqt, o\'chirish; kelajak sanasi va ruxsat', async () => {
     setNow(t, at(DAY, '12:00'));
     const excused = await api(w.director, 'PUT', `/staff-time/days/${w.admin.staffId}/${DAY}`, { kind: 'EXCUSED', excuse: 'SICK', note: 'Kasallik varaqasi' });

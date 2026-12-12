@@ -35,6 +35,8 @@ export type CardTapView = {
   time: string;
   suspicious: boolean;
   cardNumber: string | null;
+  /** Tanilmagan karta (UNKNOWN) seriya raqami — navbatchi ekranida qisqa kodi ko'rsatiladi; boshqa holatlarda `null`. */
+  uid?: string | null;
   /** `photoUrl` — bola Parvoz ilovasida rasm qo'ygan bo'lsa (navbatchi ekranida). */
   student: { id: Id; firstName: string; lastName: string; studentCode: string; photoUrl?: string | null } | null;
   /** Xodim kartasi: ism, lavozim va rasm (navbatchi kartani boshqa odam tegizmaganini ko'radi). */
@@ -55,6 +57,8 @@ export type CardTapLog = {
   cardNumber: string | null;
   studentId: Id | null;
   studentName: string | null;
+  /** Xodim kartasi tegishi — karta egasi (o'quvchi emas). */
+  staffName?: string | null;
   className: string;
 };
 

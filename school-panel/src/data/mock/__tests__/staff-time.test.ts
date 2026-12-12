@@ -50,6 +50,34 @@ describe('xodimlar davomati (demo servis)', () => {
     expect(getTables().staffDays.some((d) => d.staffId === target.staffId && d.date === clockToday() && d.source === 'CARD')).toBe(true);
   });
 
+  it('tanilmagan karta: kioskda kodi, rahbar ro\'yxatdan tanlaydi; teskari bayt tartibi ham taniladi; jurnalda xodim ismi', async () => {
+    loginAs('DUTY');
+    expect(await cardsService.tap({ uid: '0A0B0C0D', kioskId: 'gate' })).toMatchObject({ result: 'UNKNOWN', uid: '0A0B0C0D', staff: null, student: null });
+    await cardsService.tap({ uid: '0A0B0C0D', kioskId: 'gate' });
+    await expect(staffTimeService.unknownTaps()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    loginAs('DIRECTOR');
+    expect(await staffTimeService.unknownTaps()).toEqual([{ uid: '0A0B0C0D', lastTappedAt: expect.any(String), taps: 2 }]);
+    const target = (await staffTimeService.day()).items.find((i) => !i.card)!;
+    await staffTimeService.assignCard({ staffId: target.staffId, uid: '0A0B0C0D' });
+    expect(await staffTimeService.unknownTaps()).toEqual([]);
+    // Teskari tartibdagisi — o'sha chip: boshqa xodimga berilmaydi.
+    const other = (await staffTimeService.day()).items.find((i) => !i.card)!;
+    await expect(staffTimeService.assignCard({ staffId: other.staffId, uid: '0D0C0B0A' })).rejects.toMatchObject({ detail: 'CARD_TAKEN' });
+
+    loginAs('DUTY');
+    const recognized = await cardsService.tap({ uid: '0D0C0B0A', kioskId: 'gate' });
+    expect(recognized).toMatchObject({ uid: null, staff: { id: target.staffId } });
+    // Demo simulyatori xodimni bugun allaqachon «keldi» qilgan bo'lishi mumkin — keldi yoki ketdi.
+    expect(['IN', 'OUT']).toContain(recognized.result);
+
+    loginAs('DIRECTOR');
+    const journal = await cardsService.taps();
+    const staffName = getTables().staff.find((s) => s.id === target.staffId)!.fullName;
+    // Demo soati to'xtagan — tegishlar bir vaqtda; tartibga emas, mazmunga qaraladi.
+    expect(journal).toContainEqual(expect.objectContaining({ result: recognized.result, studentName: null, staffName, cardNumber: expect.stringMatching(/^\d{10}$/) }));
+  });
+
   it('tuzatish: sababli kun, vaqtlar, o\'chirish; kelajak sanasi; buxgalter faqat ko\'radi', async () => {
     const someone = getTables().staff.find((s) => s.active)!;
     const today = clockToday();

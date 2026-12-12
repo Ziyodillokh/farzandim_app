@@ -11,6 +11,7 @@ import type {
   StaffDayView,
   StaffMonth,
   StaffMonthRow,
+  UnknownCardTap,
 } from '@/data/contracts';
 import { ServiceError } from '@/data/contracts';
 import { cardBlockSchema, normalizeReaderUid, type CardBlockInput } from '@/data/schemas/cards';
@@ -19,7 +20,7 @@ import { staffCardAssignSchema, staffDayCorrectSchema, type StaffCardAssignInput
 import { parseOrThrow } from '@/data/schemas/validate';
 import { hhmmToMinutes, minutesToHhmm } from '@/lib/utils';
 import { dateRange, isoWeekday } from '../calendar';
-import { assertChipFree, nextCardNumber } from '../card-ids';
+import { assertChipFree, isChipBound, nextCardNumber } from '../card-ids';
 import { clockMinute, clockNow, clockToday } from '../clock';
 import { type Actor, assertCan, currentActor, latency, newId, writeAudit } from '../context';
 import { getTables, transact } from '../db';
@@ -181,6 +182,10 @@ function boardFor(t: Tables, target: IsoDate, today: IsoDate, nowMinute: number)
   };
 }
 
+/** «Kioskda tegizilgan tanilmagan kartalar» oynasi va ro'yxat chegarasi (backend `RECENT_UNKNOWN_*`). */
+const UNKNOWN_WINDOW_MS = 24 * 3_600_000;
+const UNKNOWN_LIMIT = 20;
+
 export const staffTimeService = {
   async cards(): Promise<StaffCard[]> {
     await latency();
@@ -190,6 +195,24 @@ export const staffTimeService = {
     return t.staffCards
       .map((c) => cardView(t, c))
       .sort((a, b) => order[a.status] - order[b.status] || b.issuedAt.localeCompare(a.issuedAt) || a.number.localeCompare(b.number));
+  },
+
+  /** Kioskda yaqinda tegizilgan, hali biriktirilmagan kartalar (backend `recentUnknown`), eng yangisi birinchi. */
+  async unknownTaps(): Promise<UnknownCardTap[]> {
+    await latency();
+    assertCan(currentActor(), 'staffTime.manage');
+    const t = getTables();
+    const since = clockNow().getTime() - UNKNOWN_WINDOW_MS;
+    const recent = t.cardTaps
+      .filter((tap) => tap.result === 'UNKNOWN' && tap.uid && Date.parse(tap.tappedAt) >= since)
+      .sort((a, b) => b.tappedAt.localeCompare(a.tappedAt));
+    const byUid = new Map<string, UnknownCardTap>();
+    for (const tap of recent) {
+      const uid = tap.uid as string;
+      const seen = byUid.get(uid);
+      byUid.set(uid, seen ? { ...seen, taps: seen.taps + 1 } : { uid, lastTappedAt: tap.tappedAt, taps: 1 });
+    }
+    return [...byUid.values()].filter((entry) => !isChipBound(t, entry.uid)).slice(0, UNKNOWN_LIMIT);
   },
 
   /** Kartani xodimga berish: xodimning faol kartasi «almashtirildi» deb bloklanadi. */
