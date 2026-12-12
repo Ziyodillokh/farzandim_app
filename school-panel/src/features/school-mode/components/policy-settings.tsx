@@ -210,6 +210,7 @@ export function CameraSettings({ policy, canManage, onChange }: Omit<Props, 'shi
   return (
     <SectionCard icon={<Camera />} title={t('schoolMode.policies.camera.title')} description={t('schoolMode.policies.camera.description')}>
       <label
+        htmlFor="sm-camera"
         className={cn(
           'flex cursor-pointer items-center gap-4 rounded-xl p-4 ring-1 ring-inset transition-colors',
           on ? TONE_TILE.primary : TONE_TILE.muted,
@@ -224,6 +225,7 @@ export function CameraSettings({ policy, canManage, onChange }: Omit<Props, 'shi
           <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t('schoolMode.policies.camera.toggleHint')}</span>
         </span>
         <Switch
+          id="sm-camera"
           checked={on}
           disabled={!canManage}
           onCheckedChange={(blockCamera) => onChange({ blockCamera })}
