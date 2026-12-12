@@ -11,6 +11,7 @@ import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_CHILD_ID
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_GRANTS
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_LIMITS
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_ALLOWED
+import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_CAMERA
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_CATEGORIES
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_PACKAGES
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_UNTIL
@@ -32,6 +33,8 @@ class EnforcementRulesTest {
         val labels: Map<String, String> = emptyMap(),
         val exceeded: Set<String> = emptySet(),
         val unknownSources: Set<String> = emptySet(),
+        val cameraApps: Set<String> = emptySet(),
+        val cameraInUse: Boolean = false,
     ) : EnforcementRules.Lookup {
         var limitChecks = 0
 
@@ -43,6 +46,8 @@ class EnforcementRulesTest {
             return pkg in exceeded
         }
         override fun isUnknownSource(pkg: String) = pkg in unknownSources
+        override fun isCameraApp(pkg: String) = pkg in cameraApps
+        override fun isCameraInUse() = cameraInUse
     }
 
     private fun snapshot(vararg pairs: Pair<String, Any?>) =
@@ -156,6 +161,80 @@ class EnforcementRulesTest {
 
         assertEquals(REASON_UNKNOWN_SOURCE, decide(game, snapshot(KEY_BLOCK_UNKNOWN to true), lookup).reason)
         assertEquals(EnforcementRules.ALLOW, decide(game, snapshot(KEY_BLOCK_UNKNOWN to false), lookup))
+    }
+
+    private val camera = "com.android.camera"
+    private val messenger = "com.messenger"
+    private val cameraVerdict = EnforcementRules.Verdict(REASON_SCHOOL, camera = true)
+
+    @Test
+    fun cameraBlockClosesCameraAppsDuringTheLesson() {
+        val snap = snapshot(*lesson, KEY_SCHOOL_CAMERA to true)
+        val lookup = FakeLookup(cameraApps = setOf(camera))
+
+        assertEquals(cameraVerdict, decide(camera, snap, lookup))
+        // Kamera band emas — oddiy ilova ochiq.
+        assertEquals(EnforcementRules.ALLOW, decide(messenger, snap, lookup))
+    }
+
+    @Test
+    fun cameraInUseClosesTheForegroundAppEvenIfTheSchoolAllowsIt() {
+        val snap = snapshot(*lesson, KEY_SCHOOL_CAMERA to true)
+        val lookup = FakeLookup(labels = mapOf(messenger to "kundalik"), cameraInUse = true)
+
+        assertEquals(cameraVerdict, decide(messenger, snap, lookup))
+    }
+
+    @Test
+    fun cameraBlockNeverClosesAlwaysAllowedApps() {
+        // Parvoz'ning o'zi (QR juftlash kamerasi), launcher, telefon.
+        val snap = snapshot(*lesson, KEY_SCHOOL_CAMERA to true)
+        val lookup = FakeLookup(
+            alwaysAllowed = setOf("com.farzandim.farzandim_child", "com.launcher", "com.android.phone"),
+            cameraApps = setOf("com.farzandim.farzandim_child"),
+            cameraInUse = true,
+        )
+
+        assertEquals(EnforcementRules.ALLOW, decide("com.farzandim.farzandim_child", snap, lookup))
+        assertEquals(EnforcementRules.ALLOW, decide("com.launcher", snap, lookup))
+        assertEquals(EnforcementRules.ALLOW, decide("com.android.phone", snap, lookup))
+    }
+
+    @Test
+    fun cameraBlockIsOffWhenTheSchoolDidNotAskForIt() {
+        val lookup = FakeLookup(cameraApps = setOf(camera), cameraInUse = true)
+
+        assertEquals(EnforcementRules.ALLOW, decide(camera, snapshot(*lesson), lookup))
+        assertEquals(EnforcementRules.ALLOW, decide(camera, snapshot(*lesson, KEY_SCHOOL_CAMERA to false), lookup))
+    }
+
+    @Test
+    fun cameraBlockEndsWithTheLesson() {
+        val lookup = FakeLookup(cameraApps = setOf(camera), cameraInUse = true)
+        val ended = snapshot(
+            KEY_SCHOOL_UNTIL to "13:00",
+            KEY_SCHOOL_UNTIL_MS to now - 1,
+            KEY_SCHOOL_CAMERA to true,
+        )
+
+        assertEquals(EnforcementRules.ALLOW, decide(camera, ended, lookup))
+        assertEquals(EnforcementRules.ALLOW, decide(camera, snapshot(KEY_SCHOOL_CAMERA to true), lookup))
+    }
+
+    @Test
+    fun parentGrantDoesNotOpenTheSchoolCamera() {
+        val snap = snapshot(*lesson, KEY_SCHOOL_CAMERA to true, KEY_GRANTS to "$camera:${now + 60_000}")
+        val lookup = FakeLookup(cameraApps = setOf(camera))
+
+        assertEquals(cameraVerdict, decide(camera, snap, lookup))
+    }
+
+    @Test
+    fun listedSchoolPackageKeepsTheOrdinarySchoolText() {
+        val snap = snapshot(*lesson, KEY_SCHOOL_CAMERA to true)
+        val lookup = FakeLookup(cameraInUse = true)
+
+        assertEquals(EnforcementRules.Verdict(REASON_SCHOOL), decide(game, snap, lookup))
     }
 
     @Test

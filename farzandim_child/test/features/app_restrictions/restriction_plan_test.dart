@@ -32,6 +32,7 @@ Schedule _routine({
   String id = 'r1',
   List<String> apps = const ['com.tiktok'],
   bool school = false,
+  bool? blockCamera,
 }) => Schedule.fromBackendJson({
   'id': id,
   'title': 'Jadval',
@@ -44,6 +45,12 @@ Schedule _routine({
   'isActive': true,
   'blockedApps': apps,
   if (school) 'source': 'SCHOOL_MODE',
+  if (blockCamera != null)
+    'schoolMode': {
+      'blockedCategories': ['GAME'],
+      'allowedApps': <String>[],
+      'blockCamera': blockCamera,
+    },
 });
 
 RestrictionPlan _plan({
@@ -221,6 +228,102 @@ void main() {
       expect(plan.fullBlocks, ['x']);
       expect(plan.grants, isEmpty);
     });
+  });
+
+  group('maktab kamerasi', () {
+    test('faol maktab jadvallaridan birortasi so\'rasa — kamera yopiq', () {
+      final plan = _plan(
+        routines: [
+          _routine(
+            startHour: 8,
+            endHour: 12,
+            weekdays: [5],
+            id: 'a',
+            school: true,
+            blockCamera: false,
+          ),
+          _routine(
+            startHour: 10,
+            endHour: 13,
+            weekdays: [5],
+            id: 'b',
+            school: true,
+            blockCamera: true,
+          ),
+        ],
+      );
+
+      expect(
+        applyPlan(plan, _tkt(2026, 11, 13, 9)).school!.blockCamera,
+        isFalse,
+      );
+      expect(
+        applyPlan(plan, _tkt(2026, 11, 13, 11)).school!.blockCamera,
+        isTrue,
+      );
+      expect(applyPlan(plan, _tkt(2026, 11, 13, 14)).school, isNull);
+    });
+
+    test('kamera ochilishi/yopilishi chegara hisoblanadi', () {
+      final plan = _plan(
+        routines: [
+          _routine(
+            startHour: 8,
+            endHour: 12,
+            weekdays: [5],
+            id: 'a',
+            school: true,
+            blockCamera: false,
+          ),
+          _routine(
+            startHour: 10,
+            endHour: 12,
+            weekdays: [5],
+            id: 'b',
+            school: true,
+            blockCamera: true,
+          ),
+        ],
+      );
+
+      expect(nextBoundary(plan, _tkt(2026, 11, 13, 9)), _tkt(2026, 11, 13, 10));
+    });
+
+    test(
+      'eski server (blockCamera yo\'q) — kamera ochiq, kesh JSON\'i o\'zgarmaydi',
+      () {
+        final plan = _plan(
+          routines: [
+            _routine(
+              startHour: 8,
+              endHour: 12,
+              weekdays: [5],
+              school: true,
+              blockCamera: false,
+            ),
+          ],
+        );
+
+        expect(
+          applyPlan(plan, _tkt(2026, 11, 13, 9)).school!.blockCamera,
+          isFalse,
+        );
+        expect(plan.toJsonString(), isNot(contains('blockCamera')));
+        final on = _plan(
+          routines: [
+            _routine(
+              startHour: 8,
+              endHour: 12,
+              weekdays: [5],
+              school: true,
+              blockCamera: true,
+            ),
+          ],
+        );
+        final restored = RestrictionPlan.tryFromJson(on.toJsonString())!;
+        expect(restored.routines.single.schoolMode!.blockCamera, isTrue);
+      },
+    );
   });
 
   test('tashkentDayKey va nextTashkentTime', () {

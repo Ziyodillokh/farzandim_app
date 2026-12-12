@@ -8,6 +8,7 @@ import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_CLOCK_OFF
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_GRANTS
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_LIMITS
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_ALLOWED
+import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_CAMERA
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_CATEGORIES
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_PACKAGES
 import com.farzandim.farzandim_child.EnforcementSnapshot.Companion.KEY_SCHOOL_UNTIL
@@ -39,6 +40,7 @@ class EnforcementSnapshotTest {
             KEY_SCHOOL_ALLOWED to "kundalik\nmaktab",
             KEY_SCHOOL_UNTIL to "13:00",
             KEY_SCHOOL_UNTIL_MS to 5_000L,
+            KEY_SCHOOL_CAMERA to true,
             KEY_VALID_UNTIL_MS to 4_000L,
             KEY_GRANTS to "com.tiktok:9000",
             KEY_CLOCK_OFFSET_MS to -1_500L,
@@ -56,6 +58,7 @@ class EnforcementSnapshotTest {
         assertEquals(setOf("kundalik", "maktab"), school.allowed)
         assertEquals("13:00", school.untilLabel)
         assertEquals(5_000L, school.untilMs)
+        assertTrue(school.blockCamera)
         assertEquals(4_000L, snap.validUntilMs)
         assertEquals(mapOf("com.tiktok" to 9_000L), snap.grants)
         assertEquals(-1_500L, snap.clockOffsetMs)
@@ -69,6 +72,8 @@ class EnforcementSnapshotTest {
         assertNull(snap.baseBlocked)
         assertEquals(0L, snap.validUntilMs)
         assertNull(snap.clockOffsetMs)
+        // Kamera kaliti yo'q (eski Dart/server) — kamera ochiq.
+        assertFalse(snap.school!!.blockCamera)
         // Vaqt chegarasi yo'q — hech qachon eskirmaydi, maktab bloki amalda.
         assertEquals(setOf("*"), snap.effectiveBlocked(Long.MAX_VALUE / 2))
         assertNotNull(snap.activeSchool(Long.MAX_VALUE / 2))
@@ -181,8 +186,10 @@ class EnforcementSnapshotTest {
         assertTrue(EnforcementSnapshot.isReloadTrigger(KEY_CLOCK_OFFSET_MS, hasVersion = true))
         // Yangi Dart: alohida kalitlar versiya yozilguncha e'tiborsiz (atomarlik).
         assertFalse(EnforcementSnapshot.isReloadTrigger(KEY_BLOCKED, hasVersion = true))
+        assertFalse(EnforcementSnapshot.isReloadTrigger(KEY_SCHOOL_CAMERA, hasVersion = true))
         // Eski Dart: har qanday cheklov kaliti.
         assertTrue(EnforcementSnapshot.isReloadTrigger(KEY_BLOCKED, hasVersion = false))
+        assertTrue(EnforcementSnapshot.isReloadTrigger(KEY_SCHOOL_CAMERA, hasVersion = false))
         assertFalse(EnforcementSnapshot.isReloadTrigger("flutter.restriction.i18n.ok", hasVersion = false))
         assertFalse(EnforcementSnapshot.isReloadTrigger("flutter.restriction.plan_cache", hasVersion = false))
     }

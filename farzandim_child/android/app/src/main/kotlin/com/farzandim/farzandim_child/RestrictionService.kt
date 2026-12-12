@@ -154,6 +154,7 @@ class RestrictionService : Service() {
     private lateinit var overlay: BlockOverlay
     private lateinit var snapshots: SnapshotSource
     private lateinit var engine: EnforcementEngine
+    private lateinit var cameraWatch: CameraUsageWatch
     private val unlockWatch = UnlockWatch()
     private val dismissLatch = DismissLatch { SystemClock.elapsedRealtime() }
 
@@ -198,7 +199,11 @@ class RestrictionService : Service() {
         notifications.createChannels()
         overlay = BlockOverlay(this, texts, unlockWatch, dismissLatch)
         snapshots = SnapshotSource(flutterPrefs) { requestImmediateTick() }
-        engine = EnforcementEngine(this, host, snapshots, NativeStore(this), notifications, unlockWatch, dismissLatch)
+        // Kamera band/bo'shaganda — darhol tekshiruv (maktab «kamera yopiq»).
+        cameraWatch = CameraUsageWatch(this) { requestImmediateTick() }
+        engine = EnforcementEngine(
+            this, host, snapshots, NativeStore(this), notifications, unlockWatch, dismissLatch, cameraWatch,
+        )
         pollThread = HandlerThread("parvoz-restriction-poll").also {
             it.start()
             pollHandler = Handler(it.looper)
@@ -249,6 +254,7 @@ class RestrictionService : Service() {
         registerScreenReceiver()
         screenInteractive = isInteractiveNow()
         snapshots.register()
+        pollHandler?.let { cameraWatch.register(it) }
         // Zanjirni birinchi startda yoqamiz; keyin BootReceiver qayta o'rnatadi.
         scheduleWatchdog(this)
         val flutterPrefs = getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
@@ -307,6 +313,7 @@ class RestrictionService : Service() {
         if (explicit) cancelWatchdog(this)
         unregisterScreenReceiver()
         snapshots.unregister()
+        cameraWatch.unregister()
         mainHandler.removeCallbacks(applyOverlay)
         overlay.hide()
         if (isForeground) {

@@ -74,7 +74,7 @@ internal class BlockOverlayView(
         }
 
         val subtitle = TextView(ctx).apply {
-            text = subtitleText(isLimit, isSchool, request.schoolUntil)
+            text = subtitleText(isLimit, isSchool, request.camera, request.schoolUntil)
             setTextColor(subColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = textGravity
@@ -115,12 +115,18 @@ internal class BlockOverlayView(
         return root
     }
 
-    private fun subtitleText(isLimit: Boolean, isSchool: Boolean, schoolUntil: String): String =
+    private fun subtitleText(isLimit: Boolean, isSchool: Boolean, isCamera: Boolean, schoolUntil: String): String =
         when {
             isLimit -> texts.get(
                 "limitSub",
                 "Bu ilova uchun bugungi vaqting tugadi.\nKo'proq vaqt uchun ota-onangdan so'ra.",
             )
+            isSchool && isCamera && schoolUntil.isEmpty() ->
+                texts.get("schoolCameraSubNoTime", "Maktab dars vaqtida kamerani cheklagan.")
+            isSchool && isCamera -> texts.get(
+                "schoolCameraSub",
+                "Maktab dars vaqtida kamerani cheklagan.\n{time} dan keyin ochiladi.",
+            ).replace("{time}", schoolUntil)
             isSchool && schoolUntil.isEmpty() ->
                 texts.get("schoolSubNoTime", "Maktab dars vaqtida bu ilovani cheklagan.")
             isSchool -> texts.get(

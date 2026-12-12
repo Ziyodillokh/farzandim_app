@@ -28,6 +28,9 @@ internal interface EnforcementHost {
  *  3. qaror ([EnforcementRules]) — limit ekstrapolyatsiya bilan
  *     ([LimitSession]), qo'ng'iroq paytida overlay yo'q ([TelephonyRules]);
  *  4. ruxsat etilgan yo'lda o'yin aniqlash ([GameDetector]).
+ *
+ * Maktab «kamera yopiq»: kamera ilovalari ([CameraApps]) va kamerani
+ * ishlatayotgan foreground ilova ([CameraUsageWatch]) ham bloklanadi.
  */
 internal class EnforcementEngine(
     private val ctx: Context,
@@ -37,6 +40,7 @@ internal class EnforcementEngine(
     private val notifications: BlockNotifications,
     private val unlockWatch: UnlockWatch,
     private val dismissLatch: DismissLatch,
+    private val cameraWatch: CameraUsageWatch,
 ) {
     companion object {
         private const val TAG = "EnforcementEngine"
@@ -55,6 +59,7 @@ internal class EnforcementEngine(
     private val limitSession = LimitSession()
     private val clock = TrustedClock()
     private val appInfo = AppInfoLookup(ctx)
+    private val cameraApps = CameraApps(ctx)
     private val games = GameDetector(ctx, nativeStore)
 
     private var lastForeground: String? = null
@@ -92,6 +97,10 @@ internal class EnforcementEngine(
             checkLimit(pkg, limitMinutes)
 
         override fun isUnknownSource(pkg: String): Boolean = appInfo.isUnknownSource(pkg)
+
+        override fun isCameraApp(pkg: String): Boolean = cameraApps.contains(pkg)
+
+        override fun isCameraInUse(): Boolean = cameraWatch.inUse()
     }
 
     /** Servis start (poll oqimi): bir martalik tozalash. */
@@ -166,7 +175,7 @@ internal class EnforcementEngine(
         // Bola tugma bilan yopdi va HOME/Parvoz hali foreground'ga chiqmadi —
         // overlay ularning ustiga qayta qo'yilmasin (miltillash).
         if (dismissLatch.holds(fg)) return
-        post(OverlayRequest(fg, reason, verdict.wildcard, schoolUntil))
+        post(OverlayRequest(fg, reason, verdict.wildcard, schoolUntil, verdict.camera))
     }
 
     /** Overlay so'rovini main oqimga uzatadi; allaqachon yopiq bo'lsa jim. */

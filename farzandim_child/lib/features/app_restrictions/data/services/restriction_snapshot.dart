@@ -34,6 +34,9 @@ abstract final class RestrictionKeys {
   static const schoolAllowed = 'restriction.school_allowed';
   static const schoolUntil = 'restriction.school_until';
   static const schoolUntilMs = 'restriction.school_until_ms';
+
+  /// Dars vaqtida kamera yopiq (bool; maktab bloki yo'q — false).
+  static const schoolCamera = 'restriction.school_camera';
   static const validUntilMs = 'restriction.valid_until_ms';
   static const grants = 'restriction.grants';
   static const clockOffsetMs = 'restriction.clock_offset_ms';
@@ -74,6 +77,7 @@ class RestrictionSnapshot {
     required this.schoolUntilMs,
     required this.validUntilMs,
     required this.grants,
+    this.schoolCamera = false,
     this.blockUnknown,
     this.clockOffsetMs,
   });
@@ -88,6 +92,9 @@ class RestrictionSnapshot {
   /// Overlay matni uchun "HH:MM" (bo'sh — maktab bloki yo'q).
   final String schoolUntil;
   final int schoolUntilMs;
+
+  /// Dars vaqtida kamera yopiq.
+  final bool schoolCamera;
   final int validUntilMs;
 
   /// "paket:tugashEpochMs" vergul bilan.
@@ -129,6 +136,7 @@ RestrictionSnapshot buildSnapshot(
     schoolAllowed: _join(school?.allowedApps ?? const {}, separator: '\n'),
     schoolUntil: school?.until ?? '',
     schoolUntilMs: schoolEnd?.millisecondsSinceEpoch ?? 0,
+    schoolCamera: school?.blockCamera ?? false,
     validUntilMs: nextBoundary(plan, now)?.millisecondsSinceEpoch ?? 0,
     grants: _join([for (final e in grantUntil.entries) '${e.key}:${e.value}']),
     blockUnknown: plan.blockUnknown,
@@ -155,10 +163,20 @@ Future<List<String>> writeSnapshot(
     written.add(key);
   }
 
+  // Kalit yo'q = false (native ham shunday o'qiydi) — eski o'rnatmada
+  // behuda yozuv va versiya oshishi bo'lmasin.
+  Future<void> putBool(String key, bool value) async {
+    final stored = prefs.get(key);
+    if (stored == value || (stored == null && !value)) return;
+    await prefs.setBool(key, value);
+    written.add(key);
+  }
+
   Future<void> writeSchool() async {
     await putString(RestrictionKeys.schoolPackages, s.schoolPackages);
     await putString(RestrictionKeys.schoolCategories, s.schoolCategories);
     await putString(RestrictionKeys.schoolAllowed, s.schoolAllowed);
+    await putBool(RestrictionKeys.schoolCamera, s.schoolCamera);
     await putString(RestrictionKeys.schoolUntil, s.schoolUntil);
     await putInt(RestrictionKeys.schoolUntilMs, s.schoolUntilMs);
   }

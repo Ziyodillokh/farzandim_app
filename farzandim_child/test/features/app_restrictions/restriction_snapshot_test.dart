@@ -38,7 +38,7 @@ RestrictionPlan _plan({
   blockUnknown: blockUnknown,
 );
 
-Schedule _lesson() => Schedule.fromBackendJson({
+Schedule _lesson({bool? blockCamera}) => Schedule.fromBackendJson({
   'id': 'school-1',
   'title': 'Maktab',
   'type': 'SCHOOL',
@@ -52,6 +52,7 @@ Schedule _lesson() => Schedule.fromBackendJson({
   'schoolMode': {
     'blockedCategories': ['GAME'],
     'allowedApps': ['Kundalik'],
+    'blockCamera': ?blockCamera,
   },
 });
 
@@ -99,7 +100,16 @@ void main() {
       expect(s.schoolPackages, 'com.game');
       expect(s.schoolCategories, 'GAME');
       expect(s.schoolAllowed, 'kundalik');
+      expect(s.schoolCamera, isFalse);
       expect(s.validUntilMs, _tkt(2026, 11, 13, 12, 30).millisecondsSinceEpoch);
+    });
+
+    test('kamera: faqat maktab so\'rasa va dars davomida', () {
+      final plan = _plan(routines: [_lesson(blockCamera: true)]);
+
+      expect(buildSnapshot(plan, _tkt(2026, 11, 13, 10)).schoolCamera, isTrue);
+      // Dars tugadi — kamera ochiq.
+      expect(buildSnapshot(plan, _tkt(2026, 11, 13, 13)).schoolCamera, isFalse);
     });
 
     test('grant: tugaganlari tashlanadi, paket bo\'yicha eng kechi', () {
@@ -122,6 +132,38 @@ void main() {
 
   group('writeSnapshot', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test(
+      'kamera kaliti: yo\'q = false (yozilmaydi), yoqilsa/o\'chsa yoziladi',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final off = buildSnapshot(
+          _plan(routines: [_lesson()]),
+          _tkt(2026, 11, 13, 10),
+        );
+        final first = await writeSnapshot(prefs, off);
+        expect(first, isNot(contains(RestrictionKeys.schoolCamera)));
+        expect(prefs.get(RestrictionKeys.schoolCamera), isNull);
+
+        final on = buildSnapshot(
+          _plan(routines: [_lesson(blockCamera: true)]),
+          _tkt(2026, 11, 13, 10),
+        );
+        final enabled = await writeSnapshot(prefs, on);
+        expect(enabled, [
+          RestrictionKeys.schoolCamera,
+          RestrictionKeys.snapshotVersion,
+        ]);
+        expect(prefs.getBool(RestrictionKeys.schoolCamera), isTrue);
+
+        final ended = buildSnapshot(
+          _plan(routines: [_lesson(blockCamera: true)]),
+          _tkt(2026, 11, 13, 13),
+        );
+        await writeSnapshot(prefs, ended);
+        expect(prefs.getBool(RestrictionKeys.schoolCamera), isFalse);
+      },
+    );
 
     test('birinchi yozuv — kalitlar, snapshot_version eng oxirida', () async {
       final prefs = await SharedPreferences.getInstance();

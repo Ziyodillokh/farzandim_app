@@ -813,6 +813,8 @@
     "schoolTitle": "Dars vaqti",
     "schoolSub": "Maktab dars vaqtida bu ilovani cheklagan.\n{time} dan keyin ochiladi.",
     "schoolSubNoTime": "Maktab dars vaqtida bu ilovani cheklagan.",
+    "schoolCameraSub": "Maktab dars vaqtida kamerani cheklagan.\n{time} dan keyin ochiladi.",
+    "schoolCameraSubNoTime": "Maktab dars vaqtida kamerani cheklagan.",
     "serviceChannel": "Parvoz cheklov xizmati",
     "serviceChannelDesc": "Ilova cheklovlarini kuzatish",
     "serviceTitle": "Parvoz faol",

@@ -813,6 +813,8 @@
     "schoolTitle": "Идёт урок",
     "schoolSub": "Школа ограничила это приложение во время уроков.\nОткроется после {time}.",
     "schoolSubNoTime": "Школа ограничила это приложение во время уроков.",
+    "schoolCameraSub": "Школа ограничила камеру во время уроков.\nОткроется после {time}.",
+    "schoolCameraSubNoTime": "Школа ограничила камеру во время уроков.",
     "serviceChannel": "Служба ограничений Parvoz",
     "serviceChannelDesc": "Контроль ограничений приложений",
     "serviceTitle": "Parvoz активен",

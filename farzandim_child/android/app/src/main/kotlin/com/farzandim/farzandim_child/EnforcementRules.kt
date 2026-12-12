@@ -8,6 +8,8 @@ package com.farzandim.farzandim_child
  *     telefon/qo'ng'iroq ilovalari ('*' ham bosh ekranni va qo'ng'iroqni
  *     yopmasin — fn-wildcard-blocks-calls).
  *  2. Maktab bloki (dars vaqti) — ota-ona ruxsati uni HECH QACHON ochmaydi.
+ *     Kamera yopiq bo'lsa: kamera ilovalari va hozir kamerani ishlatayotgan
+ *     (foreground) ilova ham — `Verdict.camera` (overlay matni boshqacha).
  *  3. Ota-ona ruxsati (grant) — '*', jadval/to'liq blok, limit va notanish
  *     manba tekshiruvlaridan OLDIN (fn-grant-ineffective).
  *  4. '*' va to'liq bloklar.
@@ -36,10 +38,19 @@ object EnforcementRules {
         fun isLimitExceeded(pkg: String, limitMinutes: Int): Boolean
 
         fun isUnknownSource(pkg: String): Boolean
+
+        /** Kamera ilovasi (suratga olish / video intent'larini ochadi). */
+        fun isCameraApp(pkg: String): Boolean
+
+        /** Hozir kamerani biror ilova ishlatyapti (qulf ekranidagi yuz bilan ochish hisobga olinmaydi). */
+        fun isCameraInUse(): Boolean
     }
 
-    /** null [reason] — ruxsat. [wildcard] — faqat '*' tufayli bloklangan. */
-    data class Verdict(val reason: String?, val wildcard: Boolean = false) {
+    /**
+     * null [reason] — ruxsat. [wildcard] — faqat '*' tufayli bloklangan.
+     * [camera] — maktab bloki kamera tufayli (overlay matni «kamera»).
+     */
+    data class Verdict(val reason: String?, val wildcard: Boolean = false, val camera: Boolean = false) {
         val isBlock: Boolean get() = reason != null
     }
 
@@ -51,6 +62,11 @@ object EnforcementRules {
         val school = snap.activeSchool(now)
         if (school != null) {
             if (pkg in school.packages) return Verdict(REASON_SCHOOL)
+            // Kamera: kamera ilovalari va hozir kamerani ishlatayotgan ilova
+            // (ruxsat etilgan ilova ham — masalan messenjer kamerasi).
+            if (school.blockCamera && (lookup.isCameraApp(pkg) || lookup.isCameraInUse())) {
+                return Verdict(REASON_SCHOOL, camera = true)
+            }
             // Server ro'yxatiga hali tushmagan ilova (masalan bugun
             // o'rnatilgan o'yin) — qurilma toifasi bo'yicha; maktab ruxsat
             // bergan ilova (nomi bo'yicha) o'tkaziladi.

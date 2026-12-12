@@ -48,6 +48,8 @@ class BackgroundService {
     'schoolTitle',
     'schoolSub',
     'schoolSubNoTime',
+    'schoolCameraSub',
+    'schoolCameraSubNoTime',
     // RestrictionService bildirishnomalari (kanal, xizmat, ogohlantirish, ruxsat).
     'serviceChannel',
     'serviceChannelDesc',

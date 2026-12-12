@@ -813,6 +813,8 @@
     "schoolTitle": "Class time",
     "schoolSub": "Your school limits this app during lessons.\nIt opens after {time}.",
     "schoolSubNoTime": "Your school limits this app during lessons.",
+    "schoolCameraSub": "Your school limits the camera during lessons.\nIt opens after {time}.",
+    "schoolCameraSubNoTime": "Your school limits the camera during lessons.",
     "serviceChannel": "Parvoz restriction service",
     "serviceChannelDesc": "Keeps app limits in effect",
     "serviceTitle": "Parvoz is active",

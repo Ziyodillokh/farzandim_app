@@ -177,6 +177,7 @@ class SchoolBlock {
     required this.categories,
     required this.allowedApps,
     required this.until,
+    this.blockCamera = false,
   });
 
   final Set<String> packages;
@@ -187,6 +188,9 @@ class SchoolBlock {
 
   /// Blok tugash vaqti "HH:MM" (Toshkent).
   final String until;
+
+  /// Kamera ham yopiq (faol maktab jadvallaridan birortasi so'rasa).
+  final bool blockCamera;
 }
 
 @immutable
@@ -252,6 +256,7 @@ RestrictionOutcome applyPlan(
   final schoolPackages = <String>{};
   final categories = <String>{};
   final allowed = <String>{};
+  var blockCamera = false;
   String? until;
   final schoolToday = _isPlanDay(plan, now);
   for (final r in plan.routines) {
@@ -263,6 +268,7 @@ RestrictionOutcome applyPlan(
       schoolPackages.addAll(r.blockedApps);
       categories.addAll(meta?.blockedCategories ?? const []);
       allowed.addAll((meta?.allowedApps ?? const []).map(normalizeAppName));
+      if (meta?.blockCamera ?? false) blockCamera = true;
       final end = _hhmm(r.endHour, r.endMinute);
       if (until == null || end.compareTo(until) > 0) until = end;
     }
@@ -275,6 +281,7 @@ RestrictionOutcome applyPlan(
           categories: categories,
           allowedApps: allowed,
           until: until,
+          blockCamera: blockCamera,
         );
   return RestrictionOutcome(
     blocked: blocked,
@@ -331,6 +338,7 @@ String _timeSignature(RestrictionPlan plan, DateTime at) {
       (school.categories.toList()..sort()).join(','),
       (school.allowedApps.toList()..sort()).join(','),
       school.until,
+      if (school.blockCamera) 'camera',
     ],
   ].join('|');
 }

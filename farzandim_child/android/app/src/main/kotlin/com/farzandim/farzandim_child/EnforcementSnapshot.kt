@@ -17,6 +17,8 @@ data class SchoolRule(
     val untilLabel: String,
     /** Tugash lahzasi (epoch ms); 0 — noma'lum (eski Dart). */
     val untilMs: Long,
+    /** Dars vaqtida kamera ham yopiq (kalit yo'q — eski Dart/server: false). */
+    val blockCamera: Boolean = false,
 )
 
 /**
@@ -76,6 +78,7 @@ data class EnforcementSnapshot(
         const val KEY_SCHOOL_ALLOWED = "flutter.restriction.school_allowed"
         const val KEY_SCHOOL_UNTIL = "flutter.restriction.school_until"
         const val KEY_SCHOOL_UNTIL_MS = "flutter.restriction.school_until_ms"
+        const val KEY_SCHOOL_CAMERA = "flutter.restriction.school_camera"
         const val KEY_VALID_UNTIL_MS = "flutter.restriction.valid_until_ms"
         const val KEY_GRANTS = "flutter.restriction.grants"
         const val KEY_CLOCK_OFFSET_MS = "flutter.restriction.clock_offset_ms"
@@ -84,7 +87,7 @@ data class EnforcementSnapshot(
         private val ENFORCEMENT_KEYS = setOf(
             KEY_BLOCKED, KEY_BASE_BLOCKED, KEY_LIMITS, KEY_BLOCK_UNKNOWN,
             KEY_SCHOOL_PACKAGES, KEY_SCHOOL_CATEGORIES, KEY_SCHOOL_ALLOWED,
-            KEY_SCHOOL_UNTIL, KEY_SCHOOL_UNTIL_MS, KEY_VALID_UNTIL_MS, KEY_GRANTS,
+            KEY_SCHOOL_UNTIL, KEY_SCHOOL_UNTIL_MS, KEY_SCHOOL_CAMERA, KEY_VALID_UNTIL_MS, KEY_GRANTS,
         )
 
         /**
@@ -111,6 +114,7 @@ data class EnforcementSnapshot(
                     allowed = parseList(prefs.string(KEY_SCHOOL_ALLOWED), '\n'),
                     untilLabel = untilLabel,
                     untilMs = prefs.long(KEY_SCHOOL_UNTIL_MS) ?: 0L,
+                    blockCamera = prefs.bool(KEY_SCHOOL_CAMERA) ?: false,
                 )
             }
             return EnforcementSnapshot(

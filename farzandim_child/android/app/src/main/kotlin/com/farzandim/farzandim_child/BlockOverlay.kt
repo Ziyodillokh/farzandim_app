@@ -23,6 +23,8 @@ internal data class OverlayRequest(
     val wildcard: Boolean,
     /** Maktab bloki tugash vaqti ("HH:MM") yoki bo'sh. */
     val schoolUntil: String,
+    /** Maktab bloki kamera tufayli — matn «kamerani cheklagan». */
+    val camera: Boolean = false,
 )
 
 /**
