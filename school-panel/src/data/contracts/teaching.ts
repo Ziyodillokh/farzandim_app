@@ -49,6 +49,10 @@ export type TeachingAssignment = {
   className: string;
   /** `null` — fan hali belgilanmagan (eski xodim–sinf bog'lanishidan yoki xodim formasidan). */
   subject: SubjectKey | null;
+  /** Maktabning o'z fani (`subject = OTHER`); lug'atdagi fan — `null`. */
+  customSubjectId: Id | null;
+  /** Maktab fanining nomi (`customSubjectId` bo'lsa); lug'atdagi fan — `null`. */
+  subjectName: string | null;
   /** Guruhga bo'lingan dars (masalan «1-guruh»); `null` — butun sinf. */
   groupName: string | null;
   startsOn: IsoDate;
@@ -57,6 +61,12 @@ export type TeachingAssignment = {
   active: boolean;
   createdAt: IsoDateTime;
 };
+
+/**
+ * Maktabning o'z fani (lug'atda yo'q: «Arab tili», «Robototexnika») — `GET /school/custom-subjects`. Dars yuklamasida
+ * `subject = OTHER` + `customSubjectId`, dars jadvalida — nomi matn sifatida. `inUse` — biror yuklamada ishlatilgan (o'chirib bo'lmaydi).
+ */
+export type CustomSubject = { id: Id; name: string; inUse: boolean };
 
 /** `active` — tugamaganlar (bugungi va kelajakdagi); `all` — tugaganlari ham. */
 export type TeachingStatusFilter = 'active' | 'all';

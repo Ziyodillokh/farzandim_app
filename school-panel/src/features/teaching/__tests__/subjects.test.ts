@@ -16,6 +16,9 @@ describe('fanlar lug\'ati', () => {
     for (const locale of ['uz', 'ru'] as const) {
       for (const key of SUBJECT_KEYS) expect(hasKey(locale, `enums.schoolSubject.${key}`), `${locale} ${key}`).toBe(true);
       for (const g of SUBJECT_GROUPS) expect(hasKey(locale, `teaching.subjectGroups.${g.key}`), `${locale} ${g.key}`).toBe(true);
+      expect(hasKey(locale, 'teaching.subjectGroups.custom'), `${locale} custom`).toBe(true);
+      for (const key of ['add', 'title', 'builtin', 'inUse']) expect(hasKey(locale, `teaching.customSubjects.${key}`), `${locale} ${key}`).toBe(true);
+      for (const code of ['SUBJECT_BUILTIN', 'SUBJECT_IN_USE']) expect(hasKey(locale, `errors.detail.${code}`), `${locale} ${code}`).toBe(true);
     }
     expect(hasKey('uz', 'enums.subject.IT')).toBe(true);
   });

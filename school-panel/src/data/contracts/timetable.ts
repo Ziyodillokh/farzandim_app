@@ -32,7 +32,13 @@ export type TimetableLessonTeacher = { staffId: Id; fullName: string; source: 'P
 export type TimetableLessonView = TimetableLesson & { id: Id; teacher: TimetableLessonTeacher | null; teacherPinned: boolean };
 
 /** Sinfda faol dars yuklamasi bor o'qituvchi — qo'lda bog'lash tanlovi (har xodim bir marta, ism bo'yicha). */
-export type TimetableTeacherOption = { staffId: Id; fullName: string; subjects: SubjectKey[] };
+export type TimetableTeacherOption = {
+  staffId: Id;
+  fullName: string;
+  subjects: SubjectKey[];
+  /** Maktab fanlari nomlari (`subjects` dagi `OTHER` o'rniga ko'rsatiladi). Eski backend yubormasa — bo'sh. */
+  customSubjects?: string[];
+};
 
 /** `GET /school/timetable/classes/:classId`. */
 export type ClassTimetable = { classId: Id; shift: TimetableShift; lessons: TimetableLessonView[]; teachers: TimetableTeacherOption[] };

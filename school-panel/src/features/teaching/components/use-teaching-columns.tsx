@@ -57,7 +57,7 @@ export function useTeachingColumns(actions: TeachingActions): Column<TeachingAss
         header: t('teaching.columns.subject'),
         cell: (r) =>
           r.subject ? (
-            <span className="whitespace-nowrap">{t(`enums.schoolSubject.${r.subject}`)}</span>
+            <span className="whitespace-nowrap">{r.subjectName ?? t(`enums.schoolSubject.${r.subject}`)}</span>
           ) : (
             <Badge variant="warning" className="whitespace-nowrap">
               <TriangleAlert className="h-3 w-3" aria-hidden />

@@ -1,10 +1,10 @@
 import { SchoolSubjectKey } from '@prisma/client';
 import { nameMatches, normalizeText, resolveLessonTeacher, subjectKeysOf, TeachingCandidate } from './lesson-teacher';
 
-const malika: TeachingCandidate = { staffId: 'malika', fullName: 'Tosheva Malika Akmalovna', subject: SchoolSubjectKey.MATH };
-const dilnoza: TeachingCandidate = { staffId: 'dilnoza', fullName: 'Karimova Dilnoza', subject: SchoolSubjectKey.ALGEBRA };
-const jasur: TeachingCandidate = { staffId: 'jasur', fullName: 'Raximov Jasur', subject: SchoolSubjectKey.LITERATURE };
-const unset: TeachingCandidate = { staffId: 'unset', fullName: 'Nazarova Saida', subject: null };
+const malika: TeachingCandidate = { staffId: 'malika', fullName: 'Tosheva Malika Akmalovna', subject: SchoolSubjectKey.MATH, customName: null };
+const dilnoza: TeachingCandidate = { staffId: 'dilnoza', fullName: 'Karimova Dilnoza', subject: SchoolSubjectKey.ALGEBRA, customName: null };
+const jasur: TeachingCandidate = { staffId: 'jasur', fullName: 'Raximov Jasur', subject: SchoolSubjectKey.LITERATURE, customName: null };
+const unset: TeachingCandidate = { staffId: 'unset', fullName: 'Nazarova Saida', subject: null, customName: null };
 
 const lesson = (over: Partial<{ subject: string; teacherName: string | null; teacherStaffId: string | null; teacherPinned: boolean }> = {}) => ({
   subject: 'math',
@@ -80,8 +80,8 @@ describe('resolveLessonTeacher', () => {
   });
 
   it('auto: the only PRIMARY (class) teacher takes lessons no subject teacher matched; two of them — nobody', () => {
-    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY };
-    const english: TeachingCandidate = { staffId: 'english', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH };
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY, customName: null };
+    const english: TeachingCandidate = { staffId: 'english', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH, customName: null };
     expect(resolveLessonTeacher(lesson(), [primary, english])).toEqual({ staffId: 'primary', source: 'AUTO' });
     expect(resolveLessonTeacher(lesson({ subject: 'english' }), [primary, english])).toEqual({ staffId: 'english', source: 'AUTO' });
     expect(resolveLessonTeacher(lesson({ subject: 'Robototexnika' }), [primary])).toEqual({ staffId: 'primary', source: 'AUTO' });
@@ -89,9 +89,9 @@ describe('resolveLessonTeacher', () => {
   });
 
   it('PRIMARY only when nobody was found: an ambiguous subject stays unresolved, not the class teacher', () => {
-    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY };
-    const groupA: TeachingCandidate = { staffId: 'group-a', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH };
-    const groupB: TeachingCandidate = { staffId: 'group-b', fullName: 'Rahimov Aziz', subject: SchoolSubjectKey.ENGLISH };
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY, customName: null };
+    const groupA: TeachingCandidate = { staffId: 'group-a', fullName: 'Ismoilova Laylo', subject: SchoolSubjectKey.ENGLISH, customName: null };
+    const groupB: TeachingCandidate = { staffId: 'group-b', fullName: 'Rahimov Aziz', subject: SchoolSubjectKey.ENGLISH, customName: null };
     expect(resolveLessonTeacher(lesson({ subject: 'english' }), [primary, groupA, groupB])).toBeNull();
     expect(resolveLessonTeacher(lesson({ subject: 'english', teacherName: 'Ismoilova L.' }), [primary, groupA, groupB])).toEqual({
       staffId: 'group-a',
@@ -124,6 +124,20 @@ describe('resolveLessonTeacher', () => {
       staffId: 'malika',
       source: 'AUTO',
     });
+  });
+
+  it("auto: the school's own subject matches the teacher whose assignment has that name (before keys and PRIMARY)", () => {
+    const arabic: TeachingCandidate = { staffId: 'arabic', fullName: 'Yusupov Anvar', subject: SchoolSubjectKey.OTHER, customName: 'Arab tili' };
+    const robotics: TeachingCandidate = { staffId: 'robotics', fullName: 'Qodirov Bek', subject: SchoolSubjectKey.OTHER, customName: 'Robototexnika' };
+    const primary: TeachingCandidate = { staffId: 'primary', fullName: 'Aliyeva Sabina', subject: SchoolSubjectKey.PRIMARY, customName: null };
+    expect(resolveLessonTeacher(lesson({ subject: 'Arab tili' }), [arabic, robotics, primary])).toEqual({ staffId: 'arabic', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: '  arab   TILI ' }), [arabic, robotics, primary])).toEqual({ staffId: 'arabic', source: 'AUTO' });
+    // Maktab fani topildi — boshlang'ich sinf o'qituvchisiga tushmaydi; topilmasa — PRIMARY.
+    expect(resolveLessonTeacher(lesson({ subject: 'Robototexnika' }), [robotics, primary])).toEqual({ staffId: 'robotics', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: 'Xitoy tili' }), [arabic, primary])).toEqual({ staffId: 'primary', source: 'AUTO' });
+    // Jadvaldagi ism maktab fanidan ustun; bir xil maktab fanli ikki o'qituvchi — aniqlanmaydi.
+    expect(resolveLessonTeacher(lesson({ subject: 'Arab tili', teacherName: 'Qodirov B.' }), [arabic, robotics])).toEqual({ staffId: 'robotics', source: 'AUTO' });
+    expect(resolveLessonTeacher(lesson({ subject: 'Arab tili' }), [arabic, { ...arabic, staffId: 'arabic-2' }])).toBeNull();
   });
 
   it('no candidates — nobody', () => {

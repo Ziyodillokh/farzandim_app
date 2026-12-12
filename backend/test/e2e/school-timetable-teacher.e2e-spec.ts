@@ -97,10 +97,10 @@ describe('School timetable — lesson teacher', () => {
     await addTeacher('Aliyev Bobur', 'PHYSICS', w.classB, '2001-01-01');
     await addTeacher('Usmonov Jasur', 'HISTORY', w.classA);
 
-    const body = (await get()).json() as { teachers: { staffId: string; fullName: string; subjects: string[] }[] };
+    const body = (await get()).json() as { teachers: { staffId: string; fullName: string; subjects: string[]; customSubjects: string[] }[] };
     expect(body.teachers).toEqual([
-      { staffId: karimova, fullName: 'Karimova Dilnoza', subjects: ['ENGLISH'] },
-      { staffId: w.teacher.staffId, fullName: 'Tosheva Malika', subjects: ['ALGEBRA', 'MATH'] },
+      { staffId: karimova, fullName: 'Karimova Dilnoza', subjects: ['ENGLISH'], customSubjects: [] },
+      { staffId: w.teacher.staffId, fullName: 'Tosheva Malika', subjects: ['ALGEBRA', 'MATH'], customSubjects: [] },
     ]);
   });
 

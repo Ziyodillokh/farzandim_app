@@ -245,5 +245,7 @@ export const audit: DeepString<typeof uz> = {
     teaching_assign: 'Назначена учебная нагрузка: {staff} — {className}, {subject}',
     teaching_update: 'Изменена учебная нагрузка: {staff} — {className}, {subject}',
     teaching_end: 'Завершена учебная нагрузка: {staff} — {className}, {subject} (последний день {endsOn})',
+    subject_create: 'Добавлен предмет школы: {name}',
+    subject_delete: 'Удалён предмет школы: {name}',
   },
 };

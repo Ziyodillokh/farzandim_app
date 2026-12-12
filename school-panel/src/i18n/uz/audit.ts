@@ -247,5 +247,7 @@ export const audit = {
     teaching_assign: 'Dars yuklamasi berildi: {staff} — {className}, {subject}',
     teaching_update: 'Dars yuklamasi tahrirlandi: {staff} — {className}, {subject}',
     teaching_end: 'Dars yuklamasi yakunlandi: {staff} — {className}, {subject} (oxirgi kun {endsOn})',
+    subject_create: 'Maktab fani qoʻshildi: {name}',
+    subject_delete: 'Maktab fani oʻchirildi: {name}',
   },
 };

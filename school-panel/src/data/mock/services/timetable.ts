@@ -46,7 +46,8 @@ function candidatesOf(t: Tables, classId: string): TeachingCandidate[] {
     .filter((a) => a.classId === classId && isTeachingActive(a, today))
     .flatMap((a) => {
       const staff = t.staff.find((s) => s.id === a.staffId && s.active);
-      return staff ? [{ staffId: a.staffId, fullName: staff.fullName, subject: a.subject }] : [];
+      const customName = a.customSubjectId ? (t.customSubjects ?? []).find((s) => s.id === a.customSubjectId)?.name ?? null : null;
+      return staff ? [{ staffId: a.staffId, fullName: staff.fullName, subject: a.subject, customName }] : [];
     });
 }
 
@@ -56,7 +57,8 @@ function teacherOptions(candidates: readonly TeachingCandidate[]): TimetableTeac
     .map((staffId) => {
       const rows = candidates.filter((c) => c.staffId === staffId);
       const subjects = [...new Set(rows.flatMap((c) => (c.subject ? [c.subject] : [])))].sort();
-      return { staffId, fullName: rows[0]?.fullName ?? '', subjects };
+      const customSubjects = [...new Set(rows.flatMap((c) => (c.customName ? [c.customName] : [])))].sort((a, b) => a.localeCompare(b, 'uz'));
+      return { staffId, fullName: rows[0]?.fullName ?? '', subjects, customSubjects };
     })
     .sort((a, b) => a.fullName.localeCompare(b.fullName) || a.staffId.localeCompare(b.staffId));
 }

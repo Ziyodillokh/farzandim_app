@@ -128,7 +128,7 @@ export default function TeachingPage() {
             ? t('teaching.end.text', {
                 name: ending.staffName,
                 class: ending.className,
-                subject: ending.subject ? t(`enums.schoolSubject.${ending.subject}`) : t('teaching.noSubject'),
+                subject: ending.subjectName ?? (ending.subject ? t(`enums.schoolSubject.${ending.subject}`) : t('teaching.noSubject')),
               })
             : undefined
         }

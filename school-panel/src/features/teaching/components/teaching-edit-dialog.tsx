@@ -6,23 +6,24 @@ import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { SubjectKey, TeachingAssignment } from '@/data/contracts';
+import type { TeachingAssignment } from '@/data/contracts';
 import { TEACHING_GROUP_MAX, type TeachingUpdateInput } from '@/data/schemas/teaching';
 import { useI18n } from '@/i18n';
 import { useUpdateTeaching } from '../hooks';
+import { choiceOfAssignment, sameChoice, type SubjectChoice, teachingFieldsOf } from '../subject-choice';
 import { SubjectSelect } from './subject-select';
 
 /** «Fanni belgilash» / «Tahrirlash»: fan va guruh. Faqat o'zgargan maydonlar yuboriladi. */
 export function TeachingEditDialog({ target, onOpenChange }: { target: TeachingAssignment | null; onOpenChange: (open: boolean) => void }) {
   const { t } = useI18n();
   const update = useUpdateTeaching();
-  const [subject, setSubject] = useState<SubjectKey | ''>('');
+  const [subject, setSubject] = useState<SubjectChoice | null>(null);
   const [groupName, setGroupName] = useState('');
   const [subjectError, setSubjectError] = useState(false);
 
   useEffect(() => {
     if (!target) return;
-    setSubject(target.subject ?? '');
+    setSubject(choiceOfAssignment(target));
     setGroupName(target.groupName ?? '');
     setSubjectError(false);
   }, [target]);
@@ -35,8 +36,9 @@ export function TeachingEditDialog({ target, onOpenChange }: { target: TeachingA
       return;
     }
     const group = groupName.trim() || null;
+    // Fan o'zgarsa — `subject` va `customSubjectId` birga (maktab fani `OTHER` bilan; lug'at faniga o'tishda server tozalaydi).
     const input: TeachingUpdateInput = {
-      ...(subject !== target.subject && { subject }),
+      ...(!sameChoice(subject, choiceOfAssignment(target)) && teachingFieldsOf(subject)),
       ...(group !== target.groupName && { groupName: group }),
     };
     if (Object.keys(input).length === 0) {

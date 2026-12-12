@@ -2234,6 +2234,7 @@ model School {
   staffDays           SchoolStaffDay[]
   staffCardReservations SchoolStaffCardReservation[]
   teachingAssignments SchoolTeachingAssignment[]
+  customSubjects      SchoolCustomSubject[]
   cardReservations    SchoolCardReservation[]
   notifyPolicy        SchoolNotifyPolicy?
   staffPushQueue      SchoolStaffPushQueue[]
@@ -2433,6 +2434,8 @@ model SchoolTeachingAssignment {
   classId     String            @map("class_id")
   /// null — fan hali belgilanmagan (eski xodim–sinf bog'lanishidan ko'chirilgan yoki xodim formasidan).
   subject     SchoolSubjectKey?
+  /// Maktabning o'z fani (`SchoolCustomSubject`); bo'lsa — `subject` doim `OTHER`.
+  customSubjectId String? @map("custom_subject_id")
   /// Guruhga bo'lingan dars (masalan «1-guruh»); null — butun sinf.
   groupName   String?           @map("group_name")
   startsOn    String            @map("starts_on")
@@ -2440,13 +2443,35 @@ model SchoolTeachingAssignment {
   createdAt   DateTime          @default(now()) @map("created_at")
   createdById String?           @map("created_by_id")
 
-  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  staff  SchoolStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  class  SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school        School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  staff         SchoolStaff          @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  class         SchoolClass          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  /// Ishlatilayotgan fanni o'chirib bo'lmaydi (`Restrict`): servis avval 409 `SUBJECT_IN_USE` qaytaradi.
+  customSubject SchoolCustomSubject? @relation(fields: [customSubjectId], references: [id], onDelete: Restrict)
 
   @@index([schoolId, classId])
   @@index([staffId])
+  @@index([customSubjectId])
   @@map("school_teaching_assignments")
+}
+
+/// Maktabning o'z fanlari — lug'atda (`SchoolSubjectKey`) yo'q fanlar («Arab tili», «Robototexnika»). Panelda fan
+/// ro'yxatining pastiga qo'shiladi: dars yuklamasida `subject = OTHER` + `customSubjectId`, dars jadvalida — nomi matn
+/// sifatida (`SchoolTimetableLesson.subject`).
+model SchoolCustomSubject {
+  id          String   @id @default(uuid())
+  schoolId    String   @map("school_id")
+  name        String
+  /// Takrorni aniqlash kaliti: NFKC, kichik harf, tutuq belgilari bitta, ortiqcha bo'shliqsiz (`subjectNameKey`).
+  nameKey     String   @map("name_key")
+  createdAt   DateTime @default(now()) @map("created_at")
+  createdById String?  @map("created_by_id")
+
+  school              School                     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teachingAssignments SchoolTeachingAssignment[]
+
+  @@unique([schoolId, nameKey])
+  @@map("school_custom_subjects")
 }
 
 model SchoolStaffClass {

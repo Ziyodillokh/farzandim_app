@@ -15,7 +15,6 @@ import {
   orphanLessons,
   overwriteCount,
   setCell,
-  subjectChoice,
   toGrid,
   toLessons,
   validateCell,
@@ -136,15 +135,6 @@ describe('gridsEqual (o\'zgarish nazorati)', () => {
     expect(gridsEqual(a, b)).toBe(true);
     expect(gridsEqual(a, setCell(a, 5, 1, { subject: 'math', room: '', teacherName: '' }))).toBe(false);
     expect(gridsEqual(a, setCell(a, 1, 1, { ...a[cellKey(1, 1)]!, room: '206' }))).toBe(false);
-  });
-});
-
-describe('subjectChoice', () => {
-  it('ma\'lum kalit, erkin matn va bo\'sh qiymatni ajratadi', () => {
-    expect(subjectChoice('math')).toEqual({ kind: 'known', key: 'math' });
-    expect(subjectChoice(' Texnologiya ')).toEqual({ kind: 'custom', text: 'Texnologiya' });
-    expect(subjectChoice('Math')).toEqual({ kind: 'custom', text: 'Math' });
-    expect(subjectChoice('  ')).toEqual({ kind: 'none' });
   });
 });
 

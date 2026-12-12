@@ -71,6 +71,8 @@ describe('School dars yuklamasi (P14)', () => {
       classId: w.classA,
       className: '7-A',
       subject: 'MATH',
+      customSubjectId: null,
+      subjectName: null,
       groupName: '1-guruh',
       startsOn: today,
       endsOn: null,

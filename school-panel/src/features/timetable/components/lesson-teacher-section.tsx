@@ -42,7 +42,12 @@ export function LessonTeacherSection({
   const { t } = useI18n();
   if (!cell && !canPin) return null;
 
-  const subjectsOf = (option: TimetableTeacherOption) => option.subjects.map((s) => t(`enums.schoolSubject.${s}`)).join(', ');
+  // Maktab fanlari nomi bilan; umumiy «Boshqa» faqat maktab fani bo'lmagan `OTHER` yuklamasi qolsa (eski backend ham shu tarzda).
+  const subjectsOf = (option: TimetableTeacherOption) => {
+    const customs = option.customSubjects ?? [];
+    const builtins = option.subjects.filter((s) => s !== 'OTHER' || customs.length === 0).map((s) => t(`enums.schoolSubject.${s}`));
+    return [...builtins, ...customs].join(', ');
+  };
   const status = !cell ? null : cell.teacher ? (
     <span className="flex items-center gap-1.5">
       {cell.teacher.source === 'PINNED' ? <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />}

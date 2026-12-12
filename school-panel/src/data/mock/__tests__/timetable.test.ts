@@ -162,8 +162,8 @@ describe("dars jadvali: darsning o'qituvchisi (P16)", () => {
     ]);
     expect(new Set(tt.lessons.map((l) => l.id)).size).toBe(3);
     expect(tt.teachers).toEqual([
-      { staffId: DILNOZA, fullName: 'Karimova Dilnoza', subjects: ['ENGLISH'] },
-      { staffId: MALIKA, fullName: 'Tosheva Malika', subjects: ['ALGEBRA', 'MATH'] },
+      { staffId: DILNOZA, fullName: 'Karimova Dilnoza', subjects: ['ENGLISH'], customSubjects: [] },
+      { staffId: MALIKA, fullName: 'Tosheva Malika', subjects: ['ALGEBRA', 'MATH'], customSubjects: [] },
     ]);
   });
 

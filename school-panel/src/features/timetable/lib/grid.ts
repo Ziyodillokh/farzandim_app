@@ -173,14 +173,6 @@ export function isKnownSubject(subject: string): subject is TimetableSubjectKey 
   return (TIMETABLE_SUBJECT_KEYS as readonly string[]).includes(subject);
 }
 
-/** Tahrir oynasi uchun: ma'lum fan kaliti yoki «Boshqa…» + erkin matn. */
-export type SubjectChoice = { kind: 'known'; key: TimetableSubjectKey } | { kind: 'custom'; text: string } | { kind: 'none' };
-
-export function subjectChoice(subject: string): SubjectChoice {
-  const text = subject.trim();
-  if (!text) return { kind: 'none' };
-  return isKnownSubject(text) ? { kind: 'known', key: text } : { kind: 'custom', text };
-}
 
 /* ── Tekshiruv ──────────────────────────────────────────────────────────── */
 
