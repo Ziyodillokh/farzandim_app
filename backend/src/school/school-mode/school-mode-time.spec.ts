@@ -3,8 +3,9 @@ import {
   classModeState,
   dayWindowOf,
   exceptionStatus,
+  gateWindows,
+  insideSince,
   numberPeriods,
-  presenceWindows,
   restrictedWindows,
   ShiftLike,
   subtractWindow,
@@ -89,27 +90,45 @@ describe('school mode time', () => {
     expect(subtractWindow(windows, { start: at('07:00'), end: at('10:00') })).toEqual([]);
   });
 
-  it('davomat bo\'yicha oynalar: kirgandan boshlab, chiqqach to\'xtaydi, sababli kelmagan — yo\'q', () => {
-    const lessons = restrictedWindows(shift, policy);
-    const present = { status: 'PRESENT', inAt: '07:40', outAt: null };
+  it("darvoza: faqat karta/kiosk/QR bilan kirish ichkariga kiritadi, har qanday chiqish chiqaradi", () => {
+    const present = { status: 'PRESENT', outAt: null };
+    const card = (kind: 'IN' | 'OUT', hhmm: string, source = 'CARD') => ({ kind, source, minute: at(hhmm) });
 
-    // «Kirgandan boshlab» yoqilgan: 07:40 dan birinchi darsgacha ham; tanaffus ochiqligicha qoladi.
-    expect(presenceWindows(lessons, present, true)).toEqual([
+    expect(insideSince([card('IN', '07:40')], present)).toBe(at('07:40'));
+    // Xodim «keldi» deb belgilagani — bloklamaydi; keyin karta bilan kirsa — kartadan.
+    expect(insideSince([card('IN', '08:10', 'MANUAL')], present)).toBeNull();
+    expect(insideSince([card('IN', '08:10', 'MANUAL'), card('IN', '08:20')], present)).toBe(at('08:20'));
+    // Chiqib qaytdi — qaytgan daqiqadan; chiqqan (karta yoki erta ketish belgisi) — tashqarida.
+    expect(insideSince([card('IN', '07:40'), card('OUT', '10:00'), card('IN', '10:30')], present)).toBe(at('10:30'));
+    expect(insideSince([card('IN', '07:40'), card('OUT', '10:00', 'MANUAL')], present)).toBeNull();
+    expect(insideSince([card('IN', '07:40', 'KIOSK')], present)).toBe(at('07:40'));
+    expect(insideSince([card('IN', '07:40', 'QR')], present)).toBe(at('07:40'));
+    // Yozuv yo'q, sababli kelmagan yoki hozir tashqarida (`outAt`) — ichkarida emas.
+    expect(insideSince([card('IN', '07:40')], null)).toBeNull();
+    expect(insideSince([card('IN', '07:40')], { status: 'EXCUSED', outAt: null })).toBeNull();
+    expect(insideSince([card('IN', '07:40')], { status: 'PRESENT', outAt: '12:00' })).toBeNull();
+    expect(insideSince([], present)).toBeNull();
+  });
+
+  it("karta rejimi oynalari: kirmagan — yo'q; kirgandan chiqqunicha, smena oxirida o'zi tugaydi", () => {
+    const lessons = restrictedWindows(shift, policy);
+    const whole = restrictedWindows(shift, { ...policy, relaxDuringBreaks: false });
+
+    expect(gateWindows(lessons, null)).toEqual([]);
+    // Darsdan oldin kirdi — kirishdan boshlab; tanaffus siyosat bo'yicha ochiq.
+    expect(gateWindows(lessons, at('07:40'))).toEqual([
       { start: at('07:40'), end: at('08:45') },
       { start: at('08:55'), end: at('09:40') },
     ]);
-    // Tugma o'chiq yoki dars ichida kirgan — oynalar o'zgarmaydi.
-    expect(presenceWindows(lessons, present, false)).toEqual(lessons);
-    expect(presenceWindows(lessons, { ...present, inAt: '08:20' }, true)).toEqual(lessons);
-    // Chiqish (erta ketish) — shu vaqtdan keyin cheklov yo'q.
-    expect(presenceWindows(lessons, { status: 'LEFT_EARLY', inAt: '07:50', outAt: '09:10' }, true)).toEqual([
-      { start: at('07:50'), end: at('08:45') },
-      { start: at('08:55'), end: at('09:10') },
+    expect(gateWindows(whole, at('07:40'))).toEqual([{ start: at('07:40'), end: at('09:40') }]);
+    // Dars o'rtasida kirdi (kechikdi yoki qaytdi) — shu daqiqadan.
+    expect(gateWindows(lessons, at('08:20'))).toEqual([
+      { start: at('08:20'), end: at('08:45') },
+      { start: at('08:55'), end: at('09:40') },
     ]);
-    // Sababli kelmagan — shu kuni School Mode yo'q; davomat yozuvi yo'q yoki "kelmadi" — jadval bo'yicha.
-    expect(presenceWindows(lessons, { status: 'EXCUSED', inAt: null, outAt: null }, true)).toEqual([]);
-    expect(presenceWindows(lessons, null, true)).toEqual(lessons);
-    expect(presenceWindows(lessons, { status: 'ABSENT', inAt: null, outAt: null }, true)).toEqual(lessons);
+    // Tanaffusda kirdi — keyingi darsdan; smena tugagach kirdi — cheklov yo'q.
+    expect(gateWindows(lessons, at('08:50'))).toEqual([{ start: at('08:55'), end: at('09:40') }]);
+    expect(gateWindows(lessons, at('10:00'))).toEqual([]);
   });
 
   it('istisno — kun daqiqalariga (kun chegarasida kesiladi)', () => {

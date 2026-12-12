@@ -1,7 +1,7 @@
 // Maktab profili, logo, hudud va bayram kunlari (panel `schoolService`).
 // Bola telefoniga ta'sir qiladigan o'zgarish (hudud, bugungi bayram) — School Mode qayta sync.
 
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { School, SchoolHoliday, SchoolShift } from '@prisma/client';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
@@ -147,7 +147,7 @@ export class SchoolInfoService {
   async setZone(actor: SchoolActor, input: unknown): Promise<SchoolView> {
     assertCan(actor, 'settings.manage');
     const { latitude, longitude, radiusM } = parseOrThrow(schoolZoneSchema, input);
-    const { school, inUse } = await this.prisma.$transaction(async (tx) => {
+    const school = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.school.update({ where: { id: actor.schoolId }, data: { latitude, longitude, zoneRadiusM: radiusM } });
       await this.audit.write(
         actor,
@@ -160,20 +160,15 @@ export class SchoolInfoService {
         },
         tx,
       );
-      const required = await tx.schoolModePolicy.count({ where: { schoolId: actor.schoolId, zoneRequired: true } });
-      return { school: updated, inUse: required > 0 };
+      return updated;
     });
-    // Hudud faqat «faqat hududda» yoqilganda telefonga boradi — shunda yangi markaz/radius darhol yetsin.
-    if (inUse) void this.sync.resync(actor.schoolId);
     return toSchoolView(school);
   }
 
-  /** Hududni olib tashlash; School Mode «faqat hududda» yoqilgan bo'lsa — 409 (avval o'shani o'chirish kerak). */
+  /** Hududni olib tashlash. */
   async clearZone(actor: SchoolActor): Promise<SchoolView> {
     assertCan(actor, 'settings.manage');
     return this.prisma.$transaction(async (tx) => {
-      const inUse = await tx.schoolModePolicy.count({ where: { schoolId: actor.schoolId, zoneRequired: true } });
-      if (inUse > 0) throw new ConflictException({ code: 'ZONE_IN_USE', message: 'School Mode requires the school zone' });
       const school = await tx.school.update({ where: { id: actor.schoolId }, data: { latitude: null, longitude: null, zoneRadiusM: null } });
       await this.audit.write(
         actor,

@@ -22,11 +22,13 @@ import { allowedAppsOf, SchoolModeStore } from './school-mode-store';
 import {
   dayWindowOf,
   emergencyCovers,
+  gateWindows,
+  insideSince,
   isSchoolDay,
   policyCovers,
-  presenceWindows,
   restrictedWindows,
   subtractWindow,
+  tashkentMinute,
   Window,
 } from './school-mode-time';
 
@@ -48,7 +50,7 @@ export interface SchoolModeMeta {
   blockedCategories: string[];
   /** Ruxsat etilgan ilovalar nomi (qurilma ilova nomi bilan solishtiradi). */
   allowedApps: string[];
-  /** `null` — butun dars vaqti, joylashuvdan qat'i nazar. */
+  /** Doim `null` (karta rejimi) — eski ilovalar uchun maydon saqlanadi. */
   zone: SchoolZone | null;
 }
 
@@ -68,15 +70,6 @@ export interface VirtualRoutine {
   schoolMode: SchoolModeMeta;
   createdAt: Date;
   updatedAt: Date;
-}
-
-/** «Faqat hududda» yoqilgan va maktab hududi belgilangan bo'lsa — hudud. */
-export function zoneOf(
-  policy: Pick<SchoolModePolicy, 'zoneRequired'>,
-  school: { latitude: number | null; longitude: number | null; zoneRadiusM: number | null },
-): SchoolZone | null {
-  if (!policy.zoneRequired || school.latitude === null || school.longitude === null || !school.zoneRadiusM) return null;
-  return { latitude: school.latitude, longitude: school.longitude, radiusM: school.zoneRadiusM };
 }
 
 interface CacheEntry {
@@ -174,7 +167,7 @@ export class SchoolModeSyncService {
         schoolId: true,
         classId: true,
         archived: true,
-        school: { select: { status: true, latitude: true, longitude: true, zoneRadiusM: true } },
+        school: { select: { status: true } },
         class: { select: { shiftId: true } },
       },
     });
@@ -192,11 +185,8 @@ export class SchoolModeSyncService {
     ) {
       return none;
     }
-    const presence = await this.prisma.schoolAttendance.findUnique({
-      where: { studentId_date: { studentId: student.id, date: day } },
-      select: { status: true, inAt: true, outAt: true },
-    });
-    const planned = presenceWindows(restrictedWindows(shift, ctx.policy), presence, ctx.policy.blockFromArrival);
+    const since = await this.insideSince(student.id, day);
+    const planned = gateWindows(restrictedWindows(shift, ctx.policy), since);
     const windows = await this.withoutExceptions(student.id, day, planned);
     if (windows.length === 0) return none;
     // Server ro'yxati bo'sh bo'lsa ham (ilovalar hali yuklanmagan / yangi o'yin) jadval qaytadi: qurilma
@@ -205,8 +195,7 @@ export class SchoolModeSyncService {
     const schoolMode: SchoolModeMeta = {
       blockedCategories: [...ctx.policy.blockedCategories],
       allowedApps: allowedAppsOf(ctx.policy).map((a) => a.name),
-      // Kirgan (va hali chiqmagan) bola maktabda — hudud (GPS) sharti kerak emas.
-      zone: presence?.inAt && !presence.outAt ? null : zoneOf(ctx.policy, student.school),
+      zone: null,
     };
     return {
       schoolId: student.schoolId,
@@ -228,6 +217,22 @@ export class SchoolModeSyncService {
         updatedAt: now,
       })),
     };
+  }
+
+  /** Bola bugun darvozada kirib, hali chiqmagan bo'lsa — kirgan daqiqasi (aks holda `null`). */
+  private async insideSince(studentId: string, day: string): Promise<number | null> {
+    const [presence, events] = await Promise.all([
+      this.prisma.schoolAttendance.findUnique({ where: { studentId_date: { studentId, date: day } }, select: { status: true, outAt: true } }),
+      this.prisma.schoolAttendanceEvent.findMany({
+        where: { studentId, date: day },
+        orderBy: { at: 'asc' },
+        select: { kind: true, source: true, at: true },
+      }),
+    ]);
+    return insideSince(
+      events.map((e) => ({ kind: e.kind, source: e.source, minute: Math.floor(tashkentMinute(e.at)) })),
+      presence,
+    );
   }
 
   /** Istisno (bekor qilinmagan) oralig'i cheklov oynalaridan olib tashlanadi. */

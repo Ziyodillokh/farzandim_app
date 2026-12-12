@@ -6,7 +6,6 @@ import { __setClockForTests } from '../clock';
 import { setLatencyEnabled } from '../context';
 import { __resetForTests, getDb, getTables } from '../db';
 import { cardsService } from '../services/cards';
-import { schoolModeService } from '../services/school-mode';
 import { HOMEROOM_TEACHING_CLASS, loginAs } from './helpers';
 
 const TODAY = '2026-10-12';
@@ -96,11 +95,5 @@ describe('NFC kartalar (demo)', () => {
     freshAt(5 * 60 + 30);
     loginAs('DUTY');
     expect((await cardsService.tap({ uid: activeCard(arrivingStudent().id).uid })).result).toBe('OUTSIDE');
-  });
-
-  it('School Mode siyosati: «kirgandan boshlab bloklash» saqlanadi', async () => {
-    loginAs('DIRECTOR');
-    expect((await schoolModeService.updatePolicy({ blockFromArrival: true })).blockFromArrival).toBe(true);
-    expect((await schoolModeService.updatePolicy({ relaxDuringBreaks: true })).blockFromArrival).toBe(true);
   });
 });

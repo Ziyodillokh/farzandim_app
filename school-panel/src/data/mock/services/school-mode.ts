@@ -91,15 +91,12 @@ const schoolModeWrites = {
     return transact((t) => {
       const before = requirePolicy(t);
       if (patch.shiftIds?.some((id) => !t.shifts.some((s) => s.id === id))) throw new ServiceError('VALIDATION', 'shiftIds');
-      if (patch.zoneRequired && !hasZone(t.school)) throw new ServiceError('VALIDATION', `zoneRequired: ${smMsg.zoneMissing}`);
       const next: SchoolModePolicy = {
         ...before,
         blockedCategories: patch.blockedCategories ?? before.blockedCategories,
         relaxDuringBreaks: patch.relaxDuringBreaks ?? before.relaxDuringBreaks,
         enabled: patch.enabled ?? before.enabled,
         shiftIds: patch.shiftIds ?? before.shiftIds,
-        zoneRequired: patch.zoneRequired ?? before.zoneRequired ?? false,
-        blockFromArrival: patch.blockFromArrival ?? before.blockFromArrival ?? false,
       };
       replacePolicy(t, next);
       writeAudit(t, actor, 'SCHOOL_MODE', 'policy.update', `Cheklov siyosati yangilandi: ${next.name}`, next.id, before, next, { name: next.name });
@@ -271,10 +268,5 @@ const schoolModeWrites = {
     });
   },
 };
-
-/** Maktab hududi to'liq belgilanganmi. */
-function hasZone(school: Tables['school']): boolean {
-  return school.latitude != null && school.longitude != null && Boolean(school.zoneRadiusM);
-}
 
 export const schoolModeService = { ...schoolModeReads, ...schoolModeWrites };

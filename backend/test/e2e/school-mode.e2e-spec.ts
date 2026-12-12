@@ -3,6 +3,7 @@
 // jadvallari (Android bola ilovasi shularni qo'llaydi).
 
 import { tashkentDay, tashkentDayStart, addDays } from '../../src/common/time/tashkent';
+import { SchoolModeSyncService } from '../../src/school/school-mode/school-mode-sync.service';
 import { minutesToHhmm, tashkentMinute } from '../../src/school/school-mode/school-mode-time';
 import { createChild, createParent, TestChild } from './factories';
 import { resetDb } from './db';
@@ -38,6 +39,16 @@ describe('School Mode', () => {
         periods: [{ no: 1, start: minutesToHhmm(start), end: minutesToHhmm(end), kind: 'LESSON' }],
       },
     });
+  }
+
+  /** Bola darvozada karta bilan kirdi (bir daqiqa oldin) — School Mode faqat shundan keyin bloklaydi. */
+  async function checkIn(studentId: string, classId: string, source: 'CARD' | 'MANUAL' = 'CARD') {
+    const at = new Date(Date.now() - 60_000);
+    const date = tashkentDay();
+    await t.prisma.schoolAttendance.create({
+      data: { schoolId, date, studentId, classId, status: 'PRESENT', inAt: minutesToHhmm(Math.floor(tashkentMinute(at))), source },
+    });
+    await t.prisma.schoolAttendanceEvent.create({ data: { schoolId, date, studentId, classId, kind: 'IN', source, at } });
   }
 
   async function linkedChild(classId: string): Promise<{ kid: TestChild; studentId: string; parentToken: string; parentUserId: string }> {
@@ -207,7 +218,8 @@ describe('School Mode', () => {
   it('favqulodda o\'chirish shu kun oxirigacha: ertasi kuni o\'z-o\'zidan tugaydi', async () => {
     await lessonAroundNow();
     await call(director, 'PUT', '/policy', { enabled: true });
-    const { kid } = await linkedChild(classA);
+    const { kid, studentId } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     const schoolRoutines = async () =>
       (await routines(kid.token, kid.childId)).json().routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
 
@@ -228,47 +240,63 @@ describe('School Mode', () => {
     expect((await call(director, 'POST', '/emergency', { scope: 'CLASS', classIds: [classA], reason: 'Yangi' })).json()).toMatchObject({ active: true, scope: 'CLASS' });
   });
 
-  it('maktab hududi: belgilash va olib tashlash; «faqat hududda» hududsiz yoqilmaydi; jadvalda hudud', async () => {
+  it("maktab hududi: belgilash va olib tashlash; telefonga hudud yuborilmaydi (bolaning maktabdaligini karta aniqlaydi)", async () => {
     await lessonAroundNow();
-    const { kid } = await linkedChild(classA);
+    const { kid, studentId } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     const zone = (method: 'PUT' | 'DELETE', payload?: unknown) =>
       t.app.inject({ method, url: '/api/school/zone', payload: payload as object, headers: { authorization: `Bearer ${director.token}` } });
 
-    expect((await call(director, 'PUT', '/policy', { enabled: true, zoneRequired: true })).json().message).toBe('zoneRequired: schoolMode.validation.zoneMissing');
     expect((await zone('PUT', { latitude: 41.31, longitude: 69.28, radiusM: 20 })).json().message).toBe('radiusM: errors.form.radiusRange');
     expect((await zone('PUT', { latitude: 141, longitude: 69.28, radiusM: 100 })).json().message).toBe('latitude: errors.form.invalidCoordinates');
-
     const saved = await zone('PUT', { latitude: 41.311081, longitude: 69.240562, radiusM: 120 });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toMatchObject({ latitude: 41.311081, longitude: 69.240562, zoneRadiusM: 120 });
-    const policy = (await call(director, 'PUT', '/policy', { enabled: true, zoneRequired: true })).json();
-    expect(policy).toMatchObject({ enabled: true, zoneRequired: true });
 
+    // Eski «faqat hududda» sozlamasi endi qabul qilinmaydi (e'tiborsiz) — javobda ham yo'q.
+    const policy = (await call(director, 'PUT', '/policy', { enabled: true, zoneRequired: true, blockFromArrival: true })).json();
+    expect(policy.enabled).toBe(true);
+    expect(policy).not.toHaveProperty('zoneRequired');
+    expect(policy).not.toHaveProperty('blockFromArrival');
     const [routine] = (await routines(kid.token, kid.childId)).json().routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
-    expect(routine.schoolMode.zone).toEqual({ latitude: 41.311081, longitude: 69.240562, radiusM: 120 });
+    expect(routine.schoolMode.zone).toBeNull();
 
-    // Hudud o'zgarsa telefon darhol yangisini oladi (kesh bekor + jim push), 60 soniyalik keshni kutmaydi.
-    const spy = jest.spyOn(t.fcm, 'pushChildResync');
-    await settle();
-    spy.mockClear();
-    await zone('PUT', { latitude: 41.3115, longitude: 69.2401, radiusM: 200 });
-    await settle();
-    expect(spy).toHaveBeenCalledWith(kid.userId);
-    const [moved] = (await routines(kid.token, kid.childId)).json().routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
-    expect(moved.schoolMode.zone).toEqual({ latitude: 41.3115, longitude: 69.2401, radiusM: 200 });
-
-    const inUse = await zone('DELETE');
-    expect(inUse.statusCode).toBe(409);
-    expect(inUse.json().code).toBe('ZONE_IN_USE');
-    await call(director, 'PUT', '/policy', { zoneRequired: false });
     expect((await zone('DELETE')).json()).toMatchObject({ latitude: null, longitude: null, zoneRadiusM: null });
-    expect(await t.prisma.schoolAuditLog.count({ where: { action: { in: ['school.zone', 'school.zoneRemove'] } } })).toBe(3);
+    expect(await t.prisma.schoolAuditLog.count({ where: { action: { in: ['school.zone', 'school.zoneRemove'] } } })).toBe(2);
+  });
+
+  it("karta rejimi: kirmagan va xodim «keldi» deb belgilagan bola bloklanmaydi; karta bilan kirsa — bloklanadi, chiqsa — ochiladi", async () => {
+    await lessonAroundNow();
+    await call(director, 'PUT', '/policy', { enabled: true });
+    const sync = t.app.get(SchoolModeSyncService);
+    const { kid, studentId } = await linkedChild(classA);
+    const schoolRoutines = async () =>
+      (await routines(kid.token, kid.childId)).json().routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
+
+    expect(await schoolRoutines()).toEqual([]);
+    await checkIn(studentId, classA, 'MANUAL');
+    sync.forgetChild(kid.childId);
+    expect(await schoolRoutines()).toEqual([]);
+
+    const date = tashkentDay();
+    await t.prisma.schoolAttendanceEvent.create({ data: { schoolId, date, studentId, classId: classA, kind: 'IN', source: 'CARD', at: new Date() } });
+    sync.forgetChild(kid.childId);
+    const [blocked] = await schoolRoutines();
+    const nowMin = Math.floor(tashkentMinute(new Date()));
+    expect(blocked.startHour * 60 + blocked.startMinute).toBeLessThanOrEqual(nowMin);
+    expect(blocked.endHour * 60 + blocked.endMinute).toBeGreaterThan(nowMin);
+
+    await t.prisma.schoolAttendance.update({ where: { studentId_date: { studentId, date } }, data: { outAt: minutesToHhmm(nowMin) } });
+    await t.prisma.schoolAttendanceEvent.create({ data: { schoolId, date, studentId, classId: classA, kind: 'OUT', source: 'CARD', at: new Date() } });
+    sync.forgetChild(kid.childId);
+    expect(await schoolRoutines()).toEqual([]);
   });
 
   it('bugungi bayram kuni qo\'shilsa yoki olib tashlansa telefon darhol qayta sync qiladi', async () => {
     await lessonAroundNow();
     await call(director, 'PUT', '/policy', { enabled: true });
-    const { kid } = await linkedChild(classA);
+    const { kid, studentId } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     const holidays = (method: 'POST' | 'DELETE', url = '', payload?: unknown) =>
       t.app.inject({ method, url: `/api/school/holidays${url}`, payload: payload as object, headers: { authorization: `Bearer ${director.token}` } });
     const schoolRoutines = async () =>
@@ -299,7 +327,8 @@ describe('School Mode', () => {
   it('server ro\'yxati bo\'sh bo\'lsa ham jadval keladi — qurilma toifa bo\'yicha bloklaydi', async () => {
     await lessonAroundNow();
     await call(director, 'PUT', '/policy', { enabled: true });
-    const { kid } = await linkedChild(classA);
+    const { kid, studentId } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     await t.prisma.installedApp.deleteMany({ where: { childId: kid.childId } });
 
     const [routine] = (await routines(kid.token, kid.childId)).json().routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
@@ -311,7 +340,8 @@ describe('School Mode', () => {
   it('telefon yangi ilovalar ro\'yxatini yuborsa keyingi so\'rovda u bloklanadi (kesh kutilmaydi)', async () => {
     await lessonAroundNow();
     await call(director, 'PUT', '/policy', { enabled: true });
-    const { kid } = await linkedChild(classA);
+    const { kid, studentId } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     const blockedNow = async () =>
       (await routines(kid.token, kid.childId)).json().routines.find((r: { title: string }) => r.title.startsWith('Maktab')).blockedApps;
     expect(await blockedNow()).not.toContain('com.mojang.minecraftpe');
@@ -347,6 +377,7 @@ describe('School Mode', () => {
   it('bola qurilmasi: virtual "Maktab" jadvali — toifalar, ruxsat etilgan ilova, favqulodda, istisno', async () => {
     await lessonAroundNow();
     const { kid, studentId, parentToken } = await linkedChild(classA);
+    await checkIn(studentId, classA);
     const schoolRoutines = async () =>
       (await routines(kid.token, kid.childId)).json().routines.filter((r: { type: string; title: string }) => r.title.startsWith('Maktab'));
 

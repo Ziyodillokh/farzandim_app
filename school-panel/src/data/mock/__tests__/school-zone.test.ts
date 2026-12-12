@@ -9,38 +9,24 @@ import { freshDb, loginAs } from './helpers';
 
 const ZONE = { latitude: 41.311081, longitude: 69.240562, radiusM: 120 };
 
-describe('maktab hududi va School Mode «faqat hududda»', () => {
+describe('maktab hududi', () => {
   beforeEach(() => {
     freshDb();
     loginAs('DIRECTOR');
   });
 
-  it('hududsiz «faqat hududda» yoqilmaydi; hudud belgilangach — yoqiladi', async () => {
-    await expect(schoolModeService.updatePolicy({ zoneRequired: true })).rejects.toMatchObject({
-      code: 'VALIDATION',
-      message: 'zoneRequired: schoolMode.validation.zoneMissing',
-    });
-
+  it('belgilash va olib tashlash (School Mode hududga bog\'liq emas — karta bo\'yicha); jurnalda', async () => {
     const school = await schoolService.setZone(ZONE);
-    const policy = await schoolModeService.updatePolicy({ zoneRequired: true });
-
     expect(school).toMatchObject({ latitude: ZONE.latitude, longitude: ZONE.longitude, zoneRadiusM: 120 });
-    expect(policy.zoneRequired).toBe(true);
+    await schoolModeService.updatePolicy({ enabled: true });
+
+    expect(await schoolService.clearZone()).toMatchObject({ latitude: null, longitude: null, zoneRadiusM: null });
+    expect(getTables().audit.filter((a) => a.action === 'school.zone' || a.action === 'school.zoneRemove')).toHaveLength(2);
   });
 
   it('noto\'g\'ri radius va koordinata — forma xatosi', async () => {
     await expect(schoolService.setZone({ ...ZONE, radiusM: 20 })).rejects.toMatchObject({ code: 'VALIDATION' });
     await expect(schoolService.setZone({ ...ZONE, latitude: 141 })).rejects.toMatchObject({ code: 'VALIDATION' });
-  });
-
-  it('«faqat hududda» yoqilgan bo\'lsa hudud olib tashlanmaydi (ZONE_IN_USE)', async () => {
-    await schoolService.setZone(ZONE);
-    await schoolModeService.updatePolicy({ zoneRequired: true });
-
-    await expect(schoolService.clearZone()).rejects.toMatchObject({ code: 'CONFLICT', detail: 'ZONE_IN_USE' });
-    await schoolModeService.updatePolicy({ zoneRequired: false });
-    expect(await schoolService.clearZone()).toMatchObject({ latitude: null, longitude: null, zoneRadiusM: null });
-    expect(getTables().audit.filter((a) => a.action === 'school.zone' || a.action === 'school.zoneRemove')).toHaveLength(2);
   });
 
   it('favqulodda o\'chirish shu kun oxirigacha; muddati o\'tgach o\'chiq ko\'rinadi', async () => {

@@ -259,7 +259,7 @@ describe('NFC kartalar', () => {
         .routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
     const startOf = (r: { startHour: number; startMinute: number }) => r.startHour * 60 + r.startMinute;
 
-    it("kirish qayd etilishi bilan jadval kirish vaqtidan boshlanadi, hudud sharti tushadi; sababli kelmagan — yo'q", async () => {
+    it("karta rejimi: kirmaguncha cheklov yo'q; karta bilan kirgach — kirishdan smena oxirigacha; sababli kelmagan — yo'q", async () => {
       // School Mode haqiqiy vaqt bilan ishlaydi — davomat soati ham haqiqiy.
       t.app.get(AttendanceClock).now = () => new Date();
       const minute = Math.floor(tashkentMinute(new Date()));
@@ -275,15 +275,10 @@ describe('NFC kartalar', () => {
           periods: [{ no: 1, start: minutesToHhmm(start), end: minutesToHhmm(end), kind: 'LESSON' }],
         },
       });
-      await t.prisma.school.update({ where: { id: w.schoolId }, data: { latitude: 41.311081, longitude: 69.240562, zoneRadiusM: 120 } });
-      expect((await schoolMode(w.director, { enabled: true, blockFromArrival: true, zoneRequired: true })).json()).toMatchObject({
-        blockFromArrival: true,
-        zoneRequired: true,
-      });
+      expect((await schoolMode(w.director, { enabled: true })).json()).toMatchObject({ enabled: true });
 
-      const [before] = await schoolRoutines();
-      expect(startOf(before)).toBe(start);
-      expect(before.schoolMode.zone).toMatchObject({ radiusM: 120 });
+      // Dars jadvali bo'yicha emas: karta tegizilmaguncha telefon ochiq.
+      expect(await schoolRoutines()).toEqual([]);
 
       await cards(w.director, 'POST', '', { studentId: w.vali, uid: UID_A });
       expect((await tap(w.duty, { uid: UID_A })).json().result).toBe('IN');
