@@ -17,8 +17,10 @@ name: Deploy Website → farzandimedu.uz
 #
 # Parvoz School demo paneli (school-panel/, Next.js statik eksport, basePath
 # /school): school-panel job build qiladi (typecheck, lint, vitest, export
-# tekshiruvi, Playwright), deploy job `out/` ni website/public/school/ ga
-# qo'yadi — keyin odatdagi Stage/Publish (har fayl xeshi + avto-rollback).
+# tekshiruvi), Playwright esa parallel school-panel-e2e jobida 4 bo'lakda
+# (har bo'lak o'zi build qiladi — kutmaslik uchun); deploy job `out/` ni
+# website/public/school/ ga qo'yadi — keyin odatdagi Stage/Publish (har fayl
+# xeshi + avto-rollback).
 #
 # Parvoz Monitoring (monitoring-panel/, Next.js statik eksport, basePath
 # /monitoring): viloyatlar kesimidagi yopiq tahlil paneli (demo ma'lumotlar).
@@ -76,16 +78,6 @@ jobs:
       - name: Build (Google Fonts nosozligida qayta urinish)
         run: bash "$GITHUB_WORKSPACE/.github/scripts/retry.sh" 3 npm run build
       - run: npm run check:export
-      - name: Playwright (5 rol × barcha sahifalar)
-        run: |
-          npx playwright install --with-deps chromium
-          npm run e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: school-panel-playwright
-          path: school-panel/test-results
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: school-panel-out
@@ -113,6 +105,38 @@ jobs:
           path: school-panel/out
           retention-days: 3
           if-no-files-found: error
+
+  # Demo panel E2E (5 rol × barcha sahifalar) — 4 bo'lak parallel; school-panel jobini kutmaydi.
+  school-panel-e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: school-panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: school-panel/package-lock.json
+      - run: npm ci
+      - name: Build (Google Fonts nosozligida qayta urinish)
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/retry.sh" 3 npm run build
+      - name: Playwright (bo'lak ${{ matrix.shard }}/4)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e -- --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: school-panel-playwright-${{ matrix.shard }}
+          path: school-panel/test-results
+          retention-days: 7
 
   monitoring-panel:
     runs-on: ubuntu-22.04
@@ -156,7 +180,7 @@ jobs:
           if-no-files-found: error
 
   deploy:
-    needs: [test, school-panel, monitoring-panel]
+    needs: [test, school-panel, school-panel-e2e, monitoring-panel]
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
