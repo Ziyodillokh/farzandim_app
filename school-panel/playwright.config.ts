@@ -6,7 +6,8 @@ const IS_CI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 240_000,
+  // Eng uzun test (roles.spec: rol × barcha sahifalar) CI'da ~55 s; buzuq test 4 daqiqa (× retry) kutib deploy'ni to'xtatmasin.
+  timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: IS_CI ? 2 : 4,
