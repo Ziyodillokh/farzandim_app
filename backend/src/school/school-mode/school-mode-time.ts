@@ -1,6 +1,7 @@
 // School Mode vaqt mantig'i (sof funksiyalar, Toshkent vaqti): smena
 // bosqichi, sinf holati, istisno holati, cheklov oynalari. Xavfsizlik
-// qoidasi: jadval tugashi bilan cheklov avtomatik tugaydi.
+// qoidasi: jadval tugashi bilan cheklov avtomatik tugaydi. Cheklov faqat bola darvozada (karta) kirganda
+// boshlanadi va chiqqanda tugaydi (`insideSince`, `gateWindows`).
 
 import { isoWeekday, TASHKENT_OFFSET_MS, tashkentDayStart } from '../../common/time/tashkent';
 
@@ -133,29 +134,47 @@ export function subtractWindow(windows: readonly Window[], cut: Window): Window[
   });
 }
 
-/** Bugungi davomat yozuvi (kirish / chiqish vaqti "HH:MM", Toshkent). */
+/** Bugungi davomat yozuvi (chiqish vaqti "HH:MM", Toshkent; `outAt` — hozir tashqarida). */
 export interface PresenceLike {
   status: string;
-  inAt: string | null;
   outAt: string | null;
 }
 
+/** Darvozada kirish deb hisoblanadigan manbalar: karta, kiosk, QR. Xodim belgisi (MANUAL) va tizim (SYSTEM) bloklamaydi. */
+export const GATE_SOURCES: ReadonlySet<string> = new Set(['CARD', 'KIOSK', 'QR']);
+
+/** Kunning harakati (`minute` — Toshkent kunidagi daqiqa). */
+export interface GateEvent {
+  kind: 'IN' | 'OUT';
+  source: string;
+  minute: number;
+}
+
 /**
- * Davomat bo'yicha oynalar: sababli kelmagan — cheklov yo'q; chiqish qayd etilgan bo'lsa —
- * shu vaqtdan keyin yo'q; «kirgandan boshlab» yoqilgan bo'lsa — kirish vaqtidan birinchi
- * oynagacha ham (tanaffuslar siyosat bo'yicha qoladi).
+ * Bola hozir maktab ichidami (darvoza bo'yicha) va qaysi daqiqadan: harakatlar vaqt tartibida — darvozada kirish (karta,
+ * kiosk, QR) ichkariga kiritadi, har qanday chiqish (karta, erta ketish, xodim belgisi) tashqariga chiqaradi. Xodimning
+ * «keldi» belgisi ichkariga kiritmaydi. Sababli kelmagan yoki hozir tashqarida (`outAt`) — `null`.
  */
-export function presenceWindows(windows: readonly Window[], presence: PresenceLike | null, blockFromArrival: boolean): Window[] {
-  if (!presence) return [...windows];
-  if (presence.status === 'EXCUSED') return [];
-  let result = [...windows];
-  const first = result[0];
-  if (blockFromArrival && presence.inAt && first) {
-    const arrived = hhmmToMinutes(presence.inAt);
-    if (arrived < first.start) result = [{ start: arrived, end: first.end }, ...result.slice(1)];
+export function insideSince(events: readonly GateEvent[], presence: PresenceLike | null): number | null {
+  if (!presence || presence.status === 'EXCUSED' || presence.outAt) return null;
+  let since: number | null = null;
+  for (const e of events) {
+    if (e.kind === 'OUT') since = null;
+    else if (since === null && GATE_SOURCES.has(e.source)) since = e.minute;
   }
-  if (presence.outAt) result = subtractWindow(result, { start: hhmmToMinutes(presence.outAt), end: DAY_MINUTES });
-  return result;
+  return since;
+}
+
+/**
+ * Karta rejimi: cheklov faqat bola darvozada kirgan daqiqadan (`since`) — chiqqunicha; kirmagan bolaga cheklov yo'q.
+ * Smena oynalari saqlanadi (tanaffusda yumshatish — siyosat bo'yicha); birinchi oynadan oldin kirgan bo'lsa — kirishdan
+ * boshlab. Xavfsizlik: chiqish qayd etilmasa ham cheklov smena oxirida tugaydi (uyda bloklanib qolmasin).
+ */
+export function gateWindows(windows: readonly Window[], since: number | null): Window[] {
+  if (since === null) return [];
+  const first = windows[0];
+  const fromArrival = first && since < first.start ? [{ start: since, end: first.end }, ...windows.slice(1)] : [...windows];
+  return subtractWindow(fromArrival, { start: 0, end: since });
 }
 
 /** Mutlaq [from, until) — shu Toshkent kunining daqiqalariga (kun chegarasida kesiladi). */

@@ -4,18 +4,21 @@ import {
   AppWindow,
   Ban,
   Clapperboard,
+  Clock,
+  CreditCard,
   Gamepad2,
   GraduationCap,
   Lock,
-  MapPin,
+  LogIn,
+  LogOut,
   MessageSquare,
   MessagesSquare,
   Phone,
   Siren,
   SlidersHorizontal,
+  UserCheck,
   type LucideIcon,
 } from 'lucide-react';
-import Link from 'next/link';
 
 import { SectionCard } from '@/components/common/section-card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -43,27 +46,28 @@ const ALWAYS: ReadonlyArray<[LucideIcon, TKey]> = [
 
 type Props = { policy: SchoolModePolicy; shifts: ShiftRow[]; canManage: boolean; onChange: (patch: PolicyPatch) => void };
 
-/** «Faqat maktab hududida»: hudud belgilanmagan bo'lsa kalit o'chiq — sozlamalarga havola. */
-export function ZoneSetting({ policy, hasZone, radiusM, canManage, onChange }: Omit<Props, 'shifts'> & { hasZone: boolean; radiusM: number | null }) {
+const CARD_RULES: ReadonlyArray<[LucideIcon, TKey]> = [
+  [LogIn, 'schoolMode.policies.cardRules.in'],
+  [LogOut, 'schoolMode.policies.cardRules.out'],
+  [UserCheck, 'schoolMode.policies.cardRules.noTap'],
+  [Clock, 'schoolMode.policies.cardRules.forgot'],
+];
+
+/** Qachon bloklanadi: faqat karta bilan kirgandan chiqqunicha (server shu qoidada hisoblaydi). */
+export function CardTriggerInfo() {
   const { t } = useI18n();
   return (
-    <SectionCard icon={<MapPin />} title={t('schoolMode.policies.zoneTitle')} description={t('schoolMode.policies.zoneDescription')}>
-      <div className="space-y-3">
-        <SettingRow
-          id="sm-zone"
-          title={t('schoolMode.policies.zoneRequired')}
-          hint={hasZone ? t('schoolMode.policies.zoneRequiredHint', { radius: radiusM ?? 0 }) : t('schoolMode.policies.zoneMissing')}
-          checked={Boolean(policy.zoneRequired)}
-          disabled={!canManage || (!hasZone && !policy.zoneRequired)}
-          onChange={(zoneRequired) => onChange({ zoneRequired })}
-        />
-        {!hasZone && (
-          <Link href="/settings#school-zone" className="inline-flex text-sm font-medium text-primary hover:underline">
-            {t('schoolMode.policies.zoneSetLink')}
-          </Link>
-        )}
-        <p className="text-xs leading-relaxed text-muted-foreground">{t('schoolMode.policies.zonePrivacy')}</p>
-      </div>
+    <SectionCard icon={<CreditCard />} title={t('schoolMode.policies.cardTitle')} description={t('schoolMode.policies.cardDescription')}>
+      <ul className="space-y-2.5">
+        {CARD_RULES.map(([Icon, key]) => (
+          <li key={key} className={cn('flex items-start gap-3 p-3 text-sm', TILE)}>
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset', TONE_ORB.primary)}>
+              <Icon className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="pt-1.5 leading-snug">{t(key)}</span>
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }
@@ -80,7 +84,7 @@ function SettingRow({ id, title, hint, checked, disabled, onChange }: { id: stri
   );
 }
 
-/** Umumiy: yoqilgan, tanaffusda ochish, kirgandan boshlab bloklash, qaysi smenalar. */
+/** Umumiy: yoqilgan, tanaffusda ochish, qaysi smenalar. */
 export function GeneralSettings({ policy, shifts, canManage, onChange }: Props) {
   const { t } = useI18n();
   const toggleShift = (id: string, on: boolean) =>
@@ -103,14 +107,6 @@ export function GeneralSettings({ policy, shifts, canManage, onChange }: Props) 
           checked={policy.relaxDuringBreaks}
           disabled={!canManage}
           onChange={(relaxDuringBreaks) => onChange({ relaxDuringBreaks })}
-        />
-        <SettingRow
-          id="sm-arrival"
-          title={t('schoolMode.policies.blockFromArrival')}
-          hint={t('schoolMode.policies.blockFromArrivalHint')}
-          checked={policy.blockFromArrival ?? false}
-          disabled={!canManage}
-          onChange={(blockFromArrival) => onChange({ blockFromArrival })}
         />
         <div className="pt-2">
           <p className="text-sm font-medium">{t('schoolMode.policies.shifts')}</p>

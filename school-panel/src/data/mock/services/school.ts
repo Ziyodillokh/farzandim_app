@@ -145,13 +145,12 @@ export const schoolService = {
     });
   },
 
-  /** Hududni olib tashlash; School Mode «faqat hududda» yoqilgan bo'lsa — 409 ZONE_IN_USE. */
+  /** Hududni olib tashlash. */
   async clearZone(): Promise<School> {
     await latency();
     const actor = currentActor();
     assertCan(actor, 'settings.manage');
     return transact((t) => {
-      if (t.policies.some((p) => p.zoneRequired)) throw new ServiceError('CONFLICT', 'School Mode requires the school zone', 'ZONE_IN_USE');
       t.school = { ...t.school, latitude: null, longitude: null, zoneRadiusM: null };
       writeAudit(t, actor, 'SETTINGS', 'school.zoneRemove', 'Maktab hududi olib tashlandi', t.school.id, null, null, {});
       return t.school;

@@ -7,7 +7,6 @@ export const errors = {
   detail: {
     TOTP_SETUP_REQUIRED: 'Avval ikki bosqichli himoyani (2FA) yoqing',
     TOTP_REQUIRED: 'Direktor va administrator uchun 2FA majburiy — uni o\'chirib bo\'lmaydi',
-    ZONE_IN_USE: 'School Mode «faqat hududda» yoqilgan — avval uni o\'chiring, keyin hududni olib tashlang',
     CARD_TAKEN: 'Bu karta boshqa o\'quvchiga biriktirilgan',
     CARD_NUMBER_TAKEN: 'Bu karta raqami band — boshqasini kiriting',
     CARD_CODE_INVALID: 'Karta kodi tekshiruvdan o\'tmadi: boshqa maktab kartasi yoki kalit mos emas',
