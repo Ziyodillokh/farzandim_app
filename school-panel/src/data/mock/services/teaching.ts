@@ -41,6 +41,7 @@ function assertCustomSubject(t: Tables, id: string | null | undefined): void {
 
 /** Qatorning maktab fani: lug'atdagi fanga o'tilsa — olib tashlanadi (`customSubjectId` faqat `OTHER` bilan). */
 function nextCustomId(before: MockTeachingAssignment, data: { subject?: SubjectKey | null; customSubjectId?: string | null }): string | null {
+  if (data.customSubjectId) return data.customSubjectId;
   const subject = data.subject !== undefined ? data.subject : before.subject;
   if (subject !== 'OTHER') return null;
   return data.customSubjectId !== undefined ? data.customSubjectId : data.subject !== undefined && data.subject !== before.subject ? null : customIdOf(before);
@@ -212,6 +213,8 @@ export const teachingService = {
       const next: MockTeachingAssignment = {
         ...before,
         ...(data.subject !== undefined && { subject: data.subject }),
+        // Maktab fani berilsa — fan `OTHER` (fan yuborilmagan bo'lsa ham, backend `nextSubjectOf` bilan bir xil).
+        ...(data.customSubjectId && { subject: 'OTHER' as const }),
         customSubjectId: nextCustomId(before, data),
         ...(data.groupName !== undefined && { groupName: data.groupName }),
         ...(data.endsOn !== undefined && { endsOn: data.endsOn }),

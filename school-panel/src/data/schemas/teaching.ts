@@ -22,7 +22,9 @@ const groupNameSchema = z
 /** Maktab fani: faqat `subject = OTHER` bilan (backend bilan bir xil qoida). */
 const customSubjectIdSchema = z.string().min(1, msg.required);
 
-const customNeedsOther = (v: { subject?: string | null; customSubjectId?: string | null }) => !v.customSubjectId || v.subject === 'OTHER';
+/** `customSubjectId` bilan fan faqat `OTHER` (yoki yuborilmagan — PATCH da server `OTHER` qiladi, backend bilan bir xil). */
+const customNeedsOther = (v: { subject?: string | null; customSubjectId?: string | null }) =>
+  !v.customSubjectId || v.subject === undefined || v.subject === 'OTHER';
 const customNeedsOtherIssue = { message: msg.required, path: ['customSubjectId'] };
 
 /** Yangi yuklama: o'qituvchi, sinf, fan (lug'atdan yoki maktab fani), ixtiyoriy guruh va boshlanish sanasi (standart — bugun). */
