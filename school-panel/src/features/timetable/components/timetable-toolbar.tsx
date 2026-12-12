@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleDot, CheckCircle2, Copy, Save, Undo2 } from 'lucide-react';
+import { CircleDot, CheckCircle2, Copy, CopyPlus, Save, Undo2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ export function TimetableToolbar({
   isDirty,
   isSaving,
   onCopy,
+  onCopyClass,
   onDiscard,
   onSave,
 }: {
@@ -32,6 +33,8 @@ export function TimetableToolbar({
   isDirty: boolean;
   isSaving: boolean;
   onCopy: () => void;
+  /** Boshqa sinf jadvalini ko'chirish; `undefined` — boshqa sinf yo'q. */
+  onCopyClass?: () => void;
   onDiscard: () => void;
   onSave: () => void;
 }) {
@@ -72,6 +75,12 @@ export function TimetableToolbar({
             <Copy />
             {t('timetable.copyDay')}
           </Button>
+          {onCopyClass && (
+            <Button type="button" variant="outline" size="sm" onClick={onCopyClass}>
+              <CopyPlus />
+              {t('timetable.copyClassButton')}
+            </Button>
+          )}
           <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={!isDirty || isSaving}>
             <Undo2 />
             {t('timetable.discard')}

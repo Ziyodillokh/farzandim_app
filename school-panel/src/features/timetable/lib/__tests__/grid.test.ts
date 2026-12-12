@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BellPeriod, TimetableLesson } from '@/data/contracts';
+import type { BellPeriod, TimetableLesson, TimetableLessonView } from '@/data/contracts';
 import { timetableInputSchema } from '@/data/schemas/timetable';
 import {
   cellKey,
   clearDay,
+  copyClassGrid,
   copyDay,
   filledCount,
   gridsEqual,
@@ -211,5 +212,48 @@ describe('neighborCell (strelka bilan yurish)', () => {
   it('davr raqamlari ketma-ket bo\'lmasa ham qatorlar tartibida yuradi', () => {
     expect(neighborCell('3:2', 'down', [2, 4, 7])).toBe('3:4');
     expect(neighborCell('3:99', 'down', NOS)).toBeNull();
+  });
+});
+
+describe('copyClassGrid (boshqa sinfdan 1:1)', () => {
+  const view = (weekday: 1 | 2, periodNo: number, subject: string, teacher: TimetableLessonView['teacher'], extra: Partial<TimetableLessonView> = {}): TimetableLessonView => ({
+    id: `${weekday}:${periodNo}`,
+    weekday,
+    periodNo,
+    subject,
+    teacher,
+    teacherPinned: teacher?.source === 'PINNED',
+    ...extra,
+  });
+  const source = {
+    shift: { id: 's1', name: '1-smena', periods: PERIODS },
+    lessons: [
+      view(1, 1, 'math', { staffId: 'stf-a', fullName: 'Tosheva Malika', source: 'AUTO' }, { room: '205' }),
+      view(1, 2, 'english', { staffId: 'stf-b', fullName: 'Karimova Dilnoza', source: 'PINNED' }),
+      view(2, 3, 'Robototexnika', null, { teacherName: 'Aliyev A.' }),
+      view(2, 9, 'history', null),
+    ],
+  };
+
+  it("fan, xona va amaldagi o'qituvchi (avtomatik ham) aniq tanlov bo'lib ko'chadi; manbada ko'rinmagan dars — yo'q", () => {
+    const { grid, skipped } = copyClassGrid(source, PERIODS, () => true);
+
+    expect(skipped).toBe(0);
+    expect(grid).toEqual({
+      [cellKey(1, 1)]: { subject: 'math', room: '205', teacherName: 'Tosheva Malika', teacherStaffId: 'stf-a' },
+      [cellKey(1, 2)]: { subject: 'english', room: '', teacherName: 'Karimova Dilnoza', teacherStaffId: 'stf-b' },
+      [cellKey(2, 3)]: { subject: 'Robototexnika', room: '', teacherName: 'Aliyev A.', teacherStaffId: '' },
+    });
+  });
+
+  it("maqsad smenasida yo'q davr — ko'chirilmaydi; ruxsatsiz o'qituvchi — faqat ism", () => {
+    const shorter = PERIODS.filter((p) => p.no !== 3);
+
+    const { grid, skipped } = copyClassGrid(source, shorter, (id) => id === 'stf-b');
+
+    expect(skipped).toBe(1);
+    expect(grid[cellKey(1, 1)]).toMatchObject({ teacherName: 'Tosheva Malika', teacherStaffId: '' });
+    expect(grid[cellKey(1, 2)]?.teacherStaffId).toBe('stf-b');
+    expect(grid[cellKey(2, 3)]).toBeUndefined();
   });
 });

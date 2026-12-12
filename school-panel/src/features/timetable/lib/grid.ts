@@ -1,4 +1,4 @@
-import type { BellPeriod, TimetableLesson, TimetableLessonView, TimetableWeekday } from '@/data/contracts';
+import type { BellPeriod, ClassTimetable, TimetableLesson, TimetableLessonView, TimetableWeekday } from '@/data/contracts';
 import {
   TIMETABLE_ROOM_MAX,
   TIMETABLE_SUBJECT_KEYS,
@@ -81,6 +81,38 @@ export function toGrid(lessons: readonly (TimetableLesson | TimetableLessonView)
 export function toVisibleGrid(lessons: readonly (TimetableLesson | TimetableLessonView)[], periods: readonly BellPeriod[]): Grid {
   const known = new Set(lessonPeriods(periods).map((p) => p.no));
   return toGrid(lessons.filter((l) => known.has(l.periodNo)));
+}
+
+/**
+ * Boshqa sinf jadvalidan 1:1 nusxa: manba sinfda ko'rinadigan har dars — fani, xonasi va amaldagi o'qituvchisi (qo'lda
+ * bog'langani yoki avtomatik aniqlangani) aniq tanlov sifatida. `allowTeacher` — o'qituvchini ko'chirish mumkinmi (sinf rahbari
+ * uchun — faqat shu sinfda dars beradiganlar; qolganlarda ismi matn bo'lib qoladi). Maqsad sinf smenasida yo'q davrdagi darslar
+ * ko'chirilmaydi (`skipped`).
+ */
+export function copyClassGrid(
+  source: Pick<ClassTimetable, 'lessons' | 'shift'>,
+  targetPeriods: readonly BellPeriod[],
+  allowTeacher: (staffId: string) => boolean,
+): { grid: Grid; skipped: number } {
+  const target = new Set(lessonPeriods(targetPeriods).map((p) => p.no));
+  const grid: Record<string, CellValue> = {};
+  let skipped = 0;
+  for (const lesson of source.lessons) {
+    if (orphanLessons([lesson], source.shift.periods).length > 0) continue;
+    if (!target.has(lesson.periodNo)) {
+      skipped += 1;
+      continue;
+    }
+    const teacher = lesson.teacher;
+    const value = normalize({
+      subject: lesson.subject,
+      room: lesson.room ?? '',
+      teacherName: teacher?.fullName ?? lesson.teacherName ?? '',
+      teacherStaffId: teacher && allowTeacher(teacher.staffId) ? teacher.staffId : '',
+    });
+    if (!isCellEmpty(value)) grid[cellKey(lesson.weekday, lesson.periodNo)] = value;
+  }
+  return { grid, skipped };
 }
 
 /**

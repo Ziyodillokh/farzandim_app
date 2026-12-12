@@ -109,3 +109,31 @@ test("direktor: fan tanlansa — shu fan o'qituvchilari; boshqa o'qituvchi tanla
   await expect(row).toContainText('Fizika');
   expect(errors).toEqual([]);
 });
+
+test("direktor: boshqa sinf jadvalini 1:1 ko'chiradi (fan, xona, o'qituvchi) va saqlaydi", async ({ page }) => {
+  const errors = trackErrors(page);
+  await login(page, 'direktor', 'Direktor2026');
+  await page.goto(url('/timetable'));
+  await page.getByRole('combobox', { name: 'Sinf' }).click();
+  await page.getByRole('option', { name: '7-A', exact: true }).click();
+  await expect(page.getByRole('grid')).toHaveAttribute('aria-label', /7-A/);
+  const sourceCells = await page.locator('[data-cell]').evaluateAll((cells) => cells.map((c) => [c.getAttribute('data-cell'), c.getAttribute('aria-label')?.replace(/^[^)]*\)/, '')]));
+
+  await page.getByRole('combobox', { name: 'Sinf' }).click();
+  await page.getByRole('option', { name: '7-B', exact: true }).click();
+  await expect(page.getByRole('grid')).toHaveAttribute('aria-label', /7-B/);
+  await page.getByRole('button', { name: 'Sinfdan nusxalash' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Qaysi sinfdan' }).click();
+  await page.getByRole('option', { name: '7-A', exact: true }).click();
+  await expect(dialog.getByText(/7-A: \d+ ta dars ko.chiriladi/)).toBeVisible();
+  await dialog.getByRole('button', { name: /^Ko.chirish$/ }).click();
+  await expect(page.getByText(/7-A jadvali ko.chirildi/)).toBeVisible();
+
+  const copied = await page.locator('[data-cell]').evaluateAll((cells) => cells.map((c) => [c.getAttribute('data-cell'), c.getAttribute('aria-label')?.replace(/^[^)]*\)/, '')]));
+  expect(copied).toEqual(sourceCells);
+  await page.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(page.getByText('Dars jadvali saqlandi')).toBeVisible();
+  await expect(page.getByText('Hammasi saqlangan')).toBeVisible();
+  expect(errors).toEqual([]);
+});
