@@ -82,7 +82,7 @@ describe('School mobil yo\'llar (P06)', () => {
     const web = await sessionToken('WEB');
 
     expect((await get(mobile, '/auth/me')).statusCode).toBe(200);
-    for (const url of ['/info', '/staff', '/classes']) {
+    for (const url of ['/info', '/staff', '/teaching-assignments']) {
       const res = await get(mobile, url);
       expect(res.statusCode).toBe(403);
       expect(res.json()).toMatchObject({ code: 'MOBILE_NOT_ALLOWED' });

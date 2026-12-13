@@ -194,7 +194,7 @@ describe('xodimlar', () => {
   it('rollar matritsasi — har rol ma\'lum ruxsatlardan iborat', async () => {
     loginAs('ADMIN');
     const roles = await staffService.roles();
-    expect(roles).toHaveLength(7);
+    expect(roles).toHaveLength(8);
     for (const r of roles) for (const p of r.permissions) expect(PERMISSIONS).toContain(p);
     loginAs('HOMEROOM');
     await expect(staffService.roles()).rejects.toMatchObject({ code: 'FORBIDDEN' });

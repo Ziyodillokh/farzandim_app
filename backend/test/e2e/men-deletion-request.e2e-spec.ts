@@ -101,7 +101,7 @@ describe('Men notify: ma\'lumot o\'chirish so\'rovi', () => {
       expect(rows[0]?.data).toEqual({ childId: w.child.childId });
     });
 
-    it('stores a staff notification for DIRECTOR and ADMIN with only the student name and class', async () => {
+    it('stores a staff notification for DIRECTOR, ADMIN and ACADEMIC_DEPUTY with only the student name and class', async () => {
       const res = await create();
 
       const stored = await t.prisma.schoolStaffNotification.findMany({ where: { kind: 'DATA_DELETION_REQUEST' } });
@@ -109,7 +109,7 @@ describe('Men notify: ma\'lumot o\'chirish so\'rovi', () => {
       expect(stored[0]).toMatchObject({
         id: `data-deletion:${res.json().id}`,
         schoolId: w.schoolId,
-        roles: ['DIRECTOR', 'ADMIN'],
+        roles: ['DIRECTOR', 'ADMIN', 'ACADEMIC_DEPUTY'],
         classIds: [],
         staffIds: [],
         params: { studentName: 'Aliyev Vali', className: '7-A' },

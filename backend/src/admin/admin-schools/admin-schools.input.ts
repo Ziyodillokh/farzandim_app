@@ -27,6 +27,7 @@ export const ADMIN_MANAGED_ROLES: readonly SchoolStaffRole[] = Object.values(Sch
 const DEFAULT_POSITION: Partial<Record<SchoolStaffRole, string>> = {
   DIRECTOR: 'Direktor',
   PSYCHOLOGIST: 'Psixolog',
+  ACADEMIC_DEPUTY: "O'quv ishlari bo'yicha direktor o'rinbosari",
 };
 
 export const defaultPosition = (role: SchoolStaffRole): string => DEFAULT_POSITION[role] ?? '';

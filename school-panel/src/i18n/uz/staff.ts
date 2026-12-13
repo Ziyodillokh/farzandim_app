@@ -163,12 +163,13 @@ export const staff = {
     denied: 'Ruxsat yo\'q',
     desc: {
       DIRECTOR: 'Butun maktab, sozlamalar, xodimlar va audit. Bola ovozi — faqat umumlashgan natija.',
-      ADMIN: 'Tuzilma, davomat, School Mode, xabarlar va eslatmalar.',
+      ADMIN: 'Administrator / kotib: tuzilma, davomat, School Mode, xabarlar va eslatmalar.',
       HOMEROOM: 'Faqat o\'z sinfi: o\'quvchilar, davomat, sinf xabari, School Mode istisnosi.',
       PSYCHOLOGIST: 'Bola ovozi to\'liq; boshqa modullardan faqat o\'quvchi ismi va sinfi.',
       DUTY: 'Kirish nuqtasi (kiosk) va bugungi davomat.',
       TEACHER: 'Biriktirilgan sinflarni ko\'rish (o\'quvchilar, davomat).',
       ACCOUNTANT: 'To\'lov eslatmalari, ota-onalarning «to\'ladim» so\'rovlari va xodimlar tabeli. O\'quvchi va davomat ma\'lumotlari yopiq.',
+      ACADEMIC_DEPUTY: 'O\'quv ishlari bo\'yicha direktor o\'rinbosari: dars jadvali, dars yuklamasi va o\'rinbosarlar; o\'quv jarayonini butun maktab bo\'yicha ko\'radi.',
     },
   },
   modules: {

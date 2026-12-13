@@ -23,6 +23,7 @@ describe('WebTotpPolicy (Q13)', () => {
   it.each([
     [SchoolStaffRole.DIRECTOR, true],
     [SchoolStaffRole.ADMIN, true],
+    [SchoolStaffRole.ACADEMIC_DEPUTY, true],
     [SchoolStaffRole.TEACHER, false],
     [SchoolStaffRole.PSYCHOLOGIST, false],
   ])('roleRequires(%s) → %s', (role, expected) => {

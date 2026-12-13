@@ -5,7 +5,7 @@
 
 import { ActivationService } from '../../src/school/mobile/activation.service';
 import { resetDb } from './db';
-import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
+import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, staffSession, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
@@ -110,15 +110,16 @@ describe('«Rahbar»: «Xodimlar» (R5, U58)', () => {
       expect(resumed).toMatchObject({ active: true, suspension: null });
     });
 
-    it('telefondan faqat o\'qituvchi, sinf rahbari, navbatchi, buxgalter: direktor / admin / psixolog — 403 (panel); anonim — 404', async () => {
-      for (const s of [w.admin, w.psych]) {
+    it('telefondan faqat o\'qituvchi, sinf rahbari, navbatchi, buxgalter: direktor / admin / zavuch / psixolog — 403 (panel); anonim — 404', async () => {
+      const zavuch = await staffSession(t, w.schoolId, 'ACADEMIC_DEPUTY', 'zavuch');
+      for (const s of [w.admin, w.psych, zavuch]) {
         expect((await req(director, 'POST', `/leader/staff/${s.staffId}/suspend`, { reason: 'Sabab' })).statusCode).toBe(403);
         expect((await req(director, 'POST', `/leader/staff/${s.staffId}/resume`, {})).statusCode).toBe(403);
       }
       expect((await ok(director, 'POST', `/leader/staff/${w.duty.staffId}/suspend`, { reason: 'Sabab' }, 200)).active).toBe(false);
       await t.prisma.schoolStaff.update({ where: { id: w.homeroom.staffId }, data: { anonymizedAt: new Date(), active: false } });
       expect((await req(director, 'POST', `/leader/staff/${w.homeroom.staffId}/suspend`, { reason: 'Sabab' })).statusCode).toBe(404);
-      expect(await t.prisma.schoolStaff.count({ where: { active: true, id: { in: [w.admin.staffId, w.psych.staffId] } } })).toBe(2);
+      expect(await t.prisma.schoolStaff.count({ where: { active: true, id: { in: [w.admin.staffId, w.psych.staffId, zavuch.staffId] } } })).toBe(3);
     });
 
     it('qayta tasdiqsiz (imzosiz) to\'xtatish, chiqarish va yangi xodim — 403 STEP_UP_REQUIRED, hech narsa o\'zgarmaydi', async () => {
@@ -205,7 +206,7 @@ describe('«Rahbar»: «Xodimlar» (R5, U58)', () => {
 
     it('boshqa rollar — panel orqali (400 aniq sabab); sinfsiz — 400; admin — 403; hech narsa yaratilmaydi', async () => {
       const before = await t.prisma.schoolStaff.count();
-      for (const role of ['DIRECTOR', 'ADMIN', 'PSYCHOLOGIST', 'DUTY', 'ACCOUNTANT']) {
+      for (const role of ['DIRECTOR', 'ADMIN', 'ACADEMIC_DEPUTY', 'PSYCHOLOGIST', 'DUTY', 'ACCOUNTANT']) {
         const res = await req(director, 'POST', '/leader/staff', input({ role, classIds: [w.classA] }));
         expect(res.json()).toMatchObject({ code: 'VALIDATION', message: 'role: LEADER_ROLE_PANEL_ONLY' });
       }

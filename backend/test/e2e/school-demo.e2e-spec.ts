@@ -66,7 +66,7 @@ describe('«Namuna maktabi» demo maktabi (P23)', () => {
       const school = await t.prisma.school.findUniqueOrThrow({ where: { code: DEMO_SCHOOL_CODE } });
       expect(school).toMatchObject({ id: demoId('school'), isDemo: true, name: 'Namuna maktabi', status: 'ACTIVE', ustozEnabled: true });
       const before = await counts(school.id);
-      expect(before).toMatchObject({ classes: 4, staff: 10, students: 48, assignments: 24, lessons: 144, homework: 6, notes: 0 });
+      expect(before).toMatchObject({ classes: 4, staff: 11, students: 48, assignments: 24, lessons: 144, homework: 6, notes: 0 });
       expect(before).toMatchObject({ threads: 6, messages: 13, notifications: 3 });
       expect(before).toMatchObject({ cards: 46, blockedCards: 1 });
       expect(before.submissions).toBeGreaterThan(0);

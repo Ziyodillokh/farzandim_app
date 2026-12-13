@@ -41,24 +41,24 @@ describe('dars jadvali', () => {
     expect(findRoute('/timetable')?.perm).toBe('classes.view');
   });
 
-  it('tahrirlash (timetable.manage): direktor, admin, sinf rahbari; o\'qituvchi faqat ko\'radi', () => {
+  it('tahrirlash (timetable.manage): direktor, admin, zavuch, sinf rahbari; o\'qituvchi faqat ko\'radi', () => {
     expect(PERMISSIONS).toContain('timetable.manage');
     const editors = Object.values(ROLES).filter((r) => r.permissions.includes('timetable.manage')).map((r) => r.key).sort();
-    expect(editors).toEqual(['ADMIN', 'DIRECTOR', 'HOMEROOM']);
+    expect(editors).toEqual(['ACADEMIC_DEPUTY', 'ADMIN', 'DIRECTOR', 'HOMEROOM']);
     expect(roleHas('TEACHER', 'classes.view')).toBe(true);
     expect(roleHas('TEACHER', 'timetable.manage')).toBe(false);
   });
 });
 
 describe('dars yuklamasi (TZ P14)', () => {
-  it('sahifa Maktab guruhida, Dars jadvalidan keyin; `teaching.manage` — faqat direktor va administrator', () => {
+  it('sahifa Maktab guruhida, Dars jadvalidan keyin; `teaching.manage` — faqat direktor, administrator va zavuch', () => {
     const school = ROUTES.filter((r) => r.group === 'school').map((r) => r.path);
     expect(school.indexOf('/teaching')).toBe(school.indexOf('/timetable') + 1);
     expect(findRoute('/teaching')?.perm).toBe('teaching.manage');
     expect(findRoute('/teaching')?.titleKey).toBe('nav.teaching');
     expect(PERMISSIONS.indexOf('teaching.manage')).toBe(PERMISSIONS.indexOf('classes.manage') + 1);
     const allowed = Object.values(ROLES).filter((r) => r.permissions.includes('teaching.manage')).map((r) => r.key).sort();
-    expect(allowed).toEqual(['ADMIN', 'DIRECTOR']);
+    expect(allowed).toEqual(['ACADEMIC_DEPUTY', 'ADMIN', 'DIRECTOR']);
   });
 });
 

@@ -51,6 +51,9 @@ export function contactGroup(staff: ContactStaff, classId: string | null, homero
     case 'DIRECTOR':
     case 'ADMIN':
       return 'LEADERSHIP';
+    // Zavuchda `inbox.parents` yo'q — ota-ona yozsa, javob beradigan odam bo'lmasdi; kontaktlarda ko'rsatilmaydi.
+    case 'ACADEMIC_DEPUTY':
+      return null;
     case 'PSYCHOLOGIST':
       return 'SUPPORT';
     case 'TEACHER':

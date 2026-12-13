@@ -33,6 +33,7 @@ const ROLE_LABELS: Record<string, Texts> = {
   PSYCHOLOGIST: { uz: 'Psixolog', ru: 'Психолог', en: 'Psychologist' },
   TEACHER: { uz: "O'qituvchi", ru: 'Учитель', en: 'Teacher' },
   ACCOUNTANT: { uz: 'Buxgalter', ru: 'Бухгалтер', en: 'Accountant' },
+  ACADEMIC_DEPUTY: { uz: 'Zavuch', ru: 'Завуч', en: 'Academic deputy' },
 };
 
 const REPLY_TITLE: Texts = { uz: '{school}: {role} javob berdi', ru: '{school}: ответ — {role}', en: '{school}: {role} replied' };

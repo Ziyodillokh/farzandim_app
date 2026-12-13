@@ -1,4 +1,4 @@
-import type { IsoDate, RoleKey } from '@/data/contracts';
+import { type IsoDate, type RoleKey, TEACHING_ROLES } from '@/data/contracts';
 import { addDays } from './calendar';
 import { compareClasses } from './lookups';
 import type { MockTeachingAssignment, Tables } from './tables';
@@ -44,9 +44,6 @@ export function teachingEndDate(today: IsoDate): IsoDate {
 export function teachingEndFor(a: Span, today: IsoDate): IsoDate | null {
   return isTeachingOpen(a, today) ? teachingEndDate(today) : a.endsOn;
 }
-
-/** Yuklama beriladigan rollar (backend `TEACHING_ROLES`). */
-const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
 
 /**
  * Fan o'qituvchisining (TEACHER) xodim formasidagi sinflari = ochiq yuklamalari sinflari (yuklama — yagona manba). Sinf rahbarining

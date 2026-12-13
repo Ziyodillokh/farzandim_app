@@ -1,5 +1,5 @@
-import type { CustomSubject, IsoDate, RoleKey, SubjectKey, TeachingAssignment, TeachingFilter, TimetableTeachingSync } from '@/data/contracts';
-import { ServiceError, SUBJECT_KEYS } from '@/data/contracts';
+import type { CustomSubject, IsoDate, SubjectKey, TeachingAssignment, TeachingFilter, TimetableTeachingSync } from '@/data/contracts';
+import { ServiceError, SUBJECT_KEYS, TEACHING_ROLES } from '@/data/contracts';
 import {
   CUSTOM_SUBJECT_MAX,
   CUSTOM_SUBJECT_MIN,
@@ -23,9 +23,8 @@ import { lessonSubjectTarget, planTeachingSync, type SyncLesson } from '../timet
 
 /**
  * «Dars yuklamasi» (demo): backend `GET/POST/PATCH /school/teaching-assignments` bilan bir xil qoidalar. Faqat `teaching.manage`
- * (direktor, administrator). Yuklama — fan o'qituvchisi sinf doirasining va uning xodim formasidagi sinflarining yagona manbai.
+ * (direktor, administrator, zavuch). Yuklama — fan o'qituvchisi sinf doirasining va uning xodim formasidagi sinflarining yagona manbai.
  */
-const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
 const DUPLICATE = 'TEACHING_DUPLICATE';
 const SUBJECT_ORDER = new Map<SubjectKey, number>(SUBJECT_KEYS.map((k, i) => [k, i]));
 /** Maktab fanlari chegarasi (backend bilan bir xil). */

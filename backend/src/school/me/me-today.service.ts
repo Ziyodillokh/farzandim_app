@@ -14,12 +14,10 @@ import { parseOrThrow } from '../common/school-zod';
 import { WRITTEN_KIND } from '../learning/school-learning.schemas';
 import { bellPhase, tashkentMinute } from '../school-mode/school-mode-time';
 import { toShiftLike } from '../school-mode/school-mode-store';
-import { daySubstitutions, substituteMap, substitutionKey } from '../timetable/day-substitutions';
+import { daySubstitutions, substituteMap } from '../timetable/day-substitutions';
 import { resolveLessonTeacher } from '../timetable/lesson-teacher';
 import { teachingCandidatesOf } from '../timetable/teaching-candidates';
-import { lessonPeriods, parsePeriods } from '../timetable/timetable-rules';
-import { dayOffOf } from '../timetable/timetable-view';
-import { assignmentIssues, bellLesson, lessonStates, TodayLesson } from './me-today.rules';
+import { assignmentIssues, bellLesson, lessonsOfDay, lessonStates } from './me-today.rules';
 import { dataIssueInputSchema, TEACHER_DATA_ISSUE_KIND } from './me.schemas';
 
 const TIMETABLE_HREF = '/timetable';
@@ -63,32 +61,8 @@ export class MeTodayService {
     const mine = lessons.filter((l) => teaching.includes(l.classId) && teacherOf(l) === actor.staffId);
     const holidays = new Map(holiday ? [[holiday.date, holiday.name]] : []);
 
-    const todays = lessons
-      .filter((l) => l.weekday === weekday)
-      .flatMap((l): TodayLesson[] => {
-        const covering = substitute.get(substitutionKey(l.classId, l.periodNo));
-        const scheduled = teacherOf(l);
-        // Bugun o'rinbosar bo'lsa — darsni u o'tadi (men emas yoki men — boshqaning o'rniga).
-        if ((covering ?? scheduled) !== actor.staffId) return [];
-        const cls = classById.get(l.classId);
-        if (!cls || dayOffOf(day, cls.shift, holidays)) return [];
-        // Qo'ng'iroq jadvalida endi yo'q davr — vaqtini bilib bo'lmaydi, ko'rsatilmaydi.
-        const period = lessonPeriods(parsePeriods(cls.shift.periods)).find((p) => p.no === l.periodNo);
-        if (!period) return [];
-        return [
-          {
-            lessonId: l.id,
-            classId: l.classId,
-            className: cls.name,
-            subject: l.subject,
-            room: l.room,
-            periodNo: l.periodNo,
-            start: period.start,
-            end: period.end,
-            ...(covering === actor.staffId && scheduled !== actor.staffId && { substitute: true as const }),
-          },
-        ];
-      });
+    // Bugun o'rinbosar bo'lsa — darsni u o'tadi (men emas yoki men — boshqaning o'rniga).
+    const todays = lessonsOfDay({ day, staffId: actor.staffId, lessons, teacherOf, substitutes: substitute, classes: classById, holidays });
     const withStates = lessonStates(todays, minute);
 
     const orderedClasses = classIds.flatMap((id) => classById.get(id) ?? []);

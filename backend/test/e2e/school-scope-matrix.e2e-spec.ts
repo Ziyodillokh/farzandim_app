@@ -216,6 +216,7 @@ const ACTORS: ActorCase[] = [
   { name: 'psixolog', role: 'PSYCHOLOGIST', homeroomOfA: false, teachesB: false, session: async (_t, w) => w.psych },
   { name: 'navbatchi', role: 'DUTY', homeroomOfA: false, teachesB: false, session: async (_t, w) => w.duty },
   { name: 'buxgalter', role: 'ACCOUNTANT', homeroomOfA: false, teachesB: false, session: (t, w) => staffSession(t, w.schoolId, 'ACCOUNTANT', 'buxgalter') },
+  { name: 'zavuch', role: 'ACADEMIC_DEPUTY', homeroomOfA: false, teachesB: false, session: (t, w) => staffSession(t, w.schoolId, 'ACADEMIC_DEPUTY', 'zavuch') },
   { name: 'sinf rahbari (faqat A)', role: 'HOMEROOM', homeroomOfA: true, teachesB: false, session: async (_t, w) => w.homeroom },
   {
     name: 'ikki vakolatli: A rahbari + B da dars',

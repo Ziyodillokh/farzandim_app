@@ -28,7 +28,7 @@ describe('care.settings permission', () => {
 
 /** `teaching.manage` — «Dars yuklamasi»: kim qaysi sinfda qaysi fanni o'qitadi (TZ P14). */
 describe('teaching.manage permission', () => {
-  it.each(['DIRECTOR', 'ADMIN'] as const)('is granted to %s (school-wide)', (role) => {
+  it.each(['DIRECTOR', 'ADMIN', 'ACADEMIC_DEPUTY'] as const)('is granted to %s (school-wide)', (role) => {
     expect(roleHas(role, 'teaching.manage')).toBe(true);
     expect(SCHOOL_ROLES[role].scope).toBe('SCHOOL');
   });
@@ -98,5 +98,57 @@ describe('ACCOUNTANT role', () => {
 
   it('is accepted by the staff form schema', () => {
     expect(STAFF_ROLES).toContain('ACCOUNTANT');
+  });
+});
+
+/** Zavuch (o'quv ishlari bo'yicha direktor o'rinbosari): dars jadvali, dars yuklamasi, o'rinbosarlar — butun maktab. */
+describe('ACADEMIC_DEPUTY role', () => {
+  it('works school-wide with exactly the academic set (oracle — owner spec 2026-12-13)', () => {
+    expect(SCHOOL_ROLES.ACADEMIC_DEPUTY.scope).toBe('SCHOOL');
+    expect([...SCHOOL_ROLES.ACADEMIC_DEPUTY.permissions].sort()).toEqual(
+      [
+        'attendance.history',
+        'attendance.view',
+        'classes.view',
+        'dashboard.view',
+        'learning.view',
+        'messages.view',
+        'reports.view',
+        'schoolMode.view',
+        'staff.view',
+        'staffTime.view',
+        'students.view',
+        'teaching.manage',
+        'timetable.manage',
+      ].sort(),
+    );
+  });
+
+  it.each([
+    'settings.manage',
+    'staff.manage',
+    'staff.appAccess',
+    'staffTime.manage',
+    'payments.view',
+    'payments.manage',
+    'attendance.mark',
+    'attendance.correct',
+    'students.manage',
+    'classes.manage',
+    'messages.sendSchool',
+    'care.aggregate',
+    'care.individual',
+    'assessments.manage',
+    'development.view',
+    'audit.view',
+    'demo.reset',
+  ] as const)('has no %s', (permission) => {
+    expect(roleHas('ACADEMIC_DEPUTY', permission)).toBe(false);
+  });
+
+  it('is not protected nor class-scoped, and is accepted by the staff form schema', () => {
+    expect(isProtectedRole('ACADEMIC_DEPUTY')).toBe(false);
+    expect(CLASS_SCOPED_ROLES).not.toContain('ACADEMIC_DEPUTY');
+    expect(STAFF_ROLES).toContain('ACADEMIC_DEPUTY');
   });
 });

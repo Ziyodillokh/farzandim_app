@@ -35,7 +35,8 @@ bosqichda.
 | Rol | Kim | Doira |
 |---|---|---|
 | **Direktor** | Maktab rahbari | Butun maktab. Bola ovozi — faqat umumlashgan, anonim natija |
-| **Administrator** | O'quv ishlari bo'yicha direktor o'rinbosari / kotib | Tuzilma, davomat, School Mode, xabarlar, eslatmalar |
+| **Administrator** | Maktab administratori / kotib | Tuzilma, davomat, School Mode, xabarlar, eslatmalar |
+| **Zavuch** | O'quv ishlari bo'yicha direktor o'rinbosari | Butun maktab: dars jadvali, dars yuklamasi, o'rinbosarlar; o'quv jarayonini ko'rish (xodim boshqaruvi, to'lovlar, sozlamalarsiz) |
 | **Sinf rahbari** | O'qituvchi | Faqat o'z sinfi (o'quvchilar, davomat, sinf ota-onalariga xabar, School Mode istisnosi) |
 | **Psixolog** | Maktab psixologi | Bola ovozi to'liq: murojaatlar, so'rovnomalar. Boshqa modullardan — faqat o'quvchi ismi/sinfi |
 | **Navbatchi** | Kirish nuqtasidagi xodim | Kirish nuqtasi (kiosk) va bugungi davomat |

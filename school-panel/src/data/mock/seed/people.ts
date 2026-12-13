@@ -18,6 +18,8 @@ export const FIXED_STAFF = {
   accountant: 'stf-accountant',
   /** Fan o'qituvchisi (demo hisob `ustoz`, TZ P08): 7-A, 8-A, 9-A da fizika — sinf rahbari emas. */
   teacher: 'stf-teacher',
+  /** Zavuch — o'quv ishlari bo'yicha direktor o'rinbosari (demo hisob `zavuch`). */
+  zavuch: 'stf-zavuch',
 } as const;
 
 function phone(rng: Random): string {
@@ -72,7 +74,7 @@ export function buildPeople(classes: SchoolClass[], academicYear: number, baseIs
   const rng = new Random(seed);
   const staff: Staff[] = [
     makeStaff(FIXED_STAFF.director, 'Yusupova Nodira Azimovna', 'Maktab direktori', 'DIRECTOR', rng, { username: 'direktor' }),
-    makeStaff(FIXED_STAFF.admin, 'Toshmatov Sardor Akmalovich', 'Direktorning o\'quv ishlari bo\'yicha o\'rinbosari', 'ADMIN', rng, {
+    makeStaff(FIXED_STAFF.admin, 'Toshmatov Sardor Akmalovich', 'Maktab administratori (kotib)', 'ADMIN', rng, {
       username: 'admin',
     }),
     makeStaff(FIXED_STAFF.psychologist, 'Sobirova Lola Baxromovna', 'Maktab psixologi', 'PSYCHOLOGIST', rng, { username: 'psixolog' }),
@@ -215,7 +217,7 @@ export function buildPeople(classes: SchoolClass[], academicYear: number, baseIs
     }
   }
 
-  staff.push(buildDeputyPsychologist(), buildAccountant(), buildDemoTeacher());
+  staff.push(buildDeputyPsychologist(), buildAccountant(), buildDemoTeacher(), buildZavuch());
 
   return { staff, students, guardians, families };
 }
@@ -267,6 +269,21 @@ export function buildAccountant(): Staff {
     email: 'accountant@pnm.demo.uz',
     classIds: [],
     username: 'buxgalter',
+    active: true,
+  };
+}
+
+/** Zavuch (demo hisob `zavuch`). RNG ishlatilmaydi va ro'yxat oxiriga qo'shiladi — seed determinizmi o'zgarmaydi. */
+export function buildZavuch(): Staff {
+  return {
+    id: FIXED_STAFF.zavuch,
+    fullName: 'Islomova Dilfuza Anvarovna',
+    position: 'O\'quv ishlari bo\'yicha direktor o\'rinbosari',
+    role: 'ACADEMIC_DEPUTY',
+    phone: '+998 90 555 07 08',
+    email: 'zavuch@pnm.demo.uz',
+    classIds: [],
+    username: 'zavuch',
     active: true,
   };
 }

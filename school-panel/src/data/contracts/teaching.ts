@@ -2,6 +2,12 @@ import type { Id, IsoDate, IsoDateTime } from './common';
 import type { RoleKey } from './people';
 
 /**
+ * Dars yuklamasi beriladigan (va jadval katagiga bog'lanadigan) rollar — backend `TEACHING_ROLES` bilan bir xil: fan
+ * o'qituvchisi, sinf rahbari va zavuch (ko'pincha dars ham beradi).
+ */
+export const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM', 'ACADEMIC_DEPUTY'];
+
+/**
  * Maktab fanlari lug'ati (TZ P15, backend `SchoolSubjectKey`) — dars yuklamasi, jadval va topshiriqlar uchun yagona kalit.
  * Nomlar — `enums.schoolSubject` tarjimalarida (eski `enums.subject` boshqa, Growth Learning lug'ati).
  */

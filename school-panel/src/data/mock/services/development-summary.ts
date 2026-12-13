@@ -83,6 +83,7 @@ export function developmentSummary(tables: Tables, actor: Actor, today: IsoDate)
   switch (actor.role) {
     case 'DIRECTOR':
     case 'ADMIN':
+    case 'ACADEMIC_DEPUTY':
       return aggregateSummary(tables, devIndex(tables), today);
     case 'HOMEROOM':
       return classSummary(tables, devIndex(tables), actor);

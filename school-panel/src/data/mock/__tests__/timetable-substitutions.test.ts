@@ -154,7 +154,7 @@ describe('dars o\'rinbosarlari: ro\'yxat va olib tashlash', () => {
     expect((await timetableService.substitutions('cls-7a')).items.map((i) => i.id)).toEqual([today.id, a.id, later.id]);
   });
 
-  it('xodim tanlovi: faol o\'qituvchi, sinf rahbari, rahbariyat, navbatchi — ism bo\'yicha; psixolog va buxgalter yo\'q', async () => {
+  it('xodim tanlovi: faol o\'qituvchi, sinf rahbari, rahbariyat (zavuch ham), navbatchi — ism bo\'yicha; psixolog va buxgalter yo\'q', async () => {
     loginAs('ADMIN');
     const { staff } = await timetableService.substitutions('cls-7a');
     const byId = new Map(getTables().staff.map((s) => [s.id, s]));
@@ -162,12 +162,13 @@ describe('dars o\'rinbosarlari: ro\'yxat va olib tashlash', () => {
     for (const option of staff) {
       const s = byId.get(option.staffId);
       expect(s?.active).toBe(true);
-      expect(['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'DUTY']).toContain(s?.role);
+      expect(['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'ACADEMIC_DEPUTY', 'DUTY']).toContain(s?.role);
       expect(option.fullName).toBe(s?.fullName);
     }
     const names = staff.map((s) => s.fullName);
     expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y)));
     expect(staff.some((s) => s.staffId === 'stf-psychologist' || s.staffId === 'stf-accountant')).toBe(false);
+    expect(staff.some((s) => s.staffId === 'stf-zavuch')).toBe(true);
   });
 
   it('olib tashlash: kelgusi — mumkin va audit; o\'tgan kunniki — CONFLICT (saqlanadi); noma\'lum — NOT_FOUND', async () => {

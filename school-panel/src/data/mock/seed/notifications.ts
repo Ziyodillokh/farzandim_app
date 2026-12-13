@@ -19,7 +19,7 @@ export function buildNotifications(careRequests: readonly CareRequest[]): StaffN
     }));
 }
 
-const ALL_ROLES: RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT'];
+const ALL_ROLES: RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT', 'ACADEMIC_DEPUTY'];
 
 /**
  * Demo: direktorning xodimlarga e'loni («Parvoz Ustoz» rahbar rejimidan, TZ U56) — barcha faol xodimlarga, yuboruvchidan

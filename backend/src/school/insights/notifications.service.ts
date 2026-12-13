@@ -39,7 +39,7 @@ const ATTENDANCE_HREF = '/attendance';
  * «Darsda yo'q» (TZ U39) — navbatchi, sinf rahbari va rahbariyat lentasida (ochiq ziddiyat bor ekan). Fan o'qituvchisiga
  * emas: bolani sinf rahbari va navbatchi aniqlaydi.
  */
-const NOT_IN_CLASS_ROLES: ReadonlySet<SchoolStaffRole> = new Set(['ADMIN', 'DIRECTOR', 'DUTY', 'HOMEROOM']);
+const NOT_IN_CLASS_ROLES: ReadonlySet<SchoolStaffRole> = new Set(['ADMIN', 'DIRECTOR', 'ACADEMIC_DEPUTY', 'DUTY', 'HOMEROOM']);
 const MESSAGE_WINDOW_MS = 3 * 24 * 3_600_000;
 const SUBJECT_MAX = 90;
 const STORED_LIMIT = 200;

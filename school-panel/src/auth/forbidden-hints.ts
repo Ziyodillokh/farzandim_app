@@ -20,7 +20,7 @@ export type ForbiddenHint = {
   links: ForbiddenLink[];
 };
 
-const ROLE_ORDER: readonly RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT'];
+const ROLE_ORDER: readonly RoleKey[] = ['DIRECTOR', 'ACADEMIC_DEPUTY', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT'];
 
 const ADVICE: Record<RoleKey, TKey> = {
   DIRECTOR: 'auth.forbiddenAdvice.DIRECTOR',
@@ -30,6 +30,7 @@ const ADVICE: Record<RoleKey, TKey> = {
   DUTY: 'auth.forbiddenAdvice.STAFF',
   TEACHER: 'auth.forbiddenAdvice.STAFF',
   ACCOUNTANT: 'auth.forbiddenAdvice.STAFF',
+  ACADEMIC_DEPUTY: 'auth.forbiddenAdvice.ADMIN',
 };
 
 function rolesWith(permission: Permission): RoleKey[] {

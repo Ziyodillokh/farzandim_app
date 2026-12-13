@@ -18,7 +18,7 @@ export type MovementDirection = 'OUT' | 'IN';
 /** Xodim lentasi: dars vaqtida maktabdan chiqdi / qaytdi. */
 export const STEPPED_OUT_KIND = 'STUDENT_STEPPED_OUT';
 export const RETURNED_KIND = 'STUDENT_RETURNED';
-const MOVEMENT_ROLES = ['ADMIN', 'DIRECTOR', 'DUTY', 'HOMEROOM'];
+const MOVEMENT_ROLES = ['ADMIN', 'DIRECTOR', 'ACADEMIC_DEPUTY', 'DUTY', 'HOMEROOM'];
 
 export interface MovementContext {
   schoolId: string;

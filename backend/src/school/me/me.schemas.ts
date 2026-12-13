@@ -1,7 +1,8 @@
 // O'qituvchining o'zi haqidagi yo'llar (`/api/school/me/*`) kirish sxemalari. Xabarlar — panel i18n kalitlari.
 
 import { z } from 'zod';
-import { msg } from '../common/school-zod';
+import { isDayKey } from '../../common/time/tashkent';
+import { isoDateSchema, msg } from '../common/school-zod';
 
 export const DATA_ISSUE_KINDS = ['LESSON_MISSING', 'ASSIGNMENT_WITHOUT_LESSONS', 'OTHER'] as const;
 export type DataIssueKind = (typeof DATA_ISSUE_KINDS)[number];
@@ -33,3 +34,8 @@ export const dataIssueInputSchema = z
   .refine((v) => !CLASS_ISSUES.includes(v.kind) || v.classId !== undefined, { message: msg.required, path: ['classId'] });
 
 export type DataIssueInput = z.output<typeof dataIssueInputSchema>;
+
+/** «Hafta» (`GET /school/me/week?date=`): haftaning istalgan kuni (haqiqiy kalendar sanasi); yo'q — bugun (Toshkent). */
+export const meWeekQuerySchema = z.object({
+  date: isoDateSchema.refine(isDayKey, 'errors.form.invalidDate').optional(),
+});

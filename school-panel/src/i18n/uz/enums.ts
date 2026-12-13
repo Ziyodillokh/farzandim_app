@@ -7,6 +7,7 @@ export const enums = {
     DUTY: 'Navbatchi',
     TEACHER: 'O\'qituvchi',
     ACCOUNTANT: 'Buxgalter',
+    ACADEMIC_DEPUTY: 'Zavuch',
   },
   gender: { MALE: 'O\'g\'il bola', FEMALE: 'Qiz bola' },
   device: { IOS: 'iPhone (iOS)', ANDROID: 'Android', NONE: 'Telefon yo\'q' },
