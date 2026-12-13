@@ -104,8 +104,9 @@ final class SaveFailed extends SaveOutcome {
 
 class TimetableDraftController extends AutoDisposeFamilyAsyncNotifier<TimetableDraft, String> {
   @override
+  // `read`, `watch` emas: repozitoriy qayta qurilsa ham saqlanmagan qoralama jimgina serverdagisi bilan almashmasin.
   Future<TimetableDraft> build(String arg) async =>
-      TimetableDraft.of(await ref.watch(timetableRepositoryProvider).timetable(arg));
+      TimetableDraft.of(await ref.read(timetableRepositoryProvider).timetable(arg));
 
   void editCell(int weekday, int periodNo, CellValue? value) => _edit((draft) {
     final key = cellKey(weekday, periodNo);
@@ -129,14 +130,21 @@ class TimetableDraftController extends AutoDisposeFamilyAsyncNotifier<TimetableD
   /// «Bekor qilish»: qoralama saqlangan holatga qaytadi.
   void discard() => _edit((draft) => draft.copyWith(grid: draft.savedGrid, errors: const {}));
 
-  /// Serverdan qayta o'qish (faqat saqlanmagan o'zgarish bo'lmasa — qoralama yo'qolmasin).
-  Future<void> reload() async {
+  /// Serverdan qayta o'qish (faqat saqlanmagan o'zgarish bo'lmasa — qoralama yo'qolmasin). Jadval ochiq turganda xato
+  /// bo'lsa — eski jadval qoladi va xato qaytariladi (ekran xabar ko'rsatadi).
+  Future<ApiFailure?> reload() async {
     final current = state.valueOrNull;
-    if (current != null && (current.dirty || current.saving)) return;
+    if (current != null && (current.dirty || current.saving)) return null;
     try {
-      state = AsyncData(TimetableDraft.of(await ref.read(timetableRepositoryProvider).timetable(arg)));
+      final timetable = await ref.read(timetableRepositoryProvider).timetable(arg);
+      // Javob kelguncha tahrir, saqlash yoki boshqa yangilanish bo'lgan bo'lsa — eski javob qoralama ustidan yozilmaydi.
+      if (!identical(state.valueOrNull, current)) return null;
+      state = AsyncData(TimetableDraft.of(timetable));
+      return null;
     } on ApiFailure catch (failure, stack) {
-      if (current == null) state = AsyncError(failure, stack);
+      if (current != null) return failure;
+      if (state.valueOrNull == null) state = AsyncError(failure, stack);
+      return null;
     }
   }
 
@@ -150,6 +158,8 @@ class TimetableDraftController extends AutoDisposeFamilyAsyncNotifier<TimetableD
     }
     final payload = lessonsPayload(draft.grid, draft.shift);
     state = AsyncData(draft.copyWith(saving: true, errors: const {}));
+    // Saqlash tugaguncha provayder yo'q qilinmaydi (javob yo'q qilingan notifier'ga yozilmasin).
+    final keepAlive = ref.keepAlive();
     try {
       final result = await ref.read(timetableRepositoryProvider).replace(arg, payload.lessons);
       state = AsyncData(TimetableDraft.of(result.timetable));
@@ -162,6 +172,8 @@ class TimetableDraftController extends AutoDisposeFamilyAsyncNotifier<TimetableD
     } on ApiFailure catch (failure) {
       _settle((current) => current.copyWith(saving: false));
       return SaveFailed(failure);
+    } finally {
+      keepAlive.close();
     }
   }
 

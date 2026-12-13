@@ -59,7 +59,7 @@ bool _under(String path, String root) => path == root || path.startsWith('$root/
 bool isLeaderPath(String path) => _under(path, AppRoutes.leader);
 
 bool isTeacherPath(String path) =>
-    path == AppRoutes.today ||
+    _under(path, AppRoutes.today) ||
     _under(path, AppRoutes.messages) ||
     _under(path, AppRoutes.homework) ||
     _under(path, AppRoutes.classes);

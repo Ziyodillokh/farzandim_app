@@ -62,17 +62,20 @@ class _ClassTimetablePageState extends ConsumerState<ClassTimetablePage> {
     return shift.weekdays.contains(today) ? today : shift.weekdays.first;
   }
 
+  /// Yangilash xatosi ko'rinadi: eski ma'lumot «yangi» deb o'ylanmasin.
   Future<void> _refresh() async {
+    final messenger = ScaffoldMessenger.of(context);
     if (_tab == ClassTimetableTab.substitutions) {
       ref.invalidate(substitutionsProvider(widget.classId));
       try {
         await ref.read(substitutionsProvider(widget.classId).future);
-      } on ApiFailure {
-        return;
+      } on ApiFailure catch (failure) {
+        if (mounted) _message(messenger, substitutionFailureText(failure));
       }
       return;
     }
-    await ref.read(_draft.notifier).reload();
+    final failure = await ref.read(_draft.notifier).reload();
+    if (failure != null && mounted) _message(messenger, timetableFailureText(failure));
   }
 
   Future<void> _retry() async {
@@ -94,6 +97,11 @@ class _ClassTimetablePageState extends ConsumerState<ClassTimetablePage> {
 
   Future<void> _leave() async {
     final draft = ref.read(_draft).valueOrNull;
+    if (draft != null && draft.saving) {
+      // Saqlash ketmoqda: «Saqlamasdan chiqish» yolg'on bo'lardi (server baribir saqlaydi) — natijani kutamiz.
+      _message(ScaffoldMessenger.of(context), 'Jadval saqlanmoqda — biroz kuting.');
+      return;
+    }
     if (draft != null && draft.dirty) {
       final leave = await showTimetableConfirm(
         context,
