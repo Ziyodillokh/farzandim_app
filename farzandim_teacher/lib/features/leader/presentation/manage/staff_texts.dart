@@ -14,7 +14,8 @@ import 'package:parvoz_core/parvoz_core.dart';
 
 String roleLabel(String role) => switch (role) {
   StaffRole.director => 'Direktor',
-  StaffRole.admin => 'Admin',
+  StaffRole.admin => 'Administrator',
+  StaffRole.academicDeputy => 'Zavuch',
   StaffRole.homeroom => 'Sinf rahbari',
   StaffRole.teacher => "O'qituvchi",
   StaffRole.duty => 'Navbatchi',

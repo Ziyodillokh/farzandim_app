@@ -25,6 +25,13 @@ abstract final class LeaderPermission {
   static const reportsView = 'reports.view';
   static const auditView = 'audit.view';
 
+  /// Sinf dars jadvali va o'rinbosarlar (telefonda tahrirlash).
+  static const timetableManage = 'timetable.manage';
+
+  /// Dars yuklamasi: jadval saqlanganda yuklamalar avtomatik tuziladi; istalgan o'qituvchini tanlash mumkin.
+  static const teachingManage = 'teaching.manage';
+  static const classesView = 'classes.view';
+
   /// Karta bloki: server ikkalasidan birini so'raydi (`cards.controller.ts`).
   static bool canBlockCards(StaffMe? me) => me != null && (me.can(studentsManage) || me.can(attendanceMark));
 

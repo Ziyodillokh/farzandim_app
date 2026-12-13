@@ -1,7 +1,7 @@
 // «Boshqaruv» (TZ U57–U61, dizayn D10): tepada School Mode holati (favqulodda rejim yoqilgan bo'lsa — qizil tasma va
 // «Qaytarish»; faol istisnolar bo'lsa — «Istisnolar · N» ro'yxatga), bo'limlar plitkada (Xodimlar, O'quvchilar,
-// To'lovlar, Hisobotlar, Eslatmalar, Audit), pastda — faqat panelda qoladiganlar. Plitka faqat ruxsat bo'lsa ko'rinadi
-// (direktor va admin to'plami har xil).
+// Dars jadvali, To'lovlar, Hisobotlar, Eslatmalar, Audit), pastda — faqat panelda qoladiganlar. Plitka faqat ruxsat
+// bo'lsa ko'rinadi (direktor, administrator va zavuch to'plami har xil).
 //
 // Plitka izohlari — sonlar (yuklanguncha yoki xato bo'lsa — umumiy izoh): «648 · kartasiz 5» (doiradagi o'quvchilar va
 // faol kartasizlar), «5 so'rov» (ochiq to'lov cheklari), «3 faol» (kelgusi eslatmalar).
@@ -86,6 +86,15 @@ class ManagePage extends ConsumerWidget {
           subtitle: students == null ? 'Qidiruv va karta' : studentsTileText(students),
           onTap: () => context.push(AppRoutes.leaderStudents),
         ),
+      if (can(LeaderPermission.timetableManage))
+        ManageTile(
+          key: const Key('manage.tile.timetable'),
+          icon: GIcons.calendarDots,
+          hue: GHue.orange,
+          title: 'Dars jadvali',
+          subtitle: "Hafta va o'rinbosarlar",
+          onTap: () => context.push(AppRoutes.leaderTimetable),
+        ),
       if (can(LeaderPermission.paymentsView))
         ManageTile(
           key: const Key('manage.tile.payments'),
@@ -148,11 +157,13 @@ class ManagePage extends ConsumerWidget {
             icon: GIcons.lockSimple,
             text: "Bu bo'limlar vakolatingizga kirmaydi.",
           ),
-        const GNote(
-          key: Key('manage.panelOnly'),
+        GNote(
+          key: const Key('manage.panelOnly'),
           kind: GNoteKind.plain,
           icon: GIcons.laptop,
-          text: 'Jadval, import va sozlamalar — Maktab panelida.',
+          text: can(LeaderPermission.timetableManage)
+              ? 'Import va sozlamalar — Maktab panelida.'
+              : 'Jadval, import va sozlamalar — Maktab panelida.',
         ),
       ],
     );

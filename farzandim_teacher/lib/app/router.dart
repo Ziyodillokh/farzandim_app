@@ -47,6 +47,9 @@ import 'package:farzandim_teacher/features/notifications/presentation/notificati
 import 'package:farzandim_teacher/features/profile/presentation/profile_page.dart';
 import 'package:farzandim_teacher/features/shell/staff_shell.dart';
 import 'package:farzandim_teacher/features/status/status_page.dart';
+import 'package:farzandim_teacher/features/timetable/presentation/class_timetable_page.dart';
+import 'package:farzandim_teacher/features/timetable/presentation/my_week_page.dart';
+import 'package:farzandim_teacher/features/timetable/presentation/timetable_classes_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -99,7 +102,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => StaffShell(navigationShell: shell),
         branches: [
-          _branch(AppRoutes.today, (_) => const HomePage()),
+          _branch(
+            AppRoutes.today,
+            (_) => const HomePage(),
+            routes: [
+              GoRoute(path: 'week', parentNavigatorKey: rootKey, builder: (context, state) => const MyWeekPage()),
+            ],
+          ),
           _branch(
             AppRoutes.messages,
             (_) => const MessagesPage(),
@@ -257,7 +266,8 @@ StatefulShellRoute _leaderShell(GlobalKey<NavigatorState> rootKey) => StatefulSh
 );
 
 /// «Boshqaruv» ichi (menyu ustida, to'liq ekran): favqulodda (D11), xodimlar (D12–D14), o'quvchi qidiruvi va kartasi
-/// (D15), to'lovlar (D16), hisobotlar (D17), audit jurnali (D18), School Mode istisnolari va faol eslatmalar.
+/// (D15), to'lovlar (D16), hisobotlar (D17), audit jurnali (D18), School Mode istisnolari, faol eslatmalar va dars
+/// jadvali (sinf tanlovi → sinf haftasi va o'rinbosarlar).
 /// `staff/new` — `staff/:staffId` dan oldin.
 List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
   GoRoute(path: 'emergency', parentNavigatorKey: rootKey, builder: (context, state) => const EmergencyPage()),
@@ -283,6 +293,15 @@ List<RouteBase> _leaderManageRoutes(GlobalKey<NavigatorState> rootKey) => [
   GoRoute(path: 'payments', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderPaymentsPage()),
   GoRoute(path: 'reports', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderReportsPage()),
   GoRoute(path: 'audit', parentNavigatorKey: rootKey, builder: (context, state) => const LeaderAuditPage()),
+  GoRoute(path: 'timetable', parentNavigatorKey: rootKey, builder: (context, state) => const TimetableClassesPage()),
+  GoRoute(
+    path: 'timetable/:classId',
+    parentNavigatorKey: rootKey,
+    builder: (context, state) => ClassTimetablePage(
+      classId: state.pathParameters['classId']!,
+      className: state.uri.queryParameters['name'],
+    ),
+  ),
 ];
 
 /// Rahbar «Xabarlar»i ichi (menyu ustida, to'liq ekran): ustoz bildirgan suhbat (D07), rahbarga to'g'ridan-to'g'ri

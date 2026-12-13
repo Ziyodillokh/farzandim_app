@@ -164,8 +164,8 @@ class _StaffDetailPageState extends ConsumerState<StaffDetailPage> {
 
   List<Widget> _content(StaffCard card, StaffMe? me) {
     final self = me?.staffId == card.id;
-    // Admin direktorga kod bera olmaydi va uni chiqara olmaydi (server 403).
-    final overDirector = me?.role == StaffRole.admin && card.role == StaffRole.director;
+    // Direktorga faqat direktorning o'zi kod beradi / uni chiqaradi (administrator va zavuchga — server 403).
+    final overDirector = card.role == StaffRole.director && me?.role != StaffRole.director;
     final appAccess = leaderCan(me, LeaderPermission.staffAppAccess) && !self && !overDirector;
     final manage = leaderCan(me, LeaderPermission.staffManage) && !self && StaffRole.suspendable.contains(card.role);
     final busy = _busy != null;

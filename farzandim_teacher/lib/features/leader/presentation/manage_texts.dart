@@ -278,7 +278,7 @@ String channelName(AuditChannel channel) => switch (channel) {
 };
 
 /// Rol yozuvlari (server oddiy xodim o'rniga beradi) — qisqartirilmaydi.
-const _roleLabels = {"O'qituvchi", 'Sinf rahbari', 'Navbatchi', 'Buxgalter', 'Psixolog', 'Xodim'};
+const _roleLabels = {"O'qituvchi", 'Sinf rahbari', 'Navbatchi', 'Buxgalter', 'Psixolog', 'Zavuch', 'Xodim'};
 
 /// Kim: o'zi — «Siz»; rahbar ismi — «Raximov J.»; rol va tizim — o'zgarishsiz.
 String auditActorText(AuditEntry entry, {String? myName}) {

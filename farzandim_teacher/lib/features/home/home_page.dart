@@ -9,6 +9,7 @@ import 'package:farzandim_teacher/design/design.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/home/lesson_sheet.dart';
 import 'package:farzandim_teacher/features/notifications/data/notifications_repository.dart';
+import 'package:farzandim_teacher/features/timetable/domain/timetable_subjects.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -66,6 +67,7 @@ class HomePage extends ConsumerWidget {
         GNote(text: view.dayOffName == null ? 'Bugun dam olish kuni.' : 'Bugun bayram: ${view.dayOffName}.'),
       if (focus != null) _FocusCard(lesson: focus),
       _QueueRow(queue: view.queue),
+      const _WeekEntry(),
       if (view.lessons.isNotEmpty)
         GSection(
           title: 'Bugungi darslar',
@@ -85,6 +87,24 @@ String _lessonMeta(TodayLesson lesson) => [
   ?lesson.room,
   if (lesson.substitute) "o'rinbosar",
 ].join(' · ');
+
+/// «Haftalik jadval» — butun hafta darslari (o'rinbosarliklar va bayramlar bilan).
+class _WeekEntry extends StatelessWidget {
+  const _WeekEntry();
+
+  @override
+  Widget build(BuildContext context) => GList(
+    children: [
+      GListItem(
+        key: const Key('home.week'),
+        leading: const GTile(icon: GIcons.calendarDots, hue: GHue.sky, size: 40),
+        title: 'Haftalik jadval',
+        subtitle: 'Butun hafta darslari',
+        onTap: () => context.push(AppRoutes.myWeek),
+      ),
+    ],
+  );
+}
 
 class _Header extends StatelessWidget {
   const _Header({required this.me, required this.hasUnread});
@@ -148,7 +168,8 @@ class _FocusCard extends StatelessWidget {
     final now = lesson.state == LessonState.now;
     return GPressable(
       key: const Key('home.focus'),
-      semanticLabel: "${now ? 'Hozir darsda' : 'Keyingi dars'}: ${lesson.className} · ${lesson.subject}",
+      semanticLabel:
+          "${now ? 'Hozir darsda' : 'Keyingi dars'}: ${lesson.className} · ${timetableSubjectLabel(lesson.subject)}",
       onTap: () => showLessonSheet(context, lesson),
       child: GGlass(
         kind: GGlassKind.feat,
@@ -163,7 +184,7 @@ class _FocusCard extends StatelessWidget {
                   Text(now ? 'Hozir darsda' : 'Keyingi dars', style: GText.label),
                   const SizedBox(height: 4),
                   Text(
-                    '${lesson.className} · ${lesson.subject}',
+                    '${lesson.className} · ${timetableSubjectLabel(lesson.subject)}',
                     style: GText.h3,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -277,7 +298,7 @@ class _LessonRow extends StatelessWidget {
           child: Text(lesson.start, maxLines: 1, softWrap: false, style: GText.display(14)),
         ),
       ),
-      title: '${lesson.className} · ${lesson.subject}',
+      title: '${lesson.className} · ${timetableSubjectLabel(lesson.subject)}',
       subtitle: _lessonMeta(lesson),
       trailing: chip == null ? null : GChip(label: chip, kind: kind),
       showChevron: false,

@@ -16,6 +16,7 @@ import 'package:farzandim_teacher/features/attendance/domain/early_exit.dart';
 import 'package:farzandim_teacher/features/attendance/domain/roll_call.dart';
 import 'package:farzandim_teacher/features/home/data/today_repository.dart';
 import 'package:farzandim_teacher/features/homework/data/homework_repository.dart';
+import 'package:farzandim_teacher/features/timetable/domain/timetable_subjects.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -197,7 +198,7 @@ class _Heading extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${lesson.className} · ${lesson.subject}',
+              '${lesson.className} · ${timetableSubjectLabel(lesson.subject)}',
               key: const Key('lessonSheet.title'),
               style: GText.h2,
               // Uzun fan nomi («Chaqiruvgacha tayyorgarlik») ham katta shriftda to'liq ko'rinadi.
