@@ -3,7 +3,7 @@
 // - forma saqlanganda: ro'yxatga yangi kirgan sinf — fan belgilanmagan yuklama; ro'yxatdan chiqqan sinfning faqat
 //   FANSIZ (formadan yaratilgan) yuklamalari tugaydi — fanli yuklamalar faqat sahifada boshqariladi (eski forma
 //   oynasi sahifada berilgan yuklamani jimgina o'chirmaydi);
-// - rol sinf rahbariga o'zgarsa — yuklamalar qoladi (rahbar boshqa sinflarda dars berishi mumkin); yuklama ola olmaydigan
+// - rol sinf rahbari yoki zavuchga o'zgarsa — yuklamalar qoladi (ular ham dars berishi mumkin); yuklama ola olmaydigan
 //   rolga o'zgarsa — barcha ochiq yuklamalar tugaydi;
 // - har yozuvdan keyin formadagi sinflar ochiq yuklamalar sinflariga tenglashtiriladi (`mirrorTeachingClasses`).
 // Sahifa va forma bir xil maktab qulfi ostida ishlaydi (`lockSchoolTeaching`).
@@ -37,7 +37,7 @@ const canTeach = (role: SchoolStaffRole) => TEACHING_ROLES.includes(role);
 export async function syncTeachingAssignments(db: Db, input: TeachingSyncInput, today: string = tashkentDay()): Promise<void> {
   const wasTeacher = input.previousRole === 'TEACHER';
   if (input.role !== 'TEACHER' && !wasTeacher) return;
-  // Sinf rahbariga o'tdi — yuklamalar qoladi (sahifada boshqariladi).
+  // Sinf rahbari yoki zavuchga o'tdi — yuklamalar qoladi (sahifada boshqariladi).
   if (input.role !== 'TEACHER' && canTeach(input.role)) return;
 
   const open = (

@@ -202,6 +202,29 @@ export const ROLES: Record<RoleKey, RoleDefinition> = {
     scope: 'SCHOOL',
     permissions: ['dashboard.view', 'staffTime.view', 'payments.view', 'payments.manage'],
   },
+  /**
+   * Zavuch — o'quv ishlari bo'yicha direktor o'rinbosari (butun maktab): dars jadvali, dars yuklamasi va o'rinbosarlar;
+   * o'quv jarayonini ko'radi. Xodim boshqaruvi, to'lovlar, sozlamalar, davomat belgilash va maxfiy bo'limlar — yo'q.
+   */
+  ACADEMIC_DEPUTY: {
+    key: 'ACADEMIC_DEPUTY',
+    scope: 'SCHOOL',
+    permissions: [
+      'dashboard.view',
+      'classes.view',
+      'timetable.manage',
+      'teaching.manage',
+      'staff.view',
+      'staffTime.view',
+      'students.view',
+      'attendance.view',
+      'attendance.history',
+      'learning.view',
+      'reports.view',
+      'messages.view',
+      'schoolMode.view',
+    ],
+  },
 };
 
 export function roleHas(role: RoleKey, permission: Permission): boolean {

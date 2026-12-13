@@ -98,7 +98,7 @@ describe('mobileDenial', () => {
     expect(mobileDenial('DUTY', { teachingClassIds: [], homeroomClassIds: [] })).toBe('MOBILE_NO_ASSIGNMENT');
   });
 
-  it.each(['DIRECTOR', 'ADMIN'] as const)('lets an unbound %s in for leader mode (TZ U52)', (role) => {
+  it.each(['DIRECTOR', 'ADMIN', 'ACADEMIC_DEPUTY'] as const)('lets an unbound %s in for leader mode (TZ U52)', (role) => {
     expect(mobileDenial(role, { teachingClassIds: [], homeroomClassIds: [] })).toBeNull();
   });
 
@@ -115,9 +115,12 @@ describe('MOBILE leader session — school-wide with the narrow phone set (TZ U5
     expect(actorCan(director, 'payments.manage')).toBe(true);
     expect(actorCan(director, 'staff.manage')).toBe(true);
     // Telefonga o'tmaydigan veb huquqlari.
-    for (const p of ['settings.manage', 'timetable.manage', 'teaching.manage', 'care.aggregate', 'learning.assign', 'demo.reset'] as const) {
+    for (const p of ['settings.manage', 'care.aggregate', 'learning.assign', 'demo.reset'] as const) {
       expect(actorCan(director, p)).toBe(false);
     }
+    // Dars jadvali (2026-12-13) — istalgan sinfda.
+    expect(allowedClassIds(director, 'timetable.manage')).toBeNull();
+    expect(allowedClassIds(director, 'teaching.manage')).toBeNull();
     // Direktor davomat belgilamaydi (rolida yo'q).
     expect(actorCan(director, 'attendance.mark')).toBe(false);
     expect(allowedClassIds(director, 'learning.assign')).toEqual([]);
@@ -130,6 +133,16 @@ describe('MOBILE leader session — school-wide with the narrow phone set (TZ U5
     expect(actorCan(admin, 'payments.manage')).toBe(false);
     expect(actorCan(admin, 'staff.manage')).toBe(false);
     expect(actorCan(admin, 'settings.manage')).toBe(false);
+  });
+
+  it('a zavuch edits any class timetable from the phone, sees the school, but never payments, audit or staff writes', () => {
+    const zavuch = actor('ACADEMIC_DEPUTY', 'MOBILE', {}, true);
+    for (const p of ['classes.view', 'timetable.manage', 'teaching.manage', 'attendance.view', 'students.view', 'reports.view'] as const) {
+      expect(allowedClassIds(zavuch, p)).toBeNull();
+    }
+    for (const p of ['payments.view', 'audit.view', 'staff.manage', 'staff.appAccess', 'attendance.mark', 'learning.view', 'messages.sendSchool'] as const) {
+      expect(actorCan(zavuch, p)).toBe(false);
+    }
   });
 
   it('a teaching director keeps teacher-mode rights bound to the classes', () => {

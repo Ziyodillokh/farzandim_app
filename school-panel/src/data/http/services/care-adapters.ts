@@ -124,7 +124,7 @@ export function toCareSettingsBody(input: CareSettingsInput): Record<string, unk
 const URGENCIES: readonly CareUrgency[] = ['NORMAL', 'URGENT'];
 const STATUSES: readonly CareRequestStatus[] = ['NEW', 'IN_PROGRESS', 'SCHEDULED', 'RESOLVED'];
 const TOPICS: readonly CareTopicTag[] = ['LEARNING', 'PEERS', 'BULLYING', 'FAMILY', 'EMOTIONS', 'SAFETY', 'OTHER'];
-const ROLES: readonly RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER'];
+const ROLES: readonly RoleKey[] = ['DIRECTOR', 'ADMIN', 'HOMEROOM', 'PSYCHOLOGIST', 'DUTY', 'TEACHER', 'ACCOUNTANT', 'ACADEMIC_DEPUTY'];
 const INITIAL_MESSAGE_ID = 'initial';
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], what: string): T {

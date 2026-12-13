@@ -20,7 +20,8 @@ export function formatDate(iso: string | null | undefined): string {
 
 export const ROLE_LABEL: Record<SchoolStaffRole, string> = {
   DIRECTOR: 'Direktor',
-  ADMIN: "Ma'muriyat",
+  ADMIN: 'Administrator',
+  ACADEMIC_DEPUTY: 'Zavuch',
   HOMEROOM: 'Sinf rahbari',
   PSYCHOLOGIST: 'Psixolog',
   DUTY: 'Navbatchi',

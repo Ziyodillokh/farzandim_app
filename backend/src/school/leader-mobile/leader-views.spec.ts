@@ -108,6 +108,7 @@ describe("mobil DTO'lar — tarix, kalit, oldin/keyin yo'q", () => {
     const row = auditRow();
     expect(leaderAuditActorName(row, 'DIRECTOR')).toBe('Akmal Yusupov');
     expect(leaderAuditActorName(row, 'ADMIN')).toBe('Akmal Yusupov');
+    expect(leaderAuditActorName(row, 'ACADEMIC_DEPUTY')).toBe('Akmal Yusupov');
     expect(leaderAuditActorName(auditRow({ actorId: null, actorName: 'Tizim' }), undefined)).toBe('Tizim');
     expect(
       (['TEACHER', 'HOMEROOM', 'DUTY', 'ACCOUNTANT', 'PSYCHOLOGIST'] as const).map((role) => leaderAuditActorName(row, role)),

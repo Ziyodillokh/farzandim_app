@@ -261,6 +261,7 @@ describe('Bosh sahifa ogohlantirish turlari va yangi bloklar', () => {
     PSYCHOLOGIST: ['CARE_URGENT', 'CARE_NEW'],
     DUTY: ['SAFETY_SIGNAL', 'ABSENT'],
     ACCOUNTANT: ['VERIFICATION', 'PAYMENT_OVERDUE'],
+    ACADEMIC_DEPUTY: ['EMERGENCY', 'ABSENT', 'NO_PERMISSION'],
   };
 
   it('har rol faqat o\'ziga tegishli turlarni oladi, sonlar musbat va takrorsiz', async () => {

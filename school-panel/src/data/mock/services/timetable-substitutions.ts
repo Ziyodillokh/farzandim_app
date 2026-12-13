@@ -18,7 +18,7 @@ import type { MockSubstitution, Tables } from '../tables';
 const PERMISSION = 'timetable.manage';
 const LIST_LIMIT = 300;
 /** O'rinbosar bo'la oladigan rollar (psixolog va buxgalter — yo'q). */
-export const SUBSTITUTE_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'DUTY'];
+export const SUBSTITUTE_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'ACADEMIC_DEPUTY', 'DUTY'];
 
 const substitutionsOf = (t: Tables): MockSubstitution[] => t.substitutions ?? [];
 const canSubstitute = (s: Staff) => s.active && SUBSTITUTE_ROLES.includes(s.role);

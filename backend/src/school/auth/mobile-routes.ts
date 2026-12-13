@@ -23,6 +23,8 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'POST /api/school/auth/deletion-request', access: 'self', stepUp: true },
   // «Bugun» va «Administratsiyaga xabar» (TZ U10, U11): faqat o'z darslari, navbati va xabari.
   { route: 'GET /api/school/me/today', access: 'self' },
+  // «Hafta»: tanlangan haftaning o'z darslari (o'rinbosarlik va bayram bilan) — faqat o'zi.
+  { route: 'GET /api/school/me/week', access: 'self' },
   { route: 'GET /api/school/me/teaching', access: 'self' },
   { route: 'POST /api/school/me/data-issue', access: 'self' },
   // Sokin soatlar (TZ U41): maktab siyosati (faqat ko'rish) va o'z sozlamasi.
@@ -118,6 +120,16 @@ export const MOBILE_ROUTES: ReadonlyArray<{ route: string; access: MobileRouteAc
   { route: 'GET /api/school/leader/escalations/:id', access: 'leader' },
   { route: 'POST /api/school/leader/escalations/:id/messages', access: 'leader' },
   { route: 'POST /api/school/leader/escalations/:id/resolve', access: 'leader' },
+  // Dars jadvali (2026-12-13): direktor / admin / zavuch — istalgan sinf (butun maktab); qayta tasdiqsiz (tez-tez operativ
+  // tahrir). Sinflar ro'yxati, sinf jadvali (ko'rish / haftani saqlash), darsning o'qituvchisi, o'rinbosarlar, maktab fanlari.
+  { route: 'GET /api/school/classes', access: 'leader' },
+  { route: 'GET /api/school/timetable/classes/:classId', access: 'leader' },
+  { route: 'PUT /api/school/timetable/classes/:classId', access: 'leader' },
+  { route: 'PATCH /api/school/timetable/lessons/:lessonId/teacher', access: 'leader' },
+  { route: 'GET /api/school/timetable/substitutions', access: 'leader' },
+  { route: 'POST /api/school/timetable/substitutions', access: 'leader' },
+  { route: 'DELETE /api/school/timetable/substitutions/:id', access: 'leader' },
+  { route: 'GET /api/school/custom-subjects', access: 'leader' },
 ];
 
 /**

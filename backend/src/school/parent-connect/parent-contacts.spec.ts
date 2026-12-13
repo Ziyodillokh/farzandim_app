@@ -18,6 +18,7 @@ describe('contactGroup', () => {
   it('maps leadership, psychologists and the class teachers', () => {
     expect(contactGroup(staff({ id: 'd', role: 'DIRECTOR' }), 'c1', null)).toBe('LEADERSHIP');
     expect(contactGroup(staff({ id: 'a', role: 'ADMIN' }), 'c1', null)).toBe('LEADERSHIP');
+    expect(contactGroup(staff({ id: 'z', role: 'ACADEMIC_DEPUTY' }), 'c1', null)).toBe('LEADERSHIP');
     expect(contactGroup(staff({ id: 'p', role: 'PSYCHOLOGIST' }), 'c1', null)).toBe('SUPPORT');
     expect(contactGroup(staff({ id: 't', role: 'TEACHER', classIds: ['c1'] }), 'c1', null)).toBe('SUBJECT');
   });
@@ -37,13 +38,14 @@ describe('contactGroup', () => {
 });
 
 describe('buildContacts', () => {
-  it('orders groups (class, leadership, support, subject), director before admin, teachers by subject', () => {
+  it('orders groups (class, leadership, support, subject), director, zavuch, then admin, teachers by subject', () => {
     const contacts = buildContacts({
       classId: 'c1',
       homeroomStaffId: 'h',
       staff: [
         staff({ id: 't-math', role: 'TEACHER', position: 'Matematika', classIds: ['c1'] }),
         staff({ id: 'a', role: 'ADMIN' }),
+        staff({ id: 'z', role: 'ACADEMIC_DEPUTY' }),
         staff({ id: 'p', role: 'PSYCHOLOGIST' }),
         staff({ id: 't-eng', role: 'TEACHER', position: 'Ingliz tili', classIds: ['c1'] }),
         staff({ id: 'd', role: 'DIRECTOR' }),
@@ -51,7 +53,7 @@ describe('buildContacts', () => {
       ],
       threads: new Map([['d', { threadId: 'th-1', unread: 2, lastMessageAt: new Date('2026-11-09T05:00:00Z') }]]),
     });
-    expect(contacts.map((c) => c.staffId)).toEqual(['h', 'd', 'a', 'p', 't-eng', 't-math']);
+    expect(contacts.map((c) => c.staffId)).toEqual(['h', 'd', 'z', 'a', 'p', 't-eng', 't-math']);
     expect(contacts[1]).toMatchObject({ group: 'LEADERSHIP', threadId: 'th-1', unread: 2, lastMessageAt: '2026-11-09T05:00:00.000Z' });
     expect(contacts[0]).toMatchObject({ group: 'CLASS', threadId: null, unread: 0 });
   });

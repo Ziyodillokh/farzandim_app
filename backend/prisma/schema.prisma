@@ -2077,6 +2077,8 @@ enum SchoolStaffRole {
   TEACHER
   /// Buxgalter — faqat to'lov eslatmalari va "to'ladim" tekshiruvlari (butun maktab).
   ACCOUNTANT
+  /// Zavuch — o'quv ishlari bo'yicha direktor o'rinbosari: dars jadvali, dars yuklamasi, o'rinbosarlar (butun maktab).
+  ACADEMIC_DEPUTY
 }
 
 enum SchoolGender {

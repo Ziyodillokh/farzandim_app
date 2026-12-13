@@ -2,7 +2,7 @@
 // oladi (o'rinbosar → darsning o'qituvchisi → sinf rahbari, `attendance/roll-call.lessons.ts`). Panelda `timetable.manage`
 // (sinf rahbari — faqat o'z sinfi). Bugundan `SUBSTITUTION_DAYS_AHEAD` kun oldinga, faqat o'quv kuni va jadvalda bor darsga;
 // darsga bitta o'rinbosar. O'tgan kunniki o'chirilmaydi (tarix, yo'qlama kim olganini tushuntiradi). O'rinbosar — faol
-// o'qituvchi, sinf rahbari, rahbariyat yoki navbatchi (psixolog va buxgalter — yo'q). Jurnalda.
+// o'qituvchi, sinf rahbari, rahbariyat (direktor, admin, zavuch) yoki navbatchi (psixolog va buxgalter — yo'q). Jurnalda.
 
 import { Injectable } from '@nestjs/common';
 import { SchoolStaffRole, SchoolSubstitution } from '@prisma/client';
@@ -21,7 +21,7 @@ const PERMISSION = 'timetable.manage';
 /** O'rinbosarni shuncha kun oldinga tayinlash mumkin. */
 export const SUBSTITUTION_DAYS_AHEAD = 60;
 const LIST_LIMIT = 300;
-export const SUBSTITUTE_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'DUTY'];
+export const SUBSTITUTE_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM', 'ADMIN', 'DIRECTOR', 'ACADEMIC_DEPUTY', 'DUTY'];
 
 type Row = SchoolSubstitution & { class: { name: string }; staff: { fullName: string } };
 

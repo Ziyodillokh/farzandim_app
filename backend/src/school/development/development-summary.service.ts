@@ -39,6 +39,7 @@ export class DevelopmentSummaryService {
     switch (actor.role) {
       case 'DIRECTOR':
       case 'ADMIN':
+      case 'ACADEMIC_DEPUTY':
         return this.aggregate(actor, today);
       case 'HOMEROOM':
         return this.classSummary(actor);
@@ -49,7 +50,7 @@ export class DevelopmentSummaryService {
     }
   }
 
-  /** Direktor / admin: faqat e'lon qilingan (yakuniy) natijalar, K=5. */
+  /** Direktor / admin / zavuch: faqat e'lon qilingan (yakuniy) natijalar, K=5. */
   private async aggregate(actor: SchoolActor, today: IsoDate): Promise<DevelopmentSummary> {
     const [roster, idx] = await Promise.all([this.data.roster(actor.schoolId), this.data.index(actor.schoolId, 'released')]);
     const termKey = defaultSchoolTerm(idx, roster, today);

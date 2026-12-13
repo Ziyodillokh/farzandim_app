@@ -1,7 +1,6 @@
 import { roleHas } from '@/auth/permissions';
 import type {
   ClassTimetable,
-  RoleKey,
   SavedClassTimetable,
   TimetableInput,
   TimetableLessonView,
@@ -9,7 +8,7 @@ import type {
   TimetableTeacherOption,
   TimetableWeekday,
 } from '@/data/contracts';
-import { ServiceError } from '@/data/contracts';
+import { ServiceError, TEACHING_ROLES } from '@/data/contracts';
 import { timetableInputSchema } from '@/data/schemas/timetable';
 import { parseOrThrow } from '@/data/schemas/validate';
 import { clockToday } from '../clock';
@@ -81,9 +80,6 @@ function snapshot(t: Tables, classId: string): ClassTimetable {
     teachers: teacherOptions(candidates),
   };
 }
-
-/** Darsga bog'lanadigan rollar (backend `TEACHING_ROLES`). */
-const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
 
 const sameSlot = (a: { weekday: number; periodNo: number }, b: { weekday: number; periodNo: number }) => a.weekday === b.weekday && a.periodNo === b.periodNo;
 

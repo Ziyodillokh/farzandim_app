@@ -14,23 +14,35 @@ export interface DaySubstitution {
   staffId: string;
 }
 
+export interface DatedSubstitution extends DaySubstitution {
+  date: string;
+}
+
+type SubstitutionScope = { classIds?: readonly string[]; staffIds?: readonly string[] };
+
 export const substitutionKey = (classId: string, periodNo: number) => `${classId}:${periodNo}`;
 
-/** [day] ning o'rinbosarlari: shu sinflardagi (darsni boshqa xodim o'tadi) va shu xodimlarga tayinlanganlari. */
-export async function daySubstitutions(
-  db: Db,
-  schoolId: string,
-  day: string,
-  scope: { classIds?: readonly string[]; staffIds?: readonly string[] },
-): Promise<DaySubstitution[]> {
+/** Shu sinflardagi (darsni boshqa xodim o'tadi) va shu xodimlarga tayinlangan o'rinbosarlar; doira bo'sh — `null`. */
+function substitutionWhere(schoolId: string, date: Prisma.SchoolSubstitutionWhereInput['date'], scope: SubstitutionScope) {
   const or: Prisma.SchoolSubstitutionWhereInput[] = [];
   if (scope.classIds?.length) or.push({ classId: { in: [...scope.classIds] } });
   if (scope.staffIds?.length) or.push({ staffId: { in: [...scope.staffIds] } });
-  if (or.length === 0) return [];
-  return db.schoolSubstitution.findMany({
-    where: { schoolId, date: day, staff: { active: true, anonymizedAt: null }, OR: or },
-    select: { classId: true, periodNo: true, staffId: true },
-  });
+  if (or.length === 0) return null;
+  return { schoolId, date, staff: { active: true, anonymizedAt: null }, OR: or } satisfies Prisma.SchoolSubstitutionWhereInput;
+}
+
+/** [day] ning o'rinbosarlari: shu sinflardagi (darsni boshqa xodim o'tadi) va shu xodimlarga tayinlanganlari. */
+export async function daySubstitutions(db: Db, schoolId: string, day: string, scope: SubstitutionScope): Promise<DaySubstitution[]> {
+  const where = substitutionWhere(schoolId, day, scope);
+  if (!where) return [];
+  return db.schoolSubstitution.findMany({ where, select: { classId: true, periodNo: true, staffId: true } });
+}
+
+/** `[first, last]` kunlari (ikkalasi ham kiradi) o'rinbosarlari — `daySubstitutions` qoidasi, kuni bilan («Hafta» ekrani). */
+export async function substitutionsBetween(db: Db, schoolId: string, first: string, last: string, scope: SubstitutionScope): Promise<DatedSubstitution[]> {
+  const where = substitutionWhere(schoolId, { gte: first, lte: last }, scope);
+  if (!where) return [];
+  return db.schoolSubstitution.findMany({ where, select: { date: true, classId: true, periodNo: true, staffId: true } });
 }
 
 /** `sinf:davr` → o'rinbosar xodim. */

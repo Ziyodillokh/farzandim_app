@@ -6,8 +6,8 @@ import { compareClasses, compareUz } from '../common/list-query';
 import { compareSubjects } from '../common/school-subjects';
 import { addDays } from '../../common/time/tashkent';
 
-/** Yuklama beriladigan rollar: fan o'qituvchisi va (boshqa sinfda dars beradigan) sinf rahbari. */
-export const TEACHING_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM'];
+/** Yuklama beriladigan rollar: fan o'qituvchisi, (boshqa sinfda dars beradigan) sinf rahbari va (ko'pincha dars ham beradigan) zavuch. */
+export const TEACHING_ROLES: readonly SchoolStaffRole[] = ['TEACHER', 'HOMEROOM', 'ACADEMIC_DEPUTY'];
 
 export const teachingInclude = {
   staff: { select: { fullName: true, role: true } },

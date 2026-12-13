@@ -4,13 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 
 import { api } from '@/data/api';
-import type { CustomSubject, RoleKey, TeachingAssignment, TeachingFilter } from '@/data/contracts';
+import { type CustomSubject, type TeachingAssignment, type TeachingFilter, TEACHING_ROLES } from '@/data/contracts';
 import type { CustomSubjectCreateInput, TeachingCreateInput, TeachingUpdateInput } from '@/data/schemas/teaching';
 import { type TKey, useI18n } from '@/i18n';
 import { errorKey } from '@/lib/errors';
-
-/** Yuklama beriladigan rollar (backend: faol TEACHER yoki HOMEROOM). */
-export const TEACHING_ROLES: readonly RoleKey[] = ['TEACHER', 'HOMEROOM'];
 
 export const teachingKeys = {
   all: ['teaching'] as const,
@@ -23,7 +20,7 @@ export function useTeachingAssignments(filter: TeachingFilter, enabled = true) {
   return useQuery({ queryKey: teachingKeys.list(filter), queryFn: () => api.teaching.list(filter), placeholderData: keepPreviousData, enabled });
 }
 
-/** Faol fan o'qituvchilari va sinf rahbarlari (filtr va «Yuklama qo'shish» oynasi uchun). */
+/** Faol fan o'qituvchilari, sinf rahbarlari va zavuchlar (filtr va «Yuklama qo'shish» oynasi uchun; `TEACHING_ROLES`). */
 export function useTeachingStaffOptions(enabled = true) {
   return useQuery({
     queryKey: ['staff', 'options', 'all'],

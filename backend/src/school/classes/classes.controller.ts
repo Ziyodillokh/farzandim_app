@@ -10,8 +10,8 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { Actor, SchoolAuth } from '../auth/decorators';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Actor, MobileAllowed, SchoolAuth, SchoolPermissions } from '../auth/decorators';
 import { SchoolActor } from '../auth/school-actor';
 import { ClassesService } from './classes.service';
 
@@ -21,7 +21,11 @@ import { ClassesService } from './classes.service';
 export class ClassesController {
   constructor(private readonly classes: ClassesService) {}
 
+  /** Ro'yxat rahbar telefoniga ham (dars jadvali ekrani uchun sinf tanlovi) — butun maktab, panel bilan bir xil ko'rinish. */
   @Get()
+  @MobileAllowed('leader')
+  @SchoolPermissions('classes.view')
+  @ApiOperation({ summary: "Sinflar ro'yxati (?shiftId, ?search): hajm, smena, sinf rahbari, ota-ona va telefon ulushi" })
   list(
     @Actor() actor: SchoolActor,
     @Query('shiftId') shiftId?: string,

@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, BriefcaseBusiness, Calculator, DoorOpen, GraduationCap, HeartHandshake, Landmark } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, Calculator, CalendarRange, DoorOpen, GraduationCap, HeartHandshake, Landmark } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import type { RoleDefinition } from '@/auth/permissions';
@@ -23,6 +23,7 @@ const ROLE_ICON: Record<RoleKey, ComponentType<{ className?: string }>> = {
   DUTY: DoorOpen,
   TEACHER: BookOpen,
   ACCOUNTANT: Calculator,
+  ACADEMIC_DEPUTY: CalendarRange,
 };
 
 /** Rol egalari — ustma-ust portretlar. */

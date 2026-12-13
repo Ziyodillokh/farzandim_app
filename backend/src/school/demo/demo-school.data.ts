@@ -132,7 +132,7 @@ export interface DemoSchoolPlan {
 
 const STAFF: readonly (Omit<DemoStaff, 'id' | 'phone' | 'username' | 'storeReviewer'> & { key: string; username?: (typeof DEMO_REVIEWERS)[number] })[] = [
   { key: 'director', fullName: 'Akmal Yusupov', position: 'Direktor', role: 'DIRECTOR' },
-  { key: 'deputy', fullName: 'Dilnoza Karimova', position: "Direktor o'rinbosari", role: 'ADMIN' },
+  { key: 'deputy', fullName: 'Dilnoza Karimova', position: 'Administrator', role: 'ADMIN' },
   { key: 'psych', fullName: 'Sevara Aliyeva', position: 'Psixolog', role: 'PSYCHOLOGIST' },
   { key: 'tosheva', fullName: 'Malika Tosheva', position: "Ona tili va adabiyot o'qituvchisi", role: 'HOMEROOM' },
   { key: 'rahimova', fullName: 'Nigora Rahimova', position: "Matematika o'qituvchisi", role: 'HOMEROOM', username: 'app-review' },
@@ -141,6 +141,8 @@ const STAFF: readonly (Omit<DemoStaff, 'id' | 'phone' | 'username' | 'storeRevie
   { key: 'saidova', fullName: 'Gulnora Saidova', position: "Tarix o'qituvchisi", role: 'TEACHER' },
   { key: 'xolmatova', fullName: 'Zarina Xolmatova', position: "Biologiya o'qituvchisi", role: 'HOMEROOM' },
   { key: 'rasulov', fullName: 'Otabek Rasulov', position: "Jismoniy tarbiya o'qituvchisi", role: 'TEACHER' },
+  // Oxirida: telefon raqami tartib bo'yicha (`fakePhone`) — oldingi xodimlarniki o'zgarmaydi.
+  { key: 'zavuch', fullName: "Shahnoza Yo'ldosheva", position: "O'quv ishlari bo'yicha direktor o'rinbosari", role: 'ACADEMIC_DEPUTY' },
 ];
 
 type Subject = readonly [key: SchoolSubjectKey, label: string, teacher: string];

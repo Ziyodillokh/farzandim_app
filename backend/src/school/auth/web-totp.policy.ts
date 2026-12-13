@@ -1,4 +1,4 @@
-// Q13 (egasi qarori 2026-12-09): panelda (WEB) direktor va admin uchun 2FA majburiy. 2FA yoqilmaguncha sessiya ochiladi,
+// Q13 (egasi qarori 2026-12-09): panelda (WEB) direktor va admin (2026-12-13 dan zavuch ham — u ham rahbar) uchun 2FA majburiy. 2FA yoqilmaguncha sessiya ochiladi,
 // lekin faqat `/me`, parol almashtirish va 2FA yoqish yo'llari ishlaydi (`@AllowTotpSetup`); qolgani — 403
 // TOTP_SETUP_REQUIRED. Telefonga tegmaydi: ilovada 2FA umuman yo'q (egasi qarori 2026-12-11), rahbar telefonga faqat shu
 // panelda (2FA bilan) olingan bir martalik kod bilan ulanadi — ishonch zanjiri shu yerdan o'tadi (TZ U52). Demo do'kon
@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { SchoolSessionChannel, SchoolStaffRole } from '@prisma/client';
 import { EnvConfig } from '../../common/config/env.schema';
 
-export const WEB_TOTP_REQUIRED_ROLES: readonly SchoolStaffRole[] = ['DIRECTOR', 'ADMIN'];
+export const WEB_TOTP_REQUIRED_ROLES: readonly SchoolStaffRole[] = ['DIRECTOR', 'ADMIN', 'ACADEMIC_DEPUTY'];
 
 export interface TotpFacts {
   role: SchoolStaffRole;

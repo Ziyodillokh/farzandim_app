@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../common/database/prisma.service';
 import { tashkentDay } from '../../common/time/tashkent';
+import { roleHas } from '../auth/permissions';
 import { SchoolActor } from '../auth/school-actor';
 import { isoDateSchema, parseOrThrow } from '../common/school-zod';
 import { AttendanceClock } from '../attendance/attendance-time';
@@ -58,7 +59,8 @@ export class LeaderReportsService {
     const query = parseOrThrow(reportQuerySchema, raw);
     const school = await this.prisma.school.findUniqueOrThrow({ where: { id: actor.schoolId }, select: { quarters: true } });
     const period = leaderPeriod(query.period, query.date ?? tashkentDay(this.clock.now()), school.quarters);
-    const summary = await this.reports.summary(actor, period, { careOverall: true });
+    // Umumiy kayfiyat — faqat panelda ham ko'radigan rolga (direktor, admin); zavuch paneldagidan ko'pini telefonda ko'rmaydi.
+    const summary = await this.reports.summary(actor, period, { careOverall: roleHas(actor.role, 'care.aggregate') });
     return {
       ...period,
       until: summary.until,

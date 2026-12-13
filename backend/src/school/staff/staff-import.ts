@@ -89,6 +89,18 @@ const ROLE_ALIASES: ReadonlyArray<[SchoolStaffRole | 'NOT_ALLOWED', readonly str
     'ADMIN',
     ['administrator', 'admin', 'администратор', 'админ', 'direktor orinbosari', 'orinbosar', 'директор ўринбосари', 'заместитель директора'],
   ],
+  // Zavuch: to'liq nomi apostrofli / apostrofsiz bir xil kalit (`roleKey`); oddiy «direktor o'rinbosari» — ADMIN (eski fayllar).
+  [
+    'ACADEMIC_DEPUTY',
+    [
+      'zavuch',
+      'завуч',
+      'oquv ishlari boyicha direktor orinbosari',
+      'ўқув ишлари бўйича директор ўринбосари',
+      'заместитель директора по учебной работе',
+      'academic deputy',
+    ],
+  ],
   ['NOT_ALLOWED', ['direktor', 'директор', 'director', 'psixolog', 'психолог', 'psychologist']],
 ];
 
@@ -112,6 +124,7 @@ const ROLE_POSITION: Partial<Record<SchoolStaffRole, string>> = {
   HOMEROOM: 'Sinf rahbari',
   DUTY: 'Navbatchi',
   ADMIN: 'Administrator',
+  ACADEMIC_DEPUTY: "O'quv ishlari bo'yicha direktor o'rinbosari",
 };
 
 /**

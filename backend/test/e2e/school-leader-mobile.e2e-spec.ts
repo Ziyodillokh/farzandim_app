@@ -1,4 +1,4 @@
-// TZ U52: «Rahbar» rejimi — direktor / admin telefonda butun maktabni tor ruxsatlar to'plami bilan ko'radi (ilovada 2FA yo'q,
+// TZ U52: «Rahbar» rejimi — direktor / admin / zavuch telefonda butun maktabni tor ruxsatlar to'plami bilan ko'radi (ilovada 2FA yo'q,
 // egasi qarori 2026-12-11: rahbar roli bilan ochilgan har qanday telefon sessiyasi). Rahbar yo'llari (`access: 'leader'`)
 // o'qituvchi telefoniga yopiq — rol ruxsati bo'lsa ham; server har so'rovda tekshiradi. Sezgir amallar (U62) qurilma kaliti bilan imzolangan qayta tasdiqsiz o'tmaydi. Kutilgan natija mustaqil
 // oracle'dan (TZ U52–U62 jadvali), servis kodi emas.
@@ -6,7 +6,7 @@
 import { MOBILE_ROUTES } from '../../src/school/auth/mobile-routes';
 import { SchoolPermission } from '../../src/school/auth/permissions';
 import { resetDb } from './db';
-import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, World } from './school-attendance-fixtures';
+import { at, DAY, mobileSessionFor, seedWorld, Session, setNow, staffSession, World } from './school-attendance-fixtures';
 import { schoolReq } from './school-child-fixtures';
 import { createSchool } from './school-fixtures';
 import { probeVerificationId, RECEIPT_BYTES, seedEscalatedThread, seedVerification, stubReceiptObject } from './school-leader-fixtures';
@@ -14,17 +14,33 @@ import { Device, newDevice, stepUpHeader } from './school-mobile-fixtures';
 import { createTestApp, TestApp } from './test-app';
 
 /** Oracle (TZ U52, U54, U60): telefonda rahbarga hech qachon berilmaydi / albatta beriladi. */
-const NEVER_ON_LEADER_PHONE: readonly SchoolPermission[] = ['settings.manage', 'timetable.manage', 'teaching.manage', 'care.aggregate', 'demo.reset'];
-const DIRECTOR_PHONE: readonly SchoolPermission[] = ['dashboard.view', 'attendance.view', 'schoolMode.emergency', 'staff.manage', 'payments.manage', 'audit.view'];
-const ADMIN_PHONE: readonly SchoolPermission[] = ['dashboard.view', 'attendance.view', 'attendance.mark', 'schoolMode.emergency', 'payments.view', 'audit.view'];
+const NEVER_ON_LEADER_PHONE: readonly SchoolPermission[] = ['settings.manage', 'care.aggregate', 'demo.reset'];
+/** Dars jadvali, dars yuklamasi va o'rinbosarlar — har uchala rahbar telefonida (egasi qarori 2026-12-13). */
+const TIMETABLE_PHONE: readonly SchoolPermission[] = ['classes.view', 'timetable.manage', 'teaching.manage'];
+const DIRECTOR_PHONE: readonly SchoolPermission[] = ['dashboard.view', 'attendance.view', 'schoolMode.emergency', 'staff.manage', 'payments.manage', 'audit.view', ...TIMETABLE_PHONE];
+const ADMIN_PHONE: readonly SchoolPermission[] = ['dashboard.view', 'attendance.view', 'attendance.mark', 'schoolMode.emergency', 'payments.view', 'audit.view', ...TIMETABLE_PHONE];
 const ADMIN_NEVER: readonly SchoolPermission[] = ['payments.manage', 'staff.manage'];
+/** Zavuch (TZ: o'quv ishlari) telefonda — aniq to'plam: jadval + butun maktabni ko'rish; to'lov, audit, favqulodda, e'lon yuborish — yo'q. */
+const ZAVUCH_PHONE: readonly SchoolPermission[] = [
+  'attendance.history',
+  'attendance.view',
+  'classes.view',
+  'dashboard.view',
+  'messages.view',
+  'reports.view',
+  'schoolMode.view',
+  'staff.view',
+  'students.view',
+  'teaching.manage',
+  'timetable.manage',
+];
 
-type Req = { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: object };
-type Leader = 'director' | 'admin';
+type Req = { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; payload?: object };
+type Leader = 'director' | 'admin' | 'zavuch';
 interface LeaderProbe {
   /** `MOBILE_ROUTES` dagi yozuv — har bir rahbar yo'li shu ro'yxatda bo'lishi shart. */
   route: string;
-  /** Ruxsatli rahbarlar (TZ bo'yicha); qolgani — 403. Standart — ikkalasi. */
+  /** Ruxsatli rahbarlar (TZ bo'yicha); qolgani — 403. Standart — direktor va admin. */
   allowed?: readonly Leader[];
   /** Muvaffaqiyatli javob kodi (standart 200). */
   status?: number;
@@ -71,9 +87,36 @@ async function seedReminders(t: TestApp, w: World): Promise<void> {
   await t.prisma.schoolReminder.create({ data: { ...base, title: 'Pauzada', sendAt: new Date(Date.now() + 86_400_000), active: false } });
 }
 
+/** 8-B jadvalida seshanba (DAY) 1- va 2-darslar bor; 1-dars id'si (o'qituvchi probasi uchun). */
+async function classBLessons(t: TestApp, w: World): Promise<string> {
+  const lesson = (periodNo: number) =>
+    t.prisma.schoolTimetableLesson.upsert({
+      where: { classId_weekday_periodNo: { classId: w.classB, weekday: 2, periodNo } },
+      create: { schoolId: w.schoolId, classId: w.classB, weekday: 2, periodNo, subject: 'math' },
+      update: {},
+    });
+  const [first] = await Promise.all([lesson(1), lesson(2)]);
+  return first.id;
+}
+
+/** 8-B, bugun 2-dars — sinf rahbari o'rinbosar (ro'yxat va o'chirish probasi uchun); 1-dars bo'sh (yaratish probasi uchun). */
+async function classBSubstitution(t: TestApp, w: World): Promise<string> {
+  await classBLessons(t, w);
+  await t.prisma.schoolSubstitution.deleteMany({ where: { classId: w.classB, date: DAY, periodNo: 1 } });
+  const row = await t.prisma.schoolSubstitution.upsert({
+    where: { classId_date_periodNo: { classId: w.classB, date: DAY, periodNo: 2 } },
+    create: { schoolId: w.schoolId, classId: w.classB, date: DAY, periodNo: 2, staffId: w.homeroom.staffId },
+    update: {},
+  });
+  return row.id;
+}
+
+const ALL_LEADERS: readonly Leader[] = ['director', 'admin', 'zavuch'];
+
 const LEADER_PROBES: LeaderProbe[] = [
   {
     route: 'GET /api/school/school-mode/overview',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/school-mode/overview' }),
     verify: (w, body) => {
       const ids = (body as { classes: Array<{ classId: string }> }).classes.map((c) => c.classId).sort();
@@ -82,12 +125,14 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/home',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/leader/home' }),
     // Butun maktab: ikkala sinfning 3 o'quvchisi yig'mada.
     verify: (_w, body) => expect((body as { attendance: { counts: { total: number } } }).attendance.counts.total).toBe(3),
   },
   {
     route: 'GET /api/school/leader/attendance',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/leader/attendance' }),
     verify: (w, body) => {
       const ids = (body as { classes: Array<{ classId: string }> }).classes.map((c) => c.classId).sort();
@@ -96,6 +141,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/attendance/students',
+    allowed: ALL_LEADERS,
     // 8-B (rahbarlik ham, dars yuklamasi ham yo'q) dagi kelmagan o'quvchi — butun maktab ro'yxatida.
     prepare: (t, w) =>
       t.prisma.schoolAttendance.upsert({
@@ -108,6 +154,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/attendance/classes/:id',
+    allowed: ALL_LEADERS,
     // Rahbarlik ham, dars yuklamasi ham bo'lmagan sinf — rahbar baribir ko'radi.
     request: (w) => ({ method: 'GET', url: `/leader/attendance/classes/${w.classB}` }),
     verify: (w, body) => expect(body).toMatchObject({ classId: w.classB, className: '8-B' }),
@@ -162,6 +209,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   // Hisobotlar va audit (U61).
   {
     route: 'GET /api/school/leader/reports',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/leader/reports?period=MONTH' }),
     verify: (w, body) => {
       expect(body).toMatchObject({ period: 'MONTH', first: '2026-10-01', last: '2026-10-31' });
@@ -173,6 +221,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   // E'lonlar (U56): sukut bo'yicha tanaffusda (09:00 — 2-dars, rejalashtiriladi); «Shoshilinch» — faqat direktor (alohida e2e).
   {
     route: 'GET /api/school/leader/announcements',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/leader/announcements' }),
     verify: (_w, body) => expect(body).toMatchObject({ items: expect.any(Array), pagination: expect.objectContaining({ page: 1 }) }),
   },
@@ -243,6 +292,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   // «Istisnolar · N» — butun maktab; bekor qilish qayta tasdiq bilan (U62).
   {
     route: 'GET /api/school/school-mode/exceptions',
+    allowed: ALL_LEADERS,
     prepare: valiException,
     request: () => ({ method: 'GET', url: '/school-mode/exceptions' }),
     verify: (w, body) => {
@@ -271,6 +321,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/students/summary',
+    allowed: ALL_LEADERS,
     prepare: bekCard,
     request: () => ({ method: 'GET', url: '/leader/students/summary' }),
     // Butun maktab: 3 o'quvchi, faqat Bek'da faol karta.
@@ -278,6 +329,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/students',
+    allowed: ALL_LEADERS,
     request: (w) => ({ method: 'GET', url: `/leader/students?classId=${w.classA}` }),
     verify: (w, body) => {
       const { items } = body as { items: Array<Record<string, unknown>> };
@@ -287,6 +339,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/students/:id',
+    allowed: ALL_LEADERS,
     prepare: bekCard,
     request: (w) => ({ method: 'GET', url: `/leader/students/${w.bek}` }),
     verify: (w, body) => {
@@ -315,6 +368,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   // «Xodimlar» (U58) — tartib muhim: bir dunyoda ketma-ket (to'xtatish → qayta faollashtirish → chiqarish → kod).
   {
     route: 'GET /api/school/leader/staff',
+    allowed: ALL_LEADERS,
     request: () => ({ method: 'GET', url: '/leader/staff' }),
     verify: (w, body) => {
       const { items, summary } = body as { items: Array<{ id: string }>; summary: { total: number; inAppToday: number } };
@@ -326,6 +380,7 @@ const LEADER_PROBES: LeaderProbe[] = [
   },
   {
     route: 'GET /api/school/leader/staff/:id',
+    allowed: ALL_LEADERS,
     request: (w) => ({ method: 'GET', url: `/leader/staff/${w.homeroom.staffId}` }),
     verify: (w, body) => expect(body).toMatchObject({ id: w.homeroom.staffId, homeroomClasses: [{ id: w.classA }] }),
   },
@@ -369,9 +424,90 @@ const LEADER_PROBES: LeaderProbe[] = [
     request: (w) => ({ method: 'POST', url: `/staff/${w.teacher.staffId}/app-code`, payload: {} }),
     verify: (w, body) => expect(body).toMatchObject({ staff: { id: w.teacher.staffId } }),
   },
+  // Dars jadvali, dars yuklamasi, o'rinbosarlar (2026-12-13) — har uchala rahbar, butun maktab, qayta tasdiqsiz.
+  {
+    route: 'GET /api/school/classes',
+    allowed: ALL_LEADERS,
+    request: () => ({ method: 'GET', url: '/classes' }),
+    verify: (w, body) => {
+      const rows = body as Array<Record<string, unknown>>;
+      expect(rows.map((c) => c.id)).toEqual([w.classA, w.classB]);
+      expect(Object.keys(rows[0]!).sort()).toEqual(
+        ['grade', 'homeroomName', 'homeroomStaffId', 'id', 'letter', 'linkedRate', 'name', 'phoneRate', 'room', 'shiftId', 'shiftName', 'size'],
+      );
+    },
+  },
+  {
+    route: 'GET /api/school/timetable/classes/:classId',
+    allowed: ALL_LEADERS,
+    // Rahbarlik ham, dars yuklamasi ham bo'lmagan sinf — rahbar baribir ko'radi.
+    prepare: classBLessons,
+    request: (w) => ({ method: 'GET', url: `/timetable/classes/${w.classB}` }),
+    verify: (w, body) => {
+      expect(body).toMatchObject({ classId: w.classB, shift: expect.any(Object), teachers: expect.arrayContaining([expect.objectContaining({ staffId: w.teacher.staffId })]) });
+      expect((body as { lessons: Array<{ weekday: number; periodNo: number; subject: string }> }).lessons.map((l) => [l.weekday, l.periodNo, l.subject])).toEqual([
+        [2, 1, 'math'],
+        [2, 2, 'math'],
+      ]);
+    },
+  },
+  {
+    route: 'PUT /api/school/timetable/classes/:classId',
+    allowed: ALL_LEADERS,
+    request: (w) => ({ method: 'PUT', url: `/timetable/classes/${w.classB}`, payload: { lessons: [{ weekday: 2, periodNo: 1, subject: 'math', room: '12' }] } }),
+    verify: (w, body) => {
+      expect(body).toMatchObject({ classId: w.classB, lessons: [{ weekday: 2, periodNo: 1, subject: 'math', room: '12' }], teachingSync: expect.any(Object) });
+      expect((body as { lessons: unknown[] }).lessons).toHaveLength(1);
+    },
+  },
+  {
+    route: 'PATCH /api/school/timetable/lessons/:lessonId/teacher',
+    allowed: ALL_LEADERS,
+    prepare: classBLessons,
+    request: (_w, lessonId) => ({ method: 'PATCH', url: `/timetable/lessons/${String(lessonId)}/teacher`, payload: { mode: 'PINNED', staffId: null } }),
+    verify: (_w, body) => expect(body).toMatchObject({ teacherPinned: true, teacher: null }),
+  },
+  {
+    route: 'GET /api/school/timetable/substitutions',
+    allowed: ALL_LEADERS,
+    prepare: classBSubstitution,
+    request: () => ({ method: 'GET', url: '/timetable/substitutions' }),
+    verify: (w, body) => {
+      const { items, staff } = body as { items: unknown[]; staff: Array<{ staffId: string }> };
+      expect(items).toEqual([{ id: expect.any(String), classId: w.classB, className: '8-B', date: DAY, periodNo: 2, subject: 'math', staffId: w.homeroom.staffId, staffName: expect.any(String) }]);
+      expect(staff.map((s) => s.staffId)).toEqual(expect.arrayContaining([w.teacher.staffId, w.homeroom.staffId]));
+    },
+  },
+  {
+    route: 'POST /api/school/timetable/substitutions',
+    allowed: ALL_LEADERS,
+    status: 201,
+    prepare: classBSubstitution,
+    request: (w) => ({ method: 'POST', url: '/timetable/substitutions', payload: { classId: w.classB, date: DAY, periodNo: 1, staffId: w.homeroom.staffId } }),
+    verify: (w, body) => expect(body).toMatchObject({ classId: w.classB, date: DAY, periodNo: 1, subject: 'math', staffId: w.homeroom.staffId }),
+  },
+  {
+    route: 'DELETE /api/school/timetable/substitutions/:id',
+    allowed: ALL_LEADERS,
+    prepare: classBSubstitution,
+    request: (_w, id) => ({ method: 'DELETE', url: `/timetable/substitutions/${String(id)}` }),
+    verify: (_w, body) => expect(body).toEqual({ id: expect.any(String) }),
+  },
+  {
+    route: 'GET /api/school/custom-subjects',
+    allowed: ALL_LEADERS,
+    prepare: (t, w) =>
+      t.prisma.schoolCustomSubject.upsert({
+        where: { schoolId_nameKey: { schoolId: w.schoolId, nameKey: 'robototexnika' } },
+        create: { schoolId: w.schoolId, name: 'Robototexnika', nameKey: 'robototexnika' },
+        update: {},
+      }),
+    request: () => ({ method: 'GET', url: '/custom-subjects' }),
+    verify: (_w, body) => expect(body).toEqual([{ id: expect.any(String), name: 'Robototexnika', inUse: false }]),
+  },
 ];
 
-describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
+describe('«Rahbar» rejimi — telefonda direktor, admin va zavuch (TZ U52)', () => {
   let t: TestApp;
   let w: World;
 
@@ -408,6 +544,9 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     const device = newDevice();
     return { device, session: await mobileSessionFor(t, staffId, { devicePublicKey: device.publicKey }) };
   };
+  /** Rahbar xodim id'si: zavuch dunyoda yo'q — shu testda yaratiladi (rahbarlik ham, dars yuklamasi ham yo'q). */
+  const leaderStaffId = async (who: Leader) =>
+    who === 'zavuch' ? (await staffSession(t, w.schoolId, 'ACADEMIC_DEPUTY', 'zavuch')).staffId : w[who].staffId;
   /** Proba: tayyorlash, yuborish (`stepUp` da qurilma imzosi bilan), keyingi proba uchun kartalarni tozalash. */
   const probe = async (s: Session, p: LeaderProbe, device?: Device) => {
     const prepared = await p.prepare?.(t, w);
@@ -428,6 +567,13 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect(admin.shells).toEqual(['LEADER']);
     for (const p of ADMIN_PHONE) expect(admin.permissions).toContain(p);
     for (const p of [...NEVER_ON_LEADER_PHONE, ...ADMIN_NEVER]) expect(admin.permissions).not.toContain(p);
+  });
+
+  it('zavuch telefon sessiyasi (faqat kod bilan) — LEADER qobig\'i, aniq to\'plam: jadval va butun maktabni ko\'rish', async () => {
+    const zavuch = await me(await mobileSessionFor(t, await leaderStaffId('zavuch')));
+    expect(zavuch.shells).toEqual(['LEADER']);
+    expect(zavuch.classes).toEqual([]);
+    expect([...zavuch.permissions].sort()).toEqual([...ZAVUCH_PHONE].sort());
   });
 
   it('dars ham beradigan direktor — ikkala qobiq (rejim almashtirgich); o\'qituvchi qobig\'i sinflari o\'zgarmaydi', async () => {
@@ -476,11 +622,11 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     }
   });
 
-  it.each(['director', 'admin'] as const)('har bir rahbar yo\'li — %s: ruxsat TZ bo\'yicha, butun maktab, boshqa maktab ko\'rinmaydi', async (who) => {
+  it.each(ALL_LEADERS)('har bir rahbar yo\'li — %s: ruxsat TZ bo\'yicha, butun maktab, boshqa maktab ko\'rinmaydi', async (who) => {
     const foreign = await createSchool(t.prisma, 'begona-maktab');
     const shift = await t.prisma.schoolShift.findFirstOrThrow({ where: { schoolId: foreign.school.id } });
     const foreignClass = await t.prisma.schoolClass.create({ data: { schoolId: foreign.school.id, grade: 9, letter: 'V', name: '9-V', shiftId: shift.id } });
-    const { device, session: phone } = await leaderPhone(w[who].staffId);
+    const { device, session: phone } = await leaderPhone(await leaderStaffId(who));
     for (const p of LEADER_PROBES) {
       const res = await probe(phone, p, device);
       if (!(p.allowed ?? ['director', 'admin']).includes(who)) {
@@ -502,14 +648,15 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
     expect((await schoolReq(t, admin, 'GET', `/attendance/classes/${w.classB}/today`)).statusCode).toBe(200);
   });
 
-  it('panel yo\'llari rahbar telefoniga ham yopiq: xodimlar, sozlamalar, to\'lovlar, jadval — 403 MOBILE_NOT_ALLOWED', async () => {
+  it('panel yo\'llari rahbar telefoniga ham yopiq: xodimlar, sozlamalar, to\'lovlar, dars yuklamasi ro\'yxati, maktab fanini qo\'shish — 403 MOBILE_NOT_ALLOWED', async () => {
     const director = await mobileSessionFor(t, w.director.staffId);
     const panelOnly: Req[] = [
       { method: 'GET', url: '/staff' },
       { method: 'POST', url: '/staff', payload: { fullName: 'Yangi Xodim', role: 'TEACHER', position: 'Ustoz', phone: '+998 90 000 00 01' } },
       { method: 'PUT', url: '/info', payload: { primaryHomework: true } },
       { method: 'GET', url: '/settings/notifications' },
-      { method: 'GET', url: `/timetable/classes/${w.classA}` },
+      { method: 'GET', url: '/teaching-assignments' },
+      { method: 'POST', url: '/custom-subjects', payload: { name: 'Robototexnika' } },
       { method: 'GET', url: '/comms/payments' },
     ];
     for (const req of panelOnly) {
@@ -517,6 +664,7 @@ describe('«Rahbar» rejimi — telefonda direktor va admin (TZ U52)', () => {
       expect(`${req.method} ${req.url} ${res.statusCode} ${res.json().code}`).toBe(`${req.method} ${req.url} 403 MOBILE_NOT_ALLOWED`);
     }
     expect(await t.prisma.schoolStaff.count({ where: { fullName: 'Yangi Xodim' } })).toBe(0);
+    expect(await t.prisma.schoolCustomSubject.count()).toBe(0);
   });
 
   it('o\'qituvchi admin qilinsa — o\'sha telefon sessiyasi keyingi so\'rovda rahbar (qayta ulanish shart emas)', async () => {

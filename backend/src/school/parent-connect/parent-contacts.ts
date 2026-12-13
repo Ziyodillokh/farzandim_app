@@ -41,7 +41,7 @@ export interface ContactView {
 }
 
 const GROUP_ORDER: Record<ContactGroup, number> = { CLASS: 0, LEADERSHIP: 1, SUPPORT: 2, SUBJECT: 3 };
-const ROLE_ORDER: Partial<Record<SchoolStaffRole, number>> = { DIRECTOR: 0, ADMIN: 1 };
+const ROLE_ORDER: Partial<Record<SchoolStaffRole, number>> = { DIRECTOR: 0, ACADEMIC_DEPUTY: 1, ADMIN: 2 };
 
 /** Xodim shu o'quvchi uchun qaysi guruhda (yoki umuman ko'rinmaydi — `null`). */
 export function contactGroup(staff: ContactStaff, classId: string | null, homeroomStaffId: string | null): ContactGroup | null {
@@ -50,6 +50,7 @@ export function contactGroup(staff: ContactStaff, classId: string | null, homero
   switch (staff.role) {
     case 'DIRECTOR':
     case 'ADMIN':
+    case 'ACADEMIC_DEPUTY':
       return 'LEADERSHIP';
     case 'PSYCHOLOGIST':
       return 'SUPPORT';

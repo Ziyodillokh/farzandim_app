@@ -6,7 +6,7 @@ import { clockNow } from './clock';
 import { buildPsychSeed } from './psych/seed';
 import { generateSeed } from './seed';
 import { buildCareSettings } from './seed/care';
-import { buildAccountant, buildDemoTeacher, buildDeputyPsychologist } from './seed/people';
+import { buildAccountant, buildDemoTeacher, buildDeputyPsychologist, buildZavuch } from './seed/people';
 import { buildActivity, CLOSED_WEEKS } from './seed/learning';
 import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
@@ -261,6 +261,13 @@ function withStaffTime(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, school, staffCards: buildStaffCards(db.tables.staff), staffDays: [] } };
 }
 
+/** Zavuch (demo hisob `zavuch`): avval saqlangan bazaga qo'shiladi — aks holda demo kirish xodimsiz qolardi. */
+function withZavuch(db: DbSnapshot): DbSnapshot {
+  const zavuch = buildZavuch();
+  if (db.tables.staff.some((s) => s.id === zavuch.id)) return db;
+  return { ...db, tables: { ...db.tables, staff: assignAllPortraits([...db.tables.staff, zavuch]) } };
+}
+
 /** Kamera bayrog'i qo'shilishidan oldingi siyosatlar — o'chiq (serverdagi standart bilan bir xil). */
 function withCameraPolicy(db: DbSnapshot): DbSnapshot {
   if (db.tables.policies.every((p) => typeof p.blockCamera === 'boolean')) return db;
@@ -287,6 +294,7 @@ const MIGRATIONS: readonly Migration[] = [
   withDemoTeacher,
   withStaffTime,
   withCameraPolicy,
+  withZavuch,
 ];
 
 export function migrate(db: DbSnapshot): DbSnapshot {
