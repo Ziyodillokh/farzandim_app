@@ -3,7 +3,9 @@ name: Parvoz Employees ichki APK
 # ─────────────────────────────────────────────────────────────────────────────
 # «Parvoz Employees» (o'qituvchi ilovasi) ichki sinov APK'si (TZ P27): `main` ga har birlashtirishdan
 # keyin (yoki qo'lda) dev flavor (`com.farzandim.teacher.dev`, haqiqiy server)
-# yig'iladi va Actions sahifasida yuklab olish uchun qo'yiladi (30 kun).
+# yig'iladi va Actions sahifasida yuklab olish uchun qo'yiladi (90 kun). Ikonka ostidagi nom — «Parvoz Employees»
+# (PARVOZ_APP_LABEL). Muvaffaqiyatli yig'ilishdan keyin deploy-landing.yml ishga tushiriladi: u shu APK'ni
+# https://farzandimedu.uz/download/parvoz-employees.apk ga qo'yadi (o'rnatish sahifasi — /xodim).
 #
 # Imzo — ICHKI kalit (USTOZ_INTERNAL_KEYSTORE_*): har yig'ilish bir xil kalit
 # bilan, shuning uchun yangi APK eskisining ustiga o'rnatiladi. Bu do'kon
@@ -25,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: write  # yig'ilgach deploy-landing.yml ni ishga tushirish (APK saytga chiqishi uchun)
 
 concurrency:
   group: ustoz-internal-apk
@@ -81,6 +84,7 @@ jobs:
         env:
           # Kalit topilmasa — xato (debug kalit bilan jimgina imzolanmaydi).
           PARVOZ_REQUIRE_RELEASE_KEY: 'true'
+          PARVOZ_APP_LABEL: Parvoz Employees
         run: >-
           flutter build apk --release --flavor dev -t lib/main_dev.dart
           --build-number=${{ github.run_number }}
@@ -99,9 +103,16 @@ jobs:
         with:
           name: Parvoz-Employees-ichki-${{ github.run_number }}
           path: farzandim_teacher/build/app/outputs/flutter-apk/Parvoz-Employees-ichki-${{ github.run_number }}.apk
-          retention-days: 30
+          retention-days: 90
           if-no-files-found: error
 
       - name: Sirlarni tozalash
         if: always()
         run: rm -f android/key.properties firebase/firebase.dev.json "$RUNNER_TEMP/ustoz-internal.jks"
+
+      # GITHUB_TOKEN bilan workflow_dispatch yangi ishga tushirish yaratadi (oddiy push'dan farqli).
+      - name: Saytga chiqarish (deploy-landing → /download/parvoz-employees.apk)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-landing.yml --ref main -R "$GITHUB_REPOSITORY"

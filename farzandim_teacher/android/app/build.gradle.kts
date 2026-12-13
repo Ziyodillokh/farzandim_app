@@ -17,6 +17,10 @@ val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
 // Do'kon uchun yig'ish (CI) shu belgini qo'yadi: keystore bo'lmasa — xato, debug kalit bilan jimgina imzolanmaydi.
 val requireReleaseKey = System.getenv("PARVOZ_REQUIRE_RELEASE_KEY") == "true"
 
+// Maktablarga tarqatiladigan ichki APK (CI, dev flavor) ikonka ostida «Parvoz Employees» deb chiqsin: CI shu o'zgaruvchini
+// beradi. Lokal dev yig'ilish — «Employees Dev» (prod bilan yonma-yon farqlanadi).
+val devAppLabel = System.getenv("PARVOZ_APP_LABEL")?.takeIf { it.isNotBlank() } ?: "Employees Dev"
+
 android {
     namespace = "com.farzandim.teacher"
     compileSdk = flutter.compileSdkVersion
@@ -46,7 +50,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Employees Dev")
+            resValue("string", "app_name", devAppLabel)
         }
         create("prod") {
             dimension = "env"

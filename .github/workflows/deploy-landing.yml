@@ -27,6 +27,10 @@ name: Deploy Website → farzandimedu.uz
 # monitoring-panel job build va testlarni bajaradi, deploy job `out/` ni
 # website/public/monitoring/ ga qo'yadi.
 #
+# Parvoz Employees APK (xodimlar ilovasi): deploy job oxirgi muvaffaqiyatli ustoz-internal-apk.yml artefaktini
+# website/public/download/parvoz-employees.apk ga qo'yadi (website/deploy/fetch-staff-apk.sh); o'rnatish sahifasi —
+# /xodim. ustoz-internal-apk.yml har yig'ilishdan keyin shu workflow'ni o'zi ishga tushiradi.
+#
 # Secretlar (deploy-test.yml bilan BIR XIL):
 #   SSH_HOST, SSH_USER, SSH_PASSWORD (SSH + sudo paroli)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -40,6 +44,10 @@ on:
       - 'monitoring-panel/**'
       - '.github/workflows/deploy-landing.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read  # boshqa workflow (ustoz-internal-apk) artefaktini yuklab olish
 
 concurrency:
   group: deploy-landing
@@ -216,6 +224,11 @@ jobs:
           name: monitoring-panel-out
           path: website/public/monitoring
 
+      - name: Parvoz Employees APK (oxirgi ichki yig'ilish → /download/)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash website/deploy/fetch-staff-apk.sh website/public/download
+
       - name: Stage (sayt + xesh manifest + deploy skriptlari)
         run: bash website/deploy/make-stage.sh "$RUNNER_TEMP/stage"
 
@@ -256,6 +269,13 @@ jobs:
           check /maktab/login/             200 "/maktab/_next/"
           check /monitoring/               200 "Parvoz Monitoring"
           check /monitoring/login/         200 "/monitoring/_next/"
+          check /xodim                     200 "Parvoz Employees"
+          # APK — xodimlar QR orqali yuklab oladi; yo'q bo'lsa ogohlantirish (sayt baribir ishlaydi).
+          apk="$(curl -sS -o /dev/null -I -w '%{http_code} %{content_type}' --max-time 20 "https://${DOMAIN}/download/parvoz-employees.apk" || true)"
+          case "$apk" in
+            "200 application/vnd.android.package-archive"*) echo "✓ /download/parvoz-employees.apk → $apk" ;;
+            *) echo "::warning::/download/parvoz-employees.apk → $apk" ;;
+          esac
           # Backend maktab moduli jonlimi (deploy-test.yml): 401 — jonli, 404 — backend hali eski.
           sr="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST "https://${DOMAIN}/api/school/auth/refresh" || true)"
           [ "$sr" = "401" ] && echo "✓ /api/school/auth/refresh → 401" || echo "::warning::/api/school/auth/refresh → $sr"

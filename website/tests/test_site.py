@@ -13,6 +13,8 @@ PUBLIC = Path(__file__).resolve().parents[1] / "public"
 HTML_FILES = sorted(PUBLIC.glob("*.html"))
 LEGAL_PAGES = ["privacy.html", "oferta.html", "tolov-va-qaytarish.html", "account-deletion.html"]
 INDEX_BUDGET_BYTES = 300_000  # rasmlar ichiga qaytib kirib qolmasin (asl fayl 5.9 MB edi)
+# Deploy paytida qo'yiladigan fayllar (repoda yo'q): xodimlar ilovasi APK'si — website/deploy/fetch-staff-apk.sh.
+DEPLOY_TIME_PREFIXES = ("/download/",)
 
 
 class _Refs(HTMLParser):
@@ -41,7 +43,7 @@ def resolve_local(url: str):
     if u.scheme or u.netloc and u.netloc != "farzandimedu.uz":
         return None
     path = u.path or "/"
-    if not path.startswith("/"):
+    if not path.startswith("/") or path.startswith(DEPLOY_TIME_PREFIXES):
         return None
     rel = path.lstrip("/")
     for cand in (PUBLIC / rel, PUBLIC / f"{rel}.html", PUBLIC / rel / "index.html"):
@@ -136,6 +138,16 @@ class ContentTest(unittest.TestCase):
             self.assertNotIn('class="tag ready"', chapters[k])
         self.assertIn("vazirlik bilan rasmiy kelishuv", chapters[4])
         self.assertNotIn("Muammo", school)  # foydalanuvchi so'rovi: muammo bo'limi kerak emas
+
+    def test_staff_app_page_links_the_deployed_apk(self):
+        page = (PUBLIC / "xodim.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="canonical" href="https://farzandimedu.uz/xodim">', page)
+        self.assertIn('href="/download/parvoz-employees.apk"', page)
+        self.assertIn("/download/parvoz-employees.json", page)
+        self.assertIn("Parvoz Employees", page)
+        script = (PUBLIC.parent / "deploy" / "fetch-staff-apk.sh").read_text(encoding="utf-8")
+        for name in ("parvoz-employees.apk", "parvoz-employees.json", "ustoz-internal-apk.yml"):
+            self.assertIn(name, script)
 
     def test_admin_path_is_not_disclosed(self):
         for f in PUBLIC.rglob("*"):
