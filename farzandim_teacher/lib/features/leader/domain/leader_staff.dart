@@ -18,7 +18,11 @@ abstract final class StaffRole {
   static const psychologist = 'PSYCHOLOGIST';
   static const accountant = 'ACCOUNTANT';
 
-  static bool isLeader(String role) => role == director || role == admin;
+  /// O'quv ishlari bo'yicha direktor o'rinbosari («Zavuch»): jadval, dars yuklamasi, sinflar.
+  static const academicDeputy = 'ACADEMIC_DEPUTY';
+
+  /// Rahbariyat (direktor, administrator, zavuch). Direktorga xos amallar — alohida ruxsat bilan.
+  static bool isLeader(String role) => role == director || role == admin || role == academicDeputy;
 
   /// Telefondan to'xtatiladigan / qayta faollashtiriladigan rollar (server `LEADER_SUSPENDABLE_ROLES`).
   static const Set<String> suspendable = {teacher, homeroom, duty, accountant};

@@ -59,6 +59,17 @@ abstract final class AppRoutes {
   static const leaderExceptions = '$leaderManage/exceptions';
   static const leaderReminders = '$leaderManage/reminders';
 
+  /// «Boshqaruv» → «Dars jadvali» (`timetable.manage`): sinf tanlovi va sinfning haftalik jadvali / o'rinbosarlari.
+  /// `name` — sarlavha uchun sinf nomi (jadval yuklanguncha ham ko'rinsin).
+  static const leaderTimetable = '$leaderManage/timetable';
+  static String leaderTimetableClass(String classId, {String? name}) => Uri(
+    path: '$leaderTimetable/${Uri.encodeComponent(classId)}',
+    queryParameters: name == null || name.isEmpty ? null : {'name': name},
+  ).toString();
+
+  /// O'qituvchining haftalik jadvali — «Bugun» ustida.
+  static const myWeek = '$today/week';
+
   /// Tablar ichidan ochiladigan sahifalar (tab menyusi ustida, to'liq ekran).
   static String thread(String id) => '$messages/thread/${Uri.encodeComponent(id)}';
   static const newHomework = '$homework/new';

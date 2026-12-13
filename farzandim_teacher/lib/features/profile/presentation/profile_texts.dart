@@ -9,6 +9,7 @@ const _wj = '⁠';
 String staffRoleLabel(String role) => switch (role) {
   'DIRECTOR' => 'Direktor',
   'ADMIN' => 'Administrator',
+  'ACADEMIC_DEPUTY' => 'Zavuch',
   'HOMEROOM' => 'Sinf rahbari',
   'PSYCHOLOGIST' => 'Psixolog',
   'DUTY' => 'Navbatchi',

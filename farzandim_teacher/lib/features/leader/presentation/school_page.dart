@@ -326,6 +326,9 @@ class _AttentionRow extends StatelessWidget {
   }
 }
 
+/// Bir qatordagi tez amallar chegarasi.
+const _maxActions = 4;
+
 /// «Tez amallar» (D03): ruxsat bo'lganlari; boshqa tabdagi ekran — o'sha tab ustida ochiladi.
 class _QuickActions extends ConsumerWidget {
   const _QuickActions();
@@ -343,6 +346,12 @@ class _QuickActions extends ConsumerWidget {
       if (leaderCan(me, LeaderPermission.studentsView))
         (key: 'search', icon: GIcons.magnifyingGlass, hue: GHue.teal, label: 'Qidirish', to: AppRoutes.leaderStudents),
     ];
+    // «Jadval» — joy bo'lsa (to'rttadan ko'p tugma qatorga sig'maydi; direktorga — «Boshqaruv» plitkasi yetarli).
+    if (actions.length < _maxActions && leaderCan(me, LeaderPermission.timetableManage)) {
+      actions.add(
+        (key: 'timetable', icon: GIcons.calendarDots, hue: GHue.orange, label: 'Jadval', to: AppRoutes.leaderTimetable),
+      );
+    }
     if (actions.isEmpty) return const SizedBox.shrink();
     return GSection(
       title: 'Tez amallar',

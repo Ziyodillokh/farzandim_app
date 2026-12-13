@@ -127,3 +127,5 @@ frontend-web/
 website/public/school/
 # Parvoz Monitoring paneli — deploy paytida monitoring-panel/out dan nusxalanadi (CI)
 website/public/monitoring/
+# Parvoz Employees APK — deploy paytida oxirgi ichki yig'ilishdan olinadi (website/deploy/fetch-staff-apk.sh)
+website/public/download/
