@@ -261,11 +261,19 @@ function withStaffTime(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, school, staffCards: buildStaffCards(db.tables.staff), staffDays: [] } };
 }
 
-/** Zavuch (demo hisob `zavuch`): avval saqlangan bazaga qo'shiladi — aks holda demo kirish xodimsiz qolardi. */
+/**
+ * Zavuch (demo hisob `zavuch`): avval saqlangan bazaga qo'shiladi — aks holda demo kirish xodimsiz qolardi. Xodim
+ * kartalari allaqachon bo'lsa (`withStaffTime` dan keyin) — yangi bazadagi kabi unga ham karta (raqami band bo'lmasa).
+ */
 function withZavuch(db: DbSnapshot): DbSnapshot {
   const zavuch = buildZavuch();
   if (db.tables.staff.some((s) => s.id === zavuch.id)) return db;
-  return { ...db, tables: { ...db.tables, staff: assignAllPortraits([...db.tables.staff, zavuch]) } };
+  const staff = assignAllPortraits([...db.tables.staff, zavuch]);
+  const cards = db.tables.staffCards;
+  if (!cards) return { ...db, tables: { ...db.tables, staff } };
+  const taken = new Set(cards.map((c) => c.number));
+  const card = buildStaffCards([zavuch], cards.length).find((c) => !taken.has(c.number));
+  return { ...db, tables: { ...db.tables, staff, staffCards: card ? [...cards, card] : cards } };
 }
 
 /** Kamera bayrog'i qo'shilishidan oldingi siyosatlar — o'chiq (serverdagi standart bilan bir xil). */

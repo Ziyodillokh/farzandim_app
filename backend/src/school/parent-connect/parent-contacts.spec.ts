@@ -18,13 +18,14 @@ describe('contactGroup', () => {
   it('maps leadership, psychologists and the class teachers', () => {
     expect(contactGroup(staff({ id: 'd', role: 'DIRECTOR' }), 'c1', null)).toBe('LEADERSHIP');
     expect(contactGroup(staff({ id: 'a', role: 'ADMIN' }), 'c1', null)).toBe('LEADERSHIP');
-    expect(contactGroup(staff({ id: 'z', role: 'ACADEMIC_DEPUTY' }), 'c1', null)).toBe('LEADERSHIP');
     expect(contactGroup(staff({ id: 'p', role: 'PSYCHOLOGIST' }), 'c1', null)).toBe('SUPPORT');
     expect(contactGroup(staff({ id: 't', role: 'TEACHER', classIds: ['c1'] }), 'c1', null)).toBe('SUBJECT');
   });
 
   it('hides duty staff, other-class teachers, inactive staff and staff without a panel account', () => {
     expect(contactGroup(staff({ id: 'n', role: 'DUTY' }), 'c1', null)).toBeNull();
+    // Zavuch ota-ona xabarlarini o'qiy olmaydi (`inbox.parents` yo'q) — javobsiz suhbat ochilmasin.
+    expect(contactGroup(staff({ id: 'z', role: 'ACADEMIC_DEPUTY' }), 'c1', null)).toBeNull();
     expect(contactGroup(staff({ id: 't', role: 'TEACHER', classIds: ['c2'] }), 'c1', null)).toBeNull();
     expect(contactGroup(staff({ id: 'h2', role: 'HOMEROOM', classIds: [] }), 'c1', 'h1')).toBeNull();
     expect(contactGroup(staff({ id: 'd', role: 'DIRECTOR', active: false }), 'c1', null)).toBeNull();
@@ -38,7 +39,7 @@ describe('contactGroup', () => {
 });
 
 describe('buildContacts', () => {
-  it('orders groups (class, leadership, support, subject), director, zavuch, then admin, teachers by subject', () => {
+  it('orders groups (class, leadership, support, subject), director then admin, teachers by subject; no zavuch', () => {
     const contacts = buildContacts({
       classId: 'c1',
       homeroomStaffId: 'h',
@@ -53,7 +54,7 @@ describe('buildContacts', () => {
       ],
       threads: new Map([['d', { threadId: 'th-1', unread: 2, lastMessageAt: new Date('2026-11-09T05:00:00Z') }]]),
     });
-    expect(contacts.map((c) => c.staffId)).toEqual(['h', 'd', 'z', 'a', 'p', 't-eng', 't-math']);
+    expect(contacts.map((c) => c.staffId)).toEqual(['h', 'd', 'a', 'p', 't-eng', 't-math']);
     expect(contacts[1]).toMatchObject({ group: 'LEADERSHIP', threadId: 'th-1', unread: 2, lastMessageAt: '2026-11-09T05:00:00.000Z' });
     expect(contacts[0]).toMatchObject({ group: 'CLASS', threadId: null, unread: 0 });
   });
