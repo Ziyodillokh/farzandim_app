@@ -46,13 +46,18 @@ final class WeekLesson {
   final bool substitute;
 }
 
+/// Boshlanish vaqti bo'yicha (ikki smenada bir xil dars raqami bo'lishi mumkin), keyin raqam.
+int _byTime(WeekLesson a, WeekLesson b) {
+  final byStart = a.start.compareTo(b.start);
+  return byStart != 0 ? byStart : a.periodNo.compareTo(b.periodNo);
+}
+
 @immutable
 final class WeekDay {
   const WeekDay({required this.date, required this.weekday, required this.lessons, this.holiday});
 
   factory WeekDay.fromJson(Map<String, Object?> json) {
-    final lessons = lenientList(json, 'lessons', WeekLesson.fromJson).toList()
-      ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
+    final lessons = lenientList(json, 'lessons', WeekLesson.fromJson).toList()..sort(_byTime);
     return WeekDay(
       date: json.requireString('date'),
       weekday: json.requireInt('weekday'),

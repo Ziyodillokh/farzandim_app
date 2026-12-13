@@ -106,7 +106,7 @@ final AutoDisposeFutureProvider<List<CustomSubject>> customSubjectsProvider =
       }
     });
 
-/// Maktabning faol fan o'qituvchilari va sinf rahbarlari (`staff.view` bo'lsa — «Xodimlar» ro'yxatidan). Ruxsat yo'q yoki
+/// Maktabning faol fan o'qituvchilari, sinf rahbarlari va zavuch (`staff.view` bo'lsa — «Xodimlar» ro'yxatidan). Ruxsat yo'q yoki
 /// xato — bo'sh: tanlovda faqat sinf o'qituvchilari qoladi (server boshqa rolni baribir qabul qilmaydi).
 final AutoDisposeFutureProvider<List<SchoolTeacher>> schoolTeachersProvider =
     FutureProvider.autoDispose<List<SchoolTeacher>>((ref) async {
@@ -116,13 +116,16 @@ final AutoDisposeFutureProvider<List<SchoolTeacher>> schoolTeachersProvider =
         final directory = await ref.watch(leaderStaffListProvider.future);
         return List.unmodifiable([
           for (final item in directory.items)
-            if (item.active && (item.role == StaffRole.teacher || item.role == StaffRole.homeroom))
+            if (item.active && _teachingRoles.contains(item.role))
               (staffId: item.id, fullName: item.fullName, position: item.position),
         ]);
       } on ApiFailure {
         return const [];
       }
     });
+
+/// Dars yuklamasi berilishi mumkin bo'lgan rollar (server `TEACHING_ROLES`).
+const Set<String> _teachingRoles = {StaffRole.teacher, StaffRole.homeroom, StaffRole.academicDeputy};
 
 /// Sinf o'rinbosarlari.
 final AutoDisposeFutureProviderFamily<SubstitutionBoard, String> substitutionsProvider = FutureProvider.autoDispose

@@ -224,6 +224,24 @@ void main() {
       expect(lessonStateAt(day.lessons[0], day.lessons, DateTime.utc(2026, 12, 9, 4)), LessonState.done);
     });
 
+    test("«Haftalik jadval»: ikki smenadagi darslar boshlanish vaqti bo'yicha tartiblanadi", () {
+      Map<String, Object?> lesson(int periodNo, String start, String end) => {
+        'classId': 'c-$periodNo-$start',
+        'className': '5-A',
+        'subject': 'math',
+        'periodNo': periodNo,
+        'start': start,
+        'end': end,
+      };
+      final day = WeekDay.fromJson({
+        'date': '2026-12-14',
+        'weekday': 1,
+        'holiday': null,
+        'lessons': [lesson(1, '13:30', '14:15'), lesson(2, '08:55', '09:40'), lesson(1, '08:00', '08:45')],
+      });
+      expect(day.lessons.map((item) => item.start), ['08:00', '08:55', '13:30']);
+    });
+
     test("guruhlash: sinflar parallel bo'yicha (noma'lum — oxirida), o'rinbosarlar sana bo'yicha", () {
       final classes = [
         SchoolClassItem.fromJson(classJson('c-10', '10-A')),
