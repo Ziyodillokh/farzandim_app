@@ -24,6 +24,8 @@ export const MAX_PERIODS = 24;
 export const policyPatchSchema = z.object({
   blockedCategories: z.array(z.enum(BLOCKABLE_CATEGORIES)).min(1, msg.atLeastOne).optional(),
   relaxDuringBreaks: z.boolean().optional(),
+  /** Dars vaqtida kamera (faqat Android). */
+  blockCamera: z.boolean().optional(),
   enabled: z.boolean().optional(),
   /** Siyosat qo'llanadigan smenalar (sinf → smena → siyosat). */
   shiftIds: z.array(z.string().min(1)).optional(),

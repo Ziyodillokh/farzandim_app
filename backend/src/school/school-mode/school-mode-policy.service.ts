@@ -49,6 +49,7 @@ export class SchoolModePolicyService {
         data: {
           ...(patch.blockedCategories && { blockedCategories: patch.blockedCategories }),
           ...(patch.relaxDuringBreaks !== undefined && { relaxDuringBreaks: patch.relaxDuringBreaks }),
+          ...(patch.blockCamera !== undefined && { blockCamera: patch.blockCamera }),
           ...(patch.enabled !== undefined && { enabled: patch.enabled }),
           ...(patch.shiftIds && { shiftIds: [...new Set(patch.shiftIds)] }),
         },

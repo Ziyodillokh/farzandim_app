@@ -3,6 +3,8 @@
 import {
   AppWindow,
   Ban,
+  Camera,
+  CameraOff,
   Clapperboard,
   Clock,
   CreditCard,
@@ -16,6 +18,7 @@ import {
   Phone,
   Siren,
   SlidersHorizontal,
+  Smartphone,
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -187,6 +190,61 @@ export function CategorySettings({ policy, canManage, onChange }: Omit<Props, 's
           ))}
         </ul>
       </div>
+    </SectionCard>
+  );
+}
+
+const CAMERA_PLATFORMS: ReadonlyArray<{ key: 'android' | 'ios'; works: boolean }> = [
+  { key: 'android', works: true },
+  { key: 'ios', works: false },
+];
+
+/**
+ * Dars vaqtida kamera: Android ilovasi kamera ilovalarini va boshqa ilovada ochilgan kamerani
+ * ilovalar bilan bir xil oynada yopadi. iPhone'da Apple API'si yo'q — buni ochiq aytamiz.
+ */
+export function CameraSettings({ policy, canManage, onChange }: Omit<Props, 'shifts'>) {
+  const { t } = useI18n();
+  const on = policy.blockCamera;
+  const Icon = on ? CameraOff : Camera;
+  return (
+    <SectionCard icon={<Camera />} title={t('schoolMode.policies.camera.title')} description={t('schoolMode.policies.camera.description')}>
+      <label
+        htmlFor="sm-camera"
+        className={cn(
+          'flex cursor-pointer items-center gap-4 rounded-xl p-4 ring-1 ring-inset transition-colors',
+          on ? TONE_TILE.primary : TONE_TILE.muted,
+          !canManage && 'cursor-default',
+        )}
+      >
+        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', on ? TONE_ORB.primary : TONE_ORB.muted)}>
+          <Icon className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{t('schoolMode.policies.camera.toggle')}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t('schoolMode.policies.camera.toggleHint')}</span>
+        </span>
+        <Switch
+          id="sm-camera"
+          checked={on}
+          disabled={!canManage}
+          onCheckedChange={(blockCamera) => onChange({ blockCamera })}
+          aria-label={t('schoolMode.policies.camera.toggle')}
+        />
+      </label>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {CAMERA_PLATFORMS.map(({ key, works }) => (
+          <li key={key} className={cn('flex items-start gap-3 p-3 text-sm', TILE)}>
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset', works ? TONE_ORB.success : TONE_ORB.muted)}>
+              <Smartphone className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-medium">{t(`schoolMode.policies.camera.${key}`)}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t(`schoolMode.policies.camera.${key}Body`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }
