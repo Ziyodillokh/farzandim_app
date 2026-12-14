@@ -114,7 +114,8 @@ describe('School development — ruxsatlar va ko\'rinish', () => {
     }
     const emotionResult = p.results.find((r: { testId: string }) => r.testId === 'tpl-emotion');
     expect(emotionResult.scales.every((s: { standard: unknown; percentile: unknown; band: unknown }) => s.standard === null && s.percentile === null && s.band !== null)).toBe(true);
-    expect(res.body).not.toContain('0123');
+    // Xom javoblar JSON qiymati sifatida yo'q (qo'shtirnoqsiz «0123» tasodifiy UUID ichida ham uchrashi mumkin).
+    expect(res.body).not.toContain('"0123"');
   });
 
   it('sinf ko\'rinishi: sinf rahbari — e\'tibor belgisisiz, hissiy indekssiz; psixolog — e\'tibor belgisi bilan', async () => {
