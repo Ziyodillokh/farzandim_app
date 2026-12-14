@@ -43,6 +43,8 @@
   .box{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5;background:rgba(255,255,255,.03)}
   .box.warn{border-color:rgba(244,194,87,.4);background:rgba(244,194,87,.08);color:var(--gold)}
   .box.ok{border-color:rgba(61,220,151,.35);background:rgba(61,220,151,.07)}
+  .box.info{border-color:rgba(141,184,255,.35);background:rgba(47,123,245,.08)}
+  .alt{display:block;margin-top:2px;color:var(--mute);font-size:13px}
   .box p{margin:0}
   .box p+p{margin-top:6px}
   .note{margin:18px 0 0;color:var(--mute);font-size:13px;line-height:1.5;text-align:center}
@@ -71,11 +73,19 @@
       <p>Bu sahifa iPhone'da ochildi. Parvoz Employees hozircha faqat <b>Android</b> uchun — iPhone versiyasi tez orada.</p>
     </div>
 
+    <div class="box info" id="warning-normal">
+      <p><b>«Xavfli bo'lishi mumkin» degan ogohlantirish — odatiy holat.</b> Ilova hozircha Play Market'da emas, shuning uchun Android Play Market'dan tashqaridagi har bir APK uchun shunday so'raydi.</p>
+      <p>Fayl Parvoz kaliti bilan imzolangan va faqat shu sahifadan tarqatiladi — o'rnatishni davom ettiring.</p>
+    </div>
+
     <h2>O'rnatish</h2>
     <ol>
-      <li><span><b>«Yuklab olish»</b> tugmasini bosing — <b>parvoz-employees.apk</b> fayli yuklanadi.</span></li>
-      <li><span>Faylni oching. Telefon <b>«Noma'lum ilovalarni o'rnatish»</b>ga ruxsat so'rasa — brauzer uchun ruxsat bering.</span></li>
-      <li><span><b>«O'rnatish»</b> ni bosing. Play Protect ogohlantirsa — <b>«Baribir o'rnatish»</b>.</span></li>
+      <li><span><b>«Yuklab olish»</b> tugmasini bosing. Brauzer «fayl zarar yetkazishi mumkin» desa — <b>«Baribir yuklab olish»</b>.
+        <span class="alt">Ruscha: «Всё равно скачать» · Inglizcha: «Download anyway»</span></span></li>
+      <li><span>Yuklangan <b>parvoz-employees.apk</b> faylini oching. «Noma'lum ilovalar» haqida so'rasa — <b>«Sozlamalar»</b> → shu brauzer uchun <b>ruxsat bering</b> va orqaga qayting.
+        <span class="alt">Ruscha: «Разрешить из этого источника» · Inglizcha: «Allow from this source»</span></span></li>
+      <li><span><b>«O'rnatish»</b> ni bosing. Play Protect yoki telefonning o'z tekshiruvi (Xiaomi, Samsung) ogohlantirsa — <b>«Baribir o'rnatish»</b>.
+        <span class="alt">Ruscha: «Всё равно установить» · Inglizcha: «Install anyway»</span></span></li>
       <li><span>Ilovani oching va rahbaringiz bergan varaqdagi <b>QR kodni skanerlang</b> yoki <b>10 belgili ulanish kodini</b> kiriting.</span></li>
     </ol>
 

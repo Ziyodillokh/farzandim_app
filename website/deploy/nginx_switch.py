@@ -194,7 +194,11 @@ def _root_body(indent: str, root: str) -> str:
             f"{i2}root {root};\n{i2}index index.html;\n"
             f"{i2}try_files $uri $uri.html $uri/ =404;\n{i2}error_page 404 /404.html;\n"
             f"{i2}expires 5m;\n"
-            f"{i2}location /assets/img/ {{\n{i3}expires 1y;   # fayl nomida kontent-xesh bor\n{i2}}}\n{indent}}}")
+            f"{i2}location /assets/img/ {{\n{i3}expires 1y;   # fayl nomida kontent-xesh bor\n{i2}}}\n"
+            f"{i2}location /download/ {{\n"
+            f"{i3}# APK telefonga «ilova» bo'lib tanilsin (octet-stream emas) — fetch-staff-apk.sh qo'yadi\n"
+            f"{i3}types {{ application/vnd.android.package-archive apk; application/json json; }}\n"
+            f"{i3}expires 5m;\n{i2}}}\n{indent}}}")
 
 
 def _file_body(indent: str, root: str) -> str:

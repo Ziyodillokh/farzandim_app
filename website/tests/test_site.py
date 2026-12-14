@@ -145,7 +145,10 @@ class ContentTest(unittest.TestCase):
         self.assertIn('href="/download/parvoz-employees.apk"', page)
         self.assertIn("/download/parvoz-employees.json", page)
         self.assertIn("Parvoz Employees", page)
-        script = (PUBLIC.parent / "deploy" / "fetch-staff-apk.sh").read_text(encoding="utf-8")
+        # Play Market'dan tashqari APK ogohlantirishlari: har biri uchun qaysi tugma (uz / ru / en).
+        for label in ("Baribir yuklab olish", "Всё равно скачать", "Baribir o'rnatish", "Всё равно установить"):
+            self.assertIn(label, page)
+        script =(PUBLIC.parent / "deploy" / "fetch-staff-apk.sh").read_text(encoding="utf-8")
         for name in ("parvoz-employees.apk", "parvoz-employees.json", "ustoz-internal-apk.yml"):
             self.assertIn(name, script)
 

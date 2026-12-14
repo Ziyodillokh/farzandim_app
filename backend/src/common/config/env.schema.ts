@@ -297,7 +297,8 @@ const envSchema = z.object({
     z.enum(['true', 'false']).optional(),
   ),
 
-  // Q13: panelda direktor / admin uchun 2FA majburiy (sukut — yoqilgan). 'false' — o'chiriladi (faqat test muhiti).
+  // Panel 2FA (Q13): 'true' — direktor / admin / zavuch uchun majburiy, kirishda kod so'raladi. Sukut (yo'q yoki 'false') —
+  // o'chiq: hamma login + parol bilan kiradi (egasi qarori 2026-12-14, pilot uchun vaqtincha).
   SCHOOL_WEB_TOTP_REQUIRED: z.preprocess(
     (v) => (typeof v === 'string' && v.length === 0 ? undefined : v),
     z.enum(['true', 'false']).optional(),

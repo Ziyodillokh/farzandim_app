@@ -71,6 +71,8 @@ export interface SchoolMe {
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /** Panel 2FA siyosati yoqilgan (`WebTotpPolicy`); false — panel 2FA bo'limini ko'rsatmaydi (2026-12-14 dan sukut). */
+  totpAvailable: boolean;
   /** Q13: panelda direktor / admin 2FA ni yoqmaguncha faqat 2FA yoqish ekrani (boshqa so'rovlar — 403 TOTP_SETUP_REQUIRED). */
   totpSetupRequired: boolean;
   /**
@@ -105,7 +107,7 @@ export class SchoolAuthService {
   async login(input: unknown, meta: SessionMeta): Promise<IssuedSession> {
     const data = parseOrThrow(loginSchema, input);
     const staff = await this.credentials.verifyPassword(data);
-    if (staff.totpEnabled) await this.credentials.verifyTotp(staff, data.totp);
+    if (this.webTotp.loginNeedsCode(staff)) await this.credentials.verifyTotp(staff, data.totp);
     await this.credentials.recordSuccess(staff.id);
     const issued = await this.issue(staff.id, meta);
     await this.audit.write(await this.auditActor(staff.id, meta, ''), {
@@ -364,6 +366,7 @@ export class SchoolAuthService {
       permissions: role.permissions.filter((p) => actorCan(probe, p)),
       mustChangePassword: staff.mustChangePassword,
       totpEnabled: staff.totpEnabled,
+      totpAvailable: this.webTotp.enabled(),
       totpSetupRequired: this.webTotp.setupRequired(
         { role: staff.role, totpEnabled: staff.totpEnabled, reviewer: isStoreReviewer({ storeReviewer: staff.storeReviewer, school: { isDemo } }) },
         channel,
