@@ -250,7 +250,7 @@ describe('NFC kartalar', () => {
     );
   });
 
-  describe('School Mode «kirgandan boshlab bloklash»', () => {
+  describe('School Mode — karta rejimi', () => {
     const schoolMode = (s: Session, payload: object) =>
       t.app.inject({ method: 'PUT', url: '/api/school/school-mode/policy', headers: { authorization: `Bearer ${s.token}` }, payload });
     const schoolRoutines = async () =>
@@ -259,11 +259,12 @@ describe('NFC kartalar', () => {
         .routines.filter((r: { title: string }) => r.title.startsWith('Maktab'));
     const startOf = (r: { startHour: number; startMinute: number }) => r.startHour * 60 + r.startMinute;
 
-    it("karta rejimi: kirmaguncha cheklov yo'q; karta bilan kirgach — kirishdan smena oxirigacha; sababli kelmagan — yo'q", async () => {
+    /** Haqiqiy vaqtdan 30 daqiqa keyin boshlanadigan smena + yoqilgan siyosat; smena oxiri (yarim tunga yaqin — `null`). */
+    const lessonSoon = async (): Promise<number | null> => {
       // School Mode haqiqiy vaqt bilan ishlaydi — davomat soati ham haqiqiy.
       t.app.get(AttendanceClock).now = () => new Date();
       const minute = Math.floor(tashkentMinute(new Date()));
-      if (minute < 30 || minute > 1439 - 150) return; // yarim tunga yaqin: oyna sig'maydi
+      if (minute < 30 || minute > 1439 - 150) return null; // yarim tunga yaqin: oyna sig'maydi
       const start = minute + 30;
       const end = minute + 120;
       await t.prisma.schoolShift.update({
@@ -276,6 +277,25 @@ describe('NFC kartalar', () => {
         },
       });
       expect((await schoolMode(w.director, { enabled: true })).json()).toMatchObject({ enabled: true });
+      return end;
+    };
+
+    it("vasiysiz o'quvchi (bola o'zi kod bilan ulangan): karta bilan kirsa ham cheklov ishlaydi", async () => {
+      const end = await lessonSoon();
+      if (end === null) return;
+      // Maktabda ota-ona (vasiy) yozuvi yo'q — faqat o'quvchi ↔ bola profili bog'langan.
+      await t.prisma.schoolStudentGuardian.deleteMany({ where: { studentId: w.vali } });
+
+      expect(await schoolRoutines()).toEqual([]);
+      await cards(w.director, 'POST', '', { studentId: w.vali, uid: UID_A });
+      expect((await tap(w.duty, { uid: UID_A })).json().result).toBe('IN');
+      const [after] = await schoolRoutines();
+      expect(after.endHour * 60 + after.endMinute).toBe(end);
+    });
+
+    it("karta rejimi: kirmaguncha cheklov yo'q; karta bilan kirgach — kirishdan smena oxirigacha; sababli kelmagan — yo'q", async () => {
+      const end = await lessonSoon();
+      if (end === null) return;
 
       // Dars jadvali bo'yicha emas: karta tegizilmaguncha telefon ochiq.
       expect(await schoolRoutines()).toEqual([]);

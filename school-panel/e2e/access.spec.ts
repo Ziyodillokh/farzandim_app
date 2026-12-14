@@ -293,7 +293,12 @@ test.describe('Kirish ma\'lumotlari', () => {
     const main = page.getByRole('main');
     const note = main.getByTestId('credentials-not-linked');
     await expect(note).toContainText(uzAccess.credentials.notLinked.title);
-    await expect(note).toContainText('ota-ona');
+    // 3 qadamli yo'l: kod ota-onaga → Parvoz Parents'da bog'laydi → shu yerda login/parol.
+    await expect(note.getByRole('listitem')).toHaveText([
+      uzAccess.credentials.notLinked.step1,
+      uzAccess.credentials.notLinked.step2,
+      uzAccess.credentials.notLinked.step3,
+    ]);
     await expect(main.getByRole('button', { name: uzAccess.credentials.issue })).toHaveCount(0);
     await expect(main.getByRole('button', { name: uzAccess.credentials.reset })).toHaveCount(0);
     await expect(main.getByRole('button', { name: uzAccess.invite.create })).toBeVisible();
