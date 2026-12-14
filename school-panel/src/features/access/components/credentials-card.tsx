@@ -15,6 +15,13 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { useCredentials } from '../hooks';
 
+/** Ulanmagan o'quvchi: login/parolgacha bo'lgan yo'l (6 xonali kod — ota-ona uchun, bola ilovasiga kirish uchun emas). */
+const NOT_LINKED_STEPS = [
+  'access.credentials.notLinked.step1',
+  'access.credentials.notLinked.step2',
+  'access.credentials.notLinked.step3',
+] as const;
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3 text-sm">
@@ -51,10 +58,14 @@ export function CredentialsCard({ studentId, archived = false, onIssue, onReset 
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning ring-1 ring-inset ring-warning/25 [&_svg]:size-[18px]">
             <Link2Off aria-hidden />
           </span>
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 space-y-2">
             <p className="font-semibold">{t('access.credentials.notLinked.title')}</p>
             <p className="text-sm leading-relaxed text-muted-foreground">{t('access.credentials.notLinked.text')}</p>
-            <p className="text-sm text-muted-foreground">{t('access.credentials.notLinked.hint')}</p>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:font-semibold marker:text-foreground">
+              {NOT_LINKED_STEPS.map((step) => (
+                <li key={step}>{t(step)}</li>
+              ))}
+            </ol>
           </div>
         </div>
       ) : !credentials ? (

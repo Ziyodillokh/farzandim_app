@@ -35,13 +35,14 @@ export function InvitePrintCard({
       <p className="mt-4 rounded-xl border-2 border-black py-4 text-center font-mono text-4xl font-bold tracking-[0.2em]">{groupCode(invite.code)}</p>
       <p className="mt-2 text-center text-xs">{t('access.inviteCard.validUntil', { date: formatDate(invite.expiresAt, 'd MMMM, HH:mm') })}</p>
       <div className="mt-5 space-y-3 text-sm">
-        <section>
-          <h3 className="font-semibold">{t('access.inviteCard.childTitle')}</h3>
-          <p>{t('access.inviteCard.childText')}</p>
-        </section>
+        {/* Ota-ona birinchi: bola profili faqat ota-ona orqali ochiladi, o'quvchi kod bilan ilovaga kira olmaydi. */}
         <section>
           <h3 className="font-semibold">{t('access.inviteCard.parentTitle')}</h3>
           <p>{t('access.inviteCard.parentText')}</p>
+        </section>
+        <section>
+          <h3 className="font-semibold">{t('access.inviteCard.childTitle')}</h3>
+          <p>{t('access.inviteCard.childText')}</p>
         </section>
       </div>
       <p className="mt-4 border-t border-black/30 pt-3 text-xs">{t('access.inviteCard.footer')}</p>

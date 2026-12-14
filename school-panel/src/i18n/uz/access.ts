@@ -7,9 +7,11 @@ export const access = {
     title: 'Kirish maʼlumotlari',
     description: 'Oʻquvchi Parvoz bola ilovasiga login va parol bilan kiradi.',
     notLinked: {
-      title: 'Oʻquvchi hali Parvoz profiliga ulanmagan',
-      text: 'Kirish maʼlumotlari faqat ota-ona roziligi bilan ulangan bola profili uchun beriladi. Avval ota-ona farzandini shu oʻquvchiga ulashi kerak — yoki oʻquvchi taklif kodini kiritadi.',
-      hint: 'Ulanishni boshlash uchun «Taklif kodi» boʻlimidan foydalaning.',
+      title: 'Avval ota-ona ulanadi',
+      text: 'Login va parol oʻquvchini ota-onasi Parvozʼga qoʻshgandan keyin beriladi. 6 xonali kod bola ilovasiga kirish uchun emas.',
+      step1: '«Taklif kodi» boʻlimida 6 xonali kod yarating va uni ota-onaga bering yoki chop eting.',
+      step2: 'Ota-ona Parvoz Parents ilovasida «Maktab» → «Taklif kodini kiritish» orqali kodni kiritadi va «Farzandga bogʻlash»ni bosadi. Ilovada farzandi boʻlmasa, avval uni qoʻshadi.',
+      step3: 'Shundan keyin shu yerda «Kirish maʼlumotlarini berish» tugmasi chiqadi — login va parolni oʻquvchiga berasiz.',
     },
     none: {
       title: 'Kirish maʼlumotlari berilmagan',
@@ -76,8 +78,8 @@ export const access = {
   },
   invite: {
     title: 'Taklif kodi',
-    description: 'Oʻquvchi va ota-ona shu 6 xonali kod bilan maktabga ulanadi. Kod 24 soat amal qiladi.',
-    none: { title: 'Faol kod yoʻq', text: 'Kod yarating va oʻquvchi hamda ota-onaga bering.' },
+    description: 'Bu kodni ota-onaga bering: Parvoz Parents → «Maktab» → «Taklif kodini kiritish». Bu kod bilan bola ilovasiga kirilmaydi. Kod 24 soat amal qiladi.',
+    none: { title: 'Faol kod yoʻq', text: 'Kod yarating va ota-onaga bering.' },
     create: 'Kod yaratish',
     regenerate: 'Yangi kod',
     copy: 'Kodni nusxalash',
@@ -106,9 +108,9 @@ export const access = {
     student: 'Oʻquvchi',
     validUntil: '{date} gacha amal qiladi',
     childTitle: 'Oʻquvchi uchun',
-    childText: 'Parvoz bola ilovasini och, «Maktab» boʻlimiga kir va kodni kirit.',
-    parentTitle: 'Ota-ona uchun',
-    parentText: 'Parvoz Parents ilovasida «Maktabga ulanish» boʻlimini oching va shu kodni kiriting.',
+    childText: 'Login va parolni maktab yoki ota-onang beradi. Parvoz bola ilovasiga kirgach, «Maktab» boʻlimida shu kodni kiritishing mumkin.',
+    parentTitle: 'Ota-ona uchun (avval shu)',
+    parentText: 'Parvoz Parents ilovasini oching: «Maktab» → «Taklif kodini kiritish» → shu kodni kiriting va «Farzandga bogʻlash»ni bosing. Ilovada farzandingiz boʻlmasa, avval uni qoʻshing. Shundan keyin maktab farzandingizga login va parol beradi.',
     footer: 'Kod 24 soat amal qiladi: bir marta oʻquvchi, bir marta ota-ona kiritadi.',
   },
   recovery: {
