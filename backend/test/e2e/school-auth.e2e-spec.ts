@@ -3,6 +3,7 @@
 
 import * as speakeasy from 'speakeasy';
 import { REFRESH_GRACE_MS } from '../../src/school/auth/school-auth.service';
+import { WebTotpPolicy } from '../../src/school/auth/web-totp.policy';
 import { MAX_FAILED_LOGINS } from '../../src/school/auth/school-credentials.service';
 import { SCHOOL_REFRESH_LIMIT, STAFF_WRITE_LIMIT } from '../../src/common/throttle/throttle.config';
 import { resetDb } from './db';
@@ -23,6 +24,7 @@ describe('School auth', () => {
 
   beforeEach(async () => {
     await resetDb(t.prisma);
+    jest.restoreAllMocks();
     await createSchool(t.prisma);
   });
 
@@ -175,7 +177,9 @@ describe('School auth', () => {
     expect((await classes()).statusCode).toBe(200);
   });
 
-  it('2FA: yoqilgandan keyin kod talab qilinadi', async () => {
+  it('2FA: yoqilgandan keyin kod talab qilinadi (panel 2FA siyosati yoqilganda)', async () => {
+    // 2026-12-14 dan sukut — o'chiq; kod tekshiruvi faqat `SCHOOL_WEB_TOTP_REQUIRED=true` da (pastdagi testga qarang).
+    jest.spyOn(t.app.get(WebTotpPolicy), 'enabled').mockReturnValue(true);
     const session = await login(t.app, 'direktor');
     const auth = { authorization: `Bearer ${session.token}` };
     const setup = (await post('/2fa/setup', undefined, auth)).json();

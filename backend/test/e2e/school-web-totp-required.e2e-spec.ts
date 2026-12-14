@@ -104,7 +104,24 @@ describe('Q13: panelda direktor va admin uchun 2FA majburiy', () => {
   it("siyosat o'chiq (muhit) — avvalgidek, to'siq yo'q", async () => {
     jest.spyOn(t.app.get(WebTotpPolicy), 'enabled').mockReturnValue(false);
     const director = await login(t.app, 'direktor');
-    expect((await call(director, 'GET', '/auth/me')).json()).toMatchObject({ totpSetupRequired: false });
+    expect((await call(director, 'GET', '/auth/me')).json()).toMatchObject({ totpSetupRequired: false, totpAvailable: false });
     expect((await call(director, 'GET', '/staff')).statusCode).toBe(200);
+  });
+
+  it("siyosat o'chiq (egasi qarori 2026-12-14): 2FA ni avval yoqqan direktor ham faqat login + parol bilan kiradi; qayta yoqilsa — yana kod", async () => {
+    const policy = jest.spyOn(t.app.get(WebTotpPolicy), 'enabled').mockReturnValue(true);
+    const director = await login(t.app, 'direktor');
+    await enable(director);
+
+    policy.mockReturnValue(false);
+    const creds = { school: 'test-school', username: 'direktor', password: PASSWORD };
+    const web = () => t.app.inject({ method: 'POST', url: '/api/school/auth/login', payload: creds });
+    const plain = await web();
+    expect(plain.statusCode).toBe(200);
+    expect(plain.json().me).toMatchObject({ totpEnabled: true, totpAvailable: false, totpSetupRequired: false });
+
+    // Sir bazada qoladi: siyosat qayta yoqilganda kod yana so'raladi.
+    policy.mockReturnValue(true);
+    expect((await web()).json()).toMatchObject({ statusCode: 401, code: 'TOTP_REQUIRED' });
   });
 });

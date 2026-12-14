@@ -31,7 +31,8 @@ const groupSecret = (secret: string) => secret.match(/.{1,4}/g)?.join(' ') ?? se
 export function TwoFactorSection() {
   const { t } = useI18n();
   const me = useSyncExternalStore(subscribeMe, currentMe, () => null);
-  if (!me) return null;
+  // Panel 2FA vaqtincha o'chiq (server `totpAvailable: false`) — kirishda kod so'ralmaydi, bo'lim chalg'itmasin.
+  if (!me || me.totpAvailable === false) return null;
   const enabled = me.totpEnabled;
   return (
     <CollapsibleCard

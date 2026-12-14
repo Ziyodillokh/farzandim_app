@@ -2,6 +2,7 @@
 
 Ishga tushirish: python3 -m unittest discover -s website/tests
 """
+import re
 import sys
 import tempfile
 import unittest
@@ -85,6 +86,14 @@ class SwitchLiveLikeTest(unittest.TestCase):
         self.assertIn("error_page 404 /404.html;", main)
         self.assertNotIn("127.0.0.1:3200", main)
         self.assertIn(ns.MARKER, main)
+
+    def test_staff_apk_is_served_as_android_package(self):
+        main = self.out.split("server_name farzandimedu.uz www.farzandimedu.uz;\n    add_header")[1]
+        block = re.search(r"location /download/ \{(.*?)\n\s*\}\n", main, re.S).group(1)
+        self.assertIn("application/vnd.android.package-archive apk;", block)
+        self.assertIn("application/json json;", block)
+        # Ichki location'da add_header yo'q — server darajasidagi sarlavhalar meros bo'lib qoladi.
+        self.assertNotIn("add_header", block)
 
     def test_overriding_document_locations_point_to_new_root(self):
         self.assertNotIn("/var/www/farzandim-landing", self.out)

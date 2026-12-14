@@ -16,6 +16,8 @@ export type HttpMe = {
   permissions: string[];
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /** Server panel 2FA siyosati yoqilgan; `false` — 2FA bo'limi yashiriladi (2026-12-14 dan sukut). Eski backend — yo'q. */
+  totpAvailable?: boolean;
   /** Q13: direktor / admin 2FA ni yoqmaguncha faqat 2FA yoqish ekrani (server ham boshqa so'rovlarni 403 qiladi). Eski backend — yo'q. */
   totpSetupRequired?: boolean;
 };
