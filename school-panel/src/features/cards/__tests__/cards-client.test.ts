@@ -87,6 +87,20 @@ describe('oflayn navbat', () => {
     expect(isRetryable(new ServiceError('FORBIDDEN', 'x'))).toBe(false);
   });
 
+  it("yuborish paytida navbatga qo'shilgan tegish o'chib ketmaydi", async () => {
+    saveQueue([]);
+    enqueueTap(tap(1));
+    enqueueTap(tap(2));
+    const rest = await flushQueue(async (t) => {
+      // Navbat yuborilayotganda yangi tegish ham tarmoq xatosi bilan navbatga tushdi.
+      if (t.uid === '04:00:00:01') enqueueTap(tap(3));
+      if (t.uid === '04:00:00:02') throw new ServiceError('UNKNOWN', 'network');
+    });
+
+    expect(rest.map((t) => t.uid)).toEqual(['04:00:00:02', '04:00:00:03']);
+    expect(loadQueue()).toEqual(rest);
+  });
+
   it('kiosk belgisi bir xil qoladi', () => {
     expect(kioskId()).toBe(kioskId());
   });

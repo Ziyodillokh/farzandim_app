@@ -18,6 +18,7 @@ export const nav: DeepString<typeof uz> = {
   attendanceReports: 'Отчёт посещаемости',
   kiosk: 'Пункт входа',
   cards: 'NFC-карты',
+  gates: 'Точки входа',
   schoolMode: 'School Mode',
   schoolModeLive: 'Текущий статус',
   schoolModeSchedule: 'Расписание звонков',

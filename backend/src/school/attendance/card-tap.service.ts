@@ -52,6 +52,23 @@ export interface CardTapView {
   lateMinutes?: number;
 }
 
+/**
+ * Tegish qayerdan keldi: maktab, yozuv kimning nomidan (`staffId` — navbatchi yoki Gate qurilmasining mas'ul xodimi)
+ * va o'qigich belgisi (`kioskId` — "bir o'qigichda 3 soniyada 2 karta" qoidasi shu bo'yicha).
+ */
+export interface TapOrigin {
+  schoolId: string;
+  staffId: string;
+  kioskId: string;
+}
+
+/** Tegish ma'lumoti: seriya raqami yoki kartadagi manzil, oflayn navbatdan bo'lsa — asl vaqti. */
+export interface CardTapInput {
+  uid?: string;
+  url?: string;
+  tappedAt?: string;
+}
+
 const staffTapSelect = {
   id: true,
   fullName: true,
@@ -78,28 +95,41 @@ export class CardTapService {
     private readonly staffDays: StaffDaysService,
   ) {}
 
+  /** Navbatchi kioski (brauzer): `attendance.kiosk` ruxsati; kiosk belgisi so'rovdan, yo'q bo'lsa — xodimning o'zi. */
   async tap(actor: SchoolActor, input: unknown): Promise<CardTapView> {
     assertCan(actor, 'attendance.kiosk');
     const data = parseOrThrow(cardTapSchema, input);
+    return this.record({ schoolId: actor.schoolId, staffId: actor.staffId, kioskId: data.kioskId || actor.staffId }, data);
+  }
+
+  /**
+   * «Parvoz Gate» qurilmasi: kalit guard'da tekshirilgan. Yozuv qurilmaning mas'ul xodimi nomidan; kiosk belgisi —
+   * qurilma + o'qigich, shuning uchun ikki o'qigichdagi bir vaqtli tegishlar «3 soniyada 2 karta» bo'lib qolmaydi.
+   */
+  tapFromGate(origin: TapOrigin, data: CardTapInput): Promise<CardTapView> {
+    return this.record(origin, data);
+  }
+
+  private async record(origin: TapOrigin, data: CardTapInput): Promise<CardTapView> {
     const now = this.clock.now();
     const tappedAt = this.tapTime(data.tappedAt, now);
-    const kioskId = data.kioskId || actor.staffId;
+    const { kioskId } = origin;
     const base = { time: minutesToHhmm(Math.floor(tashkentMinute(tappedAt))), suspicious: false, cardNumber: null, uid: null, student: null, staff: null, className: '', status: null };
 
-    const identity = await this.keys.identify(actor.schoolId, data);
-    if (!identity) return this.log(actor, { ...base, result: 'INVALID' }, { tappedAt, kioskId });
+    const identity = await this.keys.identify(origin.schoolId, data);
+    if (!identity) return this.log(origin, { ...base, result: 'INVALID' }, { tappedAt, kioskId });
 
-    const card = await this.findStudentCard(actor.schoolId, identity.uid);
+    const card = await this.findStudentCard(origin.schoolId, identity.uid);
     const meta = { tappedAt, kioskId, uid: identity.uid };
     if (!card) {
-      const staffCard = await this.findStaffCard(actor.schoolId, identity.uid);
-      if (!staffCard) return this.log(actor, { ...base, uid: identity.uid, result: 'UNKNOWN' }, meta);
-      return this.staffTap(actor, staffCard, identity, base, meta);
+      const staffCard = await this.findStaffCard(origin.schoolId, identity.uid);
+      if (!staffCard) return this.log(origin, { ...base, uid: identity.uid, result: 'UNKNOWN' }, meta);
+      return this.staffTap(origin, staffCard, identity, base, meta);
     }
 
     const student = card.student;
     const cls = student.class;
-    const classes = await classNames(this.prisma, actor.schoolId, [student.classId]);
+    const classes = await classNames(this.prisma, origin.schoolId, [student.classId]);
     const known = {
       ...base,
       cardNumber: card.number,
@@ -115,30 +145,30 @@ export class CardTapService {
     const cardMeta = { ...meta, cardId: card.id, studentId: student.id };
 
     // NTAG 424 DNA kartasi imzosiz o'qilsa — nusxa (faqat UID ko'chirilgan); hisoblagich faqat oshishi kerak.
-    if (card.kind === 'SUN' && identity.kind !== 'SUN') return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+    if (card.kind === 'SUN' && identity.kind !== 'SUN') return this.log(origin, { ...known, result: 'INVALID' }, cardMeta);
     if (identity.counter !== null && !(await this.acceptCounter(card.id, identity.counter))) {
-      return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+      return this.log(origin, { ...known, result: 'INVALID' }, cardMeta);
     }
-    if (card.status !== 'ACTIVE' || student.archived) return this.log(actor, { ...known, result: 'BLOCKED' }, cardMeta);
-    const suspicious = await this.isSuspicious(actor.schoolId, kioskId, card.id, tappedAt);
-    if (!cls || !(await this.withinSchoolHours(actor.schoolId, cls.shift, tappedAt))) {
-      return this.log(actor, { ...known, suspicious, result: 'OUTSIDE' }, cardMeta);
+    if (card.status !== 'ACTIVE' || student.archived) return this.log(origin, { ...known, result: 'BLOCKED' }, cardMeta);
+    const suspicious = await this.isSuspicious(origin.schoolId, kioskId, card.id, tappedAt);
+    if (!cls || !(await this.withinSchoolHours(origin.schoolId, cls.shift, tappedAt))) {
+      return this.log(origin, { ...known, suspicious, result: 'OUTSIDE' }, cardMeta);
     }
 
-    const ctx = { schoolId: actor.schoolId, studentId: student.id, classId: cls.id, source: 'CARD' as const, now: tappedAt };
+    const ctx = { schoolId: origin.schoolId, studentId: student.id, classId: cls.id, source: 'CARD' as const, now: tappedAt };
     const existing = await this.prisma.schoolAttendance.findUnique({
       where: { studentId_date: { studentId: student.id, date: tashkentDay(tappedAt) } },
     });
     let result: SchoolCardTapResult = 'NONE';
     let status = existing?.status ?? null;
     // Kirish/chiqishdan keyin 1 daqiqa: qayta tegish hech narsa o'zgartirmaydi (ikki marta o'qish, adashib tegish).
-    if (await this.inCooldown(student.id, tappedAt)) return this.log(actor, { ...known, suspicious, result, status }, cardMeta);
+    if (await this.inCooldown(student.id, tappedAt)) return this.log(origin, { ...known, suspicious, result, status }, cardMeta);
     if (!existing?.inAt) {
       const arrived = await this.arrival.arrive({
         ...ctx,
         shiftStart: cls.shift.start,
         lateAfterMinutes: student.school.lateAfterMinutes,
-        byStaffId: actor.staffId,
+        byStaffId: origin.staffId,
       });
       result = arrived.alreadyIn ? 'NONE' : 'IN';
       status = arrived.record.status;
@@ -147,7 +177,7 @@ export class CardTapService {
       result = await this.moveInOrOut(existing, { ...ctx, duringShift, studentName: studentName(student), className: known.className });
     }
     await this.prisma.schoolCard.update({ where: { id: card.id }, data: { lastTapAt: tappedAt } });
-    return this.log(actor, { ...known, suspicious, result, status }, cardMeta);
+    return this.log(origin, { ...known, suspicious, result, status }, cardMeta);
   }
 
   /**
@@ -155,7 +185,7 @@ export class CardTapService {
    * qaytdi). Dars vaqtidan tashqari ham qayd etiladi (xodim erta keladi, kech qoladi); ota-onaga xabar yo'q.
    */
   private async staffTap(
-    actor: SchoolActor,
+    origin: TapOrigin,
     card: StaffCardTap,
     identity: { kind: string; counter: number | null },
     base: Omit<CardTapView, 'result'>,
@@ -168,22 +198,22 @@ export class CardTapService {
       staff: { id: staff.id, fullName: staff.fullName, position: staff.position, photo: staff.photo, portrait: staff.portrait },
     };
     const cardMeta = { ...meta, cardId: card.id, holderStaffId: staff.id };
-    if (card.kind === 'SUN' && identity.kind !== 'SUN') return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+    if (card.kind === 'SUN' && identity.kind !== 'SUN') return this.log(origin, { ...known, result: 'INVALID' }, cardMeta);
     if (identity.counter !== null) {
       const { count } = await this.prisma.schoolStaffCard.updateMany({
         where: { id: card.id, OR: [{ lastCounter: null }, { lastCounter: { lt: identity.counter } }] },
         data: { lastCounter: identity.counter },
       });
-      if (count === 0) return this.log(actor, { ...known, result: 'INVALID' }, cardMeta);
+      if (count === 0) return this.log(origin, { ...known, result: 'INVALID' }, cardMeta);
     }
-    if (card.status !== 'ACTIVE' || !staff.active) return this.log(actor, { ...known, result: 'BLOCKED' }, cardMeta);
-    const suspicious = await this.isSuspicious(actor.schoolId, meta.kioskId, card.id, meta.tappedAt);
+    if (card.status !== 'ACTIVE' || !staff.active) return this.log(origin, { ...known, result: 'BLOCKED' }, cardMeta);
+    const suspicious = await this.isSuspicious(origin.schoolId, meta.kioskId, card.id, meta.tappedAt);
     // Jurnal yozuvi `staffDays.tap` tranzaksiyasi ichida (1 daqiqalik qayta tegish qoidasi poygasiz).
-    const { result, day } = await this.staffDays.tap(actor.schoolId, staff, meta.tappedAt, {
+    const { result, day } = await this.staffDays.tap(origin.schoolId, staff, meta.tappedAt, {
       cardId: card.id,
       uid: meta.uid,
       kioskId: meta.kioskId,
-      actorStaffId: actor.staffId,
+      actorStaffId: origin.staffId,
       suspicious,
     });
     await this.prisma.schoolStaffCard.update({ where: { id: card.id }, data: { lastTapAt: meta.tappedAt } });
@@ -284,13 +314,13 @@ export class CardTapService {
   }
 
   private async log(
-    actor: SchoolActor,
+    origin: TapOrigin,
     view: CardTapView,
     meta: { tappedAt: Date; kioskId: string; uid?: string; cardId?: string; studentId?: string; holderStaffId?: string },
   ): Promise<CardTapView> {
     await this.prisma.schoolCardTap.create({
       data: {
-        schoolId: actor.schoolId,
+        schoolId: origin.schoolId,
         tappedAt: meta.tappedAt,
         cardId: meta.cardId ?? null,
         studentId: meta.studentId ?? null,
@@ -299,7 +329,7 @@ export class CardTapService {
         result: view.result,
         suspicious: view.suspicious,
         kioskId: meta.kioskId,
-        staffId: actor.staffId,
+        staffId: origin.staffId,
       },
     });
     return view;

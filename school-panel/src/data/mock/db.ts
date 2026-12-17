@@ -12,6 +12,7 @@ import { buildSubmissions, buildWrittenAssignments } from './seed/homework';
 import { buildAccess } from './seed/access';
 import { buildParentThreads, seededEscalatedAt } from './seed/parent-threads';
 import { buildCards } from './seed/cards';
+import { buildGateDevices } from './seed/gates';
 import { buildStaffCards } from './seed/staff-cards';
 import { DEFAULT_STAFF_LEAD_MINUTES } from './staff-time';
 import { buildNotifications } from './seed/notifications';
@@ -283,6 +284,12 @@ function withCameraPolicy(db: DbSnapshot): DbSnapshot {
   return { ...db, tables: { ...db.tables, policies } };
 }
 
+/** «Parvoz Gate» qurilmalari: avval saqlangan bazaga demo «Asosiy kirish» qurilmasi. */
+function withGateDevices(db: DbSnapshot): DbSnapshot {
+  if (db.tables.gateDevices) return db;
+  return { ...db, tables: { ...db.tables, gateDevices: buildGateDevices(db.tables.staff, db.baseDate) } };
+}
+
 const MIGRATIONS: readonly Migration[] = [
   withPortraits,
   withAssessments,
@@ -303,6 +310,7 @@ const MIGRATIONS: readonly Migration[] = [
   withStaffTime,
   withCameraPolicy,
   withZavuch,
+  withGateDevices,
 ];
 
 export function migrate(db: DbSnapshot): DbSnapshot {

@@ -15,6 +15,7 @@ import { staffTimeHttp } from './services/staff-time';
 import { teachingHttp } from './services/teaching';
 import { staffCardBatchHttp } from './services/staff-card-batches';
 import { cardsHttp } from './services/cards';
+import { gatesHttp } from './services/gates';
 import { learningHttp } from './services/learning';
 import { profileHttp } from './services/profile';
 import { schoolHttp } from './services/school';
@@ -55,6 +56,7 @@ export function createHttpApi(): Api {
     escalations: escalationsHttp,
     cards: cardsHttp,
     cardBatches: cardBatchHttp,
+    gates: gatesHttp,
     staffTime: staffTimeHttp,
     staffCardBatches: staffCardBatchHttp,
     teaching: teachingHttp,

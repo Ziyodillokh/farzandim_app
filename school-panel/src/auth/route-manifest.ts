@@ -23,6 +23,7 @@ import {
   type LucideIcon,
   QrCode,
   Receipt,
+  Router,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -122,6 +123,8 @@ export const ROUTES: readonly RouteDef[] = [
   { path: '/parents', perm: 'guardians.link', titleKey: 'nav.parents', icon: UsersRound, group: 'school' },
   { path: '/parents/print', perm: 'guardians.link', titleKey: 'nav.parents', icon: UsersRound, hidden: true },
   { path: '/cards', perm: 'students.view', titleKey: 'nav.cards', icon: CreditCard, group: 'school' },
+  // «Parvoz Gate»: karta o'qigichlar ulangan doim yoniq qurilmalar — faqat direktor va administrator.
+  { path: '/gates', perm: 'gates.manage', titleKey: 'nav.gates', icon: Router, group: 'school' },
 
   { path: '/reports', perm: 'reports.view', titleKey: 'nav.reports', icon: FileCheck2, group: 'admin' },
   { path: '/reports/print', perm: 'reports.view', titleKey: 'nav.reports', icon: ClipboardList, hidden: true },

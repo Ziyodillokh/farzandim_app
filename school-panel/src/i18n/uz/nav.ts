@@ -15,6 +15,7 @@ export const nav = {
   attendanceReports: 'Davomat hisoboti',
   kiosk: 'Kirish nuqtasi',
   cards: 'NFC kartalar',
+  gates: 'Kirish nuqtalari',
   schoolMode: 'School Mode',
   schoolModeLive: 'Jonli holat',
   schoolModeSchedule: 'Qo\'ng\'iroq jadvali',

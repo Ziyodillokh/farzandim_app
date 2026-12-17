@@ -76,3 +76,17 @@ describe('ulanish so\'rovlari', () => {
     expect(roleHas('PSYCHOLOGIST', 'guardians.link')).toBe(false);
   });
 });
+
+describe('kirish nuqtalari (Parvoz Gate)', () => {
+  it("sahifa Maktab guruhida, NFC kartalardan keyin; `gates.manage` — faqat direktor va administrator", () => {
+    const school = ROUTES.filter((r) => r.group === 'school').map((r) => r.path);
+    expect(school.indexOf('/gates')).toBe(school.indexOf('/cards') + 1);
+    expect(findRoute('/gates')?.perm).toBe('gates.manage');
+    expect(findRoute('/gates')?.titleKey).toBe('nav.gates');
+    expect(PERMISSIONS).toContain('gates.manage');
+    const allowed = Object.values(ROLES).filter((r) => r.permissions.includes('gates.manage')).map((r) => r.key).sort();
+    expect(allowed).toEqual(['ADMIN', 'DIRECTOR']);
+    expect(roleHas('DUTY', 'gates.manage')).toBe(false);
+    expect(roleHas('TEACHER', 'gates.manage')).toBe(false);
+  });
+});

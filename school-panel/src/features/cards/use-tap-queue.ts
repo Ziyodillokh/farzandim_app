@@ -12,6 +12,18 @@ export const FLUSH_MS = 15_000;
 /** Tarmoq xatosi (internet yo'q / server javob bermadi) — tegish navbatda qoladi. */
 export const isRetryable = (error: unknown) => error instanceof ServiceError && error.code === 'UNKNOWN';
 
+const sameTap = (a: QueuedTap, b: QueuedTap) =>
+  a.tappedAt === b.tappedAt && a.kioskId === b.kioskId && a.uid === b.uid && a.url === b.url;
+
+/** Yuborilgan tegishni JORIY navbatdan olish: yuborish paytida qo'shilgan tegishlar saqlanib qoladi. */
+function dropSent(tap: QueuedTap): QueuedTap[] {
+  const current = loadQueue();
+  const index = current.findIndex((item) => sameTap(item, tap));
+  const next = index === -1 ? current : [...current.slice(0, index), ...current.slice(index + 1)];
+  saveQueue(next);
+  return next;
+}
+
 /**
  * Navbatdagi tegishlarni tartib bilan yuborish. Tarmoq xatosida to'xtaydi (keyingi urinishda davom);
  * boshqa xato (masalan 12 soatdan eski) — o'sha tegish tashlab yuboriladi, chunki u hech qachon o'tmaydi.
@@ -19,15 +31,15 @@ export const isRetryable = (error: unknown) => error instanceof ServiceError && 
 export async function flushQueue(send: (tap: QueuedTap) => Promise<unknown>): Promise<QueuedTap[]> {
   let pending = loadQueue();
   while (pending.length > 0) {
+    const tap = pending[0];
     try {
-      await send(pending[0]);
+      await send(tap);
     } catch (error) {
       if (isRetryable(error)) break;
     }
-    pending = pending.slice(1);
-    saveQueue(pending);
+    pending = dropSent(tap);
   }
-  return pending;
+  return loadQueue();
 }
 
 /** Kiosk oflayn navbati: `add` — tarmoq xatosida; navbat bo'lsa har 15 soniyada yuboriladi. */

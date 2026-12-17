@@ -2240,6 +2240,7 @@ model School {
   cardReservations    SchoolCardReservation[]
   notifyPolicy        SchoolNotifyPolicy?
   staffPushQueue      SchoolStaffPushQueue[]
+  gateDevices         SchoolGateDevice[]
 
   @@map("schools")
 }
@@ -2359,6 +2360,7 @@ model SchoolStaff {
   cardReservation SchoolStaffCardReservation?
   activationCodes SchoolStaffActivationCode[]
   pushQueue       SchoolStaffPushQueue[]
+  gateDevices     SchoolGateDevice[]
 
   @@unique([schoolId, username])
   @@index([schoolId, role])
@@ -3186,6 +3188,38 @@ model SchoolCardTap {
   @@index([schoolId, at(sort: Desc)])
   @@index([schoolId, suspicious])
   @@map("school_card_taps")
+}
+
+/// «Parvoz Gate» — kirish nuqtasi qurilmasi: USB NFC o'qigichlar ulangan doim yoniq kichik kompyuter (Raspberry Pi yoki
+/// Linux). Panelda qo'shiladi, bir martalik kod bilan ulanadi va o'z kaliti bilan kartalarni yozadi — navbatchi
+/// sahifasini ochiq tutish shart emas. Kod va kalit bazada faqat HMAC (`SchoolCryptoService.mac`).
+model SchoolGateDevice {
+  id                String    @id @default(uuid())
+  schoolId          String    @map("school_id")
+  name              String
+  /// Mas'ul xodim (qurilmani qo'shgan yoki oxirgi ulash kodini olgan): qurilma yozgan kartalar uning nomidan.
+  ownerStaffId      String    @map("owner_staff_id")
+  /// Qurilma kaliti HMAC'i; hali ulanmagan bo'lsa — null.
+  tokenHash         String?   @unique @map("token_hash")
+  /// Amaldagi ulash kodi HMAC'i (bir martalik).
+  pairCodeHash      String?   @unique @map("pair_code_hash")
+  pairCodeExpiresAt DateTime? @map("pair_code_expires_at")
+  pairedAt          DateTime? @map("paired_at")
+  revokedAt         DateTime? @map("revoked_at")
+  lastSeenAt        DateTime? @map("last_seen_at")
+  lastTapAt         DateTime? @map("last_tap_at")
+  lastIp            String?   @map("last_ip")
+  hostname          String?
+  version           String?
+  /// Oxirgi heartbeat: o'qigichlar, navbat, soat (`GateStatus`).
+  status            Json?
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  ownerStaff SchoolStaff @relation(fields: [ownerStaffId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@map("school_gate_devices")
 }
 
 /// Xodimning bir kunlik holati: kelgan (o'z vaqtida yoki kech) yoki sababli (kasallik, ta'til, xizmat safari).

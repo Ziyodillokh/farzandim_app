@@ -5,6 +5,7 @@ import type { Tables } from '../tables';
 import { buildAccess } from './access';
 import { buildParentThreads } from './parent-threads';
 import { buildCards } from './cards';
+import { buildGateDevices } from './gates';
 import { buildStaffCards } from './staff-cards';
 import { buildAudit, buildEarlyExits } from './audit';
 import { buildCareRequests, buildCareSettings, buildQuestions, buildSurveys } from './care';
@@ -85,6 +86,7 @@ export function generateSeed(seed: number, now: Date): Tables {
     staffCards: buildStaffCards(people.staff),
     staffCardReservations: [],
     staffDays: [],
+    gateDevices: buildGateDevices(people.staff, baseIso),
     teachingAssignments,
     substitutions: [],
     sim: { date: '', processedUntilMinute: -1 },
