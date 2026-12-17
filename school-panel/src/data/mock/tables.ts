@@ -18,6 +18,7 @@ import type {
   DeviceState,
   EarlyExitRequest,
   EmergencyState,
+  GateDeviceView,
   Guardian,
   Holiday,
   LearningAssignment,
@@ -94,6 +95,12 @@ export type MockStaffCard = {
 
 /** Xodim kartasi partiyasi (mock): raqam ajratilgan, chip hali bog'lanmagan xodim. */
 export type MockStaffCardReservation = { id: string; number: string; staffId: string; createdAt: string };
+
+/**
+ * «Parvoz Gate» qurilmasi (mock, backend `school_gate_devices`): holat va kod muddati o'qishda hisoblanadi. `simulated` —
+ * demo qurilmasi: aloqa (har 60 s) va oxirgi tegishlar demo soatiga nisbatan «jonli» ko'rsatiladi.
+ */
+export type MockGateDevice = Omit<GateDeviceView, 'state'> & { simulated?: boolean };
 
 /** Xodimning ish kuni (mock, backend `school_staff_days`). */
 export type MockStaffDay = {
@@ -212,6 +219,8 @@ export type Tables = {
   staffCardReservations?: MockStaffCardReservation[];
   staffDays: MockStaffDay[];
   staffSim?: { date: string };
+  /** «Parvoz Gate» kirish nuqtasi qurilmalari (o'chirilganlari saqlanmaydi). */
+  gateDevices: MockGateDevice[];
   /** Dars yuklamasi (TZ P14) — fan o'qituvchisi sinf doirasi shu jadvaldan (`staff-scope.ts`). */
   teachingAssignments: MockTeachingAssignment[];
   /** Maktab fanlari (lug'atda yo'q). Eski saqlangan bazada yo'q — bo'sh ro'yxat deb o'qiladi. */

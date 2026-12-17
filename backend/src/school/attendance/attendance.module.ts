@@ -93,6 +93,6 @@ import { RollCallService } from './roll-call.service';
     StaffDaysService,
     StaffCardReservationsService,
   ],
-  exports: [AttendanceBoardService, AttendanceClock, AbsenceNoticesService],
+  exports: [AttendanceBoardService, AttendanceClock, AbsenceNoticesService, CardTapService],
 })
 export class AttendanceModule {}

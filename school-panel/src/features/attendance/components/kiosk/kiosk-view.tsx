@@ -66,20 +66,22 @@ function KioskScreen() {
     [checkIn, formatDate, t],
   );
 
-  const cardTap = useCardTap();
+  const { mutateAsync: sendTap } = useCardTap();
   const queue = useTapQueue();
   const { add: enqueue } = queue;
   // NFC karta: natija katta kartochkada va ovoz bilan; internet yo'q bo'lsa — navbatga.
+  // Har tegish o'z natijasini kutadi: `mutate(…, { onError })` chaqiruvi ketma-ket bo'lsa faqat OXIRGISI uchun ishlaydi
+  // (TanStack Query) — internet yo'q paytdagi ketma-ket tegishlardan faqat oxirgisi navbatga tushib qolardi.
   const runCard = useCallback(
     (read: CardRead) => {
       const payload = { ...read, kioskId: kioskId(), tappedAt: new Date().toISOString() };
-      cardTap.mutate(payload, {
-        onSuccess: (view) => {
+      void sendTap(payload).then(
+        (view) => {
           const next = outcomeFromTap(view);
           setOutcome(next);
           playTone(toneFor(next));
         },
-        onError: (error) => {
+        (error: unknown) => {
           if (isRetryable(error)) {
             enqueue(payload);
             setOutcome({ kind: 'queued' });
@@ -89,9 +91,9 @@ function KioskScreen() {
           setOutcome({ kind: 'error', message: t(errorKey(error)) });
           playTone('fail');
         },
-      });
+      );
     },
-    [cardTap, enqueue, t],
+    [sendTap, enqueue, t],
   );
 
   // USB NFC o'qigich (klaviatura rejimi): kartaning raqami to'g'ridan-to'g'ri tegishga ketadi,

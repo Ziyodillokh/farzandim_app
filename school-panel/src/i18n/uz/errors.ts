@@ -11,6 +11,7 @@ export const errors = {
     CARD_NUMBER_TAKEN: 'Bu karta raqami band — boshqasini kiriting',
     CARD_CODE_INVALID: 'Karta kodi tekshiruvdan o\'tmadi: boshqa maktab kartasi yoki kalit mos emas',
     CARD_STUDENT_HAS_ACTIVE: 'O\'quvchida boshqa faol karta bor — avval uni bloklang',
+    GATE_LIMIT: 'Maktabda ko\'pi bilan 10 ta Parvoz Gate qurilmasi bo\'lishi mumkin — keraksizini o\'chiring',
     GUARDIAN_ALREADY_LINKED: 'Bu ota-ona (shu telefon raqami) allaqachon shu o\'quvchiga bog\'langan',
     MOBILE_PANEL_ONLY: 'Psixolog «Parvoz Employees» ilovasini ishlatmaydi — uning ish joyi Maktab paneli',
     DIRECTOR_CODE_SELF_ONLY: 'Direktorning ilova kodini faqat direktorning o\'zi oladi',

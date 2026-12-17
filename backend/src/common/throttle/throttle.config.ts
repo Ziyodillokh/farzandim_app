@@ -33,6 +33,9 @@ export const THROTTLER_NAMES = {
   schoolKiosk: 'schoolKiosk',
   schoolRefresh: 'schoolRefresh',
   schoolRefreshIp: 'schoolRefreshIp',
+  schoolGatePair: 'schoolGatePair',
+  schoolGate: 'schoolGate',
+  schoolGateIp: 'schoolGateIp',
 } as const;
 
 const TEN_MINUTES_MS = 600_000;
@@ -101,6 +104,12 @@ export const SCHOOL_KIOSK_LIMIT = { limit: 3000, ttl: ONE_MINUTE_MS };
 export const SCHOOL_REFRESH_LIMIT = { limit: 30, ttl: ONE_MINUTE_MS };
 /** Refresh — IP bo'yicha keng chegara (tasodifiy sessiya id bilan bosib ketishga qarshi). */
 export const SCHOOL_REFRESH_IP_LIMIT = { limit: 600, ttl: ONE_MINUTE_MS };
+/** «Parvoz Gate» ulash kodi (IP bo'yicha): 8 belgili kodni tanlab topishga qarshi; o'rnatuvchi uchun yetarli. */
+export const SCHOOL_GATE_PAIR_LIMIT = { limit: 20, ttl: TEN_MINUTES_MS };
+/** «Parvoz Gate» qurilmasi (QURILMA bo'yicha): ertalabki oqim va oflayn navbatni bir yo'la yuborish — kiosk kabi. */
+export const SCHOOL_GATE_LIMIT = { limit: 3000, ttl: ONE_MINUTE_MS };
+/** «Parvoz Gate» — IP bo'yicha keng chegara, kalit tekshiruvidan OLDIN: soxta kalitlar oqimi bazaga yetmasin. */
+export const SCHOOL_GATE_IP_LIMIT = { limit: 10_000, ttl: ONE_MINUTE_MS };
 
 /**
  * Kalit — limit nomi + kuzatuvchi (xodim / sessiya), YO'LDAN QAT'I NAZAR: limit xodimning barcha yo'llari bo'yicha umumiy
@@ -256,6 +265,26 @@ export function buildThrottlers(): ThrottlerOptions[] {
       getTracker: ipTracker,
       generateKey: acrossRoutes,
       skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolRefreshIp),
+    },
+    {
+      name: THROTTLER_NAMES.schoolGatePair,
+      ...SCHOOL_GATE_PAIR_LIMIT,
+      getTracker: ipTracker,
+      generateKey: acrossRoutes,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolGatePair),
+    },
+    {
+      name: THROTTLER_NAMES.schoolGate,
+      ...SCHOOL_GATE_LIMIT,
+      generateKey: acrossRoutes,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolGate),
+    },
+    {
+      name: THROTTLER_NAMES.schoolGateIp,
+      ...SCHOOL_GATE_IP_LIMIT,
+      getTracker: ipTracker,
+      generateKey: acrossRoutes,
+      skipIf: onlyWhereDeclared(THROTTLER_NAMES.schoolGateIp),
     },
   ];
 }

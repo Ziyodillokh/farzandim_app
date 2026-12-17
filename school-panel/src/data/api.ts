@@ -28,6 +28,7 @@ import { inboxService } from './mock/services/inbox';
 import { escalationsService } from './mock/services/escalations';
 import { cardBatchService } from './mock/services/card-batches';
 import { cardsService } from './mock/services/cards';
+import { gatesService } from './mock/services/gates';
 import { staffTimeService } from './mock/services/staff-time';
 import { staffCardBatchService } from './mock/services/staff-card-batches';
 import { teachingService } from './mock/services/teaching';
@@ -62,6 +63,7 @@ const mockApi = {
   escalations: escalationsService,
   cards: cardsService,
   cardBatches: cardBatchService,
+  gates: gatesService,
   staffTime: staffTimeService,
   staffCardBatches: staffCardBatchService,
   teaching: teachingService,

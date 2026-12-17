@@ -14,6 +14,7 @@ import { demo } from './demo';
 import { development } from './development';
 import { enums } from './enums';
 import { errors } from './errors';
+import { gates } from './gates';
 import { learning } from './learning';
 import { inbox } from './inbox';
 import { cards } from './cards';
@@ -67,6 +68,7 @@ export const ru: DeepString<Dict> = {
   linkRequests,
   inbox,
   cards,
+  gates,
 };
 
 

@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { FcmModule } from '../common/fcm/fcm.module';
 import { AssessmentsModule } from './assessments/assessments.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { GateModule } from './gate/gate.module';
 import { CareModule } from './care/care.module';
 import { AuditController } from './audit/audit.controller';
 import { AuditService } from './audit/audit.service';
@@ -47,7 +48,7 @@ import { DemoSchoolModule } from './demo/demo-school.module';
 import { LeaderMobileModule } from './leader-mobile/leader-mobile.module';
 
 @Module({
-  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule, DemoSchoolModule, LeaderMobileModule],
+  imports: [SchoolCoreModule, FcmModule, StudentsModule, AttendanceModule, CommsModule, SchoolModeModule, CareModule, InsightsModule, SchoolLearningModule, AssessmentsModule, DevelopmentModule, TimetableModule, StudentCredentialsModule, ParentConnectModule, TeachingModule, MeModule, StaffNotifyModule, DemoSchoolModule, LeaderMobileModule, GateModule],
   controllers: [
     SchoolAuthController,
     MobileAuthController,
