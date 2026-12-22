@@ -39,6 +39,13 @@ export class CardsController {
     return this.reservations.reserve(actor, body);
   }
 
+  /** Chop etilgan raqamlarni tiklash (o'quvchi ↔ kartaga bosilgan raqam), hammasi yoki hech narsa. */
+  @Post('reservations/restore')
+  @HttpCode(HttpStatus.OK)
+  restoreReservations(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.reservations.restore(actor, body);
+  }
+
   @Delete('reservations/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async cancelReservation(@Actor() actor: SchoolActor, @Param('id') id: string) {

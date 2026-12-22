@@ -14,8 +14,9 @@ import { parseOrThrow } from '../common/school-zod';
 import { classNames } from './attendance-lookups';
 import { studentName } from './attendance-view';
 import { CardKeyService } from './card-keys.service';
+import { restoreAuditEntry, restoreCardNumbers, restoreRejected } from './card-number-restore';
 import { normalizeUid } from './card-sun';
-import { cardBindSchema, cardImportSchema, cardReserveSchema } from './cards.schemas';
+import { cardBindSchema, cardImportSchema, cardReserveSchema, cardRestoreSchema } from './cards.schemas';
 import { cardConflict, CardsService, cardStudentSelect, freshCardNumbers } from './cards.service';
 
 const reservationInclude = { student: { select: { ...cardStudentSelect, archived: true } } } as const;
@@ -96,6 +97,27 @@ export class CardReservationsService {
       return students.length;
     });
     return { created, ...(await this.list(actor)) };
+  }
+
+  /**
+   * Chop etilgan raqamlarni tiklash (masalan, server ma'lumoti yo'qolgandan keyin): o'quvchiga kartasiga bosilgan raqam
+   * partiya yozuvi bo'lib qaytadi. Hammasi yoki hech narsa — rad etilsa 409 `CARD_RESTORE_REJECTED` va qatorma-qator sabab.
+   */
+  async restore(actor: SchoolActor, input: unknown) {
+    assertCan(actor, 'students.manage');
+    const { rows } = parseOrThrow(cardRestoreSchema, input);
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const result = await restoreCardNumbers(
+        tx,
+        'STUDENT',
+        actor.schoolId,
+        rows.map((r) => ({ ownerId: r.studentId, number: r.number })),
+      );
+      if (result.problems.length > 0) throw restoreRejected(result.problems);
+      if (result.created > 0) await this.audit.write(actor, restoreAuditEntry('STUDENT', result.created), tx);
+      return result;
+    });
+    return { created: outcome.created, alreadyRestored: outcome.alreadyRestored.length, ...(await this.list(actor)) };
   }
 
   /** Ajratilgan raqamni bekor qilish (masalan, o'quvchi ketdi). */

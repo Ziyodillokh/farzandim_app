@@ -31,6 +31,13 @@ export class StaffTimeController {
     return this.reservations.reserve(actor, body);
   }
 
+  /** Chop etilgan raqamlarni tiklash (xodim ↔ kartaga bosilgan raqam), hammasi yoki hech narsa. */
+  @Post('reservations/restore')
+  @HttpCode(HttpStatus.OK)
+  restoreReservations(@Actor() actor: SchoolActor, @Body() body: unknown) {
+    return this.reservations.restore(actor, body);
+  }
+
   /** Bosmaxona uchun rasmlar (data URL, karta raqami bilan). */
   @Get('reservations/photos')
   reservationPhotos(@Actor() actor: SchoolActor) {

@@ -11,9 +11,10 @@ import { SchoolAuditService } from '../common/school-audit.service';
 import { notFound } from '../common/school-errors';
 import { parseOrThrow } from '../common/school-zod';
 import { CardKeyService } from './card-keys.service';
+import { restoreAuditEntry, restoreCardNumbers, restoreRejected } from './card-number-restore';
 import { CardImportResult } from './card-reservations.service';
 import { normalizeUid } from './card-sun';
-import { cardBindSchema, cardImportSchema, staffCardReserveSchema } from './cards.schemas';
+import { cardBindSchema, cardImportSchema, staffCardReserveSchema, staffCardRestoreSchema } from './cards.schemas';
 import { cardConflict, freshCardNumbers } from './cards.service';
 import { StaffCardsService } from './staff-cards.service';
 
@@ -83,6 +84,24 @@ export class StaffCardReservationsService {
       return staff.length;
     });
     return { created, ...(await this.list(actor)) };
+  }
+
+  /** Chop etilgan raqamlarni tiklash — o'quvchilarnikidek (`CardReservationsService.restore`): hammasi yoki hech narsa. */
+  async restore(actor: SchoolActor, input: unknown) {
+    assertCan(actor, 'staffTime.manage');
+    const { rows } = parseOrThrow(staffCardRestoreSchema, input);
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const result = await restoreCardNumbers(
+        tx,
+        'STAFF',
+        actor.schoolId,
+        rows.map((r) => ({ ownerId: r.staffId, number: r.number })),
+      );
+      if (result.problems.length > 0) throw restoreRejected(result.problems);
+      if (result.created > 0) await this.audit.write(actor, restoreAuditEntry('STAFF', result.created), tx);
+      return result;
+    });
+    return { created: outcome.created, alreadyRestored: outcome.alreadyRestored.length, ...(await this.list(actor)) };
   }
 
   async cancel(actor: SchoolActor, id: string): Promise<void> {
