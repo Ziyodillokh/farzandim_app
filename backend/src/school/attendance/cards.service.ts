@@ -295,17 +295,26 @@ export async function freshCardNumbers(tx: Prisma.TransactionClient, count: numb
   const fresh = new Set<string>();
   for (let round = 0; fresh.size < count && round < NUMBER_ATTEMPTS; round += 1) {
     const candidates = [...new Set(Array.from({ length: count - fresh.size }, () => randomCardNumber()))].filter((n) => !fresh.has(n));
-    const [cards, reserved, staffCards, staffReserved] = await Promise.all([
-      tx.schoolCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
-      tx.schoolCardReservation.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
-      tx.schoolStaffCard.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
-      tx.schoolStaffCardReservation.findMany({ where: { number: { in: candidates } }, select: { number: true } }),
-    ]);
-    const used = new Set([...cards, ...reserved, ...staffCards, ...staffReserved].map((r) => r.number));
+    const used = await takenCardNumbers(tx, candidates);
     for (const number of candidates) if (!used.has(number)) fresh.add(number);
   }
   if (fresh.size < count) throw new Error(`no free card numbers after ${NUMBER_ATTEMPTS} rounds`);
   return [...fresh];
+}
+
+/**
+ * Berilganlardan butun platformada band raqamlar: o'quvchi va xodim kartalari (har qanday holatda) hamda ularning
+ * partiyalari — bitta so'rovda. Yangi raqam berish ham, chop etilgan raqamni tiklash ham shu tekshiruvdan o'tadi.
+ */
+export async function takenCardNumbers(tx: Prisma.TransactionClient, numbers: readonly string[]): Promise<Set<string>> {
+  const where = { number: { in: [...numbers] } };
+  const [cards, reserved, staffCards, staffReserved] = await Promise.all([
+    tx.schoolCard.findMany({ where, select: { number: true } }),
+    tx.schoolCardReservation.findMany({ where, select: { number: true } }),
+    tx.schoolStaffCard.findMany({ where, select: { number: true } }),
+    tx.schoolStaffCardReservation.findMany({ where, select: { number: true } }),
+  ]);
+  return new Set([...cards, ...reserved, ...staffCards, ...staffReserved].map((r) => r.number));
 }
 
 async function nextCardNumber(tx: Prisma.TransactionClient): Promise<string> {

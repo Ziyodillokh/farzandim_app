@@ -74,6 +74,18 @@ export const cardImportSchema = z.object({
     .max(MAX_IMPORT_ROWS, msg.tooLong),
 });
 
+/**
+ * Chop etilgan raqamlarni tiklash: ega ↔ kartaga bosilgan raqam, hammasi yoki hech narsa. Raqamning o'zi (10 xona,
+ * Verhoeff) va takrorlar qatorma-qator sabab bilan tekshiriladi (`card-number-restore.ts`).
+ */
+const restoreNumberSchema = z.string({ error: msg.required }).trim().min(1, msg.required).max(32, msg.tooLong);
+export const cardRestoreSchema = z.object({
+  rows: z
+    .array(z.object({ studentId: idSchema, number: restoreNumberSchema }))
+    .min(1, msg.required)
+    .max(MAX_IMPORT_ROWS, msg.tooLong),
+});
+
 // ─── Xodimlar: karta va ish vaqti (panel `school-panel/src/data/schemas/staff-time.ts`) ──────────
 
 export const staffCardAssignSchema = z
@@ -91,6 +103,14 @@ export const staffDayQuerySchema = z.object({ date: calendarDateSchema.optional(
 /** Xodim kartasi partiyasi: tanlangan (faol, kartasiz) xodimlarga raqam ajratish. */
 export const staffCardReserveSchema = z.object({
   staffIds: z.array(idSchema).min(1, msg.required).max(500, msg.tooLong),
+});
+
+/** Xodimlarning chop etilgan raqamlarini tiklash (o'quvchilarnikidek, `cardRestoreSchema`). */
+export const staffCardRestoreSchema = z.object({
+  rows: z
+    .array(z.object({ staffId: idSchema, number: restoreNumberSchema }))
+    .min(1, msg.required)
+    .max(MAX_IMPORT_ROWS, msg.tooLong),
 });
 
 export const staffMonthQuerySchema = z.object({
